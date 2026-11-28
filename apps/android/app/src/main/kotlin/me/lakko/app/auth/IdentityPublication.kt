@@ -152,7 +152,22 @@ internal sealed interface LandingVerdict {
      * has not landed yet. Nothing is uploaded and nothing is reported.
      */
     data object OwnPredecessorPublished : LandingVerdict
+
+    /**
+     * ADR-0073 "publish owed" (walk of 2026-11-28): this device MADE a key
+     * reset whose attested publish has not landed yet (discovery's cool-down
+     * answered `429`, or the network failed), so the directory still serves
+     * the account's previous key at the owed attestation's generation or
+     * below. That is this device's own reset, not someone else's: nothing is
+     * uploaded by the landing, nothing is wiped, and the owed publish is
+     * retried with the same attestation.
+     */
+    data object OwnResetPublishOwed : LandingVerdict
 }
+
+/** The key reset this device made and has not published yet: its new key and
+ *  the generation its attestation names ([KeyResetOwed]). */
+internal class OwedResetPublish(val newSignaturePubkey: ByteArray, val keyGeneration: Long)
 
 /** The pure rule of ADR-0073 section 4.2, over a readable directory answer. */
 internal fun landingVerdict(
@@ -162,9 +177,22 @@ internal fun landingVerdict(
     /** The keys of this account's own previous identities held on this
      *  device after a rotation it adopted (empty when it never rotated). */
     ownPredecessors: List<ByteArray> = emptyList(),
+    /** The owed publish of a reset this device made, or `null`. */
+    owedReset: OwedResetPublish? = null,
 ): LandingVerdict {
     if (published == null) return LandingVerdict.Proceed(null)
     if (published.signaturePubkey.contentEquals(ownSignaturePubkey)) return LandingVerdict.Proceed(published)
+    // The reset this device made is owed: a different key at its generation
+    // or below is the account as it was before it, not another reset. Only a
+    // key at a HIGHER generation (another device reset after this one)
+    // supersedes this device.
+    if (owedReset != null && owedReset.newSignaturePubkey.contentEquals(ownSignaturePubkey)) {
+        return if (published.keyGeneration > owedReset.keyGeneration) {
+            LandingVerdict.StaleKeys
+        } else {
+            LandingVerdict.OwnResetPublishOwed
+        }
+    }
     if (published.keyGeneration < ownKeyGeneration &&
         ownPredecessors.any { it.contentEquals(published.signaturePubkey) }
     ) {
@@ -187,6 +215,10 @@ internal interface IdentityPublicationPorts {
     /** The keys of this account's own previous identities on this device
      *  (ADR-0074 section 3.3); empty when it never rotated. */
     val ownPredecessors: List<ByteArray> get() = emptyList()
+
+    /** The publish of a key reset this device made, still owed; `null`
+     *  when none is ([LandingVerdict.OwnResetPublishOwed]). */
+    val owedResetPublish: OwedResetPublish? get() = null
 
     /** `GET /discovery/identity/{account}`; `null` on 404, throws otherwise. */
     suspend fun fetchPublished(): PublishedIdentityKeys?
@@ -239,6 +271,10 @@ internal sealed interface IdentityPublicationResult {
     /** The directory still serves this account's own previous key after a
      *  rotation this device adopted. Nothing uploaded, nothing reported. */
     data object AwaitingRotationPublish : IdentityPublicationResult
+
+    /** The directory still serves the key from before this device's own
+     *  reset, whose publish is owed. Nothing uploaded, nothing reported. */
+    data object AwaitingResetPublish : IdentityPublicationResult
 }
 
 /**
@@ -272,8 +308,18 @@ internal suspend fun publishIdentity(
     }
     if (!ports.isStillCurrent()) return IdentityPublicationResult.Superseded
 
-    val verdict = landingVerdict(published, ports.signaturePubkey, ports.ownKeyGeneration, ports.ownPredecessors)
+    val verdict = landingVerdict(
+        published,
+        ports.signaturePubkey,
+        ports.ownKeyGeneration,
+        ports.ownPredecessors,
+        ports.owedResetPublish,
+    )
     when (verdict) {
+        LandingVerdict.OwnResetPublishOwed -> {
+            log("the directory still serves the key from before this device's reset; its publish is owed", null)
+            return IdentityPublicationResult.AwaitingResetPublish
+        }
         LandingVerdict.OwnPredecessorPublished -> {
             log("the directory still serves this account's previous key; the rotation's upload has not landed", null)
             return IdentityPublicationResult.AwaitingRotationPublish

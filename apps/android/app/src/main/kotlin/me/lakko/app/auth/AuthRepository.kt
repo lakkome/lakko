@@ -7213,6 +7213,13 @@ public class AuthRepository(
                     override val ownKeyGeneration: Long = pair.keyGeneration
                     override val ownPredecessors: List<ByteArray> = ownPredecessorKeys(accountIdB64)
 
+                    // ADR-0073 "publish owed": the reset this device made and
+                    // has not published yet is never read as another reset.
+                    override val owedResetPublish: OwedResetPublish? =
+                        keyResetOwedStore.load(accountIdB64)?.takeIf { !it.discoveryPublished }?.let {
+                            OwedResetPublish(base64Decode(it.newSignaturePubkeyB64), it.keyGeneration)
+                        }
+
                     override suspend fun fetchPublished(): PublishedIdentityKeys? =
                         discovery.identityFetch(accountId)?.let {
                             // G-56 (contract 2.1): a kept device keeps what it
@@ -7271,7 +7278,10 @@ public class AuthRepository(
                         when (verdict) {
                             LandingVerdict.StaleKeys -> onKeysSuperseded(accountIdB64)
                             LandingVerdict.KeyMismatch -> onPublishedKeyMismatch(accountIdB64)
-                            is LandingVerdict.Proceed, LandingVerdict.OwnPredecessorPublished -> Unit
+                            is LandingVerdict.Proceed,
+                            LandingVerdict.OwnPredecessorPublished,
+                            LandingVerdict.OwnResetPublishOwed,
+                            -> Unit
                         }
                     }
                 }

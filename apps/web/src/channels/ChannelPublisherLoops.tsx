@@ -1387,6 +1387,13 @@ export const ChannelPublisherLoops: Component = () => {
     const lineage = chats.conversationAccountIdentity();
     const current = chats.accountIdentity();
     if (lineage === null || current === null || !channelsState.hydrated()) return;
+    // The two identities this pass captured are freed when the session ends
+    // (sign-out, a key reset judged on landing, a wipe) while the pass waits
+    // on the network; reading one then throws "null pointer passed to rust"
+    // (seen live 2026-11-28, `current.signaturePublicKey` below). Every step
+    // that reads them after an await checks they are still the live ones.
+    const live = (): boolean =>
+      chats.conversationAccountIdentity() === lineage && chats.accountIdentity() === current;
     const wasm = await loadWasm();
     // ADR-0090 section 3: a recorded commit the journal has not answered is
     // sent again (owed), a merged one finishes its steps.
@@ -1692,17 +1699,21 @@ export const ChannelPublisherLoops: Component = () => {
     // the continuity mailbox are acted on; returns this device owes reset
     // people are sent. Each step never throws.
     const returnAccount = boundContactsAccount();
-    if (returnAccount !== null) {
+    if (returnAccount !== null && live()) {
+      const ownKeys = new Set([b64(current.signaturePublicKey), b64(lineage.signaturePublicKey)]);
       await runOwnedChannelsPass({ accountIdB64: returnAccount, lineage, current });
+      if (!live()) return;
       await runHeldChannelReturns({
         accountIdB64: returnAccount,
         identity: ownerProofIdentity(current),
         offerProfile: (envelope) => void offerReturnedOwnProfile(returnAccount, envelope),
       });
-      const ownKeys = new Set([b64(current.signaturePublicKey), b64(lineage.signaturePublicKey)]);
+      if (!live()) return;
       await sendChannelReturns(returnAccount, lineage, ownKeys);
+      if (!live()) return;
       await settleRecoveredChannels(returnAccount, lineage);
     }
+    if (!live()) return;
     // A refusal recorded during this pass is repaired now, not a pass later.
     await repairRefusedOwners();
     for (const [idHex, record] of channelsState.accessByChannel()) {
@@ -1721,13 +1732,20 @@ export const ChannelPublisherLoops: Component = () => {
       return;
     }
     running = true;
-    void pass().finally(() => {
-      running = false;
-      if (again) {
-        again = false;
-        run();
-      }
-    });
+    void pass()
+      .catch((err: unknown) => {
+        // A pass never ends the page: what it could not do is tried again at
+        // the next pass.
+        // eslint-disable-next-line no-console
+        console.warn("[channels] publisher pass stopped", err instanceof Error ? err.name : "");
+      })
+      .finally(() => {
+        running = false;
+        if (again) {
+          again = false;
+          run();
+        }
+      });
   };
 
   // ADR-0101 section 7 item 6: a created or deleted channel, a rotation and

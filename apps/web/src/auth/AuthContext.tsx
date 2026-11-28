@@ -176,6 +176,7 @@ import {
   landingMayUpload,
   landingSignsOut,
   landingVerdict,
+  owedResetViewOf,
   type LandingVerdict,
 } from "./landing-rule";
 import { fetchDeviceAttestKey, pinnedDeviceAttestKey } from "./device-attest-key";
@@ -311,6 +312,7 @@ import {
   directoryCooldownSecs,
   directoryResetOutcome,
   isKeyResetOwed,
+  owedPublishRetryDelayMs,
   readKeyResetOwed,
   remainingKeyResetSteps,
   withDirectoryWait,
@@ -2978,7 +2980,16 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
               keyGeneration: BigInt(current.key_generation),
             },
       ownKeyGeneration,
+      // ADR-0073 "publish owed" (walk of 2026-11-28): this device's own reset
+      // whose directory step has not landed is never read as a reset made
+      // elsewhere. The record is consulted BEFORE any block or wipe.
+      owedResetViewOf(readKeyResetOwed(plainStorage(), accountIdB64), canonical.signaturePublicKey),
     );
+    if (verdict === "publish-owed") {
+      // eslint-disable-next-line no-console
+      console.info("the directory still serves the keys from before this device's reset; its publish is owed");
+      return verdict;
+    }
     if (verdict === "superseded") {
       void signOutAfterKeyReset(accountIdB64);
       return verdict;
@@ -3714,13 +3725,36 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
       } catch (err) {
         // eslint-disable-next-line no-console
         console.warn(
-          "owed key-reset publish failed; it is retried at the next session start",
+          "owed key-reset publish failed; it is retried when the directory's wait ends and at the next session start",
           err instanceof Error ? err.name : "unknown",
         );
+        scheduleOwedPublishRetry(accountIdB64, accountIdBytes);
       } finally {
         seed.fill(0);
       }
     })();
+  }
+
+  /**
+   * UX 15.4 "Waiting for the directory" while the page is open, whatever is
+   * on screen (walk of 2026-11-28: after a reload nothing retried until the
+   * next session start). When the record names the directory's cool-down,
+   * the owed publish is tried again once it ends, with the seed of the
+   * session still signed in to the same account; a sign-out, another
+   * account or a finished publish drops the timer.
+   */
+  let owedPublishRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  function scheduleOwedPublishRetry(accountIdB64: string, accountIdBytes: Uint8Array): void {
+    const record = readKeyResetOwed(plainStorage(), accountIdB64);
+    const delay = owedPublishRetryDelayMs(record, Date.now());
+    if (delay === null) return;
+    if (owedPublishRetryTimer !== null) clearTimeout(owedPublishRetryTimer);
+    owedPublishRetryTimer = setTimeout(() => {
+      owedPublishRetryTimer = null;
+      const secrets = identitySecrets();
+      if (secrets === null || base64Encode(secrets.accountId) !== accountIdB64) return;
+      settleOwedKeyResetPublish(accountIdB64, accountIdBytes, secrets.accountIdentitySeed);
+    }, delay);
   }
 
   /** The person asked to finish publishing (the phrase screen, Settings):

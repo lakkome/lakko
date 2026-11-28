@@ -61,27 +61,49 @@ enum KeyResetLanding {
         /// not a known reset: the blocking screen, the wipe on the tap.
         /// Nothing is uploaded.
         case mismatch
+        /// This device holds an OWED key-reset publish for the account and
+        /// the directory still serves the keys of before, at a generation
+        /// not above the owed attestation's: the directory is behind this
+        /// device by design (ADR-0073 "publish owed"). The account is kept,
+        /// nothing is uploaded here, and the owed publish runs with the SAME
+        /// attestation. Never the signed-out or blocking screen.
+        case publishOwed
     }
 
     /// Decide. `uploads` is whether THIS landing uploads at all: an explicit
     /// sign-in does (it re-publishes an unchanged key and makes the first
     /// publish of an account with no bundle); the silent restore does not,
     /// as before ADR-0073. The two refusals never depend on it.
+    ///
+    /// `owedResetGeneration` (brief 3, 2026-11-28) is the generation of this
+    /// device's owed key-reset publish record for the account, or `nil`.
+    /// While one is owed, keys other than this device's are its own reset
+    /// not yet published (``Verdict/publishOwed``) unless they stand at a
+    /// generation HIGHER than the owed attestation's: then another device
+    /// reset after this one, and this device's keys are stale.
     static func decide(
         observed: Observation,
         derivedSignaturePubkey: Data,
         ownKeyGeneration: UInt64,
-        uploads: Bool
+        uploads: Bool,
+        owedResetGeneration: UInt64? = nil
     ) -> Verdict {
         switch observed {
         case .unreachable:
             return .land(publish: .skip)
         case .absent:
+            if owedResetGeneration != nil { return .publishOwed }
             return .land(publish: uploads ? .firstPublish : .skip)
         case .present(let published, let publishedGeneration):
             guard let published, published == derivedSignaturePubkey else {
+                if let owed = owedResetGeneration {
+                    return publishedGeneration > owed ? .staleKeys : .publishOwed
+                }
                 return publishedGeneration > ownKeyGeneration ? .staleKeys : .mismatch
             }
+            // The owed publish landed (or another device of the account made
+            // it): nothing to upload here; the owed run clears its record.
+            if owedResetGeneration != nil { return .land(publish: .skip) }
             return .land(publish: uploads ? .republish : .skip)
         }
     }

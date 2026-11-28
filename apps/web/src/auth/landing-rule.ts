@@ -22,6 +22,8 @@
  * device blocks and lets the person decide, never uploading either way.
  */
 
+import type { KeyResetOwed } from "./key-reset-owed";
+
 /** What the directory served, as the landing reads it. */
 export interface PublishedIdentityView {
   /** `signature_pubkey` equals the key this device derives from its seed. */
@@ -45,7 +47,22 @@ export type LandingVerdict =
   | "superseded"
   /** A different key at the same (or a lower) generation: the blocking
    *  screen with the wipe on the person's tap. Never upload. */
-  | "mismatch";
+  | "mismatch"
+  /** ADR-0073 "publish owed" (walk of 2026-11-28): THIS device reset the
+   *  account's keys and its attested publish has not landed yet (the
+   *  directory's cool-down, a network failure): the directory still serves
+   *  the key from before the reset. Land, upload nothing at the landing; the
+   *  owed record's retry publishes the new keys with the same attestation. */
+  | "publish-owed";
+
+/** A key-reset publish this device owes for the account (`key-reset-owed.ts`),
+ *  as the landing reads it. */
+export interface OwedResetView {
+  /** The record's new key is the key this device derives from its seed. */
+  readonly ownKey: boolean;
+  /** The generation the owed reset moved the account to. */
+  readonly keyGeneration: bigint;
+}
 
 /**
  * The rule. `published` is `null` for a 404 and `undefined` when the fetch
@@ -54,10 +71,20 @@ export type LandingVerdict =
 export function landingVerdict(
   published: PublishedIdentityView | null | undefined,
   ownKeyGeneration: bigint,
+  /** The directory step of a reset this device owes, or `null` / absent. */
+  owed?: OwedResetView | null,
 ): LandingVerdict {
   if (published === undefined) return "unknown";
+  if (published !== null && published.keyMatches) return "matches";
+  // The device that made the reset reads the key from before it: its own
+  // reset, not yet published. Only a key of a HIGHER generation than the
+  // owed reset's (another device reset after this one) signs it out, and a
+  // different key at the owed generation itself is the anomaly.
+  if (owed !== null && owed !== undefined && owed.ownKey) {
+    if (published === null || published.keyGeneration < owed.keyGeneration) return "publish-owed";
+    return published.keyGeneration > owed.keyGeneration ? "superseded" : "mismatch";
+  }
   if (published === null) return "not-published";
-  if (published.keyMatches) return "matches";
   return published.keyGeneration > ownKeyGeneration ? "superseded" : "mismatch";
 }
 
@@ -70,4 +97,31 @@ export function landingMayUpload(verdict: LandingVerdict): boolean {
 /** Whether a verdict ends the session on this device. */
 export function landingSignsOut(verdict: LandingVerdict): boolean {
   return verdict === "superseded" || verdict === "mismatch";
+}
+
+/**
+ * The owed reset as the landing reads it: present only while the record's
+ * DIRECTORY step has not landed, with whether the record's new key is the
+ * key this device derives (`ownKeyB64`, standard base64 or bytes). A record
+ * whose generation cannot be read drives nothing. Pure.
+ */
+export function owedResetViewOf(
+  record: KeyResetOwed | null,
+  ownKey: Uint8Array | string,
+): OwedResetView | null {
+  if (record === null || record.done.directory) return null;
+  let keyGeneration: bigint;
+  try {
+    keyGeneration = BigInt(record.keyGeneration);
+  } catch {
+    return null;
+  }
+  const ownKeyB64 = typeof ownKey === "string" ? ownKey : bytesToBase64(ownKey);
+  return { ownKey: record.newSignaturePubkeyB64 === ownKeyB64, keyGeneration };
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
 }

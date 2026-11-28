@@ -4267,7 +4267,14 @@ public final class AuthRepository: ObservableObject {
         // own new keys as a mismatch; the owed publish is what runs instead.
         // The same holds for a rotation this device made (ADR-0074 section
         // 3.2): its directory upload is owed until it lands.
-        guard !keyResetPublishOwed(accountIdB64: accountIdB64) else {
+        //
+        // Brief 3 (2026-11-28) — for an owed RESET the directory is still
+        // read: its keys are this device's own reset not yet published
+        // (``KeyResetLanding/Verdict/publishOwed``) unless they stand at a
+        // generation above the owed attestation's, which means another
+        // device reset after this one.
+        let owedReset = markers.publishOwed(accountIdB64: accountIdB64)
+        guard owedReset != nil || !rotationStore.publishOwed(accountIdB64: accountIdB64) else {
             NSLog("[auth] published-identity check skipped: this device's new keys are still being published")
             return
         }
@@ -4300,9 +4307,15 @@ public final class AuthRepository: ObservableObject {
             observed: observed,
             derivedSignaturePubkey: derivedPubkey,
             ownKeyGeneration: ownGeneration,
-            uploads: uploads
+            uploads: uploads,
+            owedResetGeneration: owedReset?.keyGeneration
         )
         switch verdict {
+        case .publishOwed:
+            // Kept: the owed publish (``settleOwedKeyResetPublish``) is what
+            // runs, with the same attestation, and the owed state is shown.
+            NSLog("[auth] the directory still serves the keys of before; this device's reset publish is owed")
+            return
         case .staleKeys:
             NSLog("[auth] the directory publishes keys of a higher generation; this device's keys are stale")
             // ADR-0074 section 3.3 — "the published bundle carries the
@@ -7120,7 +7133,32 @@ public final class AuthRepository: ObservableObject {
                 )
             } catch {
                 NSLog("[auth] owed key-reset publish failed; it is retried at the next session landing")
+                self?.retryOwedPublishWhenTheWaitIsOver(
+                    accountIdB64: accountIdB64, accountIdBytes: accountIdBytes,
+                    accountIdentitySeed: accountIdentitySeed)
             }
+        }
+    }
+
+    /// The app-level retry of an owed key-reset publish the directory's
+    /// cool-down refused (brief 3, 2026-11-28): while the app runs, the
+    /// publish is tried again once the wait it named is over, whatever
+    /// screen is open (the phrase screen and Settings keep their own retry).
+    private var owedPublishRetry: Task<Void, Never>?
+
+    private func retryOwedPublishWhenTheWaitIsOver(
+        accountIdB64: String, accountIdBytes: Data, accountIdentitySeed: Data
+    ) {
+        guard let wait = keyResetPublishWait, wait.accountIdB64 == accountIdB64 else { return }
+        owedPublishRetry?.cancel()
+        owedPublishRetry = Task { [weak self] in
+            let delayMs = wait.untilMs + PublishOwedDisplay.retryMarginMs - SessionRestore.nowMs()
+            if delayMs > 0 { try? await Task.sleep(nanoseconds: UInt64(delayMs) * 1_000_000) }
+            guard !Task.isCancelled, let self, self.keyResetPublishWait == wait,
+                  self.markers.isPublishOwed(accountIdB64: accountIdB64) else { return }
+            self.settleOwedKeyResetPublish(
+                accountIdB64: accountIdB64, accountIdBytes: accountIdBytes,
+                accountIdentitySeed: accountIdentitySeed, requireFresh: true)
         }
     }
 

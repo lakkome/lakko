@@ -34,6 +34,7 @@ class IdentityPublicationTest {
         private val published: () -> PublishedIdentityKeys?,
         private val uploadFailure: Throwable? = null,
         var current: Boolean = true,
+        override val owedResetPublish: OwedResetPublish? = null,
     ) : IdentityPublicationPorts {
         /** Every port call in order, so read-before-write is assertable. */
         val calls = mutableListOf<String>()
@@ -60,7 +61,8 @@ class IdentityPublicationTest {
         published: () -> PublishedIdentityKeys? = { null },
         uploadFailure: Throwable? = null,
         ownGeneration: Long = 1L,
-    ) = RecordingPorts(ourSig, ourX, ownGeneration, published, uploadFailure)
+        owedReset: OwedResetPublish? = null,
+    ) = RecordingPorts(ourSig, ourX, ownGeneration, published, uploadFailure, owedResetPublish = owedReset)
 
     private fun served(
         sig: ByteArray = ourSig,
@@ -89,6 +91,70 @@ class IdentityPublicationTest {
         // Our own key at any generation proceeds (the directory lags a reset
         // whose publish is owed; that path is the owed retry's).
         assertTrue(landingVerdict(served(generation = 1L), ourSig, 2L) is LandingVerdict.Proceed)
+    }
+
+    // --- a reset this device made, publish owed (walk of 2026-11-28) ------
+
+    @Test
+    fun `the landing rule reads the previous key as this device's own owed reset`() {
+        val owed = OwedResetPublish(ourSig, keyGeneration = 2L)
+        // The directory still serves the key from before the reset, at the
+        // old generation or the owed one: not superseded.
+        assertEquals(
+            LandingVerdict.OwnResetPublishOwed,
+            landingVerdict(served(sig = otherSig, generation = 1L), ourSig, 2L, owedReset = owed),
+        )
+        assertEquals(
+            LandingVerdict.OwnResetPublishOwed,
+            landingVerdict(served(sig = otherSig, generation = 2L), ourSig, 2L, owedReset = owed),
+        )
+        // Another device reset after this one: still superseded.
+        assertEquals(
+            LandingVerdict.StaleKeys,
+            landingVerdict(served(sig = otherSig, generation = 3L), ourSig, 2L, owedReset = owed),
+        )
+        // An owed record for another key is not this device's reset.
+        assertEquals(
+            LandingVerdict.KeyMismatch,
+            landingVerdict(
+                served(sig = otherSig, generation = 2L),
+                ourSig,
+                2L,
+                owedReset = OwedResetPublish(otherSig, keyGeneration = 2L),
+            ),
+        )
+        // Same generation, different key, no owed record: still blocks.
+        assertEquals(LandingVerdict.KeyMismatch, landingVerdict(served(sig = otherSig, generation = 2L), ourSig, 2L))
+    }
+
+    @Test
+    fun `a relaunch during the owed window keeps the account and uploads nothing`() = runTest {
+        val p = ports(
+            published = { served(sig = otherSig, generation = 1L) },
+            ownGeneration = 2L,
+            owedReset = OwedResetPublish(ourSig, keyGeneration = 2L),
+        )
+
+        val result = land(IdentityLanding.SESSION_RESTORE, p)
+
+        assertEquals(IdentityPublicationResult.AwaitingResetPublish, result)
+        assertTrue(p.stale.isEmpty())
+        assertEquals(listOf("fetch"), p.calls)
+    }
+
+    @Test
+    fun `a higher-generation key during the owed window still signs the device out`() = runTest {
+        val p = ports(
+            published = { served(sig = otherSig, generation = 3L) },
+            ownGeneration = 2L,
+            owedReset = OwedResetPublish(ourSig, keyGeneration = 2L),
+        )
+
+        val result = land(IdentityLanding.SESSION_RESTORE, p)
+
+        assertEquals(IdentityPublicationResult.StaleKeys, result)
+        assertEquals(listOf(LandingVerdict.StaleKeys), p.stale)
+        assertEquals(listOf("fetch"), p.calls)
     }
 
     // --- signup -----------------------------------------------------------
