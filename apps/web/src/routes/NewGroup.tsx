@@ -47,7 +47,7 @@ import { useGroupNames } from "../chat/GroupNameContext";
 import { setPendingGroupSetup } from "../chat/pending-group-setup";
 import { ContactsClient } from "../contacts/client";
 import {
-  loadAccepted,
+  loadPickerContacts,
   subscribeAcceptedChanged,
   type AcceptedContact,
 } from "../contacts/local-store";
@@ -79,9 +79,10 @@ export default function NewGroup(): JSX.Element {
     onUsernameResolved: (key, username) => profiles.learnUsername(key, username),
   });
 
-  const [accepted, setAccepted] = createSignal<AcceptedContact[]>(loadAccepted());
+  // UX 16.11: the picker offers no contact who started over.
+  const [accepted, setAccepted] = createSignal<AcceptedContact[]>(loadPickerContacts());
   onMount(() => {
-    const unsubscribe = subscribeAcceptedChanged(() => setAccepted(loadAccepted()));
+    const unsubscribe = subscribeAcceptedChanged(() => setAccepted(loadPickerContacts()));
     onCleanup(unsubscribe);
   });
   const [name, setName] = createSignal("");

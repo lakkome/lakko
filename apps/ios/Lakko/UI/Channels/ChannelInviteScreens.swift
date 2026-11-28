@@ -33,12 +33,18 @@ struct ChannelInvitePeopleScreen: View {
     /// invitation is a message in their one-to-one, started if there is none,
     /// in the order Message uses.
     private var candidates: [AcceptedContact] {
-        Self.candidates(contacts.repositoryState.accepted, inChannel: inChannel)
+        Self.candidates(
+            contacts.repositoryState.accepted, inChannel: inChannel,
+            startedOverKeysB64: StartedOverPicker.startedOverKeysB64())
     }
 
     /// Sections 14.1 and 15.2 — `accepted` less every contact whose account
-    /// key, current or earlier, is in `inChannel`. Pure.
-    static func candidates(_ accepted: [AcceptedContact], inChannel: Set<Data>) -> [AcceptedContact] {
+    /// key, current or earlier, is in `inChannel`, and less every contact
+    /// whose account started over (UX 16.11, ``StartedOverPicker``). Pure.
+    static func candidates(
+        _ accepted: [AcceptedContact], inChannel: Set<Data>, startedOverKeysB64: Set<String> = []
+    ) -> [AcceptedContact] {
+        let accepted = StartedOverPicker.contacts(accepted, startedOverKeysB64: startedOverKeysB64)
         guard !inChannel.isEmpty else { return accepted }
         return accepted.filter { entry in
             if inChannel.contains(entry.request.fromPubkey) { return false }

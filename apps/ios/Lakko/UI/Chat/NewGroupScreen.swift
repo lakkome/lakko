@@ -55,7 +55,11 @@ struct NewGroupScreen: View {
     /// UX spec §2 — one line, at most 64 characters.
     private static let maxNameLength = 64
 
-    private var accepted: [AcceptedContact] { contacts.repositoryState.accepted }
+    /// UX 16.11 — a contact whose account started over is not offered.
+    private var accepted: [AcceptedContact] {
+        StartedOverPicker.contacts(
+            contacts.repositoryState.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64())
+    }
 
     /// The picks in list order — the first one founds the group.
     private var picks: [AcceptedContact] {

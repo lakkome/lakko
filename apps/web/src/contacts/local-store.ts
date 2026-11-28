@@ -58,6 +58,7 @@
  * fetch-path verify in `contacts/client.ts`. A pin is the VIEWING account's
  * trust decision, so it lives in that account's row too.
  */
+import { pickerRowsWithoutStartedOver } from "./started-over";
 import { base64Encode } from "../auth/account-id";
 import { adoptOneToOnePeer, type OneToOnePeer } from "./adopt-one-to-one";
 import { afterProvenRotation, afterReset, type AccountKeys } from "./predecessor";
@@ -1173,6 +1174,15 @@ export function loadStartedOverKeys(owner?: string): Map<string, string> {
     for (const k of pin.startedOverKeysB64 ?? []) out.set(k, accountIdB64);
   }
   return out;
+}
+
+/**
+ * UX 16.11 (2026-11-28): the contact rows a people picker offers, every
+ * accepted contact but the row of an account that started over
+ * (`started-over.ts` `offeredInPickers`).
+ */
+export function loadPickerContacts(owner?: string): AcceptedContact[] {
+  return pickerRowsWithoutStartedOver(loadAccepted(owner), (c) => c.signaturePubkeyB64, loadStartedOverKeys(owner));
 }
 
 /**

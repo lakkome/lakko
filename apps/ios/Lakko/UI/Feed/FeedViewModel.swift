@@ -564,8 +564,11 @@ final class FeedViewModel: ObservableObject {
     func forwardTargets() -> [ConversationListRow] {
         let rows = ChatListScreen.chatRows(
             viewModel: chatList, flags: deviceGroupSync.flags, readCursors: deviceGroupSync.readCursors)
+        // UX 16.11 — the closed one-to-one of a person who started over is
+        // no target.
         return ConversationList.sorted(
-            rows.filter { $0.endedLine == nil },
+            StartedOverPicker.forwardRows(
+                rows.filter { $0.endedLine == nil }, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()),
             pinOrder: PinOrder.storedIds(deviceGroupSync.order))
     }
 

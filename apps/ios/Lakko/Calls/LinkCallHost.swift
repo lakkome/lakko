@@ -757,7 +757,10 @@ extension LinkCallHost {
     func wireInvitations(chat: ChatRepository, contacts: ContactsRepository) {
         inviteTargets = { [weak contacts] in
             guard let contacts else { return [] }
-            return InviteContacts.rows(contacts.state.accepted) { contact in
+            // UX 16.11 — a contact whose account started over is not offered.
+            return InviteContacts.rows(StartedOverPicker.contacts(
+                contacts.state.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()
+            )) { contact in
                 let resolved = ProfileDirectory.shared.resolve(signatureKey: contact.request.fromPubkey)
                 return InviteContactRow(
                     key: contact.request.fromPubkey,

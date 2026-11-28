@@ -274,8 +274,12 @@ internal fun AttachmentSurfaces(
         )
         ContentScreen.Contact -> {
             val contacts by contactsRepository.state.collectAsState()
+            // UX 16.11 - an account that started over is offered in no picker.
+            val startedOverKeys by contactsRepository.startedOverKeys.collectAsState()
             ContactPickerScreen(
-                contacts = me.lakko.app.ui.chat.contactPickRows(contacts.accepted) { key ->
+                contacts = me.lakko.app.ui.chat.contactPickRows(
+                    me.lakko.app.contacts.pickableContacts(contacts.accepted, startedOverKeys),
+                ) { key ->
                     me.lakko.app.profile.ProfileDirectory.get(context).profiles.get(key)
                 },
                 onSend = { row ->

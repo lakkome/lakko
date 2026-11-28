@@ -42,6 +42,7 @@ import { AttachComposer, type AttachEditRequest } from "../attach/AttachComposer
 import { checkWhenVisible, isDeletedAccount, personOnScreen } from "../people/person-status";
 import {
   closableSurface,
+  pickerRowsWithoutStartedOver,
   startedOverClosesConversation,
   type ClosableSurface,
 } from "../contacts/started-over";
@@ -234,6 +235,7 @@ import { boundX25519 } from "../discovery/x25519-binding";
 import {
   accountIdB64OfKey,
   loadAccepted,
+  loadPickerContacts,
   loadKeyAliases,
   loadStartedOverKeys,
   loadSupersededKeys,
@@ -6941,7 +6943,8 @@ function ChatView(props: {
   /** UX section 10 — the contacts this person may share: every accepted
    *  contact, its verified username when there is one. */
   function shareableContacts(): ShareableContact[] {
-    return loadAccepted().map((c) => {
+    // UX 16.11: a contact who started over is not offered.
+    return loadPickerContacts().map((c) => {
       const resolved = profiles.resolve(c.signaturePubkeyB64);
       const username = resolved.username?.replace(/^@/, "") ?? undefined;
       return {
@@ -7808,6 +7811,13 @@ function ChatView(props: {
   /** The account keys of this device's contacts: a member row of one opens
    *  their contact screen. */
   const contactKeySet = createMemo(() => new Set(addMemberContacts().map((c) => c.keyB64)));
+
+  /** UX 16.11 (2026-11-28): the contacts Add members offers, without the row
+   *  of an account that started over (nothing added to it would arrive). */
+  const addMemberPickerContacts = createMemo((): ContactCandidate[] => {
+    acceptedVersion();
+    return pickerRowsWithoutStartedOver(addMemberContacts(), (c) => c.keyB64, loadStartedOverKeys());
+  });
 
   /** Who the Add members screen leaves out: the people in the group, the
    *  people an add is waiting for (the group's pending adds and this view's
@@ -11533,7 +11543,7 @@ function ChatView(props: {
       <Show when={addMembersShown()}>
         {/* Section 2.4 — pushed over the info; its back icon returns there. */}
         <AddMembersScreen
-          contacts={addMemberContacts}
+          contacts={addMemberPickerContacts}
           excluded={addMemberExcluded}
           onBack={closeInfo}
           onAdd={(picks) => {

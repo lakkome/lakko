@@ -13,6 +13,21 @@ function contact(key: string, previous?: string[]): AcceptedContact {
 }
 
 describe("channelInviteCandidates (UX 14.1, 15.2)", () => {
+  it("does not offer the row of a contact who started over; the new account is offered (UX 16.11)", () => {
+    // Seen on iOS 2026-11-28: Invite people listed the old row of an account
+    // that started over, which nothing can reach.
+    const accepted = [contact("old-anna"), contact("new-anna"), contact("bob")];
+    const leftBehind = new Map([["old-anna", "anna-account"]]);
+    expect(channelInviteCandidates(accepted, new Set(), leftBehind).map((c) => c.signaturePubkeyB64)).toEqual([
+      "new-anna",
+      "bob",
+    ]);
+    const inChannel = inChannelKeys({ ownKeyB64: null, publisherKeysB64: ["bob"] });
+    expect(channelInviteCandidates(accepted, inChannel, leftBehind).map((c) => c.signaturePubkeyB64)).toEqual([
+      "new-anna",
+    ]);
+  });
+
   it("does not offer a person who publishes the channel", () => {
     // Base walk 2026-11-13: the owner's Invite people listed a publisher.
     const accepted = [contact("pub"), contact("anna")];

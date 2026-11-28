@@ -8,7 +8,7 @@
  */
 import { createMemo, createSignal, onCleanup, onMount, type Accessor } from "solid-js";
 
-import { loadAccepted, subscribeAcceptedChanged } from "../contacts/local-store";
+import { loadPickerContacts, subscribeAcceptedChanged } from "../contacts/local-store";
 import { memberNameOf } from "../profile/member-label";
 import { useProfiles } from "../profile/ProfileContext";
 import { contactEntries, type ContactEntry } from "./who-can-find-me";
@@ -23,6 +23,7 @@ export function useFindableContacts(): Accessor<readonly ContactEntry[]> {
   });
   return createMemo(() => {
     changed();
-    return contactEntries(loadAccepted(), (c) => memberNameOf(profiles.resolve(c.signaturePubkeyB64), "the findable contacts setting"));
+    // UX 16.11: a contact who started over is not offered.
+    return contactEntries(loadPickerContacts(), (c) => memberNameOf(profiles.resolve(c.signaturePubkeyB64), "the findable contacts setting"));
   });
 }

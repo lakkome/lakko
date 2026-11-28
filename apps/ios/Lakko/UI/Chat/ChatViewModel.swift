@@ -3250,8 +3250,12 @@ public final class ChatViewModel: ObservableObject {
     ) -> [ConversationListRow] {
         let rows = ChatListScreen.chatRows(
             viewModel: forwardListModel, flags: flags, readCursors: readCursors)
+        // UX 16.11 — the closed one-to-one of a person who started over is
+        // no target.
         return ConversationList.sorted(
-            rows.filter { $0.endedLine == nil }, pinOrder: PinOrder.storedIds(order))
+            StartedOverPicker.forwardRows(
+                rows.filter { $0.endedLine == nil }, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()),
+            pinOrder: PinOrder.storedIds(order))
     }
 
     /// Section 5.1 — what the timeline calls the ORIGINAL author of

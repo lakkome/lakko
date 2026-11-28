@@ -180,3 +180,29 @@ export function deleteChatOffered(input: {
 }): boolean {
   return input.holdsOneToOne && (input.chatEnded || input.peerKeyLeftBehind);
 }
+
+/** The keys accounts left behind by an unsealed reset (`loadStartedOverKeys`). */
+export type LeftBehindKeys = ReadonlySet<string> | ReadonlyMap<string, unknown>;
+
+/**
+ * UX 16.11 (extended 2026-11-28 by the maintainer): whether a person is
+ * offered in a people picker (invite to a channel, add to a group, a new
+ * group, share a contact, invite to a call, choose who can find me). The row
+ * of an account that started over is not: its devices are gone, so nothing
+ * offered to it can arrive. The new account (new keys, once accepted) is an
+ * ordinary contact and is offered. Contacts itself keeps the old row, and
+ * search may still find it. Pure.
+ */
+export function offeredInPickers(keyB64: string, leftBehind: LeftBehindKeys): boolean {
+  return !leftBehind.has(keyB64);
+}
+
+/** The rows of a people picker without those {@link offeredInPickers}
+ *  refuses, in the order given. Pure. */
+export function pickerRowsWithoutStartedOver<T>(
+  rows: readonly T[],
+  keyOf: (row: T) => string,
+  leftBehind: LeftBehindKeys,
+): T[] {
+  return rows.filter((r) => offeredInPickers(keyOf(r), leftBehind));
+}

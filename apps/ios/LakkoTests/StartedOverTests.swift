@@ -700,3 +700,61 @@ final class UnsealedResetMovesNothingTests: XCTestCase {
         XCTAssertEqual(records.read(accountIdB64: account)?.sealed, false, "the seal was refused at publish")
     }
 }
+
+/// UX 16.11 (extended 2026-11-28) — a contact whose account started over is
+/// offered in no people picker (seen on iOS: channel Invite people listed the
+/// old row). The new account, once accepted, is offered as any contact.
+final class StartedOverPickerTests: XCTestCase {
+
+    private let old = Data(repeating: 0x01, count: 32)
+    private let new = Data(repeating: 0x02, count: 32)
+    private let bob = Data(repeating: 0x03, count: 32)
+    private var startedOver: Set<String> { [base64Encode(old)] }
+
+    private func contact(_ id: Int64, _ key: Data) -> AcceptedContact {
+        AcceptedContact(
+            request: IncomingContactRequest(
+                messageId: id, fromPubkey: key, fromAccountId: Data(repeating: 0xA1, count: 16),
+                fromPseudonym: Data(count: 32), validAfterMs: 0, intro: nil, createdAt: ""),
+            groupIdHex: nil)
+    }
+
+    private var everyone: [AcceptedContact] { [contact(1, old), contact(2, new), contact(3, bob)] }
+
+    func testThePredicate() {
+        XCTAssertFalse(StartedOverPicker.offers(key: old, startedOverKeysB64: startedOver))
+        XCTAssertTrue(StartedOverPicker.offers(key: new, startedOverKeysB64: startedOver), "the new account is")
+        XCTAssertTrue(StartedOverPicker.offers(key: old, startedOverKeysB64: []))
+        XCTAssertEqual(
+            StartedOverPicker.contacts(everyone, startedOverKeysB64: startedOver).map(\.request.fromPubkey),
+            [new, bob])
+        XCTAssertEqual(StartedOverPicker.contacts(everyone, startedOverKeysB64: []), everyone)
+    }
+
+    func testChannelInvitePeopleOffersNoStartedOverContact() {
+        XCTAssertEqual(
+            ChannelInvitePeopleScreen.candidates(everyone, inChannel: [], startedOverKeysB64: startedOver)
+                .map(\.request.fromPubkey),
+            [new, bob])
+        XCTAssertEqual(
+            ChannelInvitePeopleScreen.candidates(everyone, inChannel: [bob], startedOverKeysB64: startedOver)
+                .map(\.request.fromPubkey),
+            [new], "and the ones already in the channel stay out")
+    }
+
+    func testAddMembersOffersNoStartedOverContact() {
+        XCTAssertEqual(
+            AddMembersScreen.offeredContacts(everyone, startedOverKeysB64: startedOver).map(\.request.fromPubkey),
+            [new, bob])
+    }
+
+    func testTheClosedOneToOneIsNoForwardTarget() {
+        let rows = [
+            ConversationListRow(id: "aa", kind: .chat, title: "Anya", preview: "", lastActivityMs: 1, personKey: old),
+            ConversationListRow(id: "bb", kind: .chat, title: "Anya", preview: "", lastActivityMs: 2, personKey: new),
+            ConversationListRow(id: "cc", kind: .group, title: "Team", preview: "", lastActivityMs: 3),
+        ]
+        XCTAssertEqual(StartedOverPicker.forwardRows(rows, startedOverKeysB64: startedOver).map(\.id), ["bb", "cc"])
+        XCTAssertEqual(StartedOverPicker.forwardRows(rows, startedOverKeysB64: []).map(\.id), ["aa", "bb", "cc"])
+    }
+}

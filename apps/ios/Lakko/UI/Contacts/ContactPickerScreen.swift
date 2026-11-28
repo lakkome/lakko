@@ -21,6 +21,13 @@ struct ContactPickerScreen: View {
     /// ADR-0061 — every line follows the interface language.
     @ObservedObject private var l10n = Localization.shared
 
+    /// UX 16.11 — the contacts offered: none whose account started over
+    /// (``StartedOverPicker``).
+    private var offered: [AcceptedContact] {
+        StartedOverPicker.contacts(
+            viewModel.repositoryState.accepted, startedOverKeysB64: viewModel.startedOverKeys)
+    }
+
     var body: some View {
         List {
             if let footer {
@@ -30,14 +37,14 @@ struct ContactPickerScreen: View {
                         .foregroundStyle(Color.lakkoTextMuted)
                 }
             }
-            if viewModel.repositoryState.accepted.isEmpty {
+            if offered.isEmpty {
                 Section {
                     Text(l10n.t("chats.new_chat.no_contacts"))
                         .foregroundStyle(Color.lakkoTextMuted)
                 }
             } else {
                 Section {
-                    ForEach(viewModel.repositoryState.accepted, id: \.request.fromPubkey) { entry in
+                    ForEach(offered, id: \.request.fromPubkey) { entry in
                         ResolvedName(signatureKey: entry.request.fromPubkey) { resolved in
                             let chat = viewModel.chatGroupIdHex(for: entry)
                             let pickable = chat != nil || entry.request.fromAccountId != nil

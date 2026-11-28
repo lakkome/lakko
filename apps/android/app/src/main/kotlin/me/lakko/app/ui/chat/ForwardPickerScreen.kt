@@ -186,7 +186,12 @@ internal fun ConversationPicker(
             // Live memberships only: a pick is a send, and the core
             // refuses one into a group this device has left or been
             // removed from.
-            threads = state.conversations.filter { !it.membershipEnded },
+            // UX 16.11 - nor the closed one-to-one with an account that
+            // started over: nothing sent there arrives.
+            threads = state.conversations.filter {
+                !it.membershipEnded &&
+                    me.lakko.app.contacts.conversationOfferedAsTarget(repository.startedOverOneToOne(it.groupIdHex))
+            },
             flagsMap = flagsMap,
             readCursorMap = readCursorMap,
             nowMs = System.currentTimeMillis(),

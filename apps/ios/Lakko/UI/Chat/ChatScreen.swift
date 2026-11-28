@@ -2265,7 +2265,10 @@ public struct ChatScreen: View {
     /// UX section 10.1 — the person's contacts, with the username their own
     /// profile carries (none = disabled).
     private var contactCandidates: [ContactCardCandidate] {
-        contacts.repositoryState.accepted.map { c in
+        // UX 16.11 — a contact whose account started over is not offered.
+        StartedOverPicker.contacts(
+            contacts.repositoryState.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()
+        ).map { c in
             ContactCardCandidate.make(
                 accountKey: c.request.fromPubkey,
                 name: viewModel.personName(signatureKeyB64: c.request.fromPubkey.base64EncodedString())
