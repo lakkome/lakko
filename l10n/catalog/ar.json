@@ -7945,10 +7945,6 @@
       "text": "تم",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "مُوصى به",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "نرسل رمزًا إليه. أي شخص يستطيع قراءة صندوق البريد هذا يستطيع الدخول إلى حسابك.",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "حفظ عبارة استرداد أيضًا",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "مُوصى به",
       "status": "machine"
     },
     "protect.status.phrase": {

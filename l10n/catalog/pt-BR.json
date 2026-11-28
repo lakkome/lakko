@@ -7945,10 +7945,6 @@
       "text": "Concluído",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Recomendado",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Enviamos um código para ele. Qualquer pessoa que consiga ler essa caixa de e-mail pode entrar na sua conta.",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "Salvar também uma frase de recuperação",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "Recomendado",
       "status": "machine"
     },
     "protect.status.phrase": {

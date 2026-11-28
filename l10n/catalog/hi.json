@@ -7945,10 +7945,6 @@
       "text": "हो गया",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "सुझाया गया",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "हम उस पर एक कोड भेजते हैं। जो भी उस मेलबॉक्स को पढ़ सकता है, वह आपके अकाउंट में आ सकता है।",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "रिकवरी फ़्रेज़ भी सेव करें",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "सुझाया गया",
       "status": "machine"
     },
     "protect.status.phrase": {

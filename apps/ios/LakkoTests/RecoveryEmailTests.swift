@@ -1167,7 +1167,7 @@ final class RecoveryEmailTests: XCTestCase {
     func testEveryKeyTheseScreensUseIsInTheCatalog() {
         let keys = [
             "protect.title", "protect.title_required", "protect.body", "protect.email.title",
-            "protect.email.badge", "protect.email.body", "protect.totp.title", "protect.totp.body",
+            "protect.recommended_badge", "protect.email.body", "protect.totp.title", "protect.totp.body",
             "protect.passkey.title", "protect.passkey.body", "protect.passkey.cancelled", "protect.optional",
             "protect.phrase.title_optional", "protect.phrase.body", "protect.continue",
             "protect.continue_needs", "protect.totp_only.warning", "protect.totp_only.warning_phrase",

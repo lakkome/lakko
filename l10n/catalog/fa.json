@@ -7945,10 +7945,6 @@
       "text": "انجام شد",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "پیشنهادی",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "کدی به آن می‌فرستیم. هر کسی که بتواند آن صندوق ایمیل را بخواند می‌تواند وارد حساب شما شود.",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "عبارت بازیابی هم ذخیره کنید",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "پیشنهادی",
       "status": "machine"
     },
     "protect.status.phrase": {

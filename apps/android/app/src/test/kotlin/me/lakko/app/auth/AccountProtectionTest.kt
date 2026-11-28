@@ -236,6 +236,29 @@ class AccountProtectionTest {
     }
 
     @Test
+    fun `the three ways are drawn authenticator, passkey, then the email last`() {
+        val all = protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = true)
+        assertEquals(listOf(ProtectMethod.TOTP, ProtectMethod.PASSKEY, ProtectMethod.EMAIL), protectStepOrder(all))
+        assertEquals(
+            listOf(ProtectMethod.TOTP, ProtectMethod.EMAIL),
+            protectStepOrder(protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = false)),
+        )
+        assertEquals(
+            listOf(ProtectMethod.TOTP),
+            protectStepOrder(protectStepRows(mailAvailable = false, hasUsername = false)),
+        )
+        // The optional phrase is never among the three.
+        assertFalse(ProtectMethod.PHRASE in protectStepOrder(all))
+    }
+
+    @Test
+    fun `only the optional phrase is marked recommended`() {
+        assertEquals(ProtectMethod.PHRASE, PROTECT_RECOMMENDED)
+        val all = protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = true)
+        assertFalse(PROTECT_RECOMMENDED in protectStepOrder(all))
+    }
+
+    @Test
     fun `a row is done when finished here or already true of the account`() {
         val status = RecoveryEmailStatus(available = true, enabled = true, totp = true)
         val fromAccount = protectStepDone(ProtectStepDone(), status, hasPasskey = true, phraseSaved = true)

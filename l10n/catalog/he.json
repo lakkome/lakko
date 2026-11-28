@@ -7945,10 +7945,6 @@
       "text": "בוצע",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "מומלץ",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "אנחנו שולחים אליו קוד. כל מי שיכול לקרוא את תיבת הדואר הזו יכול להיכנס לחשבון שלכם.",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "שמירת ביטוי שחזור בנוסף",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "מומלץ",
       "status": "machine"
     },
     "protect.status.phrase": {

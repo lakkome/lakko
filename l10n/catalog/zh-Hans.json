@@ -7945,10 +7945,6 @@
       "text": "已完成",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "推荐",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "我们会向它发送验证码。任何能读取该邮箱的人都能进入你的账号。",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "另外保存恢复短语",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "推荐",
       "status": "machine"
     },
     "protect.status.phrase": {

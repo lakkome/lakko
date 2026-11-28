@@ -25,7 +25,7 @@ class RecoveryEmailCatalogTest {
     @Test
     fun `the keys the screens draw are in the catalog`() {
         val keys = listOf(
-            "protect.title", "protect.body", "protect.email.title", "protect.email.badge", "protect.email.body",
+            "protect.title", "protect.body", "protect.email.title", "protect.recommended_badge", "protect.email.body",
             "protect.phrase.title", "protect.phrase.body", "protect.phrase.save.body",
             "protect.phrase.save.show", "protect.phrase.save.failed",
             "recovery_email.title", "recovery_email.body", "recovery_email.field", "recovery_email.invalid",

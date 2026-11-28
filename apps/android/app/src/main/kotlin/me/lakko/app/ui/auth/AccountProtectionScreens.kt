@@ -704,45 +704,44 @@ public fun ProtectAccountStep(
     ) {
         Lead(t("protect.body"))
         Spacer(Modifier.height(16.dp))
-        if (rows.email) {
-            MethodRow(
-                icon = R.drawable.ic_lk_envelope,
-                title = t("protect.email.title") + " · " +
-                    if (done.email) doneMark else t("protect.email.badge"),
-                subtitle = t("protect.email.body"),
-                onClick = { sub = ProtectSub.Email },
-                enabled = !done.email,
-            )
-        }
-        if (rows.totp) {
-            MethodRow(
+        // Maintainer, 2026-11-28: authenticator, passkey, then the email last.
+        for (method in me.lakko.app.auth.protectStepOrder(rows)) when (method) {
+            me.lakko.app.auth.ProtectMethod.TOTP -> MethodRow(
                 icon = R.drawable.ic_lk_clock,
                 title = t("protect.totp.title") + if (done.totp) " · $doneMark" else "",
                 subtitle = t("protect.totp.body"),
                 onClick = { sub = ProtectSub.Totp },
                 enabled = !done.totp,
             )
-        }
-        if (rows.passkey) {
-            MethodRow(
-                icon = R.drawable.ic_lk_passkey,
-                title = t("protect.passkey.title") + if (done.passkey) " · $doneMark" else "",
-                subtitle = t("protect.passkey.body"),
-                onClick = {
-                    passkeyCancelled = false
-                    sub = ProtectSub.Passkey
-                },
-                enabled = !done.passkey,
-            )
-            if (passkeyCancelled && !done.passkey) {
-                // No error styling: nothing went wrong.
-                Lead(
-                    t("protect.passkey.cancelled"),
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
+            me.lakko.app.auth.ProtectMethod.PASSKEY -> {
+                MethodRow(
+                    icon = R.drawable.ic_lk_passkey,
+                    title = t("protect.passkey.title") + if (done.passkey) " · $doneMark" else "",
+                    subtitle = t("protect.passkey.body"),
+                    onClick = {
+                        passkeyCancelled = false
+                        sub = ProtectSub.Passkey
+                    },
+                    enabled = !done.passkey,
                 )
+                if (passkeyCancelled && !done.passkey) {
+                    // No error styling: nothing went wrong.
+                    Lead(
+                        t("protect.passkey.cancelled"),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
+            me.lakko.app.auth.ProtectMethod.EMAIL -> MethodRow(
+                icon = R.drawable.ic_lk_envelope,
+                title = t("protect.email.title") + if (done.email) " · $doneMark" else "",
+                subtitle = t("protect.email.body"),
+                onClick = { sub = ProtectSub.Email },
+                enabled = !done.email,
+            )
+            me.lakko.app.auth.ProtectMethod.PHRASE -> Unit
         }
         if (rows.phrase) {
             Spacer(Modifier.height(12.dp))
@@ -753,7 +752,9 @@ public fun ProtectAccountStep(
             )
             MethodRow(
                 icon = R.drawable.ic_lk_key,
-                title = t("protect.phrase.title_optional") + if (done.phrase) " · $doneMark" else "",
+                // The one row marked `Recommended` (maintainer, 2026-11-28).
+                title = t("protect.phrase.title_optional") + " · " +
+                    if (done.phrase) doneMark else t(me.lakko.app.auth.PROTECT_RECOMMENDED_BADGE_KEY),
                 subtitle = t("protect.phrase.body"),
                 onClick = { sub = ProtectSub.Phrase },
                 enabled = !done.phrase,

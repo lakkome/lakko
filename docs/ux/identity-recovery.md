@@ -2758,9 +2758,6 @@ Protect your account
 If you forget your password or lose this device, this is how
 you get back in. Choose at least one.
 
-  [mail]  Add an email                 Recommended     >
-          We send a code to it. Anyone who can read that
-          mailbox can get into your account.
   [authenticator] Use an authenticator app            >
           A 6-digit code from an app on your phone. If
           the app is only on this device, you lose it
@@ -2768,9 +2765,12 @@ you get back in. Choose at least one.
   [passkey] Create a passkey                           >
           Sign in with your fingerprint, face or screen
           lock. No password to remember.
+  [mail]  Add an email                                 >
+          We send a code to it. Anyone who can read that
+          mailbox can get into your account.
 
 Optional
-  [key]   Also save a recovery phrase                  >
+  [key]   Also save a recovery phrase  Recommended     >
           12 words only you keep. The strongest way back.
 
 [ Continue ]
@@ -2781,9 +2781,16 @@ Optional
   **always** shown: the server refuses to start without the authenticator
   configured (ADR-0073, amended 2026-11-26), so every sign-up has at least
   this row. `Create a passkey` is shown where this device or browser can use
-  passkeys and the account has a username. Order fixed: email,
-  authenticator, passkey, then the optional phrase under the caption
-  `Optional` (`protect.optional`).
+  passkeys and the account has a username. Order fixed: authenticator,
+  passkey, email, then the optional phrase under the caption `Optional`
+  (`protect.optional`).
+- **Order and badge (2026-11-28, maintainer's decision).** The email is
+  last of the three: it is the weakest, since anyone who reads the mailbox
+  can get in (it was first, with the `Recommended` badge, until then). The
+  badge (`protect.recommended_badge`, which replaced `protect.email.badge`)
+  moved to `Also save
+  a recovery phrase`, the only way that brings the chats back with no other
+  device; none of the three required rows carries it.
 - **`Continue`** is the only way off the step. It is disabled until at least
   one of the first three rows is marked `Done`; a saved phrase alone does not
   enable it. Disabled means drawn in the disabled style with the line under

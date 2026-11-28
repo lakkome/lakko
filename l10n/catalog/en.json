@@ -9250,10 +9250,6 @@
       "text": "Done",
       "comment": "Mark on a row of the protect-your-account step that was completed."
     },
-    "protect.email.badge": {
-      "text": "Recommended",
-      "comment": "Small label beside 'Add an email'."
-    },
     "protect.email.body": {
       "text": "We send a code to it. Anyone who can read that mailbox can get into your account.",
       "comment": "Under 'Add an email'. The second sentence is a security warning and must stay.",
@@ -9301,6 +9297,10 @@
     "protect.phrase.title_optional": {
       "text": "Also save a recovery phrase",
       "comment": "Title of the optional recovery phrase row on the 'Protect your account' step."
+    },
+    "protect.recommended_badge": {
+      "text": "Recommended",
+      "comment": "Small label beside 'Also save a recovery phrase' on the protect-your-account step, the one way that brings the chats back with no other device."
     },
     "protect.status.phrase": {
       "text": "Your chats are kept by your recovery phrase",

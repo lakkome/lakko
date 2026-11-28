@@ -7945,10 +7945,6 @@
       "text": "Tamamlandı",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Önerilen",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Bu adrese bir kod göndeririz. O posta kutusunu okuyabilen herkes hesabınıza girebilir.",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "Ayrıca bir kurtarma ifadesi kaydet",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "Önerilen",
       "status": "machine"
     },
     "protect.status.phrase": {

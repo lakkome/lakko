@@ -19,7 +19,9 @@ export type ProtectFactorRow = "email" | "totp" | "passkey";
 export type ProtectChoice = ProtectFactorRow | "phrase";
 
 /**
- * The required rows, in the fixed order email, authenticator, passkey.
+ * The required rows, in the fixed order authenticator, passkey, email
+ * (maintainer, 2026-11-28: email last, the weakest of the three, since
+ * anyone who reads the mailbox can get in; it was first until then).
  *
  *   - `Add an email` is shown when mail is set up on this server and the
  *     account has a username (the stored value is made from the username).
@@ -35,11 +37,21 @@ export function protectStepRows(
   hasUsername: boolean,
   passkeysSupported: boolean,
 ): ProtectFactorRow[] {
-  const rows: ProtectFactorRow[] = [];
-  if (mailAvailable === true && hasUsername) rows.push("email");
-  rows.push("totp");
+  const rows: ProtectFactorRow[] = ["totp"];
   if (passkeysSupported && hasUsername) rows.push("passkey");
+  if (mailAvailable === true && hasUsername) rows.push("email");
   return rows;
+}
+
+/**
+ * Whether a row carries the "Recommended" badge
+ * (`protect.recommended_badge`): only the optional recovery phrase, the one
+ * way that brings the chats back with no other device (maintainer,
+ * 2026-11-28; until then the badge sat on "Add an email"). None of the
+ * three required ways carries it. A row marked Done shows "Done" instead.
+ */
+export function protectRowRecommended(choice: ProtectChoice): boolean {
+  return choice === "phrase";
 }
 
 /** Which rows are done, and so marked `protect.done`. */

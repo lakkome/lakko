@@ -89,7 +89,15 @@ public struct ProtectStep: Equatable {
 
         /// One of the three second factors.
         public var isFactor: Bool { self != .phrase }
+
+        /// The "Recommended" badge (2026-11-28, maintainer): on the optional
+        /// phrase row only, never on one of the three. The catalog key is
+        /// the one the email row carried before.
+        public var badgeKey: String? { self == .phrase ? ProtectStep.recommendedBadgeKey : nil }
     }
+
+    /// The catalog key of the "Recommended" badge.
+    public static let recommendedBadgeKey = "protect.recommended_badge"
 
     public struct Item: Equatable {
         public let row: Row
@@ -120,7 +128,8 @@ public struct ProtectStep: Equatable {
         case none
     }
 
-    /// Email, authenticator, passkey: the three, in that order.
+    /// Authenticator, passkey, email: the three, in that order (2026-11-28,
+    /// maintainer: email, the weakest, last).
     public let factors: [Item]
     /// The optional phrase row, under the `protect.optional` caption.
     public let phrase: Item
@@ -147,10 +156,10 @@ public struct ProtectStep: Equatable {
         leavable: Bool, required: Bool = false
     ) -> ProtectStep {
         var rows: [Row] = []
-        if offersEmail || done.contains(.email) { rows.append(.email) }
         // Always offered: the server refuses to start without it.
         rows.append(.authenticator)
         if passkeysSupported || done.contains(.passkey) { rows.append(.passkey) }
+        if offersEmail || done.contains(.email) { rows.append(.email) }
         let factors = rows.map { Item(row: $0, done: done.contains($0)) }
         let doneFactors = Set(factors.filter(\.done).map(\.row))
         let phraseDone = done.contains(.phrase)

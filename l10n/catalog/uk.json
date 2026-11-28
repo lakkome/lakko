@@ -7945,10 +7945,6 @@
       "text": "Готово",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Рекомендовано",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Ми надішлемо на неї код. Будь-хто, хто може читати цю скриньку, зможе увійти у ваш обліковий запис.",
       "status": "machine"
@@ -7991,6 +7987,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "Також зберегти фразу відновлення",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "Рекомендовано",
       "status": "machine"
     },
     "protect.status.phrase": {

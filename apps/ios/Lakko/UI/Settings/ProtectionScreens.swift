@@ -191,7 +191,7 @@ struct ProtectAccountScreen: View {
         case .email:
             option(
                 icon: .envelope, title: l10n.t("protect.email.title"),
-                badge: l10n.t("protect.email.badge"), detail: l10n.t("protect.email.body"),
+                badge: item.row.badgeKey.map { l10n.t($0) }, detail: l10n.t("protect.email.body"),
                 done: item.done, action: onAddEmail)
         case .authenticator:
             option(
@@ -206,7 +206,7 @@ struct ProtectAccountScreen: View {
         case .phrase:
             option(
                 icon: .key, title: l10n.t("protect.phrase.title_optional"),
-                badge: nil, detail: l10n.t("protect.phrase.body"),
+                badge: item.row.badgeKey.map { l10n.t($0) }, detail: l10n.t("protect.phrase.body"),
                 done: item.done, action: onSavePhrase)
         }
     }

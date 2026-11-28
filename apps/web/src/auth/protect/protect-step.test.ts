@@ -9,6 +9,7 @@ import type { AccountFactors } from "./factors";
 import {
   protectStepCanContinue,
   protectStepDone,
+  protectRowRecommended,
   protectStepRows,
   protectStepShown,
   protectStepTitleKey,
@@ -27,8 +28,15 @@ const factors = (over: Partial<AccountFactors> = {}): AccountFactors => ({
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
 describe("the Protect your account step (UX 19.1a)", () => {
-  it("offers the email, the authenticator, then a passkey, in that order", () => {
-    expect(protectStepRows(true, true, true)).toEqual(["email", "totp", "passkey"]);
+  it("offers the authenticator, a passkey, then the email last (maintainer, 2026-11-28)", () => {
+    expect(protectStepRows(true, true, true)).toEqual(["totp", "passkey", "email"]);
+  });
+
+  it("puts the Recommended badge on the optional phrase only, never on a required way", () => {
+    expect(protectRowRecommended("phrase")).toBe(true);
+    for (const required of ["email", "totp", "passkey"] as const) {
+      expect(protectRowRecommended(required)).toBe(false);
+    }
   });
 
   it("always offers the authenticator, whatever else is missing", () => {
@@ -42,7 +50,7 @@ describe("the Protect your account step (UX 19.1a)", () => {
   });
 
   it("has the passkey row only where this browser can use passkeys", () => {
-    expect(protectStepRows(true, true, false)).toEqual(["email", "totp"]);
+    expect(protectStepRows(true, true, false)).toEqual(["totp", "email"]);
   });
 
   it("has no email and no passkey row for an account without a username", () => {

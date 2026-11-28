@@ -43,6 +43,7 @@ import { phraseProtectedHere, protectionStatus } from "./protection-state";
 import {
   protectStepCanContinue,
   protectStepDone,
+  protectRowRecommended,
   protectStepRows,
   protectStepTitleKey,
   protectStepTotpWarning,
@@ -131,9 +132,9 @@ export default function ProtectAccountPrompt(): JSX.Element {
             <Show
               when={isDone()}
               fallback={
-                <Show when={choice === "email"}>
+                <Show when={protectRowRecommended(choice)}>
                   {" "}
-                  <span class="lk-badge">{t("protect.email.badge")}</span>
+                  <span class="lk-badge">{t("protect.recommended_badge")}</span>
                 </Show>
               }
             >

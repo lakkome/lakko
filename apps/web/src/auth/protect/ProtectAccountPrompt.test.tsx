@@ -88,14 +88,14 @@ beforeEach(() => {
 });
 
 describe("the rows", () => {
-  it("offers the email (Recommended), an authenticator app and a passkey, then the phrase under Optional", () => {
+  it("offers an authenticator app, a passkey and the email last, then the phrase (Recommended) under Optional", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
     expect(rows()).toEqual([
-      "Add an email Recommended",
       "Use an authenticator app",
       "Create a passkey",
-      "Also save a recovery phrase",
+      "Add an email",
+      "Also save a recovery phrase Recommended",
     ]);
     expect(one(".lk-protect-caption").textContent).toBe("Optional");
   });
@@ -103,7 +103,7 @@ describe("the rows", () => {
   it("has no email row when mail is not set up on this server", () => {
     known({ available: false });
     renderUi(() => <ProtectAccountPrompt />);
-    expect(rows()).toEqual(["Use an authenticator app", "Create a passkey", "Also save a recovery phrase"]);
+    expect(rows()).toEqual(["Use an authenticator app", "Create a passkey", "Also save a recovery phrase Recommended"]);
   });
 
   it("is headed 'Protect your account' after sign-up and by the landing title otherwise", () => {
@@ -122,7 +122,7 @@ describe("the rows", () => {
   it("opens the surface of the row that was picked", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[1]?.click();
+    rowButtons()[0]?.click();
     expect(present('[data-testid="totp-setup"]')).toBe(true);
     expect(one("h1").textContent).toBe("Use an authenticator app");
   });
@@ -170,12 +170,12 @@ describe("Continue", () => {
   it("a confirmed email returns to the step, marks its row Done and enables Continue", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[0]?.click();
+    rowButtons()[2]?.click();
     // The form confirmed the address (the server now reports the email).
     adoptProtectionStatus("acct", status({ enabled: true }));
     one<HTMLButtonElement>('[data-testid="email-form"]').click();
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
-    expect(rows()[0]).toBe("Add an email Done");
+    expect(rows()[2]).toBe("Add an email Done");
     const go = button("Continue") as HTMLButtonElement;
     expect(go.disabled).toBe(false);
     expect(go.hasAttribute("aria-describedby")).toBe(false);
@@ -194,10 +194,10 @@ describe("Continue", () => {
   it("a created passkey returns to the step with its row marked Done", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[2]?.click();
+    rowButtons()[1]?.click();
     notePasskeyCount("acct", 1);
     one<HTMLButtonElement>('[data-testid="passkey-offer"]').click();
-    expect(rows()[2]).toBe("Create a passkey Done");
+    expect(rows()[1]).toBe("Create a passkey Done");
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(false);
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
   });
@@ -205,7 +205,7 @@ describe("Continue", () => {
   it("a closed passkey sheet returns to the step with one plain line and nothing done", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[2]?.click();
+    rowButtons()[1]?.click();
     one<HTMLButtonElement>('[data-testid="passkey-cancel"]').click();
     expect(all("p").some((p) => p.textContent === "No passkey was added.")).toBe(true);
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);

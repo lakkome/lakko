@@ -23,10 +23,10 @@ final class ProtectStepTests: XCTestCase {
 
     // MARK: - 19.1a: the step
 
-    func testTheRowsAreEmailAuthenticatorPasskeyAndThePhraseIsApart() {
+    func testTheRowsAreAuthenticatorPasskeyEmailAndThePhraseIsApart() {
         let step = ProtectStep.decide(
             offersEmail: true, passkeysSupported: true, done: [], keepsChats: false, leavable: true)
-        XCTAssertEqual(step.factors.map(\.row), [.email, .authenticator, .passkey])
+        XCTAssertEqual(step.factors.map(\.row), [.authenticator, .passkey, .email], "email, the weakest, last")
         XCTAssertEqual(step.phrase.row, .phrase)
         XCTAssertEqual(step.titleKey, "protect.title")
         XCTAssertNil(step.warning)
@@ -40,8 +40,16 @@ final class ProtectStepTests: XCTestCase {
         let kept = ProtectStep.decide(
             offersEmail: false, passkeysSupported: false, done: [.email, .passkey], keepsChats: false,
             leavable: true)
-        XCTAssertEqual(kept.factors.map(\.row), [.email, .authenticator, .passkey])
-        XCTAssertEqual(kept.factors.map(\.done), [true, false, true])
+        XCTAssertEqual(kept.factors.map(\.row), [.authenticator, .passkey, .email])
+        XCTAssertEqual(kept.factors.map(\.done), [false, true, true])
+    }
+
+    func testRecommendedIsOnThePhraseRowAndOnNoneOfTheThree() {
+        XCTAssertEqual(ProtectStep.Row.phrase.badgeKey, ProtectStep.recommendedBadgeKey)
+        for row in [ProtectStep.Row.authenticator, .passkey, .email] {
+            XCTAssertNil(row.badgeKey, "\(row)")
+        }
+        XCTAssertNotEqual(Localization.text(ProtectStep.recommendedBadgeKey), ProtectStep.recommendedBadgeKey)
     }
 
     func testContinueIsTheOnlyWayOffAndNeedsOneOfTheThree() {

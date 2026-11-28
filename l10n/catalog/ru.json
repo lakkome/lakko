@@ -8237,10 +8237,6 @@
       "text": "Готово",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Рекомендуем",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Мы отправим на неё код. Тот, кто может читать этот ящик, сможет войти в ваш аккаунт.",
       "status": "machine"
@@ -8283,6 +8279,10 @@
     },
     "protect.phrase.title_optional": {
       "text": "Также сохранить фразу восстановления",
+      "status": "machine"
+    },
+    "protect.recommended_badge": {
+      "text": "Рекомендуем",
       "status": "machine"
     },
     "protect.status.phrase": {

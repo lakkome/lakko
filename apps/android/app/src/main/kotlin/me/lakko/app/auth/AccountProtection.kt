@@ -328,8 +328,8 @@ public suspend fun savePhraseKeepingKeys(ports: PhraseKeptPorts): PhraseSavedOut
     return PhraseSavedOutcome.Saved
 }
 
-/** The "Protect your account" step (section 19.1a), in the order drawn:
- *  email, authenticator, passkey, then the optional phrase. */
+/** The "Protect your account" step (section 19.1a): which rows it shows.
+ *  The order they are drawn in is [protectStepOrder]. */
 public data class ProtectStepRows(
     val email: Boolean,
     val totp: Boolean,
@@ -355,6 +355,28 @@ public fun protectStepRows(
     passkey = passkeysSupported && hasUsername,
     phrase = true,
 )
+
+/** One way on the protect step. */
+public enum class ProtectMethod { TOTP, PASSKEY, EMAIL, PHRASE }
+
+/**
+ * The required rows in the order drawn (maintainer, 2026-11-28): the
+ * authenticator app, a passkey, then the email last (the weakest: anyone who
+ * can read the mailbox gets a code). The optional phrase follows under
+ * `Optional` and is not in this list.
+ */
+public fun protectStepOrder(rows: ProtectStepRows): List<ProtectMethod> = listOfNotNull(
+    ProtectMethod.TOTP.takeIf { rows.totp },
+    ProtectMethod.PASSKEY.takeIf { rows.passkey },
+    ProtectMethod.EMAIL.takeIf { rows.email },
+)
+
+/** The one row the step marks `Recommended` (maintainer, 2026-11-28): the
+ *  optional "Also save a recovery phrase", never one of the three. */
+public val PROTECT_RECOMMENDED: ProtectMethod = ProtectMethod.PHRASE
+
+/** The catalog key of the `Recommended` label. */
+public const val PROTECT_RECOMMENDED_BADGE_KEY: String = "protect.recommended_badge"
 
 /** Which rows of the step are done (each is marked `protect.done`). */
 public data class ProtectStepDone(
