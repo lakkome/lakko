@@ -2879,8 +2879,7 @@ private struct SessionRoot: View, Equatable {
                 hasUsername: !account.username.isEmpty,
                 onAddEmail: { push(.recoveryEmail(remove: false), on: tab) },
                 onAddAuthenticator: { push(.authenticator, on: tab) },
-                onAddPasskey: { push(.passkeys, on: tab) },
-                onSavePhrase: { push(.savePhrase, on: tab) }
+                onAddPasskey: { push(.passkeys, on: tab) }
             )
         case .authenticator:
             // UX 19.1b — the same screen the sign-up step shows.

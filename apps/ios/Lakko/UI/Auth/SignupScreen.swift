@@ -194,8 +194,9 @@ public struct SignupScreen: View {
 /// `Add an email`, `Use an authenticator app` or `Create a passkey`. Each
 /// runs its flow and returns here with its row marked done; `Continue` is
 /// the only way off the step and is enabled once one of the three is done.
-/// `Save a recovery phrase`, the first row (Recommended), does not count
-/// toward `Continue` and returns here too.
+/// The recovery phrase is not on the step (2026-11-29, maintainer): the
+/// "Your chats depend on your password" dialog opens after `Continue` by its
+/// normal rule and offers it.
 /// The passkey row runs the existing passkey creation under sign-up's fresh
 /// grant; the keys are then stored for the passkey with nothing to choose,
 /// wherever the platform can carry them (UX `docs/ux/identity-recovery.md`
@@ -211,7 +212,6 @@ struct SignupProtectScreen: View {
         case protect
         case email
         case authenticator
-        case phrase
         case passkey
         /// The result line of the passkey step, then back to the step.
         case result(UiText)
@@ -267,12 +267,7 @@ struct SignupProtectScreen: View {
                     passkeyCancelled = false
                     step = .passkey
                 },
-                onSavePhrase: { step = .phrase },
-                onLeave: {
-                    // The step said it; the app does not say it again.
-                    center.closePasswordOnlyNoticeAfterSignUp(accountIdB64: account?.accountIdB64)
-                    onDone()
-                },
+                onLeave: onDone,
                 required: required,
                 passkeyNote: passkeyCancelled
                     ? (text: l10n.t(SignupPasskeyStep.cancelledKey), isError: false) : nil
@@ -291,17 +286,6 @@ struct SignupProtectScreen: View {
                 authRepository: authRepository, atSignUp: true,
                 onSetUp: { center.authenticatorAdded() },
                 onClose: { step = .protect })
-        case .phrase:
-            // Saving a phrase changes no key (UX 19.5): the words the device
-            // holds are shown and confirmed, and the step is returned to.
-            VStack(spacing: 0) {
-                SavePhraseScreen(
-                    authRepository: authRepository, center: center,
-                    onDone: { step = .protect })
-                AuthLinkRow(title: l10n.t("common.back"), action: { step = .protect })
-                    .padding(.bottom, 16)
-            }
-            .background(Color.lakkoBackground.ignoresSafeArea())
         case .passkey:
             AuthScreen {
                 AuthTitle(

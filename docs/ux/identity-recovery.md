@@ -2718,7 +2718,8 @@ What was decided:
   month after someone reset its keys.
 - Adding an email can be skipped, with a warning. **Superseded 2026-11-26:**
   one of an email, an authenticator app or a passkey is required at
-  sign-up; the phrase is an optional extra and does not count (19.1a).
+  sign-up; the phrase does not count, and since 2026-11-29 it is not on
+  that step at all (19.1a).
 - When the account has an authenticator, its code is asked for as well.
 
 ### 19.1 One kind of account (rewritten 2026-11-26)
@@ -2745,10 +2746,10 @@ reset (ADR-0101). No screen promises more.
 second way to confirm it is you is **required** at sign-up: a recovery
 email, an authenticator app or a passkey. It is what a key reset asks for
 after the password (15.1b), and since ADR-0101 a reset brings the chats,
-groups, channels and recent history back. The recovery phrase stays on the
-step (since 2026-11-29 as its first row) but is not required; it is
-**not** one of the three, because a person who later loses it is left with
-nothing. There is no `Not now`, no "Continue
+groups, channels and recent history back. The recovery phrase is **not**
+one of the three, because a person who later loses it is left with
+nothing, and since 2026-11-29 it is not on the step at all (see the note
+below). There is no `Not now`, no "Continue
 without protection?" and no banner. The earlier text of this subsection
 (2026-10-12) is replaced by what follows.
 
@@ -2759,8 +2760,6 @@ Protect your account
 If you forget your password or lose this device, this is how
 you get back in. Choose at least one.
 
-  [key]   Save a recovery phrase  Recommended          >
-          12 words only you keep. The strongest way back.
   [authenticator] Use an authenticator app            >
           A 6-digit code from an app on your phone. If
           the app is only on this device, you lose it
@@ -2773,37 +2772,45 @@ you get back in. Choose at least one.
           mailbox can get into your account.
 
 [ Continue ]
-Add an authenticator app, a passkey or an email to continue.
+Choose one to continue.
 ```
+
+**2026-11-29, later the same day (maintainer's decision, replaces the
+phrase-first list of that morning):** the step is about the account's
+second way in only. The recovery phrase row, its `Recommended` badge
+(`protect.recommended_badge`, removed) and the honest notice of 19.1d with
+its `Save a recovery phrase` button are gone from the step: they mixed two
+things on one screen. The phrase is offered in the once-per-device dialog
+"Your chats depend on your password" (19.1d, place 3), which opens right
+after `Continue` by its normal rule, and in Settings; never on the protect
+step. The authenticator-only warning stays, since it is about the factors.
 
 - **Rows.** `Add an email` is shown when mail is set up on this server and
   the account has a username (as before). `Use an authenticator app` is
   **always** shown: the server refuses to start without the authenticator
   configured (ADR-0073, amended 2026-11-26), so every sign-up has at least
   this row. `Create a passkey` is shown where this device or browser can use
-  passkeys and the account has a username. Order fixed: the phrase,
-  authenticator, passkey, email, in one list. **2026-11-29 (maintainer's
-  decision):** the phrase row moved from a separate block under the caption
-  `Optional` (`protect.optional`, removed: a row badged `Recommended` under
-  `Optional` contradicted itself) to the top of the one list; it still does
-  not count toward `Continue`.
+  passkeys and the account has a username. Order fixed: authenticator,
+  passkey, email. (On the morning of 2026-11-29 the phrase row moved from a
+  separate block under the caption `Optional`, `protect.optional`, removed,
+  to the top of the one list; later that day it left the step, see the
+  note above.)
 - **Order and badge (2026-11-28, maintainer's decision).** The email is
   last of the three: it is the weakest, since anyone who reads the mailbox
   can get in (it was first, with the `Recommended` badge, until then). The
   badge (`protect.recommended_badge`, which replaced `protect.email.badge`)
-  moved to the phrase row, the only way that brings the chats back with no
-  other device; none of the three required rows carries it. **2026-11-29
-  (maintainer's decision):** the phrase row is first and its title is
-  `Save a recovery phrase` (`protect.phrase.title`, the key the 19.5 screen
-  already uses); `Also save a recovery phrase`
-  (`protect.phrase.title_optional`) is removed.
+  moved to the phrase row; none of the three required rows carries it.
+  (2026-11-29 morning: the phrase row was first, titled `Save a recovery
+  phrase`; `protect.phrase.title_optional` was removed. Later that day the
+  row and the badge left the step; no row carries a badge.)
 - **`Continue`** is the only way off the step. It is disabled until at least
-  one of the authenticator, passkey and email rows is marked `Done`; a saved
-  phrase alone does not enable it. Disabled means drawn in the disabled style with the line under
-  it "Add an authenticator app, a passkey or an email to continue."
-  (`protect.continue_needs`), never hidden. Once enabled it goes to the app.
-  (Until 2026-11-29 the line read "Choose one of the first three to
-  continue.", wrong once the phrase became the first row; maintainer.)
+  one of the rows is marked `Done`. Disabled means drawn in the disabled
+  style with the line under it "Choose one to continue."
+  (`protect.continue_needs`), never hidden. Once enabled it goes to the app,
+  where the dialog of 19.1d (place 3) may open by its normal rule. (Until
+  the morning of 2026-11-29 the line read "Choose one of the first three to
+  continue.", then "Add an authenticator app, a passkey or an email to
+  continue." while the phrase was a row; maintainer.)
 - **The authenticator alone** (maintainer, 2026-11-26) is allowed, with a
   warning. When the authenticator is the only one of the three marked
   `Done`, a note in the `--warning` colour token (not the danger colour),
@@ -2813,8 +2820,9 @@ Add an authenticator app, a passkey or an email to continue.
   > If you lose your authenticator app, you will not be able to get this
   > account back. Add an email or a passkey as well.
 
-  (`protect.totp_only.warning`). When a phrase was also saved on the step,
-  it reads instead: "If you lose both your authenticator app and your
+  (`protect.totp_only.warning`). When the account already has a saved
+  phrase (an account the landing rule of 19.1c puts here), it reads
+  instead: "If you lose both your authenticator app and your
   recovery phrase, you will not be able to get this account back."
   (`protect.totp_only.warning_phrase`). `Continue` stays enabled; the note
   goes as soon as an email or a passkey is added. It is announced once by
@@ -2823,19 +2831,19 @@ Add an authenticator app, a passkey or an email to continue.
   19.1b, passkey the existing creation) and returns here with the row marked
   `Done`; the person may add another before `Continue`. A row marked `Done`
   can be opened again only from Settings.
-- **The phrase.** `Save a recovery phrase` runs 19.5 and returns here
-  with the row marked `Done`; it no longer ends the step by itself (it did
-  before 2026-11-26). Since the email vault was removed (2026-11-26) the
-  order no longer matters: an email never holds the keys.
-- **The honest notice** of 19.1d stands under the rows, below the
-  authenticator-only note when both apply, as soon as a factor is `Done`
-  and neither a phrase nor a passkey that keeps the chats is.
+- **The phrase.** Not on the step since 2026-11-29 (maintainer). Until
+  then `Save a recovery phrase` ran 19.5 from a row of the step and returned
+  here with the row marked `Done` (before 2026-11-26 it ended the step).
+- **The honest notice** of 19.1d is not on the step since 2026-11-29
+  (maintainer); it opens as the dialog after `Continue` (19.1d, place 3).
+  Until then it stood under the rows once a factor was `Done`.
 - **Copy changes.** `protect.body` gains "Choose at least one."; the
   passkey row's body is unchanged; the phrase row's body drops "Stronger,
   and nothing to do with email." for "The strongest way back." (the
   existing `protect.phrase.body`); its title becomes `Also save a recovery
-  phrase` (`protect.phrase.title_optional`). **2026-11-29:** the title is
-  `Save a recovery phrase` (`protect.phrase.title`) again, the row first.
+  phrase` (`protect.phrase.title_optional`). **2026-11-29:** the title was
+  `Save a recovery phrase` (`protect.phrase.title`) again, the row first,
+  and later that day the row left the step.
 - **Removed:** `protect.skip`, `protect.skip.confirm.*`,
   `protect.banner.none`, `protect.banner.action`, `protect.status.none`, and
   the line "An account with a passkey does not show the 'no way back in'
@@ -2995,14 +3003,15 @@ chats." (`protect.password_only.passkey_no_seal`).
 
 **Where it shows:**
 
-1. **The sign-up step** (19.1a), under the rows, once a second way in is
-   `Done` and while neither a phrase nor a passkey that keeps the chats is.
-   It does not block `Continue`.
+1. ~~**The sign-up step** (19.1a), under the rows.~~ Removed 2026-11-29
+   (maintainer): the step is about the second way in only. After a sign-up
+   the dialog of place 3 opens right after `Continue`, by its normal rule;
+   it is held back while the step is on screen.
 2. **Settings > Security > Recovery** (10.1), at the top, for as long as
    the account is kept by the password only. It cannot be dismissed. The
    status line of Settings > Account (19.1c) says the same in one line.
 3. **Once after a sign-in on a device**, the first time the app opens
-   there: the app's own dialog (`LakkoDialog`) with the same title and body,
+   there (after a sign-up: right after the protect step's `Continue`): the app's own dialog (`LakkoDialog`) with the same title and body,
    `Save a recovery phrase` as the main action and `Not now` (plain), which
    closes it for good on this device. Not after a key reset: the reset's
    own screens already said what was kept (15.1c).

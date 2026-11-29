@@ -7985,10 +7985,6 @@
       "text": "Kurtarma ifadesi kaydet",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "Önerilen",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "Sohbetlerinizi kurtarma ifadeniz koruyor",
       "status": "machine"

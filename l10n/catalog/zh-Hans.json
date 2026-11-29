@@ -7985,10 +7985,6 @@
       "text": "保存恢复短语",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "推荐",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "你的聊天由恢复短语保留",
       "status": "machine"

@@ -77,9 +77,11 @@ struct LakkoConfirmDialog: View {
 // MARK: - Protect your account
 
 /// "Protect your account" (UX 19.1a): the three second ways in (a recovery
-/// email, an authenticator app, a passkey), of which one is required, and
-/// the optional recovery phrase. No `Not now`: `Continue` is the only way
-/// off the step and stays disabled until one of the three is done. The same
+/// email, an authenticator app, a passkey), of which one is required. No
+/// recovery phrase and no "Your chats depend on your password" here
+/// (2026-11-29, maintainer): the dialog after the step offers the phrase.
+/// No `Not now`: `Continue` is the only way off the step and stays disabled
+/// until one of the three is done. The same
 /// screen is the Settings entry (no `Continue`) and the step the landing
 /// rule puts in front of the app (19.1c, `required`).
 struct ProtectAccountScreen: View {
@@ -90,7 +92,6 @@ struct ProtectAccountScreen: View {
     let onAddEmail: () -> Void
     let onAddAuthenticator: () -> Void
     let onAddPasskey: () -> Void
-    let onSavePhrase: () -> Void
     /// Leave the step (`Continue`); `nil` for the Settings entry.
     var onLeave: (() -> Void)?
     /// The landing rule put the step here: its heading says so.
@@ -107,8 +108,8 @@ struct ProtectAccountScreen: View {
                 available: center.status?.available ?? false, hasUsername: hasUsername),
             // Every iOS version this app runs on can use passkeys.
             passkeysSupported: hasUsername,
-            done: ProtectStep.done(factors: Self.knownFactors(center), phraseSaved: center.phraseSaved),
-            keepsChats: center.keepsChats,
+            done: ProtectStep.done(factors: Self.knownFactors(center)),
+            phraseSaved: center.phraseSaved,
             leavable: onLeave != nil,
             required: required)
     }
@@ -127,7 +128,7 @@ struct ProtectAccountScreen: View {
         AuthScreen {
             AuthTitle(title: l10n.t(layout.titleKey), subtitle: l10n.t("protect.body"))
 
-            card(layout.rows)
+            card(layout.factors)
 
             // The email needs a username. A guest account never reaches this
             // step without one (it chooses it right before, ``GuestRoot``);
@@ -141,13 +142,6 @@ struct ProtectAccountScreen: View {
 
             if let warning = layout.warning {
                 ProtectWarningNote(text: l10n.t(warning.key))
-            }
-            if layout.showsPasswordOnlyNotice {
-                PasswordOnlyNoticeView(
-                    showsPasskeyNoSeal: PasswordOnlyNotice.showsPasskeyNoSeal(
-                        factors: Self.knownFactors(center), seals: center.seals),
-                    onSavePhrase: onSavePhrase,
-                    onAddPasskey: hasUsername ? onAddPasskey : nil)
             }
 
             if case .continueOn(let enabled) = layout.footer {
@@ -184,28 +178,23 @@ struct ProtectAccountScreen: View {
         case .email:
             option(
                 icon: .envelope, title: l10n.t("protect.email.title"),
-                badge: item.row.badgeKey.map { l10n.t($0) }, detail: l10n.t("protect.email.body"),
+                detail: l10n.t("protect.email.body"),
                 done: item.done, action: onAddEmail)
         case .authenticator:
             option(
                 icon: .smartphone, title: l10n.t("protect.totp.title"),
-                badge: nil, detail: l10n.t("protect.totp.body"),
+                detail: l10n.t("protect.totp.body"),
                 done: item.done, action: onAddAuthenticator)
         case .passkey:
             option(
                 icon: .passkey, title: l10n.t("protect.passkey.title"),
-                badge: nil, detail: l10n.t("protect.passkey.body"),
+                detail: l10n.t("protect.passkey.body"),
                 done: item.done, action: onAddPasskey)
-        case .phrase:
-            option(
-                icon: .key, title: l10n.t("protect.phrase.title"),
-                badge: item.row.badgeKey.map { l10n.t($0) }, detail: l10n.t("protect.phrase.body"),
-                done: item.done, action: onSavePhrase)
         }
     }
 
     private func option(
-        icon: LkIcon, title: String, badge: String?, detail: String, done: Bool,
+        icon: LkIcon, title: String, detail: String, done: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -214,16 +203,9 @@ struct ProtectAccountScreen: View {
                     .frame(width: 28)
                     .foregroundStyle(Color.lakkoAccent)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(title)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Color.lakkoText)
-                        if let badge, !done {
-                            Text(badge)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.lakkoAccent)
-                        }
-                    }
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Color.lakkoText)
                     Text(detail)
                         .font(.footnote)
                         .foregroundStyle(Color.lakkoTextMuted)
@@ -276,8 +258,8 @@ struct ProtectWarningNote: View {
 }
 
 /// "Your chats depend on your password" (UX 19.1d): one copy, in the warning
-/// colour, with its two actions. Drawn on the sign-up step and at the top of
-/// Settings > Security > Recovery; the once-per-device dialog carries the
+/// colour, with its two actions. Drawn at the top of Settings > Security >
+/// Recovery (never on the sign-up step since 2026-11-29); the once-per-device dialog carries the
 /// same title and body.
 struct PasswordOnlyNoticeView: View {
     /// The account has a passkey and none keeps the chats.

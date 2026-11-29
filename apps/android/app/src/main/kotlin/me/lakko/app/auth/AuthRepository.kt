@@ -4353,8 +4353,9 @@ public class AuthRepository(
     /** UX 19.1d, place 3: the once-per-device dialog, the first time the app
      *  opens after a sign-in on a device, never after a key reset. */
     private fun evaluatePasswordOnlyDialog(accountIdB64: String, view: SealAnnouncementView) {
-        // F6 (2026-11-29) — while the "Protect your account" step is owed it
-        // shows the notice itself; its `Continue` spends the dialog.
+        // Not while the "Protect your account" step is owed: the dialog opens
+        // after its `Continue` (maintainer, 2026-11-29: the step offers no
+        // phrase, the dialog does).
         if (mutableProtectStepOwed.value) {
             mutablePasswordOnlyDialog.value = false
             return
@@ -4422,12 +4423,11 @@ public class AuthRepository(
         if (factors?.any != true) return false
         protectionStore.setProtectStepOwed(accountIdB64, false)
         mutableProtectStepOwed.value = false
-        // Fix 2026-11-29 (F6) — the step carries the notice "Your chats
-        // depend on your password" itself (19.1d, its place on the step), so
-        // the once-per-device dialog for this sign-in is spent here: before
-        // it the dialog opened right after `Continue` with the same words.
-        protectionStore.markPasswordOnlyDialogShown(accountIdB64)
-        mutablePasswordOnlyDialog.value = false
+        // The step says nothing about the phrase (maintainer, 2026-11-29):
+        // the once-per-device dialog of 19.1d, held back while the step was
+        // up, is decided now by its normal rule from what is known, and again
+        // when the announcement below is read.
+        mutableSealView.value?.let { evaluatePasswordOnlyDialog(accountIdB64, it) }
         // ADR-0101 section 10: a sign-up's landing can run before the
         // account's first directory row exists, and then announces nothing.
         // By `Continue` the row is there: the account leaves the step with

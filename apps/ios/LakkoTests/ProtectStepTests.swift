@@ -23,69 +23,60 @@ final class ProtectStepTests: XCTestCase {
 
     // MARK: - 19.1a: the step
 
-    func testThePhraseIsFirstThenAuthenticatorPasskeyEmailInOneList() {
+    func testTheRowsAreAuthenticatorPasskeyEmailAndNoPhrase() {
         let step = ProtectStep.decide(
-            offersEmail: true, passkeysSupported: true, done: [], keepsChats: false, leavable: true)
+            offersEmail: true, passkeysSupported: true, done: [], leavable: true)
+        // The step is about the second way in only (2026-11-29, maintainer):
+        // these three rows and nothing else.
         XCTAssertEqual(step.factors.map(\.row), [.authenticator, .passkey, .email], "email, the weakest, last")
-        XCTAssertEqual(step.phrase.row, .phrase)
-        // One list, the phrase first (2026-11-29, maintainer).
-        XCTAssertEqual(step.rows.map(\.row), [.phrase, .authenticator, .passkey, .email])
         XCTAssertEqual(step.titleKey, "protect.title")
         XCTAssertNil(step.warning)
-        XCTAssertFalse(step.showsPasswordOnlyNotice, "nothing is done yet")
         // The authenticator row is always there; the others only where they
         // can be used.
         let bare = ProtectStep.decide(
-            offersEmail: false, passkeysSupported: false, done: [], keepsChats: false, leavable: true)
+            offersEmail: false, passkeysSupported: false, done: [], leavable: true)
         XCTAssertEqual(bare.factors.map(\.row), [.authenticator])
-        XCTAssertEqual(bare.rows.map(\.row), [.phrase, .authenticator])
         // A row that is done is shown even where it could not be added now.
         let kept = ProtectStep.decide(
-            offersEmail: false, passkeysSupported: false, done: [.email, .passkey], keepsChats: false,
-            leavable: true)
+            offersEmail: false, passkeysSupported: false, done: [.email, .passkey], leavable: true)
         XCTAssertEqual(kept.factors.map(\.row), [.authenticator, .passkey, .email])
         XCTAssertEqual(kept.factors.map(\.done), [false, true, true])
-    }
-
-    func testRecommendedIsOnThePhraseRowAndOnNoneOfTheThree() {
-        XCTAssertEqual(ProtectStep.Row.phrase.badgeKey, ProtectStep.recommendedBadgeKey)
-        for row in [ProtectStep.Row.authenticator, .passkey, .email] {
-            XCTAssertNil(row.badgeKey, "\(row)")
-        }
-        XCTAssertNotEqual(Localization.text(ProtectStep.recommendedBadgeKey), ProtectStep.recommendedBadgeKey)
+        // A saved phrase changes no row and enables nothing.
+        let saved = ProtectStep.decide(
+            offersEmail: true, passkeysSupported: true, done: [], phraseSaved: true, leavable: true)
+        XCTAssertEqual(saved.factors.map(\.row), [.authenticator, .passkey, .email])
+        XCTAssertEqual(saved.footer, .continueOn(enabled: false))
     }
 
     func testContinueIsTheOnlyWayOffAndNeedsOneOfTheThree() {
         func footer(_ done: Set<ProtectStep.Row>) -> ProtectStep.Footer {
             ProtectStep.decide(
-                offersEmail: true, passkeysSupported: true, done: done, keepsChats: false, leavable: true).footer
+                offersEmail: true, passkeysSupported: true, done: done, leavable: true).footer
         }
         XCTAssertEqual(footer([]), .continueOn(enabled: false))
-        // A saved phrase alone does not enable it.
-        XCTAssertEqual(footer([.phrase]), .continueOn(enabled: false))
         for row in [ProtectStep.Row.email, .authenticator, .passkey] {
             XCTAssertEqual(footer([row]), .continueOn(enabled: true), "\(row)")
         }
         // The Settings entry has no footer of its own.
         XCTAssertEqual(
             ProtectStep.decide(
-                offersEmail: true, passkeysSupported: true, done: [], keepsChats: false, leavable: false).footer,
+                offersEmail: true, passkeysSupported: true, done: [], leavable: false).footer,
             ProtectStep.Footer.none)
         // The landing rule's heading.
         XCTAssertEqual(
             ProtectStep.decide(
-                offersEmail: true, passkeysSupported: true, done: [], keepsChats: false, leavable: true,
+                offersEmail: true, passkeysSupported: true, done: [], leavable: true,
                 required: true).titleKey,
             "protect.title_required")
     }
 
     func testTheAuthenticatorAloneIsAllowedWithAWarning() {
-        func warning(_ done: Set<ProtectStep.Row>) -> ProtectStep.Warning? {
+        func warning(_ done: Set<ProtectStep.Row>, phrase: Bool = false) -> ProtectStep.Warning? {
             ProtectStep.decide(
-                offersEmail: true, passkeysSupported: true, done: done, keepsChats: false, leavable: true).warning
+                offersEmail: true, passkeysSupported: true, done: done, phraseSaved: phrase, leavable: true).warning
         }
         XCTAssertEqual(warning([.authenticator]), .authenticatorOnly)
-        XCTAssertEqual(warning([.authenticator, .phrase]), .authenticatorOnlyWithPhrase)
+        XCTAssertEqual(warning([.authenticator], phrase: true), .authenticatorOnlyWithPhrase)
         XCTAssertEqual(ProtectStep.Warning.authenticatorOnly.key, "protect.totp_only.warning")
         XCTAssertEqual(ProtectStep.Warning.authenticatorOnlyWithPhrase.key, "protect.totp_only.warning_phrase")
         // It goes as soon as an email or a passkey is added.
@@ -95,23 +86,9 @@ final class ProtectStepTests: XCTestCase {
         XCTAssertNil(warning([.email]))
     }
 
-    func testTheHonestNoticeStandsOnceAFactorIsDoneAndNothingKeepsTheChats() {
-        func notice(_ done: Set<ProtectStep.Row>, keeps: Bool = false) -> Bool {
-            ProtectStep.decide(
-                offersEmail: true, passkeysSupported: true, done: done, keepsChats: keeps, leavable: true)
-                .showsPasswordOnlyNotice
-        }
-        XCTAssertFalse(notice([]))
-        XCTAssertTrue(notice([.email]))
-        XCTAssertTrue(notice([.passkey]), "a passkey that gave no secret keeps nothing")
-        XCTAssertFalse(notice([.passkey], keeps: true), "a passkey that keeps the chats")
-        XCTAssertFalse(notice([.email, .phrase]), "a saved phrase")
-        XCTAssertFalse(notice([.phrase]), "no second way in yet")
-    }
-
     func testTheDoneRowsFollowTheAccount() {
-        XCTAssertEqual(ProtectStep.done(factors: factors(true, false, true), phraseSaved: true), [.email, .passkey, .phrase])
-        XCTAssertEqual(ProtectStep.done(factors: nil, phraseSaved: false), [])
+        XCTAssertEqual(ProtectStep.done(factors: factors(true, false, true)), [.email, .passkey])
+        XCTAssertEqual(ProtectStep.done(factors: nil), [])
         XCTAssertTrue(ProtectStep.offersEmail(available: true, hasUsername: true))
         XCTAssertFalse(ProtectStep.offersEmail(available: false, hasUsername: true))
         XCTAssertFalse(ProtectStep.offersEmail(available: true, hasUsername: false))
@@ -133,7 +110,6 @@ final class ProtectStepTests: XCTestCase {
         XCTAssertFalse(LastFactor.refuses(removing: .email, factors: factors(true, true, false)))
         XCTAssertFalse(LastFactor.refuses(removing: .email, factors: factors(false, true, false)), "not the email")
         XCTAssertFalse(LastFactor.refuses(removing: .email, factors: nil), "the server still refuses")
-        XCTAssertFalse(LastFactor.refuses(removing: .phrase, factors: factors(true, false, false)))
         // One of two passkeys may go; the last one of the only factor may not.
         XCTAssertTrue(LastFactor.refusesPasskeyRemoval(passkeyCount: 1, factors: factors(false, false, true)))
         XCTAssertFalse(LastFactor.refusesPasskeyRemoval(passkeyCount: 2, factors: factors(false, false, true)))

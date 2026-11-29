@@ -8277,10 +8277,6 @@
       "text": "Сохранить фразу восстановления",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "Рекомендуем",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "Ваши чаты сохраняет фраза восстановления",
       "status": "machine"

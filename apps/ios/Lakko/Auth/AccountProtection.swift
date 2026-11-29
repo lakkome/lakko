@@ -77,27 +77,18 @@ public struct AccountFactors: Equatable, Sendable {
 
 /// The "Protect your account" step (UX 19.1a), pure: which rows it has,
 /// which are done, whether `Continue` is enabled, and what stands under the
-/// rows.
+/// rows. The step is about the second way in only: no recovery phrase row
+/// and no "Your chats depend on your password" notice (2026-11-29,
+/// maintainer); the phrase is offered by that notice's dialog after the
+/// step and in Settings.
 public struct ProtectStep: Equatable {
 
+    /// One of the three second factors: every row of the step.
     public enum Row: Hashable, Sendable {
         case email
         case authenticator
         case passkey
-        /// The first row (Recommended): it does not count as one of the three.
-        case phrase
-
-        /// One of the three second factors.
-        public var isFactor: Bool { self != .phrase }
-
-        /// The "Recommended" badge (2026-11-28, maintainer): on the phrase
-        /// row only, never on one of the three. The catalog key is
-        /// the one the email row carried before.
-        public var badgeKey: String? { self == .phrase ? ProtectStep.recommendedBadgeKey : nil }
     }
-
-    /// The catalog key of the "Recommended" badge.
-    public static let recommendedBadgeKey = "protect.recommended_badge"
 
     public struct Item: Equatable {
         public let row: Row
@@ -128,17 +119,10 @@ public struct ProtectStep: Equatable {
         case none
     }
 
-    /// Authenticator, passkey, email: the three, in that order (2026-11-28,
+    /// Authenticator, passkey, email: the rows, in that order (2026-11-28,
     /// maintainer: email, the weakest, last).
     public let factors: [Item]
-    /// The phrase row. It does not count toward `Continue`.
-    public let phrase: Item
     public let warning: Warning?
-    /// Every row in the order drawn, in one list: the phrase first, then
-    /// the three (2026-11-29, maintainer: no separate `Optional` block).
-    public var rows: [Item] { [phrase] + factors }
-    /// The honest notice of 19.1d stands under the rows.
-    public let showsPasswordOnlyNotice: Bool
     public let footer: Footer
     /// `protect.title`, or `protect.title_required` when the landing rule
     /// put the step in front of the app.
@@ -149,13 +133,13 @@ public struct ProtectStep: Equatable {
     ///   - passkeysSupported: this device can use passkeys and the account
     ///     has a username.
     ///   - done: the rows already done.
-    ///   - keepsChats: a phrase is saved or a passkey keeps the chats
-    ///     (``AccountSeals/keptBy`` is not the password alone).
+    ///   - phraseSaved: a recovery phrase was saved earlier; it only picks
+    ///     the wording of the authenticator-only note.
     ///   - leavable: the step has its own `Continue` (after sign-up, and
     ///     at a landing); `false` for the Settings entry.
     ///   - required: shown by the landing rule (19.1c).
     public static func decide(
-        offersEmail: Bool, passkeysSupported: Bool, done: Set<Row>, keepsChats: Bool,
+        offersEmail: Bool, passkeysSupported: Bool, done: Set<Row>, phraseSaved: Bool = false,
         leavable: Bool, required: Bool = false
     ) -> ProtectStep {
         var rows: [Row] = []
@@ -165,29 +149,25 @@ public struct ProtectStep: Equatable {
         if offersEmail || done.contains(.email) { rows.append(.email) }
         let factors = rows.map { Item(row: $0, done: done.contains($0)) }
         let doneFactors = Set(factors.filter(\.done).map(\.row))
-        let phraseDone = done.contains(.phrase)
         let warning: Warning?
         if doneFactors == [.authenticator] {
-            warning = phraseDone ? .authenticatorOnlyWithPhrase : .authenticatorOnly
+            warning = phraseSaved ? .authenticatorOnlyWithPhrase : .authenticatorOnly
         } else {
             warning = nil
         }
         return ProtectStep(
             factors: factors,
-            phrase: Item(row: .phrase, done: phraseDone),
             warning: warning,
-            showsPasswordOnlyNotice: !doneFactors.isEmpty && !keepsChats && !phraseDone,
             footer: leavable ? .continueOn(enabled: !doneFactors.isEmpty) : .none,
             titleKey: required ? "protect.title_required" : "protect.title")
     }
 
     /// The rows the account's state marks done.
-    public static func done(factors: AccountFactors?, phraseSaved: Bool) -> Set<Row> {
+    public static func done(factors: AccountFactors?) -> Set<Row> {
         var done: Set<Row> = []
         if factors?.email == true { done.insert(.email) }
         if factors?.authenticator == true { done.insert(.authenticator) }
         if factors?.passkey == true { done.insert(.passkey) }
-        if phraseSaved { done.insert(.phrase) }
         return done
     }
 
@@ -225,7 +205,6 @@ public enum LastFactor {
         case .email: return factors.email
         case .authenticator: return factors.authenticator
         case .passkey: return factors.passkey
-        case .phrase: return false
         }
     }
 
@@ -273,7 +252,7 @@ public enum AuthenticatorOnly {
         switch row {
         case .email: after.email = false
         case .passkey: if passkeyCount <= 1 { after.passkey = false }
-        case .authenticator, .phrase: return nil
+        case .authenticator: return nil
         }
         guard after != factors, after.authenticatorOnly else { return nil }
         return phraseSaved ? "protect.totp_only.remove_notice_phrase" : "protect.totp_only.remove_notice"

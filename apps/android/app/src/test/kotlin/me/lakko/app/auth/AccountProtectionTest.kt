@@ -221,9 +221,9 @@ class AccountProtectionTest {
     // ---- the required step -------------------------------------------------
 
     @Test
-    fun `the step always has the authenticator and the phrase rows`() {
+    fun `the step always has the authenticator row`() {
         val bare = protectStepRows(mailAvailable = false, hasUsername = false, passkeysSupported = false)
-        assertEquals(ProtectStepRows(email = false, totp = true, passkey = false, phrase = true), bare)
+        assertEquals(ProtectStepRows(email = false, totp = true, passkey = false), bare)
         // The email row needs mail on the server and a username.
         assertFalse(protectStepRows(mailAvailable = true, hasUsername = false).email)
         assertFalse(protectStepRows(mailAvailable = false, hasUsername = true).email)
@@ -236,58 +236,37 @@ class AccountProtectionTest {
     }
 
     @Test
-    fun `one list is drawn, the phrase first, then authenticator, passkey and the email last`() {
+    fun `the rows are authenticator, passkey and the email last, and no recovery phrase`() {
+        // Maintainer, 2026-11-29: the step is about the second way in only.
         val all = protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = true)
+        assertEquals(listOf(ProtectMethod.TOTP, ProtectMethod.PASSKEY, ProtectMethod.EMAIL), protectStepOrder(all))
         assertEquals(
-            listOf(ProtectMethod.PHRASE, ProtectMethod.TOTP, ProtectMethod.PASSKEY, ProtectMethod.EMAIL),
-            protectStepOrder(all),
-        )
-        assertEquals(
-            listOf(ProtectMethod.PHRASE, ProtectMethod.TOTP, ProtectMethod.EMAIL),
+            listOf(ProtectMethod.TOTP, ProtectMethod.EMAIL),
             protectStepOrder(protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = false)),
         )
         assertEquals(
-            listOf(ProtectMethod.PHRASE, ProtectMethod.TOTP),
+            listOf(ProtectMethod.TOTP),
             protectStepOrder(protectStepRows(mailAvailable = false, hasUsername = false)),
         )
-    }
-
-    @Test
-    fun `only the phrase, the first row, is marked recommended`() {
-        assertEquals(ProtectMethod.PHRASE, PROTECT_RECOMMENDED)
-        val all = protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = true)
-        assertEquals(PROTECT_RECOMMENDED, protectStepOrder(all).first())
+        assertEquals(listOf(ProtectMethod.TOTP, ProtectMethod.PASSKEY, ProtectMethod.EMAIL), ProtectMethod.entries)
     }
 
     @Test
     fun `a row is done when finished here or already true of the account`() {
         val status = RecoveryEmailStatus(available = true, enabled = true, totp = true)
-        val fromAccount = protectStepDone(ProtectStepDone(), status, hasPasskey = true, phraseSaved = true)
-        assertEquals(ProtectStepDone(email = true, totp = true, passkey = true, phrase = true), fromAccount)
+        val fromAccount = protectStepDone(ProtectStepDone(), status, hasPasskey = true)
+        assertEquals(ProtectStepDone(email = true, totp = true, passkey = true), fromAccount)
         val here = protectStepDone(ProtectStepDone(totp = true), status = null)
         assertEquals(ProtectStepDone(totp = true), here)
         assertEquals(AccountFactors(email = false, totp = true, passkey = false), here.factors)
     }
 
     @Test
-    fun `Continue needs one of the first three, and a saved phrase alone does not enable it`() {
+    fun `Continue needs one of the three`() {
         assertFalse(protectContinueEnabled(ProtectStepDone()))
-        assertFalse(protectContinueEnabled(ProtectStepDone(phrase = true)))
         assertTrue(protectContinueEnabled(ProtectStepDone(email = true)))
         assertTrue(protectContinueEnabled(ProtectStepDone(totp = true)))
         assertTrue(protectContinueEnabled(ProtectStepDone(passkey = true)))
-    }
-
-    @Test
-    fun `the notice on the step shows once a factor is done and nothing keeps the chats but the password`() {
-        assertFalse(protectStepNoticeShown(ProtectStepDone(), passkeyKeepsChats = false))
-        assertTrue(protectStepNoticeShown(ProtectStepDone(email = true), passkeyKeepsChats = false))
-        // A passkey that does not keep the chats does not end it.
-        assertTrue(protectStepNoticeShown(ProtectStepDone(passkey = true), passkeyKeepsChats = false))
-        assertFalse(protectStepNoticeShown(ProtectStepDone(passkey = true), passkeyKeepsChats = true))
-        assertFalse(protectStepNoticeShown(ProtectStepDone(email = true, phrase = true), passkeyKeepsChats = false))
-        // A phrase alone: `Continue` is still disabled and nothing is said.
-        assertFalse(protectStepNoticeShown(ProtectStepDone(phrase = true), passkeyKeepsChats = false))
     }
 
     // ---- typed values ------------------------------------------------------

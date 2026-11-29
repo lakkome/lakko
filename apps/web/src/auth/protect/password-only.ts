@@ -26,19 +26,23 @@ export function passwordOnlyNoticeApplies(
   return factors !== null && hasSecondFactor(factors) && chatsKeptBy(seals) === "password";
 }
 
-/** The three places of the notice. */
-export type PasswordOnlyPlace = "step" | "settings-recovery" | "dialog";
+/**
+ * The two places of the notice. The sign-up step is not one of them since
+ * 2026-11-29 (maintainer): the step is about the second way in only, and
+ * the dialog opens after it.
+ */
+export type PasswordOnlyPlace = "settings-recovery" | "dialog";
 
 /**
  * Whether the notice is shown in `place`.
  *
- *   - `step` and `settings-recovery`: for as long as it applies; it cannot
- *     be dismissed there.
+ *   - `settings-recovery`: for as long as it applies; it cannot be
+ *     dismissed there.
  *   - `dialog`: once on a device, the first time the app opens after a
- *     sign-in there. Not while a step that comes before every route is up,
- *     and never again once it was seen (shown and closed by either button,
- *     or made unnecessary: the sign-up step and a key reset on this device
- *     already said what is kept).
+ *     sign-in or a sign-up there (after the protect step's `Continue`). Not
+ *     while a step that comes before every route is up, and never again
+ *     once it was seen (shown and closed by either button, or made
+ *     unnecessary: a key reset on this device already said what is kept).
  */
 export function passwordOnlyShownIn(
   place: PasswordOnlyPlace,

@@ -7985,10 +7985,6 @@
       "text": "Salvar uma frase de recuperação",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "Recomendado",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "Suas conversas são mantidas pela sua frase de recuperação",
       "status": "machine"

@@ -496,6 +496,24 @@ final class RecoveryEmailTests: XCTestCase {
         XCTAssertFalse(keptCenter.passwordOnlyDialogDue)
     }
 
+    /// 2026-11-29 (maintainer) — the protect step offers no phrase and does
+    /// not spend the dialog: it is held back while the step is up and opens
+    /// by its normal rule once `Continue` took the step away.
+    func testThePasswordOnlyDialogIsDueRightAfterTheProtectStep() async {
+        let server = Server(status(enabled: false, totp: false))
+        let center = center(server, store: AccountProtectionStore(defaults: defaults("after-step")))
+        await center.land(accountIdB64: "acct")
+        XCTAssertTrue(center.factorStepRequired)
+        XCTAssertFalse(center.passwordOnlyDialogDue, "not while the step is up")
+        center.authenticatorAdded()
+        XCTAssertTrue(center.factorStepRequired)
+        XCTAssertFalse(center.passwordOnlyDialogDue, "still not while the step is up")
+        center.factorStepDone()
+        XCTAssertFalse(center.factorStepRequired)
+        XCTAssertTrue(center.passwordOnly)
+        XCTAssertTrue(center.passwordOnlyDialogDue, "the step did not spend it")
+    }
+
     func testAPasskeyThatGaveItsSecretIsPublishedAndARemovedOneIsTakenOut() async {
         let server = Server(status(enabled: true))
         let center = center(server, store: AccountProtectionStore(defaults: defaults()))
@@ -1167,7 +1185,7 @@ final class RecoveryEmailTests: XCTestCase {
     func testEveryKeyTheseScreensUseIsInTheCatalog() {
         let keys = [
             "protect.title", "protect.title_required", "protect.body", "protect.email.title",
-            "protect.recommended_badge", "protect.email.body", "protect.totp.title", "protect.totp.body",
+            "protect.email.body", "protect.totp.title", "protect.totp.body",
             "protect.passkey.title", "protect.passkey.body", "protect.passkey.cancelled",
             "protect.phrase.title", "protect.phrase.body", "protect.continue",
             "protect.continue_needs", "protect.totp_only.warning", "protect.totp_only.warning_phrase",

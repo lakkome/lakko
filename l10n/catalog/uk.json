@@ -7985,10 +7985,6 @@
       "text": "Зберегти фразу відновлення",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "Рекомендовано",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "Ваші чати зберігає фраза відновлення",
       "status": "machine"

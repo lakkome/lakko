@@ -7985,10 +7985,6 @@
       "text": "ذخیره عبارت بازیابی",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "پیشنهادی",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "گفتگوهای شما با عبارت بازیابی‌تان حفظ می‌شوند",
       "status": "machine"

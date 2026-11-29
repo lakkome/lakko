@@ -7985,10 +7985,6 @@
       "text": "रिकवरी फ़्रेज़ सेव करें",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "सुझाया गया",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "आपकी चैट आपकी रिकवरी फ़्रेज़ से बनी रहती हैं",
       "status": "machine"

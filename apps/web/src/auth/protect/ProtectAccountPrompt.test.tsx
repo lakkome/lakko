@@ -5,8 +5,10 @@
  * "Protect your account" (docs/ux/identity-recovery.md section 19.1a, as
  * amended 2026-11-26), as wiring: which rows are drawn, what each opens,
  * that `Continue` is the only way off the step and stays disabled until one
- * of the three is done, and where the two warnings appear. The surfaces the
- * rows open are stood in for; their own behaviour is tested where it lives.
+ * of the three is done, and the authenticator-only warning. The recovery
+ * phrase is not on the step (maintainer, 2026-11-29), nor is "Your chats
+ * depend on your password". The surfaces the rows open are stood in for;
+ * their own behaviour is tested where it lives.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,9 +50,6 @@ vi.mock("../SignupPhrasePrompt", () => ({
     </>
   ),
 }));
-vi.mock("./SavePhrasePanel", () => ({
-  SavePhrasePanel: () => <div data-testid="phrase-panel" />,
-}));
 
 import { all, installLocalStorage, one, present, renderUi } from "../../test/ui";
 import { dropAccountMemory } from "../account-memory";
@@ -59,6 +58,7 @@ import { markProtectStepOwed, passwordOnlyDialogSeen } from "./account-protectio
 import { notePasskeyCount } from "./factors";
 import { plainStore } from "./local";
 import { notePasskeyAdded } from "./password-only-state";
+import { passwordOnlyNoticeApplies, passwordOnlyShownIn } from "./password-only";
 import { adoptProtectionStatus, dropProtectionStatus } from "./protection-state";
 import ProtectAccountPrompt from "./ProtectAccountPrompt";
 
@@ -88,24 +88,22 @@ beforeEach(() => {
 });
 
 describe("the rows", () => {
-  it("offers the phrase first (Recommended), then an authenticator app, a passkey and the email, in one list", () => {
+  it("offers an authenticator app, a passkey and the email, in one list, and no recovery phrase", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    expect(rows()).toEqual([
-      "Save a recovery phrase Recommended",
-      "Use an authenticator app",
-      "Create a passkey",
-      "Add an email",
-    ]);
-    // One list, no caption (maintainer, 2026-11-29).
+    expect(rows()).toEqual(["Use an authenticator app", "Create a passkey", "Add an email"]);
     expect(all(".lk-method-list")).toHaveLength(1);
-    expect(document.body.textContent?.includes("Optional")).toBe(false);
+    // Maintainer, 2026-11-29: the step is about the second way in only.
+    const text = document.body.textContent ?? "";
+    expect(text.includes("recovery phrase")).toBe(false);
+    expect(text.includes("Recommended")).toBe(false);
+    expect(text.includes("Optional")).toBe(false);
   });
 
   it("has no email row when mail is not set up on this server", () => {
     known({ available: false });
     renderUi(() => <ProtectAccountPrompt />);
-    expect(rows()).toEqual(["Save a recovery phrase Recommended", "Use an authenticator app", "Create a passkey"]);
+    expect(rows()).toEqual(["Use an authenticator app", "Create a passkey"]);
   });
 
   it("is headed 'Protect your account' after sign-up and by the landing title otherwise", () => {
@@ -124,16 +122,9 @@ describe("the rows", () => {
   it("opens the surface of the row that was picked", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[1]?.click();
+    rowButtons()[0]?.click();
     expect(present('[data-testid="totp-setup"]')).toBe(true);
     expect(one("h1").textContent).toBe("Use an authenticator app");
-  });
-
-  it("the phrase row opens the phrase panel", () => {
-    known();
-    renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[0]?.click();
-    expect(present('[data-testid="phrase-panel"]')).toBe(true);
   });
 });
 
@@ -151,7 +142,7 @@ describe("Continue", () => {
     const go = button("Continue") as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     const help = document.getElementById(go.getAttribute("aria-describedby") ?? "");
-    expect(help?.textContent).toBe("Add an authenticator app, a passkey or an email to continue.");
+    expect(help?.textContent).toBe("Choose one to continue.");
     go.click();
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
   });
@@ -160,7 +151,7 @@ describe("Continue", () => {
     known();
     adoptOwnSealFacts("acct", { password: true, phrase: true, passkeyTagsHex: [], seq: "2" });
     renderUi(() => <ProtectAccountPrompt />);
-    expect(rows()[0]).toBe("Save a recovery phrase Done");
+    expect(rows()).toEqual(["Use an authenticator app", "Create a passkey", "Add an email"]);
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -172,12 +163,12 @@ describe("Continue", () => {
   it("a confirmed email returns to the step, marks its row Done and enables Continue", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[3]?.click();
+    rowButtons()[2]?.click();
     // The form confirmed the address (the server now reports the email).
     adoptProtectionStatus("acct", status({ enabled: true }));
     one<HTMLButtonElement>('[data-testid="email-form"]').click();
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
-    expect(rows()[3]).toBe("Add an email Done");
+    expect(rows()[2]).toBe("Add an email Done");
     const go = button("Continue") as HTMLButtonElement;
     expect(go.disabled).toBe(false);
     expect(go.hasAttribute("aria-describedby")).toBe(false);
@@ -188,20 +179,19 @@ describe("Continue", () => {
   it("a row marked Done cannot be opened again from the step", () => {
     known({ enabled: true });
     renderUi(() => <ProtectAccountPrompt />);
-    // Email is done: three buttons are left (phrase, authenticator, passkey).
-    expect(rowButtons().length).toBe(3);
-    expect(rowButtons()[0]?.textContent).toContain("Save a recovery phrase");
-    expect(rowButtons()[1]?.textContent).toContain("Use an authenticator app");
-    expect(rowButtons()[2]?.textContent).toContain("Create a passkey");
+    // Email is done: two buttons are left (authenticator, passkey).
+    expect(rowButtons().length).toBe(2);
+    expect(rowButtons()[0]?.textContent).toContain("Use an authenticator app");
+    expect(rowButtons()[1]?.textContent).toContain("Create a passkey");
   });
 
   it("a created passkey returns to the step with its row marked Done", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[2]?.click();
+    rowButtons()[1]?.click();
     notePasskeyCount("acct", 1);
     one<HTMLButtonElement>('[data-testid="passkey-offer"]').click();
-    expect(rows()[2]).toBe("Create a passkey Done");
+    expect(rows()[1]).toBe("Create a passkey Done");
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(false);
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
   });
@@ -209,18 +199,30 @@ describe("Continue", () => {
   it("a closed passkey sheet returns to the step with one plain line and nothing done", () => {
     known();
     renderUi(() => <ProtectAccountPrompt />);
-    rowButtons()[2]?.click();
+    rowButtons()[1]?.click();
     one<HTMLButtonElement>('[data-testid="passkey-cancel"]').click();
     expect(all("p").some((p) => p.textContent === "No passkey was added.")).toBe(true);
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("pressing it records that this device was told what keeps the chats", () => {
+  it("pressing it leaves the 'Your chats depend on your password' dialog due on this device", () => {
     known({ enabled: true });
+    const passwordOnly = { password: true, phrase: false, passkeyTagsHex: [], seq: "1" } as const;
+    adoptOwnSealFacts("acct", passwordOnly);
     renderUi(() => <ProtectAccountPrompt />);
-    expect(passwordOnlyDialogSeen(plainStore(), "acct")).toBe(false);
     button("Continue")?.click();
-    expect(passwordOnlyDialogSeen(plainStore(), "acct")).toBe(true);
+    expect(auth.finishProtectStep).toHaveBeenCalledTimes(1);
+    // Maintainer, 2026-11-29: the step offers no phrase, so the dialog that
+    // does opens after it by its normal rule.
+    const seen = passwordOnlyDialogSeen(plainStore(), "acct");
+    expect(seen).toBe(false);
+    expect(
+      passwordOnlyShownIn("dialog", {
+        applies: passwordOnlyNoticeApplies({ email: true, totp: false, passkeys: 0, mailAvailable: true }, passwordOnly),
+        dialogSeen: seen,
+        guardStepUp: false,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -241,44 +243,22 @@ describe("the authenticator as the only way", () => {
   });
 });
 
-describe("'Your chats depend on your password' on the step", () => {
+describe("'Your chats depend on your password' is not on the step", () => {
   const passwordOnly = { password: true, phrase: false, passkeyTagsHex: [], seq: "1" } as const;
 
-  it("is not shown before one of the three is done", () => {
-    known();
-    adoptOwnSealFacts("acct", passwordOnly);
-    renderUi(() => <ProtectAccountPrompt />);
-    expect(notes()).toEqual([]);
-  });
-
-  it("is shown once a factor is done and nothing but the password keeps the chats", () => {
+  it("is not shown even once a factor is done and only the password keeps the chats", () => {
     known({ enabled: true });
     adoptOwnSealFacts("acct", passwordOnly);
     renderUi(() => <ProtectAccountPrompt />);
-    expect(notes().length).toBe(1);
-    expect(notes()[0]).toContain("Your chats depend on your password");
-    button("Save a recovery phrase")?.click();
-    expect(present('[data-testid="phrase-panel"]')).toBe(true);
-  });
-
-  it("is not shown while what keeps the chats is not known", () => {
-    known({ enabled: true });
-    renderUi(() => <ProtectAccountPrompt />);
     expect(notes()).toEqual([]);
+    expect(button("Save a recovery phrase")).toBeUndefined();
   });
 
-  it("is not shown when a passkey keeps the chats", () => {
-    known({}, 1);
-    adoptOwnSealFacts("acct", { password: true, phrase: false, passkeyTagsHex: ["ab"], seq: "2" });
-    renderUi(() => <ProtectAccountPrompt />);
-    expect(notes()).toEqual([]);
-  });
-
-  it("says so when the passkey just added does not keep the chats", () => {
+  it("nor after a passkey that does not keep the chats", () => {
     known({}, 1);
     adoptOwnSealFacts("acct", passwordOnly);
     notePasskeyAdded("acct", false);
     renderUi(() => <ProtectAccountPrompt />);
-    expect(notes()[0]).toContain("This passkey signs you in but does not keep your chats.");
+    expect(notes()).toEqual([]);
   });
 });

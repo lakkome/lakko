@@ -9273,7 +9273,7 @@
     },
     "protect.phrase.body": {
       "text": "12 words only you keep. The strongest way back.",
-      "comment": "Under 'Save a recovery phrase' on the protect-your-account step.",
+      "comment": "Under 'Save a recovery phrase' in Settings > Account. Not on the protect-your-account step since 2026-11-29.",
       "security_critical": true
     },
     "protect.phrase.save.body": {
@@ -9292,11 +9292,7 @@
     },
     "protect.phrase.title": {
       "text": "Save a recovery phrase",
-      "comment": "Title of the first row of the protect-your-account step (with the Recommended label); also the title of the Settings screen that shows the 12 words for the first time."
-    },
-    "protect.recommended_badge": {
-      "text": "Recommended",
-      "comment": "Small label beside 'Save a recovery phrase', the first row of the protect-your-account step: the one way that brings the chats back with no other device."
+      "comment": "Title of the Settings screen that shows the 12 words for the first time, and of the Settings row that opens it. Not on the protect-your-account step since 2026-11-29."
     },
     "protect.status.phrase": {
       "text": "Your chats are kept by your recovery phrase",
@@ -9325,8 +9321,8 @@
       "security_critical": true
     },
     "protect.continue_needs": {
-      "text": "Add an authenticator app, a passkey or an email to continue.",
-      "comment": "Line under the disabled Continue button on the 'Protect your account' step: one of authenticator app, passkey or email must be set up first. A saved recovery phrase alone does not enable Continue."
+      "text": "Choose one to continue.",
+      "comment": "Line under the disabled Continue button on the 'Protect your account' step, whose rows are an authenticator app, a passkey and an email: one of them must be set up first."
     },
     "protect.totp_only.warning": {
       "text": "If you lose your authenticator app, you will not be able to get this account back. Add an email or a passkey as well.",

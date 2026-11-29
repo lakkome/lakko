@@ -12,6 +12,8 @@
 - **Amended 2026-11-26 (maintainer; designed, not built):** D7 is replaced
   by D9: one of a recovery email, an authenticator app or a passkey is
   required at sign-up; see "Amended 2026-11-26" below.
+- **Amended 2026-11-29 (maintainer):** the recovery phrase left the
+  "Protect your account" step (D9 below).
 - **Amended 2026-11-26 (second; maintainer; designed, not built):** the
   email vault is removed, D3 and D4 and the exception to invariant #2 are
   withdrawn, and a mailed code never returns keys; see "Amended 2026-11-26
@@ -537,6 +539,10 @@ factor, so an account without one could never reset.
   reset is needed, and a person who loses it is left with no factor. There
   is no `Not now`, no "Continue without protection?" and no "This account
   has no way back in." banner. The authenticator row is new on the step.
+  **Amended 2026-11-29 (maintainer):** the phrase is no longer on the
+  step; the step offers the three factors only. The phrase is offered in
+  the "Your chats depend on your password" dialog after the step and in
+  Settings (UX `identity-recovery.md` 19.1a, 19.1d).
 - **Section 1's third state is gone.** "No phrase saved and no email added"
   used to mean "rests on the password and the devices; the person was
   warned". Now such an account has an authenticator or a passkey, and its

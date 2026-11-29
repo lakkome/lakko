@@ -7985,10 +7985,6 @@
       "text": "שמירת ביטוי שחזור",
       "status": "machine"
     },
-    "protect.recommended_badge": {
-      "text": "מומלץ",
-      "status": "machine"
-    },
     "protect.status.phrase": {
       "text": "הצ׳אטים שלכם נשמרים באמצעות ביטוי השחזור",
       "status": "machine"

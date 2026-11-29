@@ -62,17 +62,15 @@ describe("when the chats hang on the password alone (UX 19.1d)", () => {
   });
 });
 
-describe("its three places", () => {
-  it("the step and Settings > Security > Recovery show it for as long as it applies", () => {
-    expect(passwordOnlyShownIn("step", { applies: true })).toBe(true);
+describe("its two places", () => {
+  it("Settings > Security > Recovery shows it for as long as it applies", () => {
     expect(passwordOnlyShownIn("settings-recovery", { applies: true })).toBe(true);
-    // A seen dialog does not hide the two standing places.
-    expect(passwordOnlyShownIn("step", { applies: true, dialogSeen: true })).toBe(true);
+    // A seen dialog does not hide the standing place.
     expect(passwordOnlyShownIn("settings-recovery", { applies: true, dialogSeen: true })).toBe(true);
   });
 
   it("nowhere when it does not apply", () => {
-    for (const place of ["step", "settings-recovery", "dialog"] as const) {
+    for (const place of ["settings-recovery", "dialog"] as const) {
       expect(passwordOnlyShownIn(place, { applies: false })).toBe(false);
     }
   });
@@ -92,14 +90,14 @@ describe("its three places", () => {
     expect(passwordOnlyOffersPasskey(true, false)).toBe(false);
   });
 
-  it("is drawn by exactly the three surfaces and nowhere else", () => {
-    // The one component, and the three files that mount it.
-    const users = [
-      "./ProtectAccountPrompt.tsx",
-      "./AccountNotices.tsx",
-      "../../settings/RecoveryPage.tsx",
-    ];
+  it("is drawn by exactly the two surfaces and nowhere else, never on the protect step", () => {
+    // The one component, and the two files that mount it.
+    const users = ["./AccountNotices.tsx", "../../settings/RecoveryPage.tsx"];
     for (const file of users) expect(read(file).includes("<PasswordOnlyNotice"), file).toBe(true);
+    // The step imports the file only for its warning note.
+    const step = read("./ProtectAccountPrompt.tsx");
+    expect(step.includes("<PasswordOnlyNotice")).toBe(false);
+    expect(step.includes("protect.password_only.")).toBe(false);
     for (const file of [
       "./ProtectionCard.tsx",
       "../PasskeysSection.tsx",
@@ -116,11 +114,11 @@ describe("its three places", () => {
     expect(notices.includes("markPasswordOnlyDialogSeen(plainStore(), l.accountIdB64);")).toBe(true);
     expect(notices.includes('t("common.not_now")')).toBe(true);
     expect(notices.includes("if (l !== null && auth.keyResetNote()) markPasswordOnlyDialogSeen(")).toBe(true);
-    // The sign-up step already showed the notice: its Continue marks it seen.
-    const step = read("./ProtectAccountPrompt.tsx");
-    expect(step.indexOf("markPasswordOnlyDialogSeen(plainStore(), id);")).toBeLessThan(
-      step.indexOf("auth.finishProtectStep();"),
-    );
+    // The dialog waits while the protect step is up...
+    expect(notices.includes("auth.protectStepOwed()")).toBe(true);
+    // ...and the step does not spend it (maintainer, 2026-11-29): the dialog
+    // opens after `Continue`, where the phrase is offered.
+    expect(read("./ProtectAccountPrompt.tsx").includes("markPasswordOnlyDialogSeen")).toBe(false);
   });
 
   it("the copy is in the catalog", () => {

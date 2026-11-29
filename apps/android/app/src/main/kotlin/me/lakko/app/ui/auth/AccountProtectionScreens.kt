@@ -590,9 +590,10 @@ public fun PasswordOnlyDialogHost(repository: AuthRepository) {
 /**
  * "Protect your account" (UX 19.1a), required since 2026-11-26: a second way
  * to confirm it is you (a recovery email, an authenticator app or a passkey)
- * before the app. The recovery phrase is an optional extra and does not
- * count. There is no `Not now` and no way past the step but `Continue`,
- * which is enabled once one of the first three rows is done.
+ * before the app. The recovery phrase is not on the step (maintainer,
+ * 2026-11-29): the "Your chats depend on your password" dialog offers it
+ * after `Continue`. There is no `Not now` and no way past the step but
+ * `Continue`, which is enabled once one of the three rows is done.
  *
  * The same step, with the heading "Add a second way to get back in", is
  * shown at a session landing to an account with a username and none of the
@@ -630,9 +631,9 @@ public fun ProtectAccountStep(
         here = doneHere,
         status = status,
         hasPasskey = factors?.passkey == true,
-        phraseSaved = seals?.phrase != null || repository.phraseProtected(),
     )
-    val passkeyKeepsChats = seals?.passkeys?.isNotEmpty() == true
+    // Only the wording of the authenticator-only note (a phrase saved earlier).
+    val phraseSaved = seals?.phrase != null || repository.phraseProtected()
 
     when (sub) {
         ProtectSub.Email -> {
@@ -676,20 +677,6 @@ public fun ProtectAccountStep(
             )
             return
         }
-        ProtectSub.Phrase -> {
-            SaveRecoveryPhraseScreen(
-                repository = repository,
-                // Back on the step with the row done; a saved phrase does
-                // not end the step by itself.
-                onDone = {
-                    doneHere = doneHere.copy(phrase = true)
-                    sub = ProtectSub.Choose
-                },
-                onBack = { sub = ProtectSub.Choose },
-                modifier = modifier,
-            )
-            return
-        }
         ProtectSub.Choose -> Unit
     }
 
@@ -704,18 +691,9 @@ public fun ProtectAccountStep(
     ) {
         Lead(t("protect.body"))
         Spacer(Modifier.height(16.dp))
-        // Maintainer, 2026-11-29: one list, the phrase first, then the
-        // authenticator, a passkey and the email last (2026-11-28).
+        // The authenticator, a passkey and the email last (maintainer,
+        // 2026-11-28); no recovery phrase row (maintainer, 2026-11-29).
         for (method in me.lakko.app.auth.protectStepOrder(rows)) when (method) {
-            me.lakko.app.auth.ProtectMethod.PHRASE -> MethodRow(
-                icon = R.drawable.ic_lk_key,
-                // The one row marked `Recommended` (maintainer, 2026-11-28).
-                title = t("protect.phrase.title") + " · " +
-                    if (done.phrase) doneMark else t(me.lakko.app.auth.PROTECT_RECOMMENDED_BADGE_KEY),
-                subtitle = t("protect.phrase.body"),
-                onClick = { sub = ProtectSub.Phrase },
-                enabled = !done.phrase,
-            )
             me.lakko.app.auth.ProtectMethod.TOTP -> MethodRow(
                 icon = R.drawable.ic_lk_clock,
                 title = t("protect.totp.title") + if (done.totp) " · $doneMark" else "",
@@ -753,19 +731,9 @@ public fun ProtectAccountStep(
             )
         }
         // The authenticator as the only one of the three: allowed, said.
-        me.lakko.app.auth.totpOnlyWarningKey(done.factors, done.phrase)?.let { key ->
+        me.lakko.app.auth.totpOnlyWarningKey(done.factors, phraseSaved)?.let { key ->
             Spacer(Modifier.height(12.dp))
             WarningNote(body = t(key))
-        }
-        // The honest notice of 19.1d, below the authenticator-only note. It
-        // never blocks `Continue`.
-        if (me.lakko.app.auth.protectStepNoticeShown(done, passkeyKeepsChats)) {
-            Spacer(Modifier.height(12.dp))
-            PasswordOnlyNotice(
-                onSavePhrase = { sub = ProtectSub.Phrase },
-                onAddPasskey = if (rows.passkey && !done.passkey) ({ sub = ProtectSub.Passkey }) else null,
-                passkeyNoSeal = done.passkey && !passkeyKeepsChats,
-            )
         }
         Spacer(Modifier.height(16.dp))
         // Disabled is drawn, never hidden, and read together with its line.
@@ -796,7 +764,7 @@ public fun ProtectAccountStep(
     }
 }
 
-private enum class ProtectSub { Choose, Email, Totp, Passkey, Phrase }
+private enum class ProtectSub { Choose, Email, Totp, Passkey }
 
 /**
  * Settings > Account (UX 19.1c): the status line that says what keeps the
