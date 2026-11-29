@@ -135,7 +135,12 @@ public fun resetFactorLive(confirmed: ResetFactorConfirmed?, nowMs: Long): Boole
 /** `Reset account keys` is enabled only when a factor is confirmed and the
  *  word is typed. */
 public fun resetButtonEnabled(wordMatches: Boolean, confirmed: ResetFactorConfirmed?, nowMs: Long, busy: Boolean): Boolean =
-    wordMatches && !busy && resetFactorLive(confirmed, nowMs)
+    wordMatches && !busy && resetFactorLive(confirmed, nowMs) && resetSealKnown(confirmed)
+
+/** Brief 5: whether the reset knows if it will be sealed. A reset whose
+ *  protection could not be read is not allowed (no unsealed fallback). */
+public fun resetSealKnown(confirmed: ResetFactorConfirmed?): Boolean =
+    confirmed != null && confirmed.prediction !is SealPrediction.Unreadable
 
 /**
  * The second line of an unsealed prediction: "Use a passkey that keeps your

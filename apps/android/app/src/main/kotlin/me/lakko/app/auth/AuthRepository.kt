@@ -3942,12 +3942,18 @@ public class AuthRepository(
      * answers `null`.
      */
     private suspend fun learnPhraseSaved(accountIdB64: String, accountIdBytes: ByteArray): Boolean? = try {
-        val view = readPublishedSeals(accountIdBytes)?.second
-        if (view == null) {
-            null
-        } else {
-            protectionStore.setPhraseSaved(accountIdB64, view.phrase != null)
-            view.phrase != null
+        val read = readPublishedSeals(accountIdBytes)
+        // Walk of 2026-11-28: a row with no announcement for its keys lists
+        // no phrase seal, so no phrase is saved; it read as "not known" and
+        // the restore prompt offered the phrase row to an account that never
+        // saved one. Only a directory that could not be read (or no row)
+        // keeps the row.
+        when (val saved = phraseSavedFromPublished(rowPresent = read != null, announcement = read?.second)) {
+            null -> null
+            else -> {
+                protectionStore.setPhraseSaved(accountIdB64, saved)
+                saved
+            }
         }
     } catch (cause: Throwable) {
         if (cause is kotlinx.coroutines.CancellationException) throw cause
@@ -4200,6 +4206,11 @@ public class AuthRepository(
                 }
                 if (outcome is AnnounceOutcome.Published) {
                     Log.i("lakko-auth", "ADR-0101: the account's seal announcement was published ($reason)")
+                }
+                if (outcome == AnnounceOutcome.NoPasswordSeal) {
+                    // Said, so a missing announcement is never silent: the
+                    // next reset of this account would be unsealed.
+                    Log.w("lakko-auth", "ADR-0101: no password seal to announce yet ($reason); waiting for a password sign-in")
                 }
                 outcome
             } finally {
@@ -5993,6 +6004,14 @@ public class AuthRepository(
         val factor = resetFactor.get()
             ?.takeIf { it.accountIdB64 == pending.accountIdB64 && resetFactorLive(it.confirmed, System.currentTimeMillis()) }
             ?: throw ResetFactorRequired()
+        // Brief 5: whether this reset will be sealed was not read. Nothing is
+        // minted: a failed read never makes a reset unsealed.
+        if (!resetSealKnown(factor.confirmed)) {
+            throw AuthClientArgError(
+                "the account's published protection was not read; the reset is refused",
+                me.lakko.app.l10n.UiText("restore_identity.reset.seal_unreadable"),
+            )
+        }
         val bound = accountBinding.capture()
         // Own copies: the reset below must name this account whatever
         // happens to the parked context meanwhile (a sign-out drops it).
@@ -6128,11 +6147,26 @@ public class AuthRepository(
         // after it (the envelope is kept): its export key is what the new
         // keys' announcement and password lock are made from.
         val proven = proofExportKey.get()?.takeIf { it.accountIdB64 == accountIdB64 }?.exportKey
-        (proven ?: pending.exportKey.takeIf { it.size == ExportKeyStore.EXPORT_KEY_LENGTH })?.let { exportKey ->
+        // Walk of 2026-11-28: a reset proven by the password of THIS run's
+        // sign-in (not typed into the proof block again) kept that key but
+        // wrote it back as cached, which dropped its "produced this run"
+        // mark, and the new keys then published no announcement at all (the
+        // next reset was unsealed). The stored key of this run's password
+        // ceremony is kept as it is.
+        when (resetExportKeySource(
+            proofPresent = proven != null,
+            storedProducedThisRun = ExportKeyStore.producedThisRun(accountIdB64),
+            parkedPresent = pending.exportKey.size == ExportKeyStore.EXPORT_KEY_LENGTH,
+        )) {
+            ResetExportKeySource.PROOF -> proven
+            ResetExportKeySource.STORED_THIS_RUN -> null
+            ResetExportKeySource.PARKED -> pending.exportKey
+            ResetExportKeySource.NONE -> null
+        }?.let { exportKey ->
             try {
                 SignInKeyWrites.ifNotWiped(wipes, accountIdB64) {
-                    // Only the password typed into the proof block in this run
-                    // may put a password seal forward (ADR-0101 section 10).
+                    // Only a password ceremony of this run may put a password
+                    // seal forward (ADR-0101 section 10).
                     ExportKeyStore.putExportKey(applicationContext, accountIdB64, exportKey, producedNow = proven != null)
                 }
             } catch (cause: Throwable) {
@@ -6661,6 +6695,42 @@ public class AuthRepository(
         return held.confirmed.takeIf { resetFactorLive(it, System.currentTimeMillis()) }
     }
 
+    /** The account's published seal announcement, as the reset needs it:
+     *  read (present or absent), or not read (brief 5). */
+    private suspend fun readSealsForReset(accountIdBytes: ByteArray): SealRead = try {
+        SealRead.Read(readPublishedSeals(accountIdBytes)?.second)
+    } catch (cause: Throwable) {
+        if (cause is kotlinx.coroutines.CancellationException) throw cause
+        Log.w("lakko-auth", "the account's published protection was not read: ${cause.javaClass.simpleName}")
+        SealRead.NotRead
+    }
+
+    /**
+     * `Try again` under [SealPrediction.Unreadable] (brief 5): read the
+     * account's published protection again for the held factor, which is
+     * kept while it is valid. Returns the confirmation with the new
+     * prediction (still [SealPrediction.Unreadable] when the read failed
+     * again), or `null` when no factor is held any more.
+     */
+    public suspend fun retryResetSealRead(): ResetFactorConfirmed? {
+        val held = resetFactor.get() ?: return null
+        if (!resetFactorLive(held.confirmed, System.currentTimeMillis())) return null
+        val accountIdBytes = proofTarget()?.takeIf { it.accountIdB64 == held.accountIdB64 }?.accountIdBytes ?: return null
+        val (read, prediction) = readSealPrediction(
+            { readSealsForReset(accountIdBytes) },
+            held.options.map { SealCandidate(it.entry) },
+        )
+        val confirmed = ResetFactorConfirmed(
+            factor = held.confirmed.factor,
+            expiresAtMs = held.confirmed.expiresAtMs,
+            prediction = prediction,
+        )
+        val next = ResetFactorHeld(held.accountIdB64, held.grant, confirmed, (read as? SealRead.Read)?.announcement, held.options)
+        // The options move to the new holder: the old one is not wiped.
+        if (!resetFactor.compareAndSet(held, next)) return resetFactor.get()?.confirmed
+        return confirmed
+    }
+
     /** The reset panel closed, or the server refused the confirmation: it is
      *  gone. */
     public fun dropResetFactor() {
@@ -6723,8 +6793,9 @@ public class AuthRepository(
      * be sealed (UX 15.1c, ADR-0101 section 10) and hold everything the
      * reset needs. The account's current announcement is read from the
      * directory (public); the server is never asked whether the reset will
-     * be sealed. A directory that cannot be read gives an unsealed
-     * prediction: the screen never promises a return it cannot check.
+     * be sealed. A directory that cannot be read predicts NOTHING (brief 5,
+     * 2026-11-28): [SealPrediction.Unreadable], the reset refused until a
+     * read succeeds ([retryResetSealRead]). Never an unsealed fallback.
      */
     private suspend fun holdResetFactor(
         target: ProofTarget,
@@ -6732,13 +6803,6 @@ public class AuthRepository(
         factor: FactorKind,
         passkey: SealSecret.Passkey?,
     ): ResetFactorConfirmed {
-        val announcement = try {
-            readPublishedSeals(target.accountIdBytes)?.second
-        } catch (cause: Throwable) {
-            if (cause is kotlinx.coroutines.CancellationException) throw cause
-            Log.w("lakko-auth", "the account's published protection was not read: ${cause.javaClass.simpleName}")
-            null
-        }
         val exportKey = proofExportKey.get()?.takeIf { it.accountIdB64 == target.accountIdB64 }?.exportKey?.copyOf()
             ?: pendingRecovery.get()?.takeIf { it.accountIdB64 == target.accountIdB64 }?.exportKey
                 ?.takeIf { it.size == ExportKeyStore.EXPORT_KEY_LENGTH }?.copyOf()
@@ -6753,7 +6817,11 @@ public class AuthRepository(
             null
         }
         val options = resetSealOptions(sealCore, exportKey, passkey, phrase)
-        val prediction = predictSeal(announcement, options.map { SealCandidate(it.entry) })
+        val (read, prediction) = readSealPrediction(
+            { readSealsForReset(target.accountIdBytes) },
+            options.map { SealCandidate(it.entry) },
+        )
+        val announcement = (read as? SealRead.Read)?.announcement
         val confirmed = ResetFactorConfirmed(factor = factor, expiresAtMs = grant.expiresAtMs, prediction = prediction)
         resetFactor.getAndSet(ResetFactorHeld(target.accountIdB64, grant, confirmed, announcement, options))?.wipe()
         return confirmed

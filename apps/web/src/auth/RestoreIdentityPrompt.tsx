@@ -80,7 +80,7 @@ import { resetSurfaceView } from "./fresh-auth";
 import { createResetFactors, ResetFactorSection, rowFailureOf } from "./ResetFactorSection";
 import { WaitNotice } from "./recover/FormNotices";
 import { createRetryCountdown } from "./recover/retry-countdown";
-import { ResetFactorRequiredError, resetSubmitEnabled, resetWarning } from "./seal/reset-factor";
+import { ResetFactorRequiredError, resetSubmitEnabled, resetWarning, SealUnreadableError } from "./seal/reset-factor";
 
 /** The catalog key of the prompt's first line for a restore notice. */
 const NOTICE_KEYS = {
@@ -475,12 +475,13 @@ function LostEverythingPanel(props: {
     resetWarning({ section: section(), factors: factors.factors(), passwordUnknown: surface().cannot });
   // The word and the button wait for the confirmed factor AND for the line
   // of 15.1c to be on screen: the person reads what the reset keeps first.
-  const wordUsable = (): boolean => section().kind === "confirmed" && factors.outlook() !== null;
+  const wordUsable = (): boolean => section().kind === "confirmed" && factors.outlookRead().kind === "read";
   const canSubmit = (): boolean =>
     resetSubmitEnabled({
       section: section(),
       wordTyped: resetConfirmed(typed()),
       busy: busy() || props.busy || wait.waiting(),
+      outlook: factors.outlookRead(),
     }) && wordUsable();
 
   async function onReset(): Promise<void> {
@@ -501,6 +502,14 @@ function LostEverythingPanel(props: {
       // The confirmation ran out on the way: the section opens again as it
       // was, with no error styling (nothing went wrong, nothing was reset).
       if (err instanceof ResetFactorRequiredError) return;
+      // The published protection could not be read at reset time: nothing
+      // was reset and no unsealed reset was made. The line of 15.1c reads
+      // again; until it succeeds the button stays disabled and the section
+      // says "Lakko could not check this right now".
+      if (err instanceof SealUnreadableError) {
+        factors.view.retryOutlook();
+        return;
+      }
       const failure = rowFailureOf(err);
       if (failure.kind === "rate-limited") wait.startFor(failure.retryAfterSecs);
       else if (failure.kind === "offline") setError(t("restore_identity.reset.error.offline"));

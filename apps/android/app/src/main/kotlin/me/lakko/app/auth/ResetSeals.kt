@@ -154,6 +154,38 @@ public sealed interface SealPrediction {
      * passkey that keeps your chats to bring them back."
      */
     public data class Unsealed(val passkeyCouldSeal: Boolean) : SealPrediction
+
+    /**
+     * Brief 5 (2026-11-28): the account's published protection could not be
+     * READ (offline, the server did not answer). Nothing is predicted either
+     * way and the reset is not allowed: a failed read never makes a reset
+     * unsealed. `Try again` reads again.
+     */
+    public data object Unreadable : SealPrediction
+}
+
+/** What reading the account's published seal announcement came to. */
+public sealed interface SealRead {
+    /** The directory answered: the announcement, or `null` when the account
+     *  has none (no row, or no announcement that verifies). */
+    public class Read(public val announcement: SealAnnouncementView?) : SealRead
+
+    /** The directory could not be read. */
+    public data object NotRead : SealRead
+}
+
+/** Read the announcement through [read] and predict from it: every call
+ *  reads again, so `Try again` after a failed read asks the directory anew. */
+public suspend fun readSealPrediction(read: suspend () -> SealRead, candidates: List<SealCandidate>): Pair<SealRead, SealPrediction> {
+    val result = read()
+    return result to predictSealFromRead(result, candidates)
+}
+
+/** [predictSeal] over a [SealRead]: [SealPrediction.Unreadable] when it was
+ *  not read, never an unsealed guess. */
+public fun predictSealFromRead(read: SealRead, candidates: List<SealCandidate>): SealPrediction = when (read) {
+    SealRead.NotRead -> SealPrediction.Unreadable
+    is SealRead.Read -> predictSeal(read.announcement, candidates)
 }
 
 /**
@@ -177,6 +209,7 @@ public fun predictSeal(current: SealAnnouncementView?, candidates: List<SealCand
 public fun sealPredictionKey(prediction: SealPrediction): String = when (prediction) {
     is SealPrediction.Sealed -> "restore_identity.reset.sealed"
     is SealPrediction.Unsealed -> "restore_identity.reset.unsealed"
+    SealPrediction.Unreadable -> "restore_identity.reset.seal_unreadable"
 }
 
 // ---------------------------------------------------------------------------
@@ -468,4 +501,50 @@ public class SealStateStore(private val storage: MarkerStorage) {
         public fun onDevice(context: Context): SealStateStore =
             SealStateStore(SharedPrefsMarkerStorage(context, PREFS_NAME))
     }
+}
+
+/** Which export key a reset keeps for the new keys' announcement (walk of
+ *  2026-11-28). */
+public enum class ResetExportKeySource {
+    /** The password typed into the reset's proof block in this run. */
+    PROOF,
+
+    /** The key already stored by this run's password sign-in or password
+     *  change: kept as it is, with its "produced this run" mark. */
+    STORED_THIS_RUN,
+
+    /** The parked sign-in's key, written back as cached (it may not be the
+     *  password's of this run). */
+    PARKED,
+
+    /** None is held. */
+    NONE,
+}
+
+/**
+ * The export key a reset keeps: the proof's when the password was typed for
+ * the reset, else the one this run's password ceremony stored (never
+ * overwritten by an older parked copy, never demoted to cached), else the
+ * parked sign-in's. A key from this run is what lets the new keys publish a
+ * password seal ([passwordSealToAssert]).
+ */
+public fun resetExportKeySource(
+    proofPresent: Boolean,
+    storedProducedThisRun: Boolean,
+    parkedPresent: Boolean,
+): ResetExportKeySource = when {
+    proofPresent -> ResetExportKeySource.PROOF
+    storedProducedThisRun -> ResetExportKeySource.STORED_THIS_RUN
+    parkedPresent -> ResetExportKeySource.PARKED
+    else -> ResetExportKeySource.NONE
+}
+
+/**
+ * Whether the account saved its phrase, from its row at the directory:
+ * `null` (not known) when there is no row; otherwise whether the row's
+ * announcement lists a phrase seal, and no announcement lists none.
+ */
+public fun phraseSavedFromPublished(rowPresent: Boolean, announcement: SealAnnouncementView?): Boolean? = when {
+    !rowPresent -> null
+    else -> announcement?.phrase != null
 }

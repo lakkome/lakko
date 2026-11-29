@@ -203,6 +203,9 @@ final class ResetFactorTests: XCTestCase {
         /// Whether the proof built for a factor is sealed, per kind.
         var sealedKinds: Set<ResetFactorKind> = []
         var announcesPasskey = false
+        /// Brief 5 — how many of the next seal reads fail (not read).
+        var unreadableReads = 0
+        var proofReads = 0
         var calls: [String] = []
         var proved: [(password: Data, username: String?)] = []
         var emailStarted: [(address: String, username: String?)] = []
@@ -251,6 +254,13 @@ final class ResetFactorTests: XCTestCase {
                     prfOutput: Data(repeating: 3, count: 32)))).get()
             },
             proof: { factor, _ in
+                world.proofReads += 1
+                if world.unreadableReads > 0 {
+                    world.unreadableReads -= 1
+                    return KeyResetProof(
+                        factor: factor, sealed: nil, announcesPasskey: false,
+                        ownedChannelsLock: nil, passwordExportKey: nil, sealUnreadable: true)
+                }
                 let sealed: ResetSealPreview.Sealed? = world.sealedKinds.contains(factor.kind)
                     ? try? ResetSealPreview.Sealed(
                         key: ResetSealKey.fromPasswordExportKey(exportKey: Data(repeating: 1, count: 64)),
@@ -324,6 +334,31 @@ final class ResetFactorTests: XCTestCase {
         model.confirmationExpired()
         XCTAssertNil(model.proof)
         XCTAssertNil(model.line)
+    }
+
+    /// Brief 5 (2026-11-28) — a seal announcement that could not be read:
+    /// no prediction, the reset disabled; Try again reads again for the same
+    /// confirmed factor.
+    func testAnUnreadSealPredictsNothingDisablesTheResetAndTryAgainReadsAgain() async {
+        let world = World()
+        world.sealedKinds = [.authenticator]
+        world.unreadableReads = 1
+        let model = model(world)
+        await model.opened()
+        model.choose(.authenticator)
+        model.password = "correct horse"
+        model.totpCode = "123456"
+        await model.confirmTotp()
+        XCTAssertEqual(model.confirmed?.kind, .authenticator, "the factor is confirmed and kept")
+        XCTAssertEqual(model.sealLine, .unreadable)
+        XCTAssertFalse(model.canReset(confirmation: "RESET"), "no reset on an unread announcement")
+        XCTAssertNotEqual(Localization.text(ResetSealLine.unreadableKey), ResetSealLine.unreadableKey)
+
+        await model.retrySealRead()
+        XCTAssertEqual(world.proofReads, 2, "read again")
+        XCTAssertEqual(world.calls, ["password", "totp"], "the factor is not asked again")
+        XCTAssertEqual(model.sealLine, .sealed)
+        XCTAssertTrue(model.canReset(confirmation: "RESET"))
     }
 
     func testAWrongAuthenticatorCodeAndTheWait() async {

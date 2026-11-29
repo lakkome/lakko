@@ -10284,6 +10284,11 @@
       "comment": "Heading of the list of consequences in the warning before resetting the account keys.",
       "security_critical": true
     },
+    "restore_identity.reset.seal_unreadable": {
+      "text": "Lakko could not check this right now. Check your connection and try again.",
+      "comment": "Shown on the reset screen in place of restore_identity.reset.sealed / restore_identity.reset.unsealed when Lakko could not read whether this reset will bring the conversations back (offline, the server did not answer). A Try again button follows; Reset account keys stays disabled until the check succeeds.",
+      "security_critical": true
+    },
     "restore_identity.reset.sealed": {
       "text": "Your chats, groups and channels will come back from your contacts' devices, with the messages they still have, newest first.",
       "comment": "Shown on the reset screen, between the confirmed second confirmation and the word to type, when this reset will bring the conversations back.",

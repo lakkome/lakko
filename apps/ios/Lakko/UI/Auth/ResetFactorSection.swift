@@ -156,6 +156,9 @@ final class ResetFactorModel: ObservableObject {
 
     private let ports: Ports
     private var challenge: EmailChallenge?
+    /// The passkey of the confirmed factor, so a read repeated after a
+    /// failure judges the same seal candidates.
+    private var lastPasskey: AuthRepository.ResetPasskeyFactor?
     private var passwordProofLive = false
     private var loaded = false
     private var sinks: [AnyCancellable] = []
@@ -199,7 +202,19 @@ final class ResetFactorModel: ObservableObject {
     }
 
     func canReset(confirmation: String) -> Bool {
-        ResetFactorSection.canReset(form: form, factorConfirmed: confirmed != nil, confirmation: confirmation)
+        // Brief 5 — not while the seal announcement could not be read.
+        guard proof?.allowsReset != false else { return false }
+        return ResetFactorSection.canReset(form: form, factorConfirmed: confirmed != nil, confirmation: confirmation)
+    }
+
+    /// Brief 5 (2026-11-28) — `Try again` under the "could not check" line:
+    /// the announcement is read again for the same confirmed factor (its
+    /// grant is kept while it lasts).
+    func retrySealRead() async {
+        guard !busy, let factor = confirmed else { return }
+        busy = true
+        defer { busy = false }
+        proof = await ports.proof(factor, lastPasskey)
     }
 
     // MARK: Lifecycle
@@ -228,6 +243,7 @@ final class ResetFactorModel: ObservableObject {
         passwordLine = nil
         line = nil
         proof = nil
+        lastPasskey = nil
         challenge = nil
         totpWait.stop()
         emailResend.stop()
@@ -299,6 +315,7 @@ final class ResetFactorModel: ObservableObject {
     private func confirmedWith(
         _ factor: ResetFactorConfirmation, passkey: AuthRepository.ResetPasskeyFactor? = nil
     ) async {
+        lastPasskey = passkey
         proof = await ports.proof(factor, passkey)
         expanded = nil
         line = nil
@@ -558,6 +575,15 @@ struct ResetFactorSectionView: View {
                     AuthHint(text: l10n.t(line.key), isError: line.isError)
                 }
             }
+        case .unreadable?:
+            // Brief 5 — no prediction either way; the reset stays disabled.
+            AuthHint(text: l10n.t(ResetSealLine.unreadableKey), isError: true)
+            Button(l10n.t("common.try_again")) { Task { await model.retrySealRead() } }
+                .buttonStyle(.plain)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.lakkoAccent)
+                .frame(minHeight: 44, alignment: .leading)
+                .disabled(model.busy)
         case nil:
             EmptyView()
         }

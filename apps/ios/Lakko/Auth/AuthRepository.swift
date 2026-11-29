@@ -6270,6 +6270,8 @@ public final class AuthRepository: ObservableObject {
         // 0. The reset factor grant: the password and one second factor,
         //    confirmed on the reset screen in the last ten minutes.
         guard proof.factor.live(nowMs: grantNowMs()) else { throw ResetFactorRequired() }
+        // Brief 5 — no reset on an announcement that was not read.
+        guard proof.allowsReset else { throw ResetSealUnreadable() }
         let grant = proof.factor.grant
 
         // 1. A fresh 12-word phrase + seed (the client-side generation
@@ -6935,10 +6937,23 @@ public final class AuthRepository: ObservableObject {
     ) async -> KeyResetProof? {
         guard let pending = pendingRecovery else { return nil }
         let token = pending.currentSession(tokenProvider).sessionToken
-        let bundle = try? await restoreDirectory.fetchIdentityBundle(
-            accountId: pending.accountIdBytes, sessionToken: token)
+        // Brief 5 (2026-11-28) — three outcomes: read and present, read and
+        // absent (no bundle, or a bundle with no announcement), NOT READ.
+        // Not read predicts nothing and allows no reset: a network failure
+        // never turns a sealed reset into an unsealed one.
+        let bundle: IdentityFetchResponse?
+        do {
+            bundle = try await restoreDirectory.fetchIdentityBundle(
+                accountId: pending.accountIdBytes, sessionToken: token)
+        } catch {
+            NSLog("[auth] the account's seal announcement was not read: %@", String(describing: type(of: error)))
+            guard pendingRecovery?.accountIdB64 == pending.accountIdB64 else { return nil }
+            return KeyResetProof(
+                factor: factor, sealed: nil, announcesPasskey: false, ownedChannelsLock: nil,
+                passwordExportKey: pendingPasswordExportKey(pending), sealUnreadable: true)
+        }
         guard pendingRecovery?.accountIdB64 == pending.accountIdB64 else { return nil }
-        let announcement = SealAnnouncer.currentAnnouncement(bundle ?? nil)
+        let announcement = SealAnnouncer.currentAnnouncement(bundle)
         let exportKey = pendingPasswordExportKey(pending)
         var candidates: [ResetSealPreview.Candidate] = []
         // The passkey first: it does not depend on the password in force.

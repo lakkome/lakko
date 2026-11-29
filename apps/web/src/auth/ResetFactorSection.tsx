@@ -34,6 +34,9 @@ import { WaitNotice } from "./recover/FormNotices";
 import { createRetryCountdown } from "./recover/retry-countdown";
 import {
   emailCodeExpired,
+  outlookLineKey,
+  outlookRead,
+  type OutlookRead,
   emailCodeRefusal,
   resetFactorDoneKey,
   resetFactorFailure,
@@ -91,6 +94,9 @@ export interface ResetFactors {
   readonly section: () => ResetSection;
   /** UX 15.1c, once a factor is confirmed; `null` while it is not known. */
   readonly outlook: () => ResetOutlook | null;
+  /** The three outcomes of reading the published protection (`outlookRead`):
+   *  a failed read is never "no announcement". */
+  readonly outlookRead: () => OutlookRead;
   /** The account's factors; `null` while they are not known. */
   readonly factors: () => AccountFactors | null;
   readonly gate: ProofGate;
@@ -164,6 +170,12 @@ export function createResetFactors(options: {
   return {
     section,
     outlook: () => (confirmed() === null || outlook.loading ? null : (outlook() ?? null)),
+    outlookRead: () =>
+      outlookRead({
+        confirmed: confirmed() !== null,
+        loading: outlook.loading,
+        outlook: outlook() ?? null,
+      }),
     factors: () => factors() ?? null,
     gate,
     backToRows: () => setCannotUse(false),
@@ -174,7 +186,9 @@ export function createResetFactors(options: {
       username: options.username,
       busy: options.busy,
       accountIdB64: options.accountIdB64,
-      outlookFailed: () => confirmed() !== null && !outlook.loading && (outlook() ?? null) === null,
+      outlookFailed: () =>
+        outlookRead({ confirmed: confirmed() !== null, loading: outlook.loading, outlook: outlook() ?? null })
+          .kind === "unreadable",
       retryOutlook: () => setOutlookVersion((v) => v + 1),
       confirmed: () => {
         setConfirmed(auth.resetFactor.confirmed());
@@ -647,8 +661,10 @@ function OutlookLine(props: { readonly factors: ResetFactors }): JSX.Element {
       when={props.factors.outlook()}
       fallback={
         <Show when={view.outlookFailed()}>
+          {/* Brief of 2026-11-28: not read is neither sealed nor unsealed;
+              the reset waits for a read that succeeds. */}
           <div class="form-error" role="alert">
-            {t("common.error.offline")}
+            {t(outlookLineKey({ kind: "unreadable" }) ?? "restore_identity.reset.seal_unreadable")}
           </div>
           <div>
             <button type="button" class="ghost" disabled={view.busy()} onClick={() => view.retryOutlook()}>

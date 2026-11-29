@@ -271,6 +271,7 @@ import {
   createResetGrantHolder,
   ResetFactorRefusedError,
   ResetFactorRequiredError,
+  SealUnreadableError,
   CODE_FACTOR_REFUSED,
   type ResetFactorKind,
 } from "./seal/reset-factor";
@@ -9031,8 +9032,19 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
       // unsealed and starts the account over (UX 15.1c told the person).
       let sealing: { readonly sealB64: string; readonly secret: SealSecret } | null;
       const heldSecrets = resetSealSecrets(pending.accountIdB64);
+      let seals: OpenedSeals | null;
       try {
-        const seals = await ownPublishedSeals(wasm, pending.accountIdBytes);
+        seals = await ownPublishedSeals(wasm, pending.accountIdBytes);
+      } catch {
+        // Brief of 2026-11-28 (seen on Android): the published protection
+        // could not be read. That is not "no announcement": the reset is
+        // refused here, before anything changed, and no unsealed reset is
+        // made in its place.
+        accountIdentitySeed.fill(0);
+        serverHalf.fill(0);
+        throw new SealUnreadableError();
+      }
+      try {
         const secret = chooseSealSecret(wasm, seals, heldSecrets);
         sealing =
           secret !== null && seals !== null && seals.keyGeneration === pending.session.keyGeneration

@@ -39,9 +39,12 @@ private final class ScriptedDirectory: AccountDirectory, DeviceRestoreDirectory 
 
     /// G-56 — the account's own conversation link the bundle serves.
     var conversationLink: Data?
+    /// Brief 5 — the read fails (offline) while this is set.
+    var fetchError: Error?
 
     func fetchIdentityBundle(accountId: Data, sessionToken: String?) async throws -> IdentityFetchResponse? {
         events.append("identity")
+        if let fetchError { throw fetchError }
         guard let publishedKey else { return nil }
         return IdentityFetchResponse(
             signaturePubkey: base64Encode(publishedKey), x25519Pubkey: "", keyGeneration: publishedGeneration,
@@ -491,6 +494,37 @@ final class RecoveryFlowTests: XCTestCase {
         h.markers.publishOwed(accountIdB64: account.b64)
     }
 
+    /// Brief 5 (2026-11-28) — the account's seal announcement could not be
+    /// read: the proof predicts nothing and the reset is refused, nothing is
+    /// sent. A directory that answered "no bundle" is a read: unsealed.
+    func testAnUnreadAnnouncementPredictsNothingAndRefusesTheReset() async throws {
+        let account = newAccount()
+        let h = harness(routes: totpRoute(account.bytes))
+        try await parkWithoutKeys(h)
+        let factor = ResetFactorConfirmation(kind: .authenticator, grant: Self.factorGrant, expiresAtMs: 1_600_000)
+        h.directory.fetchError = DiscoveryClientError.network(
+            endpoint: "/discovery/identity", underlying: URLError(.notConnectedToInternet))
+        let unreadProof = await h.repository.resetProof(factor: factor)
+        let unread = try XCTUnwrap(unreadProof)
+        XCTAssertFalse(unread.allowsReset)
+        XCTAssertFalse(unread.isSealed)
+        XCTAssertEqual(unread.line(passkeysSupported: true), .unreadable, "neither sealed nor unsealed")
+        do {
+            _ = try await h.repository.mintFreshIdentity(proof: unread)
+            XCTFail("a reset on an unread announcement must be refused")
+        } catch {
+            XCTAssertTrue(error is ResetSealUnreadable)
+        }
+        XCTAssertTrue(h.reset.events.isEmpty, "nothing was sent")
+        XCTAssertTrue(isNeedsKeys(h.repository))
+        // Read again, answered: no bundle published, the unsealed line.
+        h.directory.fetchError = nil
+        let readProof = await h.repository.resetProof(factor: factor)
+        let read = try XCTUnwrap(readProof)
+        XCTAssertTrue(read.allowsReset)
+        XCTAssertEqual(read.line(passkeysSupported: true), .unsealed(offersPasskey: false))
+    }
+
     func testAKeyResetWhoseServerStepFailsChangesNothing() async throws {
         let account = newAccount()
         let h = harness(routes: totpRoute(account.bytes))
@@ -584,6 +618,59 @@ final class RecoveryFlowTests: XCTestCase {
         if case .saveFreshPhrase = h.repository.state {} else {
             XCTFail("the owed phrase is shown before the session")
         }
+    }
+
+    /// Seen live on Android 2026-11-28: after a sealed reset landed, no new
+    /// seal announcement was published for the new key and generation, so
+    /// the NEXT reset was judged unsealed. On iOS the landing after a reset
+    /// publishes one: the password seal from the export key the reset's
+    /// password proof produced in this run, under the new key and generation.
+    func testAfterAResetLandsTheNewGenerationGetsAnAnnouncementWithThePasswordSeal() async throws {
+        let account = newAccount()
+        let h = harness(routes: totpRoute(account.bytes))
+        try await parkWithoutKeys(h)
+        AccountProtectionStore().setPhraseSaved(false, accountIdB64: account.b64)
+        var protectionChanged = 0
+        h.repository.onProtectionChanged = { protectionChanged += 1 }
+
+        _ = try await mint(h)
+        let published = await waitUntil { !h.markers.isPublishOwed(accountIdB64: account.b64) }
+        XCTAssertTrue(published)
+        XCTAssertTrue(isSession(h.repository))
+        XCTAssertGreaterThanOrEqual(protectionChanged, 1, "the landing after the publish looks at the seals")
+
+        let secrets = try XCTUnwrap(h.repository.identitySecrets)
+        let identity = try Identity.fromSeed(seed: secrets.accountIdentitySeed)
+        let generation = secrets.session.keyGeneration
+        let exportKey = try XCTUnwrap(RunExportKey.get(accountIdB64: account.b64), "the proof's export key")
+        var bundle: IdentityFetchResponse? = IdentityFetchResponse(
+            signaturePubkey: identity.signaturePublicKey().base64EncodedString(),
+            x25519Pubkey: identity.x25519PublicKey().base64EncodedString(), keyGeneration: generation)
+        var publishedAnnouncements: [Data] = []
+        let suite = "lakko.tests.reset-announce.\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let announcer = SealAnnouncer(
+            ports: .init(
+                fetchOwnBundle: { _, _ in bundle },
+                publish: { _, _, announcement, _ in
+                    publishedAnnouncements.append(announcement)
+                    bundle = IdentityFetchResponse(
+                        signaturePubkey: identity.signaturePublicKey().base64EncodedString(),
+                        x25519Pubkey: identity.x25519PublicKey().base64EncodedString(), keyGeneration: generation,
+                        resetSeals: announcement.base64EncodedString())
+                },
+                nowMs: { 1_700_000_000_000 }),
+            store: AccountSealsStore(defaults: UserDefaults(suiteName: suite)!))
+
+        let result = await h.repository.ensureSealAnnouncement(.landing, announcer: announcer)
+        guard case .published? = result else { return XCTFail("an announcement is published: \(String(describing: result))") }
+        let opened = try openSealAnnouncement(
+            announcement: try XCTUnwrap(publishedAnnouncements.last), accountKey: identity.signaturePublicKey())
+        XCTAssertEqual(opened.keyGeneration, generation, "at the new generation")
+        XCTAssertEqual(
+            opened.entries,
+            [try ResetSealKey.fromPasswordExportKey(exportKey: exportKey).announcementEntry(credentialId: nil)],
+            "the password seal of the password just proven")
     }
 
     func testAKeyResetWithoutASavedPhraseShowsNoWordsAndLandsTheSession() async throws {

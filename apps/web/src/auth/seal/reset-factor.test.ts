@@ -8,6 +8,8 @@ import {
   createResetGrantHolder,
   emailCodeExpired,
   emailCodeRefusal,
+  outlookLineKey,
+  outlookRead,
   resetFactorFailure,
   resetFactorRows,
   resetKeepsKey,
@@ -77,6 +79,31 @@ describe("the reset section", () => {
       kind: "confirmed",
       factor: "email",
     });
+  });
+
+  it("reading the published protection has three outcomes (brief of 2026-11-28)", () => {
+    const confirmed = resetSection({ ...base, factors: factors({ email: true }), confirmed: "email" });
+    // Not read (offline, server error, timeout): no prediction, the line
+    // says Lakko could not check, and the reset stays disabled.
+    const unreadable = outlookRead({ confirmed: true, loading: false, outlook: null });
+    expect(unreadable.kind).toBe("unreadable");
+    expect(outlookLineKey(unreadable)).toBe("restore_identity.reset.seal_unreadable");
+    expect(resetSubmitEnabled({ section: confirmed, wordTyped: true, busy: false, outlook: unreadable })).toBe(false);
+    // Read, no announcement (or none that seals this reset): the unsealed notice.
+    const absent = outlookRead({ confirmed: true, loading: false, outlook: { sealed: false, passkeyCouldSeal: false } });
+    expect(outlookLineKey(absent)).toBe("restore_identity.reset.unsealed");
+    expect(resetSubmitEnabled({ section: confirmed, wordTyped: true, busy: false, outlook: absent })).toBe(true);
+    // Read and present: the sealed line.
+    const present = outlookRead({ confirmed: true, loading: false, outlook: { sealed: true, passkeyCouldSeal: false } });
+    expect(outlookLineKey(present)).toBe("restore_identity.reset.sealed");
+    expect(resetSubmitEnabled({ section: confirmed, wordTyped: true, busy: false, outlook: present })).toBe(true);
+    // Try again reads again: while the read is out nothing is predicted and
+    // the reset waits; no factor confirmed, the same.
+    const again = outlookRead({ confirmed: true, loading: true, outlook: null });
+    expect(again.kind).toBe("pending");
+    expect(outlookLineKey(again)).toBeNull();
+    expect(resetSubmitEnabled({ section: confirmed, wordTyped: true, busy: false, outlook: again })).toBe(false);
+    expect(outlookRead({ confirmed: false, loading: false, outlook: null }).kind).toBe("pending");
   });
 
   it("enables the button only with a confirmed factor and the typed word", () => {
