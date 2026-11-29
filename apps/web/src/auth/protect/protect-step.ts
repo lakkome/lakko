@@ -7,15 +7,15 @@
  * works, and when the step is shown at all. Pure.
  *
  * A second way to confirm it is you is REQUIRED: a recovery email, an
- * authenticator app or a passkey. The recovery phrase is an optional extra
- * on the step and does not count. There is no way off the step but
- * `Continue`, and `Continue` needs one of the three.
+ * authenticator app or a passkey. The recovery phrase is the first row of
+ * the step (Recommended) but does not count. There is no way off the step
+ * but `Continue`, and `Continue` needs one of the three.
  */
 import { hasSecondFactor, totpOnlyWarningKey, type AccountFactors } from "./factors";
 
 /** One of the three required ways. */
 export type ProtectFactorRow = "email" | "totp" | "passkey";
-/** Every row of the step: the three, then the optional phrase. */
+/** Every row of the step: the phrase, then the three. */
 export type ProtectChoice = ProtectFactorRow | "phrase";
 
 /**
@@ -44,11 +44,21 @@ export function protectStepRows(
 }
 
 /**
+ * The rows of the step in the order drawn, in one list: the recovery phrase
+ * first, then the required rows of `protectStepRows` (maintainer,
+ * 2026-11-29: no separate `Optional` block under the three; the phrase row
+ * still does not count toward `Continue`).
+ */
+export function protectStepList(rows: readonly ProtectFactorRow[]): ProtectChoice[] {
+  return ["phrase", ...rows];
+}
+
+/**
  * Whether a row carries the "Recommended" badge
- * (`protect.recommended_badge`): only the optional recovery phrase, the one
- * way that brings the chats back with no other device (maintainer,
- * 2026-11-28; until then the badge sat on "Add an email"). None of the
- * three required ways carries it. A row marked Done shows "Done" instead.
+ * (`protect.recommended_badge`): only the recovery phrase, the one way that
+ * brings the chats back with no other device (maintainer, 2026-11-28; until
+ * then the badge sat on "Add an email"). None of the three required ways
+ * carries it. A row marked Done shows "Done" instead.
  */
 export function protectRowRecommended(choice: ProtectChoice): boolean {
   return choice === "phrase";

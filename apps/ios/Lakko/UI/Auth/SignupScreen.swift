@@ -194,7 +194,8 @@ public struct SignupScreen: View {
 /// `Add an email`, `Use an authenticator app` or `Create a passkey`. Each
 /// runs its flow and returns here with its row marked done; `Continue` is
 /// the only way off the step and is enabled once one of the three is done.
-/// `Also save a recovery phrase` is an optional extra and returns here too.
+/// `Save a recovery phrase`, the first row (Recommended), does not count
+/// toward `Continue` and returns here too.
 /// The passkey row runs the existing passkey creation under sign-up's fresh
 /// grant; the keys are then stored for the passkey with nothing to choose,
 /// wherever the platform can carry them (UX `docs/ux/identity-recovery.md`
@@ -267,7 +268,11 @@ struct SignupProtectScreen: View {
                     step = .passkey
                 },
                 onSavePhrase: { step = .phrase },
-                onLeave: onDone,
+                onLeave: {
+                    // The step said it; the app does not say it again.
+                    center.closePasswordOnlyNoticeAfterSignUp(accountIdB64: account?.accountIdB64)
+                    onDone()
+                },
                 required: required,
                 passkeyNote: passkeyCancelled
                     ? (text: l10n.t(SignupPasskeyStep.cancelledKey), isError: false) : nil

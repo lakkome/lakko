@@ -1898,7 +1898,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "تم الاشتراك. ستظهر المنشورات عندما يفتح المالك أو أحد المشرفين Lakko في المرة القادمة.",
+      "text": "تم الاشتراك. ستظهر المنشورات عندما يفتح المالك أو أحد الناشرين Lakko في المرة القادمة.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -7985,10 +7985,6 @@
       "text": "حفظ عبارة استرداد",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "حفظ عبارة استرداد أيضًا",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "مُوصى به",
       "status": "machine"
@@ -8015,14 +8011,6 @@
     },
     "protect.totp.body": {
       "text": "رمز من 6 أرقام من تطبيق على هاتفك. إذا كان التطبيق على هذا الجهاز فقط، فستفقده مع الجهاز.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "اختياري",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "اختر واحدة من الطرق الثلاث الأولى للمتابعة.",
       "status": "machine"
     },
     "protect.totp_only.warning": {

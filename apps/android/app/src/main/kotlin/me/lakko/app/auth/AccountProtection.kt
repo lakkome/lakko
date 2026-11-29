@@ -343,7 +343,7 @@ public data class ProtectStepRows(
  * authenticator row is ALWAYS there (the server refuses to start without
  * it); the passkey row only where this device can use passkeys (and the
  * account has a username: a passkey is registered under it); the phrase row
- * is always there, under `Optional`.
+ * is always there, first.
  */
 public fun protectStepRows(
     mailAvailable: Boolean,
@@ -360,19 +360,21 @@ public fun protectStepRows(
 public enum class ProtectMethod { TOTP, PASSKEY, EMAIL, PHRASE }
 
 /**
- * The required rows in the order drawn (maintainer, 2026-11-28): the
- * authenticator app, a passkey, then the email last (the weakest: anyone who
- * can read the mailbox gets a code). The optional phrase follows under
- * `Optional` and is not in this list.
+ * The rows in the order drawn, in one list (maintainer, 2026-11-29: no
+ * separate `Optional` block): the recovery phrase first, then the
+ * authenticator app, a passkey and the email last (maintainer, 2026-11-28:
+ * the weakest, since anyone who can read the mailbox gets a code). The
+ * phrase does not count toward `Continue` ([protectContinueEnabled]).
  */
 public fun protectStepOrder(rows: ProtectStepRows): List<ProtectMethod> = listOfNotNull(
+    ProtectMethod.PHRASE.takeIf { rows.phrase },
     ProtectMethod.TOTP.takeIf { rows.totp },
     ProtectMethod.PASSKEY.takeIf { rows.passkey },
     ProtectMethod.EMAIL.takeIf { rows.email },
 )
 
 /** The one row the step marks `Recommended` (maintainer, 2026-11-28): the
- *  optional "Also save a recovery phrase", never one of the three. */
+ *  first row, "Save a recovery phrase", never one of the three. */
 public val PROTECT_RECOMMENDED: ProtectMethod = ProtectMethod.PHRASE
 
 /** The catalog key of the `Recommended` label. */

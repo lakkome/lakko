@@ -236,26 +236,27 @@ class AccountProtectionTest {
     }
 
     @Test
-    fun `the three ways are drawn authenticator, passkey, then the email last`() {
+    fun `one list is drawn, the phrase first, then authenticator, passkey and the email last`() {
         val all = protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = true)
-        assertEquals(listOf(ProtectMethod.TOTP, ProtectMethod.PASSKEY, ProtectMethod.EMAIL), protectStepOrder(all))
         assertEquals(
-            listOf(ProtectMethod.TOTP, ProtectMethod.EMAIL),
+            listOf(ProtectMethod.PHRASE, ProtectMethod.TOTP, ProtectMethod.PASSKEY, ProtectMethod.EMAIL),
+            protectStepOrder(all),
+        )
+        assertEquals(
+            listOf(ProtectMethod.PHRASE, ProtectMethod.TOTP, ProtectMethod.EMAIL),
             protectStepOrder(protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = false)),
         )
         assertEquals(
-            listOf(ProtectMethod.TOTP),
+            listOf(ProtectMethod.PHRASE, ProtectMethod.TOTP),
             protectStepOrder(protectStepRows(mailAvailable = false, hasUsername = false)),
         )
-        // The optional phrase is never among the three.
-        assertFalse(ProtectMethod.PHRASE in protectStepOrder(all))
     }
 
     @Test
-    fun `only the optional phrase is marked recommended`() {
+    fun `only the phrase, the first row, is marked recommended`() {
         assertEquals(ProtectMethod.PHRASE, PROTECT_RECOMMENDED)
         val all = protectStepRows(mailAvailable = true, hasUsername = true, passkeysSupported = true)
-        assertFalse(PROTECT_RECOMMENDED in protectStepOrder(all))
+        assertEquals(PROTECT_RECOMMENDED, protectStepOrder(all).first())
     }
 
     @Test

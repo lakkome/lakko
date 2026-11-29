@@ -1898,7 +1898,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "נרשמת. הפוסטים יופיעו כשהבעלים או מנהל יפתחו את Lakko בפעם הבאה.",
+      "text": "נרשמת. הפוסטים יופיעו כשהבעלים או מפרסם יפתחו את Lakko בפעם הבאה.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -7985,10 +7985,6 @@
       "text": "שמירת ביטוי שחזור",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "שמירת ביטוי שחזור בנוסף",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "מומלץ",
       "status": "machine"
@@ -8015,14 +8011,6 @@
     },
     "protect.totp.body": {
       "text": "קוד בן 6 ספרות מאפליקציה בטלפון שלכם. אם האפליקציה נמצאת רק במכשיר הזה, תאבדו אותה יחד עם המכשיר.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "לא חובה",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "בחרו אחת משלוש האפשרויות הראשונות כדי להמשיך.",
       "status": "machine"
     },
     "protect.totp_only.warning": {

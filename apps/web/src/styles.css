@@ -10669,13 +10669,6 @@ p.lk-warning-note {
 .lk-status-warning {
   color: var(--warning);
 }
-/* The optional caption above the recovery phrase row of the protect step,
-   and the line under its disabled Continue (19.1a). */
-.lk-protect-caption {
-  margin: var(--space-3, 12px) 0 var(--space-1, 4px);
-  font-size: 12px;
-  color: var(--surface-muted);
-}
 /* The authenticator key in groups of four (19.1b). */
 .lk-totp-key-value {
   user-select: all;

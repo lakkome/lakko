@@ -84,14 +84,14 @@ public struct ProtectStep: Equatable {
         case email
         case authenticator
         case passkey
-        /// The optional extra: it does not count as one of the three.
+        /// The first row (Recommended): it does not count as one of the three.
         case phrase
 
         /// One of the three second factors.
         public var isFactor: Bool { self != .phrase }
 
-        /// The "Recommended" badge (2026-11-28, maintainer): on the optional
-        /// phrase row only, never on one of the three. The catalog key is
+        /// The "Recommended" badge (2026-11-28, maintainer): on the phrase
+        /// row only, never on one of the three. The catalog key is
         /// the one the email row carried before.
         public var badgeKey: String? { self == .phrase ? ProtectStep.recommendedBadgeKey : nil }
     }
@@ -131,9 +131,12 @@ public struct ProtectStep: Equatable {
     /// Authenticator, passkey, email: the three, in that order (2026-11-28,
     /// maintainer: email, the weakest, last).
     public let factors: [Item]
-    /// The optional phrase row, under the `protect.optional` caption.
+    /// The phrase row. It does not count toward `Continue`.
     public let phrase: Item
     public let warning: Warning?
+    /// Every row in the order drawn, in one list: the phrase first, then
+    /// the three (2026-11-29, maintainer: no separate `Optional` block).
+    public var rows: [Item] { [phrase] + factors }
     /// The honest notice of 19.1d stands under the rows.
     public let showsPasswordOnlyNotice: Bool
     public let footer: Footer

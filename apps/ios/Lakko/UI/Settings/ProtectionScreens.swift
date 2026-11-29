@@ -127,7 +127,7 @@ struct ProtectAccountScreen: View {
         AuthScreen {
             AuthTitle(title: l10n.t(layout.titleKey), subtitle: l10n.t("protect.body"))
 
-            card(layout.factors)
+            card(layout.rows)
 
             // The email needs a username. A guest account never reaches this
             // step without one (it chooses it right before, ``GuestRoot``);
@@ -138,13 +138,6 @@ struct ProtectAccountScreen: View {
             if let passkeyNote {
                 AuthHint(text: passkeyNote.text, isError: passkeyNote.isError)
             }
-
-            Text(l10n.t("protect.optional"))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.lakkoTextMuted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            card([layout.phrase])
 
             if let warning = layout.warning {
                 ProtectWarningNote(text: l10n.t(warning.key))
@@ -205,7 +198,7 @@ struct ProtectAccountScreen: View {
                 done: item.done, action: onAddPasskey)
         case .phrase:
             option(
-                icon: .key, title: l10n.t("protect.phrase.title_optional"),
+                icon: .key, title: l10n.t("protect.phrase.title"),
                 badge: item.row.badgeKey.map { l10n.t($0) }, detail: l10n.t("protect.phrase.body"),
                 done: item.done, action: onSavePhrase)
         }

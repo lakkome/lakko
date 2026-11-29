@@ -2359,7 +2359,7 @@
       "comment": "Title of the page a channel's invite link opens (the channel counterpart of 'Join a group')."
     },
     "channels.link_page.waiting": {
-      "text": "Subscribed. Posts appear once the owner or an admin next opens Lakko.",
+      "text": "Subscribed. Posts appear once the owner or a publisher next opens Lakko.",
       "comment": "On a private channel this device subscribed to, before a publisher's device has let it in."
     },
     "channels.links.failed": {
@@ -9292,15 +9292,11 @@
     },
     "protect.phrase.title": {
       "text": "Save a recovery phrase",
-      "comment": "Row title; also the title of the Settings screen that shows the 12 words for the first time."
-    },
-    "protect.phrase.title_optional": {
-      "text": "Also save a recovery phrase",
-      "comment": "Title of the optional recovery phrase row on the 'Protect your account' step."
+      "comment": "Title of the first row of the protect-your-account step (with the Recommended label); also the title of the Settings screen that shows the 12 words for the first time."
     },
     "protect.recommended_badge": {
       "text": "Recommended",
-      "comment": "Small label beside 'Also save a recovery phrase' on the protect-your-account step, the one way that brings the chats back with no other device."
+      "comment": "Small label beside 'Save a recovery phrase', the first row of the protect-your-account step: the one way that brings the chats back with no other device."
     },
     "protect.status.phrase": {
       "text": "Your chats are kept by your recovery phrase",
@@ -9328,13 +9324,9 @@
       "comment": "Line under the 'Use an authenticator app' row on the 'Protect your account' step.",
       "security_critical": true
     },
-    "protect.optional": {
-      "text": "Optional",
-      "comment": "Caption above the recovery phrase row on the 'Protect your account' step: the phrase is an extra and does not count as one of the required ways."
-    },
     "protect.continue_needs": {
-      "text": "Choose one of the first three to continue.",
-      "comment": "Line under the disabled Continue button on the 'Protect your account' step: one of email, authenticator app or passkey must be set up first."
+      "text": "Add an authenticator app, a passkey or an email to continue.",
+      "comment": "Line under the disabled Continue button on the 'Protect your account' step: one of authenticator app, passkey or email must be set up first. A saved recovery phrase alone does not enable Continue."
     },
     "protect.totp_only.warning": {
       "text": "If you lose your authenticator app, you will not be able to get this account back. Add an email or a passkey as well.",

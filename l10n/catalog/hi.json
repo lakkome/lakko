@@ -1898,7 +1898,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "सदस्यता ली गई। पोस्ट तब दिखेंगी जब मालिक या कोई एडमिन अगली बार Lakko खोलेगा।",
+      "text": "सदस्यता ली गई। पोस्ट तब दिखेंगी जब मालिक या कोई प्रकाशक अगली बार Lakko खोलेगा।",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -7985,10 +7985,6 @@
       "text": "रिकवरी फ़्रेज़ सेव करें",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "रिकवरी फ़्रेज़ भी सेव करें",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "सुझाया गया",
       "status": "machine"
@@ -8015,14 +8011,6 @@
     },
     "protect.totp.body": {
       "text": "आपके फ़ोन के किसी ऐप से मिला 6 अंकों का कोड। अगर ऐप सिर्फ़ इसी डिवाइस पर है, तो डिवाइस खोने पर वह भी खो जाएगा।",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "वैकल्पिक",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "जारी रखने के लिए पहले तीन में से कोई एक चुनें।",
       "status": "machine"
     },
     "protect.totp_only.warning": {

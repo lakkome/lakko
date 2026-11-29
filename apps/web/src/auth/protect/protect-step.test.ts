@@ -10,6 +10,7 @@ import {
   protectStepCanContinue,
   protectStepDone,
   protectRowRecommended,
+  protectStepList,
   protectStepRows,
   protectStepShown,
   protectStepTitleKey,
@@ -32,7 +33,12 @@ describe("the Protect your account step (UX 19.1a)", () => {
     expect(protectStepRows(true, true, true)).toEqual(["totp", "passkey", "email"]);
   });
 
-  it("puts the Recommended badge on the optional phrase only, never on a required way", () => {
+  it("draws the phrase first, then the required rows, in one list (maintainer, 2026-11-29)", () => {
+    expect(protectStepList(protectStepRows(true, true, true))).toEqual(["phrase", "totp", "passkey", "email"]);
+    expect(protectStepList(protectStepRows(false, false, false))).toEqual(["phrase", "totp"]);
+  });
+
+  it("puts the Recommended badge on the phrase only, never on a required way", () => {
     expect(protectRowRecommended("phrase")).toBe(true);
     for (const required of ["email", "totp", "passkey"] as const) {
       expect(protectRowRecommended(required)).toBe(false);

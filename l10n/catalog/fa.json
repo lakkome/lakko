@@ -1898,7 +1898,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "مشترک شدید. پست‌ها وقتی نمایش داده می‌شوند که مالک یا یک مدیر دوباره Lakko را باز کند.",
+      "text": "مشترک شدید. پست‌ها وقتی نمایش داده می‌شوند که مالک یا یک ناشر دوباره Lakko را باز کند.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -7985,10 +7985,6 @@
       "text": "ذخیره عبارت بازیابی",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "عبارت بازیابی هم ذخیره کنید",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "پیشنهادی",
       "status": "machine"
@@ -8015,14 +8011,6 @@
     },
     "protect.totp.body": {
       "text": "یک کد ۶ رقمی از برنامه‌ای روی گوشی شما. اگر برنامه فقط روی همین دستگاه باشد، با از دست دادن دستگاه آن را هم از دست می‌دهید.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "اختیاری",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "برای ادامه، یکی از سه مورد اول را انتخاب کنید.",
       "status": "machine"
     },
     "protect.totp_only.warning": {

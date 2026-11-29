@@ -1898,7 +1898,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "Abone olundu. Gönderiler, sahip veya bir yönetici Lakko'yu bir sonraki açışında görünür.",
+      "text": "Abone olundu. Gönderiler, sahip veya bir yayıncı Lakko'yu bir sonraki açışında görünür.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -7985,10 +7985,6 @@
       "text": "Kurtarma ifadesi kaydet",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "Ayrıca bir kurtarma ifadesi kaydet",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "Önerilen",
       "status": "machine"
@@ -8015,14 +8011,6 @@
     },
     "protect.totp.body": {
       "text": "Telefonunuzdaki bir uygulamadan 6 haneli kod. Uygulama yalnızca bu cihazdaysa cihazla birlikte onu da kaybedersiniz.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "İsteğe bağlı",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "Devam etmek için ilk üçünden birini seçin.",
       "status": "machine"
     },
     "protect.totp_only.warning": {

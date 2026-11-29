@@ -704,8 +704,18 @@ public fun ProtectAccountStep(
     ) {
         Lead(t("protect.body"))
         Spacer(Modifier.height(16.dp))
-        // Maintainer, 2026-11-28: authenticator, passkey, then the email last.
+        // Maintainer, 2026-11-29: one list, the phrase first, then the
+        // authenticator, a passkey and the email last (2026-11-28).
         for (method in me.lakko.app.auth.protectStepOrder(rows)) when (method) {
+            me.lakko.app.auth.ProtectMethod.PHRASE -> MethodRow(
+                icon = R.drawable.ic_lk_key,
+                // The one row marked `Recommended` (maintainer, 2026-11-28).
+                title = t("protect.phrase.title") + " · " +
+                    if (done.phrase) doneMark else t(me.lakko.app.auth.PROTECT_RECOMMENDED_BADGE_KEY),
+                subtitle = t("protect.phrase.body"),
+                onClick = { sub = ProtectSub.Phrase },
+                enabled = !done.phrase,
+            )
             me.lakko.app.auth.ProtectMethod.TOTP -> MethodRow(
                 icon = R.drawable.ic_lk_clock,
                 title = t("protect.totp.title") + if (done.totp) " · $doneMark" else "",
@@ -740,24 +750,6 @@ public fun ProtectAccountStep(
                 subtitle = t("protect.email.body"),
                 onClick = { sub = ProtectSub.Email },
                 enabled = !done.email,
-            )
-            me.lakko.app.auth.ProtectMethod.PHRASE -> Unit
-        }
-        if (rows.phrase) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                t("protect.optional"),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MethodRow(
-                icon = R.drawable.ic_lk_key,
-                // The one row marked `Recommended` (maintainer, 2026-11-28).
-                title = t("protect.phrase.title_optional") + " · " +
-                    if (done.phrase) doneMark else t(me.lakko.app.auth.PROTECT_RECOMMENDED_BADGE_KEY),
-                subtitle = t("protect.phrase.body"),
-                onClick = { sub = ProtectSub.Phrase },
-                enabled = !done.phrase,
             )
         }
         // The authenticator as the only one of the three: allowed, said.

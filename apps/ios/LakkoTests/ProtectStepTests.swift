@@ -23,11 +23,13 @@ final class ProtectStepTests: XCTestCase {
 
     // MARK: - 19.1a: the step
 
-    func testTheRowsAreAuthenticatorPasskeyEmailAndThePhraseIsApart() {
+    func testThePhraseIsFirstThenAuthenticatorPasskeyEmailInOneList() {
         let step = ProtectStep.decide(
             offersEmail: true, passkeysSupported: true, done: [], keepsChats: false, leavable: true)
         XCTAssertEqual(step.factors.map(\.row), [.authenticator, .passkey, .email], "email, the weakest, last")
         XCTAssertEqual(step.phrase.row, .phrase)
+        // One list, the phrase first (2026-11-29, maintainer).
+        XCTAssertEqual(step.rows.map(\.row), [.phrase, .authenticator, .passkey, .email])
         XCTAssertEqual(step.titleKey, "protect.title")
         XCTAssertNil(step.warning)
         XCTAssertFalse(step.showsPasswordOnlyNotice, "nothing is done yet")
@@ -36,6 +38,7 @@ final class ProtectStepTests: XCTestCase {
         let bare = ProtectStep.decide(
             offersEmail: false, passkeysSupported: false, done: [], keepsChats: false, leavable: true)
         XCTAssertEqual(bare.factors.map(\.row), [.authenticator])
+        XCTAssertEqual(bare.rows.map(\.row), [.phrase, .authenticator])
         // A row that is done is shown even where it could not be added now.
         let kept = ProtectStep.decide(
             offersEmail: false, passkeysSupported: false, done: [.email, .passkey], keepsChats: false,

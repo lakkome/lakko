@@ -1898,7 +1898,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "已订阅。所有者或管理员下次打开 Lakko 后，帖子就会出现。",
+      "text": "已订阅。所有者或发布者下次打开 Lakko 后，帖子就会出现。",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -7985,10 +7985,6 @@
       "text": "保存恢复短语",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "另外保存恢复短语",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "推荐",
       "status": "machine"
@@ -8015,14 +8011,6 @@
     },
     "protect.totp.body": {
       "text": "来自你手机上某个应用的 6 位验证码。如果该应用只在这台设备上，设备丢失时它也会一起丢失。",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "可选",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "请从前三项中选择一项以继续。",
       "status": "machine"
     },
     "protect.totp_only.warning": {

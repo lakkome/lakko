@@ -2026,7 +2026,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "Вы подписаны. Публикации появятся, когда владелец или администратор в следующий раз откроет Lakko.",
+      "text": "Вы подписаны. Публикации появятся, когда владелец или публикатор в следующий раз откроет Lakko.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -8277,10 +8277,6 @@
       "text": "Сохранить фразу восстановления",
       "status": "machine"
     },
-    "protect.phrase.title_optional": {
-      "text": "Также сохранить фразу восстановления",
-      "status": "machine"
-    },
     "protect.recommended_badge": {
       "text": "Рекомендуем",
       "status": "machine"
@@ -8307,14 +8303,6 @@
     },
     "protect.totp.body": {
       "text": "6-значный код из приложения на телефоне. Если приложение есть только на этом устройстве, вы потеряете его вместе с устройством.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "Необязательно",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "Чтобы продолжить, выберите один из первых трёх способов.",
       "status": "machine"
     },
     "protect.totp_only.warning": {

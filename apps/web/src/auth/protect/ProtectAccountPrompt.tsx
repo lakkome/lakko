@@ -8,8 +8,8 @@
  * username and no second way in.
  *
  * A second way to confirm it is you is REQUIRED: a recovery email, an
- * authenticator app or a passkey. The recovery phrase is an optional extra
- * and does not count. There is no `Not now`: `Continue` is the only way off
+ * authenticator app or a passkey. The recovery phrase is the first row
+ * (Recommended) and does not count. There is no `Not now`: `Continue` is the only way off
  * the step, and it is disabled until one of the three is done.
  *
  * Rendered by the route GUARDS for as long as `auth.protectStepOwed()`,
@@ -44,6 +44,7 @@ import {
   protectStepCanContinue,
   protectStepDone,
   protectRowRecommended,
+  protectStepList,
   protectStepRows,
   protectStepTitleKey,
   protectStepTotpWarning,
@@ -58,7 +59,7 @@ const ROW: Record<ProtectChoice, { icon: IconName; titleKey: string; bodyKey: st
   email: { icon: "envelope", titleKey: "protect.email.title", bodyKey: "protect.email.body" },
   totp: { icon: "smartphone", titleKey: "protect.totp.title", bodyKey: "protect.totp.body" },
   passkey: { icon: "passkey", titleKey: "protect.passkey.title", bodyKey: "protect.passkey.body" },
-  phrase: { icon: "key", titleKey: "protect.phrase.title_optional", bodyKey: "protect.phrase.body" },
+  phrase: { icon: "key", titleKey: "protect.phrase.title", bodyKey: "protect.phrase.body" },
 };
 
 export default function ProtectAccountPrompt(): JSX.Element {
@@ -198,10 +199,8 @@ export default function ProtectAccountPrompt(): JSX.Element {
           <h1>{t(titleKey)}</h1>
           <p class="lk-auth-lede">{t("protect.body")}</p>
           <ul class="lk-method-list">
-            <For each={rows()}>{(choice) => row(choice)}</For>
+            <For each={protectStepList(rows())}>{(choice) => row(choice)}</For>
           </ul>
-          <p class="lk-protect-caption">{t("protect.optional")}</p>
-          <ul class="lk-method-list">{row("phrase")}</ul>
           <Show when={totpWarning()}>{(key) => <WarningNote text={t(key())} />}</Show>
           <Show when={noticeShown()}>
             <PasswordOnlyNotice

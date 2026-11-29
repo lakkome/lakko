@@ -65,8 +65,8 @@ class RecoveryEmailCatalogTest {
         // ADR-0075 / ADR-0073 / ADR-0101 as amended 2026-11-26 (UX 15.1b,
         // 15.1c, 16.11, 19.1a to 19.1d).
         val keys = listOf(
-            "protect.title_required", "protect.totp.title", "protect.totp.body", "protect.optional",
-            "protect.phrase.title_optional", "protect.continue_needs", "protect.totp_only.warning",
+            "protect.title_required", "protect.totp.title", "protect.totp.body",
+            "protect.continue_needs", "protect.totp_only.warning",
             "protect.totp_only.warning_phrase", "protect.passkey.cancelled", "protect.last_factor",
             "protect.username_email", "protect.totp_only.remove_notice", "protect.totp_only.remove_notice_phrase",
             "protect.status.phrase", "protect.status.passkey_seal", "protect.status.password_only",
@@ -111,6 +111,9 @@ class RecoveryEmailCatalogTest {
             // 2026-11-28: the reset warning no longer claims the chats stay,
             // nor names an authenticator the account may not have.
             "restore_identity.reset.effect_contacts", "restore_identity.reset.effect_password",
+            // 2026-11-29: the protect step draws the phrase first in the one
+            // list, with no `Optional` caption and no "Also".
+            "protect.optional", "protect.phrase.title_optional",
         )
         val root = listOf("src/main/kotlin", "app/src/main/kotlin").map { File(it) }.first { it.exists() }
         val sources = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()

@@ -1168,8 +1168,8 @@ final class RecoveryEmailTests: XCTestCase {
         let keys = [
             "protect.title", "protect.title_required", "protect.body", "protect.email.title",
             "protect.recommended_badge", "protect.email.body", "protect.totp.title", "protect.totp.body",
-            "protect.passkey.title", "protect.passkey.body", "protect.passkey.cancelled", "protect.optional",
-            "protect.phrase.title_optional", "protect.phrase.body", "protect.continue",
+            "protect.passkey.title", "protect.passkey.body", "protect.passkey.cancelled",
+            "protect.phrase.title", "protect.phrase.body", "protect.continue",
             "protect.continue_needs", "protect.totp_only.warning", "protect.totp_only.warning_phrase",
             "protect.totp_only.remove_notice", "protect.totp_only.remove_notice_phrase",
             "protect.last_factor", "protect.username_email", "protect.status.phrase",
@@ -1209,6 +1209,9 @@ final class RecoveryEmailTests: XCTestCase {
             "recovery.email.failed", "notice.secure.new_keys", "protect.phrase.save.effect",
             "protect.phrase.save.progress", "protect.phrase.save.finishing",
             "restore_identity.reset.effect_messages",
+            // The protect step's `Optional` caption and its "Also" title
+            // (2026-11-29, maintainer: the phrase is the first row).
+            "protect.optional", "protect.phrase.title_optional",
         ] {
             XCTAssertEqual(Localization.text(key), key, "\(key) was removed from the catalog")
         }
