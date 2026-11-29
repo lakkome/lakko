@@ -128,6 +128,12 @@ public protocol ContinuityPort: AnyObject {
     /// messages sent in the old one-to-one after `signedAtMs`. Idempotent
     /// (records that it ran).
     func resendOwnMessages(oldGroupIdB64: String, successorGroupIdB64: String, accountIdB64: String) async throws
+    /// Whether the build of `successorGroupIdB64` was found complete
+    /// before (``ContinuityStep/settled``). In memory, so a new process
+    /// builds once more (every step is idempotent).
+    func isBuildSettled(oldGroupIdB64: String, successorGroupIdB64: String) -> Bool
+    /// The build of `successorGroupIdB64` has nothing left to do.
+    func noteBuildSettled(oldGroupIdB64: String, successorGroupIdB64: String)
     /// ADR-0101 section 8: post into the delivered successor, verbatim, the
     /// newest profile envelope this device holds for the reset person
     /// (signed by their previous key), so their profile comes back with the
@@ -178,6 +184,10 @@ public enum ContinuityStep: Equatable, Sendable {
     case lost
     /// This device won and built (or continued building) the successor.
     case built
+    /// This device's successor is complete: nothing was left to do, so no
+    /// step ran (2026-11-29: a finished build used to report `built` and be
+    /// logged on every pass). Not logged.
+    case settled
     /// A moved admin or owner that did not found the successor added people
     /// the successor still lacked.
     case rechecked
@@ -193,7 +203,7 @@ public enum ContinuityRuntime {
         do {
             return try await run(port, oldGroupIdB64)
         } catch {
-            NSLog("[continuity] pass failed; resumed at the next trigger: %@", String(describing: error))
+            NSLog("[continuity] pass failed; resumed at the next trigger: %@", PublisherCommitFailure.logLabel(error))
             return .failed
         }
     }
@@ -349,6 +359,9 @@ public enum ContinuityRuntime {
         own: String, accountIdB64: String, unrepairableKeyB64: String
     ) async throws -> ContinuityStep {
         let successorGroupIdB64 = winner.successorGroupIdB64
+        if port.isBuildSettled(oldGroupIdB64: oldGroupIdB64, successorGroupIdB64: successorGroupIdB64) {
+            return .settled
+        }
         // Delivered first, then moved to: a successor nobody else is in must
         // never become the conversation (file header).
         switch try await port.deliverSuccessor(
@@ -365,6 +378,9 @@ public enum ContinuityRuntime {
             try await port.resendOwnMessages(
                 oldGroupIdB64: oldGroupIdB64, successorGroupIdB64: successorGroupIdB64,
                 accountIdB64: accountIdB64)
+            // Every step of a one-to-one's build ran to its end: the next
+            // pass has nothing to do.
+            port.noteBuildSettled(oldGroupIdB64: oldGroupIdB64, successorGroupIdB64: successorGroupIdB64)
             return .built
         }
         // R.7 case 3: the same people, the same roles and the same owner.
@@ -382,9 +398,19 @@ public enum ContinuityRuntime {
             _ = try await port.addPerson(successorGroupIdB64: successorGroupIdB64, personKeyB64: personKeyB64)
         }
         let after = port.facts(groupIdB64: successorGroupIdB64) ?? successor
+        let nobodyMissing = ResetRepair.successorMissingPeople(
+            oldRosterPersonKeysB64: old.rosterPersonKeysB64,
+            successorPersonKeysB64: after.rosterPersonKeysB64,
+            supersededKeysB64: superseded
+        ).filter { $0 != own }.isEmpty
         // Roles are restored by the successor's OWNER only (a role change is
         // owner-only), which is this account until the transfer below lands.
-        if after.ownerKeyB64 != own { return .built }
+        if after.ownerKeyB64 != own {
+            if nobodyMissing {
+                port.noteBuildSettled(oldGroupIdB64: oldGroupIdB64, successorGroupIdB64: successorGroupIdB64)
+            }
+            return .built
+        }
         let wantedAdmins = ResetRepair.successorAdmins(
             oldAdminKeysB64: old.adminKeysB64, successorPersonKeysB64: after.rosterPersonKeysB64,
             successorOwnerKeyB64: own, supersededKeysB64: superseded)
@@ -412,6 +438,13 @@ public enum ContinuityRuntime {
             try await port.transferOwnership(
                 successorGroupIdB64: successorGroupIdB64, newOwnerKeyB64: newOwnerKeyB64,
                 stayAdmin: old.adminKeysB64.contains(own))
+            return .built
+        }
+        // The owner stays this account (no transfer is owed, or it waits
+        // for its turn): settled only once nobody is missing and no
+        // transfer can come due later.
+        if nobodyMissing, !ResetRepair.restoreOwnershipToResetIdentity() || old.ownerKeyB64 != unrepairableKeyB64 {
+            port.noteBuildSettled(oldGroupIdB64: oldGroupIdB64, successorGroupIdB64: successorGroupIdB64)
         }
         return .built
     }

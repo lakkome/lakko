@@ -15,11 +15,13 @@ import LakkoCore
 // to the oldest DS id it carried and asks again; an empty page ends it.
 //
 // The answerer: only for a request from the CURRENT key of an account whose
-// reset this device accepted, whose retired key was in the conversation's
-// earlier group this device holds; in a one-to-one the other person answers,
-// in a group an owner or admin. The page is the earlier group's rows below
-// `before`, ``pageSize`` at most, sealed to the request's gap key for the
-// successor and posted to `gapHistoryRendezvous(gap key)`.
+// reset this device accepted, whose retired key was in an earlier segment of
+// the conversation this device holds; in a one-to-one the other person
+// answers, in a group an owner or admin. The page (F1, 2026-11-29) is chosen
+// by the core over EVERY such segment (`historyAnswerSegments`,
+// `historyPageRows`): rows below `before`, `historyPageSize()` at most,
+// sealed to the request's gap key for the successor and posted to
+// `gapHistoryRendezvous(gap key)`.
 //
 // iOS mirror of `apps/web/src/chat/history-return.ts`.
 
@@ -48,8 +50,6 @@ public struct HistoryRequestState: Codable, Equatable, Sendable {
 }
 
 public enum HistoryReturnRules {
-    /// Rows per page (chosen, not measured).
-    public static let pageSize = 200
     /// Pages asked for at most per conversation (chosen).
     public static let maxPages = 50
     /// A request with no page after this long is posted again (chosen).
@@ -126,21 +126,6 @@ public enum HistoryReturnRules {
             resetSignedAtMs: resetSignedAtMs))
         guard !resent.isEmpty else { return rows }
         return rows.filter { !resent.contains($0.messageId) }
-    }
-
-    /// The rows of one history page: DS id below `before` (0: no bound),
-    /// the newest `pageSize` of them, oldest first. Ids not above 0 are left
-    /// out.
-    public static func pageRows<T>(_ rows: [T], messageId: (T) -> Int64?, before: Int64, pageSize: Int) -> [T] {
-        guard pageSize > 0 else { return [] }
-        var withIds: [(row: T, id: Int64)] = []
-        for row in rows {
-            guard let id = messageId(row), id > 0 else { continue }
-            if before > 0 && id >= before { continue }
-            withIds.append((row, id))
-        }
-        withIds.sort { $0.id < $1.id }
-        return withIds.suffix(pageSize).map(\.row)
     }
 }
 

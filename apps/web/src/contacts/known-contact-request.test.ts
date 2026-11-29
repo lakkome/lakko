@@ -8,6 +8,7 @@ import {
   carriedContactSinceMs,
   contactSignedBy,
   establishedContactOfAccount,
+  knownContactRecordsLinkUse,
   knownContactRequestVerdict,
   pinKeysOf,
   requestPredatesContact,
@@ -250,5 +251,27 @@ describe("contactSignedBy", () => {
     const rows = [{ signaturePubkeyB64: "member-key", accountIdHex: "aabb" }];
     expect(contactSignedBy(rows, "victim-key")).toBeUndefined();
     expect(contactSignedBy(rows, "")).toBeUndefined();
+  });
+});
+
+describe("knownContactRecordsLinkUse (2026-11-29)", () => {
+  const base = { verdict: "answer" as const, answered: true, hasLinkAnswer: true, linkVerdict: "accept" as const };
+
+  it("a known contact answered through a live link records the use", () => {
+    expect(knownContactRecordsLinkUse(base)).toBe(true);
+  });
+
+  it("records nothing when the request was not answered here", () => {
+    expect(knownContactRecordsLinkUse({ ...base, answered: false })).toBe(false);
+    expect(knownContactRecordsLinkUse({ ...base, verdict: "wait" })).toBe(false);
+    expect(knownContactRecordsLinkUse({ ...base, verdict: "drop" })).toBe(false);
+    expect(knownContactRecordsLinkUse({ ...base, verdict: "show" })).toBe(false);
+  });
+
+  it("records nothing without a link answer or for a link that does not count", () => {
+    expect(knownContactRecordsLinkUse({ ...base, hasLinkAnswer: false })).toBe(false);
+    for (const linkVerdict of ["answered", "dead", "unknown", null] as const) {
+      expect(knownContactRecordsLinkUse({ ...base, linkVerdict })).toBe(false);
+    }
   });
 });

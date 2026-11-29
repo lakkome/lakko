@@ -133,14 +133,25 @@ enum OwnedChannelGenerations {
 /// key (fixed the same day). Running the handover from every own predecessor
 /// heals each of those cases from any owner device.
 ///
-/// One try per channel per process (a refusal hold lasts as long); a try
-/// with no verdict (offline) may run again at the next pass.
+/// One try per channel per refusal hold (2026-11-29: the mark expires with
+/// the hold, ``PublisherCommitHold/refusedHoldMs``, and goes with every
+/// hold at a return to the foreground or of the network,
+/// ``ChannelRefusalHolds``); a try with no verdict (offline) may run again
+/// at the next pass.
 @MainActor
 enum ChannelOwnerRepair {
 
-    private static var tried: Set<String> = []
+    /// When each channel's repair was tried (ms).
+    private static var tried: [String: Int64] = [:]
 
-    static func reset() { tried = [] }
+    static func reset() { tried = [:] }
+
+    /// Whether a repair tried at `triedAtMs` may be tried again at `nowMs`.
+    /// Pure.
+    nonisolated static func mayTryAgain(triedAtMs: Int64?, nowMs: Int64) -> Bool {
+        guard let triedAtMs else { return true }
+        return nowMs >= triedAtMs + PublisherCommitHold.refusedHoldMs || nowMs < triedAtMs
+    }
 
     /// The predecessors to try, newest first: the key the service most
     /// likely holds is the one the last rotation left.
@@ -189,8 +200,10 @@ enum ChannelOwnerRepair {
         channelId: String, accountIdB64: String, currentSeed: Data, client: ChannelsClient
     ) async {
         let key = accountIdB64 + "|" + channelId.lowercased()
-        guard !tried.contains(key), isRefused(accountIdB64: accountIdB64, channelId: channelId) else { return }
-        tried.insert(key)
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        guard Self.mayTryAgain(triedAtMs: tried[key], nowMs: nowMs),
+              isRefused(accountIdB64: accountIdB64, channelId: channelId) else { return }
+        tried[key] = nowMs
         let predecessors = KeychainOwnPredecessorStore().load(accountIdB64: accountIdB64)
         guard !predecessors.isEmpty else {
             NSLog("[channels] an owner proof is refused and the account has no earlier keys; nothing to hand over")
@@ -207,7 +220,7 @@ enum ChannelOwnerRepair {
             ChannelAccountReaderKey.clearHold(channelId: channelId)
             NSLog("ADR-0074: a refused channel's owner key is now the current key's; held work runs again")
         case .retry:
-            tried.remove(key)
+            tried[key] = nil
             NSLog("[channels] the owner key repair got no answer; tried again next pass")
         case .notOwner:
             NSLog("[channels] no key of this account owns a refused channel; nothing to hand over")

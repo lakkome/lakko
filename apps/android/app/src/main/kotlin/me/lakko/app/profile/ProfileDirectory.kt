@@ -355,7 +355,11 @@ public class ProfileDirectory internal constructor(
      *  person resolves to [deletedName] whatever else is known (ADR-0098). */
     public fun resolve(signatureKeyB64: String): ResolvedName {
         if (isDeleted(signatureKeyB64)) return deletedName(keyBytesOf(signatureKeyB64))
-        return resolveThroughAlias(signatureKeyB64, aliases) { key ->
+        return resolveThroughAlias(
+            signatureKeyB64,
+            aliases,
+            isUnsetProfile = { key -> isUnsetProfile(profileFor(key), renames[key]) },
+        ) { key ->
             resolveName(
                 localRename = renames[key],
                 profile = profileFor(key),
@@ -535,7 +539,11 @@ public class ProfileNameSnapshot internal constructor(
      *  rule as [ProfileDirectory.resolve]. */
     public fun resolve(signatureKeyB64: String): ResolvedName {
         if (deleted(signatureKeyB64)) return deletedName(keyBytesOf(signatureKeyB64))
-        return resolveThroughAlias(signatureKeyB64, aliases) { key ->
+        return resolveThroughAlias(
+            signatureKeyB64,
+            aliases,
+            isUnsetProfile = { key -> isUnsetProfile(profiles[key] ?: pendingStatements[key], renames[key]) },
+        ) { key ->
             resolveName(
                 localRename = renames[key],
                 profile = profiles[key] ?: pendingStatements[key],
@@ -657,18 +665,31 @@ private fun keyBytesOf(keyB64: String): ByteArray =
  * ADR-0073 phase 2 / UX 16.8 — the one fall-through: when nothing is known
  * under [keyB64], the name learned under the key [aliases] maps it to (one
  * level deep), else the placeholder of [keyB64] itself.
+ *
+ * G3 (2026-11-29) — also when what is known under [keyB64] is only a
+ * never-set profile ([isUnsetProfile]: no display name at stamp 0, no local
+ * rename): a reset device publishes one before its name comes back, and its
+ * verified username used to hide the name held under the person's previous
+ * key ("@w290827e" in place of "Eve"). A name removed on purpose carries a
+ * real stamp and still wins.
  */
 internal fun resolveThroughAlias(
     keyB64: String,
     aliases: Map<String, String>,
+    isUnsetProfile: (String) -> Boolean = { false },
     resolveOwn: (String) -> ResolvedName,
 ): ResolvedName {
     val own = resolveOwn(keyB64)
-    if (!own.isPlaceholder) return own
+    if (!own.isPlaceholder && !isUnsetProfile(keyB64)) return own
     val previous = aliases[keyB64] ?: return own
     val inherited = resolveOwn(previous)
     return if (inherited.isPlaceholder) own else inherited
 }
+
+/** G3 — a held profile that names nobody and was never set: no display
+ *  name, stamp 0, and no local rename of the key. */
+internal fun isUnsetProfile(profile: PeerProfile?, localRename: String?): Boolean =
+    localRename.isNullOrBlank() && profile != null && profile.displayName.isNullOrBlank() && profile.updatedAtMs == 0uL
 
 /**
  * ADR-0079 — the link statement of each pending contact as a profile input,

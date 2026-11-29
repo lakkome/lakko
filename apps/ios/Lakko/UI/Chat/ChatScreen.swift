@@ -449,7 +449,10 @@ public struct ChatScreen: View {
         // ADR-0099 step 4 — ask about the other person when the one-to-one
         // opens (and when its roster first names them).
         .task(id: viewModel.oneToOnePeerKey) {
-            if let peer = viewModel.oneToOnePeerKey { _ = await suspensions.standing(peer) }
+            guard let peer = viewModel.oneToOnePeerKey else { return }
+            _ = await suspensions.standing(peer)
+            // ADR-0073 R.2 — and its identity, when the check is due.
+            await viewModel.checkPeerIdentityOnOpen()
         }
         .onReceive(Self.affordanceClock) { date in
             // The time input of the call affordances (banner + toolbar

@@ -220,30 +220,25 @@ public object HistoryBundleCodec {
      * `null` when the source slot is not held or the target id is malformed.
      */
     public fun buildHistoryPage(
-        context: Context,
-        accountIdB64: String,
-        sourceSlotHex: String,
         targetGroupIdHex: String,
-        beforeMessageId: Long,
-        pageSize: Int,
+        /** The page's rows, as [me.lakko.app.chat.historyAnswerPage] picked
+         *  them from every served segment (F1, 2026-11-29). */
+        page: List<PersistedMessage>,
         ownAuthorKeyB64: String? = null,
+        /** G1 (2026-11-29) — the author an INCOMING row is served with, from
+         *  its stored author key ([historyRowAuthorMapper]: a key the
+         *  requester's accepted resets retired becomes the requester's
+         *  current key). History pages only, never the re-entry bundle. */
+        incomingAuthor: ((ByteArray) -> ByteArray)? = null,
         /** How many rows the page carries (0: the empty, last page). */
         onPage: (rows: Int) -> Unit = {},
         seal: (groups: List<StructuredHistoryGroup>, maxHlc: ULong) -> ByteArray,
     ): ByteArray? {
-        val log = MessageLogStore.getLog(context, accountIdB64) ?: return null
-        val slot = log.groups[sourceSlotHex] ?: log.groups[sourceSlotHex.lowercase()] ?: return null
         val targetBytes = hexToBytes(targetGroupIdHex) ?: return null
-        val page = me.lakko.app.chat.historyPageRows(
-            bundledMessages(slot.messages),
-            { it.messageId },
-            beforeMessageId,
-            pageSize,
-        )
         var maxHlc: ULong = 0u
         val messages = page.mapNotNull { m ->
             val placeholder = try {
-                encodePlaceholder(m, ownAuthorKeyB64)
+                encodePlaceholder(m, ownAuthorKeyB64, incomingAuthor)
             } catch (_: Throwable) {
                 return@mapNotNull null
             }
@@ -263,6 +258,15 @@ public object HistoryBundleCodec {
             listOf(StructuredHistoryGroup(groupId = targetBytes, messages = messages, countCapped = false)),
             maxHlc,
         )
+    }
+
+    /** ADR-0101 section 9 — the rows of [groupIdHex] a history page may
+     *  carry (every stored row but the bookkeeping ones), or `null` when
+     *  this device's log holds no slot for it. */
+    public fun historyRowsOf(context: Context, accountIdB64: String, groupIdHex: String): List<PersistedMessage>? {
+        val log = MessageLogStore.getLog(context, accountIdB64) ?: return null
+        val slot = log.groups[groupIdHex] ?: log.groups[groupIdHex.lowercase()] ?: return null
+        return bundledMessages(slot.messages)
     }
 
     /** ADR-0101 section 9 - the DS ids of the rows an opened page carries
@@ -535,8 +539,35 @@ public object HistoryBundleCodec {
 
     /** Encode a local-store message row into the canonical
      *  cross-platform placeholder bytes via the shared Rust core. */
-    private fun encodePlaceholder(m: PersistedMessage, ownAuthorKeyB64: String?): ByteArray =
-        encodeHistoryPlaceholder(placeholderOf(m, ownAuthorKeyB64))
+    private fun encodePlaceholder(
+        m: PersistedMessage,
+        ownAuthorKeyB64: String?,
+        incomingAuthor: ((ByteArray) -> ByteArray)? = null,
+    ): ByteArray = encodeHistoryPlaceholder(placeholderOf(m, ownAuthorKeyB64, incomingAuthor))
+
+    /**
+     * G1 (2026-11-29) — the [incomingAuthor] of a history page: the core's
+     * `historyRowAuthor` over [requesterRetiredB64] (the keys the requester's
+     * accepted sealed resets retired) and [requesterCurrentB64] (the key the
+     * request's sender resolves to). Before it a page served each row under
+     * the key it was attributed to at receipt, so after a second reset the
+     * requester, which knows only its immediately previous key, drew its own
+     * rows as incoming. `null` when there is nothing to map. [rule] is the
+     * core's (a parameter for the host tests).
+     */
+    internal fun historyRowAuthorMapper(
+        requesterRetiredB64: Collection<String>,
+        requesterCurrentB64: String?,
+        rule: (ByteArray, List<ByteArray>, ByteArray) -> ByteArray = { stored, retired, current ->
+            uniffi.lakko_ffi_uniffi.historyRowAuthor(stored, retired, current)
+        },
+    ): ((ByteArray) -> ByteArray)? {
+        val dec = java.util.Base64.getDecoder()
+        val current = requesterCurrentB64?.let { runCatching { dec.decode(it) }.getOrNull() } ?: return null
+        val retired = requesterRetiredB64.mapNotNull { runCatching { dec.decode(it) }.getOrNull() }
+        if (retired.isEmpty()) return null
+        return { stored -> rule(stored, retired, current) }
+    }
 
     /**
      * Walk 3, W3-R3 — the author a bundled row carries (placeholder version
@@ -545,7 +576,12 @@ public object HistoryBundleCodec {
      * conversation ([ownAuthorKeyB64], else the key a sent row was stamped
      * with), a system row none. Anything that is not a 32-byte key is none.
      */
-    internal fun bundleAuthorKey(m: PersistedMessage, ownAuthorKeyB64: String?): ByteArray? {
+    internal fun bundleAuthorKey(
+        m: PersistedMessage,
+        ownAuthorKeyB64: String?,
+        /** G1 — maps an incoming row's author (a history page only). */
+        incomingAuthor: ((ByteArray) -> ByteArray)? = null,
+    ): ByteArray? {
         val b64 = when (m.direction) {
             "incoming" -> m.authorKeyB64
             "outgoing" -> ownAuthorKeyB64 ?: m.authorKeyB64
@@ -556,7 +592,9 @@ public object HistoryBundleCodec {
         } catch (_: IllegalArgumentException) {
             return null
         }
-        return bytes.takeIf { it.size == AUTHOR_KEY_LEN }
+        if (bytes.size != AUTHOR_KEY_LEN) return null
+        if (m.direction != "incoming" || incomingAuthor == null) return bytes
+        return incomingAuthor(bytes).takeIf { it.size == AUTHOR_KEY_LEN } ?: bytes
     }
 
     /** The author a decoded placeholder names, base64 (the form a live row
@@ -573,7 +611,11 @@ public object HistoryBundleCodec {
      * drew an invitation as its bare `/g/` link, seen live 2026-11-13) and
      * the ADR-0052 reply and forward. A deleted row carries no card.
      */
-    internal fun placeholderOf(m: PersistedMessage, ownAuthorKeyB64: String? = null): HistoryPlaceholder {
+    internal fun placeholderOf(
+        m: PersistedMessage,
+        ownAuthorKeyB64: String? = null,
+        incomingAuthor: ((ByteArray) -> ByteArray)? = null,
+    ): HistoryPlaceholder {
         // ADR-0047 §5 — placeholder version 2 carries the media metadata, so a
         // voice message, video note or GIF restores as itself on the new
         // device. The core applies the envelope's bounds on encode and decode.
@@ -622,7 +664,7 @@ public object HistoryBundleCodec {
             // ADR-0092 section 3.11 — a content row carries its content and
             // folded state, so the new device draws the card, not a blank.
             content = me.lakko.app.chat.historyContentOf(m),
-            authorKey = bundleAuthorKey(m, ownAuthorKeyB64),
+            authorKey = bundleAuthorKey(m, ownAuthorKeyB64, incomingAuthor),
             // Placeholder version 7 — a finished call travels as itself, so
             // the new device draws the same call row (and files it in the
             // Calls list). Before this the row reached the new device as its

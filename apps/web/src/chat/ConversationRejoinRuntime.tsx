@@ -27,7 +27,7 @@
 import { createEffect, onCleanup, untrack, type JSX } from "solid-js";
 
 import { useAuth } from "../auth/AuthContext";
-import { base64Encode } from "../auth/account-id";
+import { base64Decode, base64Encode } from "../auth/account-id";
 import { getDeviceKey } from "../auth/key-store";
 import { readResetContinuity } from "../auth/reset-continuity";
 import { markHistoryServed } from "./history-served";
@@ -59,8 +59,8 @@ import { ownPersonKeyB64 } from "./person-key";
 import { resolveMemberIdentity, type RosterMember } from "./author-identity";
 import { handleReentryRequest, installReentryIntake, type ReentryArrival } from "./reentry-admit";
 import {
-  HISTORY_PAGE_SIZE,
   historyAnswerAllowed,
+  historyAnswerSources,
   historyAsked,
   historyRequestDue,
   installHistoryRequestHandler,
@@ -70,8 +70,8 @@ import {
   type HistoryRequestArrival,
 } from "./history-return";
 import { buildHistoryPage } from "../devices/history-bundle";
-import { acceptedResetOfKey, loadSupersededKeys } from "../contacts/local-store";
-import { earlierGroupsHexOf } from "../reach/mailbox-write";
+import { acceptedResetOfKey, loadMovableSupersededKeys } from "../contacts/local-store";
+import { conversationSegmentsHexOf } from "../reach/mailbox-write";
 import { personKeysOf } from "./person-key";
 import {
   afterGroupPollForGapHistory,
@@ -598,20 +598,31 @@ export function ConversationRejoinRuntime(): JSX.Element {
         .map((i) => base64Encode(i.signaturePublicKey)),
     );
     const reset = acceptedResetOfKey(a.senderKeyB64);
-    const retired = new Set(
-      reset === null ? [] : [...loadSupersededKeys()].filter(([, acct]) => acct === reset.accountIdB64).map(([k]) => k),
+    // G4 (2026-11-29): only keys an accepted SEALED reset retired, as on iOS
+    // and Android: an account that has since reset again without a seal gets
+    // nothing moved to it (`loadMovableSupersededKeys`).
+    const retiredKeysB64 =
+      reset === null
+        ? []
+        : [...loadMovableSupersededKeys()].filter(([, acct]) => acct === reset.accountIdB64).map(([k]) => k);
+    const retired = new Set(retiredKeysB64);
+    // 2026-11-29 (F1): the core chooses the segments served (every earlier
+    // segment this device holds whose roster held a key the accepted reset
+    // retired, newest first), from the conversation's whole lineage.
+    const wasm = await loadWasm();
+    const sourcesHex = historyAnswerSources(
+      wasm,
+      conversationSegmentsHexOf(bytesToHex(entry.group.groupId)).map((hex) => {
+        const bytes = hexToBytes(hex);
+        const held = bytes === null ? undefined : chats.get(base64Encode(bytes));
+        return {
+          hex,
+          held: held !== undefined,
+          requesterWasMember: held !== undefined && personKeysOf(held.group).some((k) => retired.has(k)),
+        };
+      }),
+      entry.group.groupId,
     );
-    // The conversation's earlier group the requester's retired key was in.
-    let earlierHex: string | null = null;
-    for (const hex of earlierGroupsHexOf(bytesToHex(entry.group.groupId))) {
-      const bytes = hexToBytes(hex);
-      const earlier = bytes === null ? undefined : chats.get(base64Encode(bytes));
-      if (earlier === undefined) continue;
-      if (personKeysOf(earlier.group).some((k) => retired.has(k))) {
-        earlierHex = hex;
-        break;
-      }
-    }
     const own = ownPersonKeyB64(readmitter);
     let ownIsOwnerOrAdmin = false;
     try {
@@ -627,12 +638,12 @@ export function ConversationRejoinRuntime(): JSX.Element {
       !historyAnswerAllowed({
         fromSelf: ownKeys.has(a.senderKeyB64),
         requesterResetAccepted: reset !== null,
-        requesterWasInEarlierGroup: earlierHex !== null,
-        earlierGroupHeld: earlierHex !== null,
+        requesterWasInEarlierGroup: sourcesHex.length > 0,
+        earlierGroupHeld: sourcesHex.length > 0,
         kind: conversationKindOf(entry.group),
         ownIsOwnerOrAdmin,
       }) ||
-      earlierHex === null
+      sourcesHex.length === 0
     ) {
       return;
     }
@@ -643,14 +654,22 @@ export function ConversationRejoinRuntime(): JSX.Element {
       deviceKey,
       readmitter,
       gapKey: a.gapKeyPub,
-      sourceSlotHex: earlierHex,
+      sourceSlotsHex: sourcesHex,
       targetGroupId: entry.group.groupId,
       beforeMessageId: a.beforeMessageId,
-      pageSize: HISTORY_PAGE_SIZE,
+      // D3: a one-to-one's own rows after the reset come back as re-sends.
+      resetSignedAtMs:
+        conversationKindOf(entry.group) === "chat" && reset !== null ? reset.signedAtMs : null,
       ownAuthorKeyB64: ownAuthorKeyIn(entry.group),
+      // G1: rows authored by a retired key of the requester carry its
+      // current key.
+      requesterCurrentKey: keyBytes32(a.senderKeyB64),
+      requesterRetiredKeys: retiredKeysB64.flatMap((k) => {
+        const b = keyBytes32(k);
+        return b === null ? [] : [b];
+      }),
     });
     if (page === null) return;
-    const wasm = await loadWasm();
     await ds.publishRendezvous(wasm.gapHistoryRendezvous(a.gapKeyPub), page.sealed);
     // ADR-0101 walk 2026-11-26 (D4): the empty page is the requester's last:
     // the history is served, and a founder holding the ownership back may
@@ -791,4 +810,14 @@ export function ConversationRejoinRuntime(): JSX.Element {
   onCleanup(() => installReentryJoinPorts(null));
 
   return null;
+}
+
+/** A standard-base64 32-byte key, else `null`. */
+function keyBytes32(b64: string): Uint8Array | null {
+  try {
+    const bytes = base64Decode(b64);
+    return bytes.length === 32 ? bytes : null;
+  } catch {
+    return null;
+  }
 }

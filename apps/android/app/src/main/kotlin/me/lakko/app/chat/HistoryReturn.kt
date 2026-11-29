@@ -30,10 +30,13 @@ import me.lakko.app.auth.MarkerStorage
  * [historyAnswerAllowed]: only for a request from the CURRENT key of an
  * account whose reset this device accepted, whose retired key was in the
  * conversation's earlier group this device holds; in a one-to-one the other
- * person answers, in a group an owner or admin. The page is the earlier
- * group's rows below `before`, [HISTORY_PAGE_SIZE] at most, sealed to the
- * request's gap key for the successor ([historyPageRows]), posted to
- * `gapHistoryRendezvous(gap key)`. An EMPTY page is sealed and posted too.
+ * person answers, in a group an owner or admin. The page is drawn from the
+ * rows of EVERY earlier segment the requester was in that this device holds
+ * ([historyAnswerPage], the core's `historyAnswerSegments` and
+ * `historyPageRows`, F1 2026-11-29: before it one segment only was served,
+ * so a second reset brought back nothing), sealed to the request's gap key
+ * for the successor, posted to `gapHistoryRendezvous(gap key)`. An EMPTY
+ * page is sealed and posted too.
  */
 
 /** The frozen history-request domain separator, `lakko/history-request/v1`
@@ -56,8 +59,7 @@ internal fun looksLikeHistoryRequestEnvelope(bytes: ByteArray): Boolean {
     return true
 }
 
-/** Rows per page (chosen, not measured). */
-public const val HISTORY_PAGE_SIZE: Int = 200
+/* Rows per page: the core's `historyPageSize()` (200, chosen, not measured). */
 
 /** Pages asked for at most per conversation (chosen: a stop for a peer that
  *  never sends an empty page). */
@@ -145,17 +147,89 @@ public fun nextHistoryStep(state: HistoryRequestState, filedMessageIds: List<Lon
     return HistoryRequestState(before = oldest.toString(), pages = pages, sentAtMs = 0L, asks = 0, done = false)
 }
 
+/** One segment of the conversation's lineage, as the answerer sees it. */
+public data class HistorySegmentFact(
+    val groupIdHex: String,
+    /** This device holds the segment's group. */
+    val held: Boolean,
+    /** The segment's roster holds a person key the requester's accepted
+     *  sealed reset retired. */
+    val requesterWasMember: Boolean,
+)
+
+/** One row offered to a page. */
+public data class HistoryCandidate(val messageId: Long, val resendOriginMessageId: Long?)
+
+/** The core's answer rules (`lakko-contacts::history_answer`), behind a
+ *  seam so the host tests, which cannot load the native library, drive the
+ *  wiring. */
+public interface HistoryAnswerRules {
+    /** The segments to serve, newest first; empty: do not answer.
+     *  [lineage] is oldest first. */
+    public fun segments(lineage: List<HistorySegmentFact>, requestGroupIdHex: String): List<String>
+
+    /** The indices of [candidates] that go on one page, ascending. */
+    public fun pageRows(candidates: List<HistoryCandidate>, beforeMessageId: Long): List<Int>
+}
+
+/** The production [HistoryAnswerRules]: the core through UniFFI. */
+public object CoreHistoryAnswerRules : HistoryAnswerRules {
+    override fun segments(lineage: List<HistorySegmentFact>, requestGroupIdHex: String): List<String> {
+        val request = hexBytesOrNull(requestGroupIdHex) ?: return emptyList()
+        val ffi = lineage.mapNotNull { f ->
+            // A malformed id cannot be served; the core never serves a non-32-byte id.
+            val id = hexBytesOrNull(f.groupIdHex) ?: return@mapNotNull null
+            uniffi.lakko_ffi_uniffi.FfiHistorySegment(id, f.held, f.requesterWasMember)
+        }
+        return uniffi.lakko_ffi_uniffi.historyAnswerSegments(ffi, request).map { id ->
+            id.joinToString("") { "%02x".format(it) }
+        }
+    }
+
+    override fun pageRows(candidates: List<HistoryCandidate>, beforeMessageId: Long): List<Int> =
+        uniffi.lakko_ffi_uniffi.historyPageRows(
+            candidates.map { uniffi.lakko_ffi_uniffi.FfiHistoryCandidate(it.messageId, it.resendOriginMessageId) },
+            beforeMessageId,
+            uniffi.lakko_ffi_uniffi.historyPageSize(),
+        ).map { it.toInt() }
+
+    private fun hexBytesOrNull(hex: String): ByteArray? {
+        if (hex.length % 2 != 0) return null
+        val out = ByteArray(hex.length / 2)
+        for (i in out.indices) {
+            val hi = Character.digit(hex[i * 2], 16)
+            val lo = Character.digit(hex[i * 2 + 1], 16)
+            if (hi < 0 || lo < 0) return null
+            out[i] = ((hi shl 4) or lo).toByte()
+        }
+        return out
+    }
+}
+
 /**
- * The rows of one history page: DS id below [before] (0: no bound), the
- * newest [pageSize] of them, oldest first. Rows whose id is not positive are
- * left out. Pure.
+ * F1 (2026-11-29) — the rows of one history page: [HistoryAnswerRules.segments]
+ * decides which earlier segments are served (every one the requester was in
+ * that this device holds), the rows of all of them ([rowsOf]: the caller's
+ * own filters applied, `null` when a segment's log is not here) are offered
+ * together, and [HistoryAnswerRules.pageRows] picks one page below
+ * [beforeMessageId] (one DS id counter over every journal, so one cursor
+ * pages across segments). `null`: nothing to serve, do not answer. An empty
+ * list is the empty, last page.
  */
-public fun <T> historyPageRows(rows: List<T>, idOf: (T) -> Long?, before: Long, pageSize: Int): List<T> {
-    if (pageSize <= 0) return emptyList()
-    return rows.mapNotNull { row -> idOf(row)?.takeIf { it > 0L && (before <= 0L || it < before) }?.let { row to it } }
-        .sortedBy { it.second }
-        .takeLast(pageSize)
-        .map { it.first }
+public fun <T> historyAnswerPage(
+    lineage: List<HistorySegmentFact>,
+    requestGroupIdHex: String,
+    beforeMessageId: Long,
+    rules: HistoryAnswerRules,
+    rowsOf: (groupIdHex: String) -> List<T>?,
+    idOf: (T) -> Long,
+    resendOriginOf: (T) -> Long?,
+): List<T>? {
+    val served = rules.segments(lineage, requestGroupIdHex)
+    if (served.isEmpty()) return null
+    val rows = served.flatMap { rowsOf(it).orEmpty() }
+    val picked = rules.pageRows(rows.map { HistoryCandidate(idOf(it), resendOriginOf(it)) }, beforeMessageId)
+    return picked.mapNotNull { rows.getOrNull(it) }
 }
 
 /** The requester's states, per signed-in account: group id hex -> state. */

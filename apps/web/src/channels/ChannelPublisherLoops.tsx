@@ -123,6 +123,7 @@ import { isStatus } from "../ds/ownership";
 import { resealToSubscribers } from "./rotation-cron";
 import {
   hasOwedPublisherCommit,
+  holdNextTryText,
   publisherCommitFailureLabel,
   publisherCommitRetry,
   PublisherCommitRetry,
@@ -130,7 +131,7 @@ import {
 
 /** The holds of the subscriber admission pass (2026-11-20), apart from the
  *  recorded commits' so a transient failure here never delays those. */
-const subscriberAdmissionRetry = new PublisherCommitRetry();
+const subscriberAdmissionRetry = new PublisherCommitRetry(undefined, "subscriber admission");
 import { fetchEpoch, ownerProofIdentity } from "./api";
 import {
   catchUpChannel,
@@ -1520,7 +1521,8 @@ export const ChannelPublisherLoops: Component = () => {
         // subscriber of the channel, registered once by this device.
         await ensureAccountReaderKey(lineage, idHex);
         // 2026-11-20: a refused or failing admission waits out its hold (a
-        // refusal: until the next start) instead of running every pass.
+        // refusal: 30 minutes, or the foreground / the network back,
+        // 2026-11-29) instead of running every pass.
         if (subscriberAdmissionRetry.mayAttempt(idHex)) {
           try {
             await admitNewSubscribers(idHex, lineage);
@@ -1528,11 +1530,7 @@ export const ChannelPublisherLoops: Component = () => {
           } catch (err) {
             const hold = subscriberAdmissionRetry.noteFailure(idHex, err);
             // eslint-disable-next-line no-console
-            console.warn(
-              `[channels] subscriber admission failed (${publisherCommitFailureLabel(err)}); ${
-                hold.refused ? "not tried again until the next start" : "tried again after a wait"
-              }`,
-            );
+            console.warn(`[channels] subscriber admission failed (${publisherCommitFailureLabel(err)}); ${holdNextTryText(hold)}`);
           }
         }
         // The owner's account key (ADR-0090: recorded beside the group).
@@ -1799,6 +1797,23 @@ export const ChannelPublisherLoops: Component = () => {
     };
     resetHolds();
     onCleanup(resetHolds);
+    // 2026-11-29: a held channel is tried again at once when the page comes
+    // back to the foreground and when the network returns (a refusal that
+    // came from a slept device or a lost connection heals then, not only at
+    // the next start or after REFUSED_HOLD_MS).
+    const retryNow = (): void => {
+      resetHolds();
+      run();
+    };
+    const onVisibility = (): void => {
+      if (document.visibilityState === "visible") retryNow();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", retryNow);
+    onCleanup(() => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", retryNow);
+    });
     // ADR-0064 section 1: account deletion deletes the vaults of the
     // channels the account owns (their saved copies, section 7).
     installOwnedChannelVaults({

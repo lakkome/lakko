@@ -770,6 +770,18 @@ public final class PeerPinStore {
         return out
     }
 
+    /// Each superseded key's place in its account's retirement order
+    /// (`supersededKeysB64` is appended as resets retire keys): higher is
+    /// newer (2026-11-29, one channel return per account, built from the
+    /// card under the newest retired key).
+    public func supersededKeyRanks() -> [String: Int] {
+        var out: [String: Int] = [:]
+        for pin in loadMap().values {
+            for (index, key) in (pin.supersededKeysB64 ?? []).enumerated() { out[key] = index }
+        }
+        return out
+    }
+
     private static func union(_ lists: [String]?...) -> [String]? {
         var out: [String] = []
         for key in lists.compactMap({ $0 }).joined() where !out.contains(key) { out.append(key) }

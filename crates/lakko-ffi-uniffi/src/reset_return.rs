@@ -24,6 +24,9 @@
 use std::sync::Arc;
 
 use lakko_channels::recovery::{ChannelRecoveryKey as RustRecoveryKey, RECOVERY_PROOF_HEADER_NAME};
+use lakko_contacts::carried_profile::{
+    carried_profile_index as rust_carried_profile_index, RetiredProfile,
+};
 use lakko_contacts::channel_epoch_seeds::ChannelEpochSeed;
 use lakko_contacts::channel_return::{
     compose_channel_return as rust_compose_return, decode_channel_return as rust_decode_return,
@@ -32,6 +35,10 @@ use lakko_contacts::channel_return::{
 use lakko_contacts::continuity::{
     verify_continuity_binding as rust_verify_binding, ContinuityBinding, ContinuityError,
     CONTINUITY_BINDING_LEN, CONTINUITY_WINDOW_MS,
+};
+use lakko_contacts::history_answer::{
+    history_answer_segments as rust_answer_segments, history_page_rows as rust_page_rows,
+    history_row_author as rust_row_author, HistoryCandidate, HistorySegment, HISTORY_PAGE_SIZE,
 };
 use lakko_contacts::history_request::{
     compose_history_request as rust_compose_request, decode_history_request as rust_decode_request,
@@ -335,6 +342,168 @@ pub fn history_request_envelope_len() -> u32 {
 }
 
 // ============================================================================
+// History answer (ADR-0101 section 9; lakko_contacts::history_answer)
+// ============================================================================
+
+/// One segment of a conversation's lineage, as the answering device sees it.
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct FfiHistorySegment {
+    /// The segment's 32-byte group id. Any other length is never served.
+    pub group_id: Vec<u8>,
+    /// This device holds the segment's group (and its message log).
+    pub held: bool,
+    /// One of the keys the requester's accepted reset retired is a person
+    /// key of the segment's roster.
+    pub requester_was_member: bool,
+}
+
+/// One row of a served segment, after the caller's own filters.
+#[derive(uniffi::Record, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FfiHistoryCandidate {
+    /// The row's Delivery Service id.
+    pub message_id: i64,
+    /// The DS id of the original this row re-sends, if any.
+    pub resend_origin_message_id: Option<i64>,
+}
+
+/// The earlier segments to serve for a history request posted in
+/// `request_group_id`, newest first. `lineage` is the conversation's
+/// segments oldest first. Empty: do not answer (also for a request group id
+/// that is not 32 bytes).
+#[uniffi::export]
+#[must_use]
+pub fn history_answer_segments(
+    lineage: Vec<FfiHistorySegment>,
+    request_group_id: Vec<u8>,
+) -> Vec<Vec<u8>> {
+    let Ok(request) = <[u8; 32]>::try_from(request_group_id.as_slice()) else {
+        return Vec::new();
+    };
+    let lineage: Vec<HistorySegment> = lineage
+        .iter()
+        .filter_map(|s| {
+            Some(HistorySegment {
+                group_id: <[u8; 32]>::try_from(s.group_id.as_slice()).ok()?,
+                held: s.held,
+                requester_was_member: s.requester_was_member,
+            })
+        })
+        .collect();
+    rust_answer_segments(&lineage, &request)
+        .into_iter()
+        .map(|g| g.to_vec())
+        .collect()
+}
+
+/// The page to serve: indices into `candidates` (the rows of every served
+/// segment together) of the newest `page_size` rows below
+/// `before_message_id` (0: no bound), in ascending id order. A re-send whose
+/// original is also a candidate is left out.
+#[uniffi::export]
+#[must_use]
+pub fn history_page_rows(
+    candidates: Vec<FfiHistoryCandidate>,
+    before_message_id: i64,
+    page_size: u32,
+) -> Vec<u32> {
+    let candidates: Vec<HistoryCandidate> = candidates
+        .iter()
+        .map(|c| HistoryCandidate {
+            message_id: c.message_id,
+            resend_origin_message_id: c.resend_origin_message_id,
+        })
+        .collect();
+    rust_page_rows(&candidates, before_message_id, page_size)
+        .into_iter()
+        .filter_map(|i| u32::try_from(i).ok())
+        .collect()
+}
+
+/// Rows per history page (200, chosen).
+#[uniffi::export]
+#[must_use]
+pub const fn history_page_size() -> u32 {
+    HISTORY_PAGE_SIZE
+}
+
+/// The author key a served history-page row carries: `stored_author` when it
+/// is not one of `requester_retired` (the keys the requester's accepted
+/// resets retired, any order), else `requester_current` (the key the
+/// request's sender resolves to). For history pages only, not the re-entry
+/// bundle. A `stored_author` or `requester_current` that is not 32 bytes
+/// returns `stored_author` unchanged; a retired entry that is not 32 bytes
+/// matches nothing.
+#[uniffi::export]
+#[must_use]
+pub fn history_row_author(
+    stored_author: Vec<u8>,
+    requester_retired: Vec<Vec<u8>>,
+    requester_current: Vec<u8>,
+) -> Vec<u8> {
+    let (Ok(stored), Ok(current)) = (
+        <[u8; 32]>::try_from(stored_author.as_slice()),
+        <[u8; 32]>::try_from(requester_current.as_slice()),
+    ) else {
+        return stored_author;
+    };
+    let retired: Vec<[u8; 32]> = requester_retired
+        .iter()
+        .filter_map(|k| <[u8; 32]>::try_from(k.as_slice()).ok())
+        .collect();
+    rust_row_author(&stored, &retired, &current).to_vec()
+}
+
+// ============================================================================
+// Carried profile (ADR-0101 section 8; lakko_contacts::carried_profile)
+// ============================================================================
+
+/// One retired key of a reset person and the stamp of the profile envelope
+/// this device holds under it.
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct FfiRetiredProfile {
+    /// The retired account key (32 bytes; any other length is never carried).
+    pub key: Vec<u8>,
+    /// `updated_at_ms` of the envelope held under `key`; nil when none is
+    /// held.
+    pub stamp: Option<u64>,
+}
+
+fn retired_profiles(entries: &[FfiRetiredProfile]) -> Vec<RetiredProfile> {
+    entries
+        .iter()
+        .map(|e| match <[u8; 32]>::try_from(e.key.as_slice()) {
+            Ok(key) => RetiredProfile {
+                key,
+                stamp: e.stamp,
+            },
+            Err(_) => RetiredProfile {
+                key: [0; 32],
+                stamp: None,
+            },
+        })
+        .collect()
+}
+
+/// The index into `retired_oldest_first` (the person's retired keys in
+/// retirement order, oldest first) of the envelope to carry back: the most
+/// recently retired entry holding an envelope with a stamp above 0. Nil:
+/// carry nothing.
+#[uniffi::export]
+#[must_use]
+pub fn carried_profile_index(retired_oldest_first: Vec<FfiRetiredProfile>) -> Option<u32> {
+    rust_carried_profile_index(&retired_profiles(&retired_oldest_first))
+        .and_then(|i| u32::try_from(i).ok())
+}
+
+/// The key of the entry [`carried_profile_index`] chooses, or nil.
+#[uniffi::export]
+#[must_use]
+pub fn carried_profile_key(retired_oldest_first: Vec<FfiRetiredProfile>) -> Option<Vec<u8>> {
+    rust_carried_profile_index(&retired_profiles(&retired_oldest_first))
+        .map(|i| retired_oldest_first[i].key.clone())
+}
+
+// ============================================================================
 // Channel recovery key (ADR-0101 section 7, "Owner")
 // ============================================================================
 
@@ -512,6 +681,78 @@ mod tests {
             dispatched.kind,
             crate::contacts::FfiIncomingEnvelopeKind::HistoryRequest
         );
+    }
+
+    #[test]
+    fn the_history_answer_serves_every_earlier_segment() {
+        let seg = |id: u8, held: bool, member: bool| FfiHistorySegment {
+            group_id: vec![id; 32],
+            held,
+            requester_was_member: member,
+        };
+        let lineage = vec![
+            seg(0, true, true),
+            FfiHistorySegment {
+                group_id: vec![5; 31],
+                held: true,
+                requester_was_member: true,
+            },
+            seg(1, true, true),
+            seg(2, true, false),
+        ];
+        assert_eq!(
+            history_answer_segments(lineage.clone(), vec![2; 32]),
+            vec![vec![1; 32], vec![0; 32]]
+        );
+        assert!(history_answer_segments(lineage, vec![2; 31]).is_empty());
+        let row = |id: i64, origin: Option<i64>| FfiHistoryCandidate {
+            message_id: id,
+            resend_origin_message_id: origin,
+        };
+        let rows = vec![row(20, Some(10)), row(10, None), row(11, None)];
+        assert_eq!(history_page_rows(rows.clone(), 0, 200), vec![1, 2]);
+        assert_eq!(history_page_rows(rows, 11, 200), vec![1]);
+        assert_eq!(history_page_size(), 200);
+    }
+
+    #[test]
+    fn a_retired_author_returns_under_the_current_key() {
+        let retired = vec![vec![0u8; 32], vec![1; 32], vec![9; 31]];
+        assert_eq!(
+            history_row_author(vec![1; 32], retired.clone(), vec![3; 32]),
+            vec![3; 32]
+        );
+        assert_eq!(
+            history_row_author(vec![7; 32], retired.clone(), vec![3; 32]),
+            vec![7; 32]
+        );
+        // A malformed retired entry matches nothing; bad lengths change nothing.
+        assert_eq!(
+            history_row_author(vec![9; 31], retired.clone(), vec![3; 32]),
+            vec![9; 31]
+        );
+        assert_eq!(
+            history_row_author(vec![0; 32], retired, vec![3; 31]),
+            vec![0; 32]
+        );
+    }
+
+    #[test]
+    fn the_most_recently_retired_named_profile_is_carried() {
+        let e = |k: u8, len: usize, stamp: Option<u64>| FfiRetiredProfile {
+            key: vec![k; len],
+            stamp,
+        };
+        let list = vec![
+            e(0, 32, Some(5)),
+            e(1, 32, Some(5)),
+            e(2, 31, Some(9)),
+            e(3, 32, Some(0)),
+        ];
+        assert_eq!(carried_profile_index(list.clone()), Some(1));
+        assert_eq!(carried_profile_key(list), Some(vec![1; 32]));
+        assert_eq!(carried_profile_key(vec![e(0, 32, None)]), None);
+        assert_eq!(carried_profile_index(Vec::new()), None);
     }
 
     #[test]

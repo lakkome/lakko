@@ -466,3 +466,25 @@ public enum InvitePageDecision: Equatable {
         return .open
     }
 }
+
+/// What the invite ledger answered about one of this account's own links
+/// when the link list was shown (2026-11-29).
+public enum LedgerLinkAnswer: Equatable, Sendable {
+    /// The row exists and has uses left.
+    case live
+    /// The row exists and its uses are spent (`used_up`).
+    case usedUp
+    /// No row (`404`: expired, revoked or deleted).
+    case gone
+    /// No answer (offline, a 5xx).
+    case unknown
+
+    /// Whether the list keeps a link with this answer: only a link the
+    /// ledger says is spent or gone is dropped. Pure.
+    public static func keeps(_ answer: LedgerLinkAnswer) -> Bool {
+        switch answer {
+        case .live, .unknown: return true
+        case .usedUp, .gone: return false
+        }
+    }
+}

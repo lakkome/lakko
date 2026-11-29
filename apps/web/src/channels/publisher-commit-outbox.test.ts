@@ -12,6 +12,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  HOLD_SKIP_LOG_INTERVAL_MS,
+  HoldSkipLog,
+  REFUSED_HOLD_MS,
   hasOwedPublisherCommit,
   owesJournal,
   parsePublisherCommitEntry,
@@ -257,7 +260,7 @@ describe("retry of recorded commits (2026-11-20)", () => {
     expect([...PUBLISHER_COMMIT_REFUSAL_CODES].sort()).toEqual([CHANNEL_DELETED, PUBLISHER_REFUSED].sort());
   });
 
-  it("a pile of refused entries of one channel costs one request and is held until the next start", async () => {
+  it("a pile of refused entries of one channel costs one request and is held for REFUSED_HOLD_MS", async () => {
     let now = 1_000_000;
     const retry = new PublisherCommitRetry(() => now);
     const entries = Array.from({ length: 172 }, (_, i) => merged(i, "11".repeat(16)));
@@ -269,15 +272,40 @@ describe("retry of recorded commits (2026-11-20)", () => {
     await retry.replay(entries, refuse);
     expect(calls).toBe(1);
     expect(retry.hold("11".repeat(16))?.refused).toBe(true);
-    now += 24 * 3_600_000;
+    // 2026-11-29: held for 30 minutes, then one more request.
+    now += REFUSED_HOLD_MS - 1;
     await retry.replay(entries, refuse);
     expect(calls).toBe(1);
+    now += 1;
+    await retry.replay(entries, refuse);
+    expect(calls).toBe(2);
+    calls = 1;
+    // A reset (the foreground, the network back) lets it run at once.
     retry.reset();
     await retry.replay(entries, async () => {
       calls += 1;
       return "landed";
     });
     expect(calls).toBe(1 + entries.length);
+  });
+
+  it("a skipped held channel is logged at most once per interval, with no identifier", () => {
+    let now = 0;
+    const lines: string[] = [];
+    const log = new HoldSkipLog("subscriber admission", () => now, (l) => lines.push(l));
+    const hold = { refused: true, failures: 1, failedAtMs: 0 };
+    log.note(hold);
+    log.note(hold);
+    now = HOLD_SKIP_LOG_INTERVAL_MS - 1;
+    log.note(hold);
+    expect(lines).toHaveLength(1);
+    now = HOLD_SKIP_LOG_INTERVAL_MS;
+    log.note({ refused: false, failures: 2, failedAtMs: now });
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("refused");
+    expect(lines[1]).toContain("failing");
+    expect(lines[1]).toContain("3 skip(s)");
+    for (const l of lines) expect(l).not.toMatch(/[0-9a-f]{16}/);
   });
 
   it("a refused channel does not hold another channel", async () => {

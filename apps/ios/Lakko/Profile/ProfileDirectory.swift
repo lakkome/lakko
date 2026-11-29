@@ -556,18 +556,39 @@ public final class ProfileDirectory: ObservableObject {
         setting.mode != .nobody
     }
 
+    /// Whether the `Nobody` flag may give the own profile a new stamp: not
+    /// in an automatic run on a reset device that holds no own profile yet;
+    /// the person's own change always (G5). Pure.
+    nonisolated static func mayRestampForFlag(holdsOwnProfile: Bool, resetDevice: Bool, byPerson: Bool) -> Bool {
+        byPerson || holdsOwnProfile || !resetDevice
+    }
+
     /// The setting moved to or from `Nobody` since the stored own profile was
     /// stamped: give it a new stamp (name and photo unchanged) so receivers,
     /// which keep a profile only when it is strictly newer, take the new
     /// flag; and hand it to the account's other devices. Returns whether it
     /// did. Called before the profiles are republished after a setting
     /// change, and at session start (a setting changed in an older build).
+    ///
+    /// `byPerson`: the run follows a setting change the person made on this
+    /// device (G5); every other run (session start, a setting from another
+    /// device, a key rotation) is automatic.
     @discardableResult
-    func restampIfCardShareableChanged() -> Bool {
+    func restampIfCardShareableChanged(byPerson: Bool = false) -> Bool {
         guard let accountIdB64 else { return false }
         let current = ownCardShareable
         let stored = ownProfile ?? ownStore.load(accountIdB64: accountIdB64)
         guard (stored?.cardShareable ?? true) != current else { return false }
+        // G5 (2026-11-29) — a reset device that holds no own profile yet
+        // waits for its name to come back (ADR-0101 section 8), which is
+        // adopted only when strictly newer than what is held: an AUTOMATIC
+        // run stamping a nameless profile now would refuse every returned
+        // name for good. The person's own change is stamped as always.
+        guard Self.mayRestampForFlag(
+            holdsOwnProfile: stored != nil,
+            resetDevice: ResetContinuityStore().read(accountIdB64: accountIdB64) != nil,
+            byPerson: byPerson)
+        else { return false }
         guard let gate = AccountStoreGate.enter(accountIdB64) else { return false }
         let nowMs = UInt64(max(0, Date().timeIntervalSince1970 * 1000))
         let saved = ownStore.save(
@@ -739,9 +760,22 @@ public final class ProfileDirectory: ObservableObject {
     /// (``profileKey(for:aliases:stampOf:)`` over this device's aliases and
     /// received profiles), or `nil`.
     private func profileKey(for keyB64: String) -> String? {
-        Self.profileKey(for: keyB64, aliases: aliases) { [received] in
-            received.profile(signatureKeyB64: $0)?.updatedAtMs
-        }
+        let received = received
+        return Self.profileKey(
+            for: keyB64, aliases: aliases,
+            stampOf: { received.profile(signatureKeyB64: $0)?.updatedAtMs },
+            isBlank: { key in
+                guard let claim = received.profile(signatureKeyB64: key) else { return false }
+                return Self.isBlankProfile(stamp: claim.updatedAtMs, displayName: claim.displayName)
+            })
+    }
+
+    /// G3 (2026-11-29) — a profile that sets nothing: no display name at
+    /// stamp 0 (a device that never set a name, such as a reset device's
+    /// first profile). A name removed on purpose carries a real stamp and is
+    /// not blank. Pure.
+    nonisolated static func isBlankProfile(stamp: UInt64, displayName: String?) -> Bool {
+        stamp == 0 && (displayName?.isEmpty ?? true)
     }
 
     /// ADR-0073 R.2 / UX `identity-recovery.md` 16.3 — under which key the
@@ -769,7 +803,24 @@ public final class ProfileDirectory: ObservableObject {
     /// live 2026-11-25). Only keys this device accepted as the same person
     /// are ever aliased, so this names nobody new. `stampOf` answers the held
     /// profile's stamp, `nil` when none is held for that key.
+    ///
+    /// G3 (2026-11-29): a BLANK profile (`isBlank`: no name at stamp 0) does
+    /// not hide a name held under another key of the same person: the
+    /// lookup above runs over the profiles that set something first, and a
+    /// blank one answers only when nothing else does (its username still
+    /// names the person). Seen live: a reset device's first, nameless profile
+    /// under the new key titled the conversation "@username" while "Eve" was
+    /// held under the key before.
     nonisolated static func profileKey(
+        for keyB64: String, aliases: [String: String], stampOf: (String) -> UInt64?,
+        isBlank: (String) -> Bool = { _ in false }
+    ) -> String? {
+        let set: (String) -> UInt64? = { key in isBlank(key) ? nil : stampOf(key) }
+        return lookup(for: keyB64, aliases: aliases, stampOf: set)
+            ?? lookup(for: keyB64, aliases: aliases, stampOf: stampOf)
+    }
+
+    private nonisolated static func lookup(
         for keyB64: String, aliases: [String: String], stampOf: (String) -> UInt64?
     ) -> String? {
         if stampOf(keyB64) != nil { return keyB64 }

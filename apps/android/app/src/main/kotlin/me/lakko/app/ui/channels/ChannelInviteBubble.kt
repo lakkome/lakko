@@ -298,6 +298,7 @@ internal fun ChannelInviteBubbleCard(
     val link = fromCard?.link ?: textLink ?: return
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    var subscribeError by remember { mutableStateOf<me.lakko.app.l10n.UiText?>(null) }
     var acceptError by remember(key) { mutableStateOf<me.lakko.app.l10n.UiText?>(null) }
     var linkDead by remember(key) { mutableStateOf(false) }
     Row(
@@ -397,19 +398,27 @@ internal fun ChannelInviteBubbleCard(
                     outgoing = outgoing,
                     onClick = {
                         busy = true
+                        subscribeError = null
                         scope.launch {
                             try {
                                 actions.subscribe(f)
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
-                            } catch (_: Throwable) {
-                                // The link page states why; the card stays.
+                            } catch (e: Throwable) {
+                                // Section 7.2 — the card states why (fix
+                                // 2026-11-29: it showed nothing).
+                                subscribeError = me.lakko.app.chat.channelLinkSubscribeFailureText(e)
                             } finally {
                                 busy = false
                             }
                         }
                     },
                 )
+            }
+            if (publisherControl == null && !actions.isFollowed(f.channelIdHex)) {
+                subscribeError?.let { line: me.lakko.app.l10n.UiText ->
+                    Text(line.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

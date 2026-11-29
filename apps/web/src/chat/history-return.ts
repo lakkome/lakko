@@ -22,8 +22,9 @@
  * {@link historyAnswerAllowed}: only for a request from the CURRENT key of
  * an account whose reset this device accepted, whose retired key was in the
  * conversation's earlier group this device holds; in a one-to-one the other
- * person answers, in a group an owner or admin. The page is the earlier
- * group's rows below `before`, {@link HISTORY_PAGE_SIZE} at most, sealed to
+ * person answers, in a group an owner or admin. The page is chosen by the
+ * core from the rows of every earlier segment it serves
+ * ({@link historyAnswerSources}, `historyPageRows`, 200 rows at most), sealed to
  * the request's gap key for the successor (`devices/history-bundle.ts`
  * `buildHistoryPage`), posted to `gapHistoryRendezvous(gap key)`. Only what
  * the sender still holds comes back. A member who joined later cannot ask
@@ -31,9 +32,7 @@
  * group.
  */
 import type { ConversationKind } from "./conversation-kind";
-
-/** Rows per page (chosen, not measured). */
-export const HISTORY_PAGE_SIZE = 200;
+import type { Wasm } from "../wasm";
 
 /** Pages asked for at most per conversation (200 x 50 = 10 000 rows;
  *  chosen, a stop for a peer that never sends an empty page). */
@@ -63,6 +62,62 @@ export function historyAnswerAllowed(facts: {
   if (facts.fromSelf || !facts.requesterResetAccepted) return false;
   if (!facts.requesterWasInEarlierGroup || !facts.earlierGroupHeld) return false;
   return facts.kind === "chat" || facts.ownIsOwnerOrAdmin;
+}
+
+/** One segment of a conversation's lineage, as the answerer sees it. */
+export interface HistoryLineageSegment {
+  /** Hex of the segment's 32-byte group id. */
+  readonly hex: string;
+  /** This device holds the group. */
+  readonly held: boolean;
+  /** The group's roster holds a person key the accepted reset retired. */
+  readonly requesterWasMember: boolean;
+}
+
+/**
+ * 2026-11-29 (F1): the earlier segments a history request is answered from,
+ * newest first, as the core decides (`historyAnswerSegments`,
+ * `crates/lakko-contacts/src/history_answer.rs`): every earlier segment this
+ * device holds whose roster held the requester. Before, web served only the
+ * OLDEST such segment (and iOS / Android the newest), so a second reset
+ * brought back one segment's rows. `lineage` is oldest first; a segment
+ * whose id is not 32 bytes is left out. Empty: no answer. Pure apart from
+ * the wasm call; a refusal of the core is an empty answer.
+ */
+export function historyAnswerSources(
+  wasm: Pick<Wasm, "historyAnswerSegments">,
+  lineage: readonly HistoryLineageSegment[],
+  requestGroupId: Uint8Array,
+): string[] {
+  const usable = lineage.flatMap((s) => {
+    const bytes = hexBytes32(s.hex);
+    return bytes === null ? [] : [{ ...s, bytes }];
+  });
+  const ids = new Uint8Array(usable.length * 32);
+  usable.forEach((s, i) => ids.set(s.bytes, i * 32));
+  let chosen: Uint8Array;
+  try {
+    chosen = wasm.historyAnswerSegments(
+      ids,
+      Uint8Array.from(usable, (s) => (s.held ? 1 : 0)),
+      Uint8Array.from(usable, (s) => (s.requesterWasMember ? 1 : 0)),
+      requestGroupId,
+    );
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (let i = 0; i + 32 <= chosen.length; i += 32) {
+    out.push(Array.from(chosen.slice(i, i + 32), (b) => b.toString(16).padStart(2, "0")).join(""));
+  }
+  return out;
+}
+
+function hexBytes32(hex: string): Uint8Array | null {
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) return null;
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 32; i += 1) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
 }
 
 /** The requester's state for one conversation. */

@@ -10663,7 +10663,7 @@ public class ChatRepository(
                     }
                     step = continueConversation(continuityPort, key)
                 }
-                if (step != ContinuityStep.NOTHING && step != ContinuityStep.ADOPTED) {
+                if (step != ContinuityStep.NOTHING && step != ContinuityStep.ADOPTED && step != ContinuityStep.SETTLED) {
                     android.util.Log.i("ChatRepository", "ADR-0073 continuity: $step")
                 }
             } finally {
@@ -11069,7 +11069,12 @@ public class ChatRepository(
     /** The concrete port of [continueConversation]. Mirror of the web port
      *  in `chat/BackgroundReceiveContext.tsx`. Every function takes the locks
      *  it needs itself; the pass holds none. */
+    /** F3 (2026-11-29) — [ContinuityPort.workCount] of [continuityPort]. */
+    private val continuityWork = java.util.concurrent.atomic.AtomicLong()
+
     private val continuityPort: ContinuityPort = object : ContinuityPort {
+        override fun workCount(): Long = continuityWork.get()
+
         override fun ownPersonKeyB64(): String? = this@ChatRepository.ownPersonKeyB64()
 
         override fun supersededKeys(): Map<String, String> = this@ChatRepository.supersededKeys()
@@ -11235,6 +11240,7 @@ public class ChatRepository(
             // Write-once: a register this device already holds is not
             // written (or sent to the other devices) again at every pass.
             if (lineage.conversationOf(successorGroupIdHex) == root) return
+            continuityWork.incrementAndGet()
             lineageRecorder?.invoke(successorBytes, rootBytes)
         }
 
@@ -11255,6 +11261,7 @@ public class ChatRepository(
             // conversation, a group only this account was in, and every
             // message sent there was read by nobody.
             if (!prepared.delivered) {
+                continuityWork.incrementAndGet()
                 val welcome = prepared.welcomeB64?.let {
                     try {
                         java.util.Base64.getDecoder().decode(it)
@@ -11301,6 +11308,7 @@ public class ChatRepository(
                 } ?: return SuccessorDelivery.NOT_READY
             }
             if (groups[successorGroupIdHex] == null) {
+                continuityWork.incrementAndGet()
                 val successorBytes = hexToBytes(successorGroupIdHex) ?: return SuccessorDelivery.NOT_READY
                 // A restart between the claim and the delivery: the successor
                 // is in the MLS snapshot the creation persisted.
@@ -11330,10 +11338,14 @@ public class ChatRepository(
             val record = groups[successorGroupIdHex] ?: return
             val carried = me.lakko.app.profile.CarriedProfileStore.onDevice(applicationContext)
             if (carried.carriedInto(account, successorGroupIdHex)) return
+            continuityWork.incrementAndGet()
             // ADR-0101 section 11: never a profile of a relationship that
             // ended with an unsealed reset.
-            val keys = movableSupersededKeys().filter { it.value == accountIdB64 }.keys.sorted()
-            val envelope = me.lakko.app.profile.newestHeldEnvelope(keys) { profileDirectory.heldEnvelopeOf(it) }
+            // G2 (2026-11-29): the keys in retirement order, oldest first (the
+            // ledger's order); the most recently retired one holding a set
+            // profile is carried.
+            val keys = movableSupersededKeys().filter { it.value == accountIdB64 }.keys.toList()
+            val envelope = me.lakko.app.profile.carriedHeldEnvelope(keys, { profileDirectory.heldEnvelopeOf(it) })
             if (envelope != null) {
                 try {
                     broadcastControlToGroup(
@@ -11364,6 +11376,7 @@ public class ChatRepository(
             val carried = me.lakko.app.profile.CarriedProfileStore.namesOnDevice(applicationContext)
             if (carried.carriedInto(account, successorGroupIdHex)) return
             val stored = groupName(oldGroupIdHex) ?: return
+            continuityWork.incrementAndGet()
             val already = groupName(successorGroupIdHex)
             when (successorNameStep(stored.updatedAtMs, already?.updatedAtMs)) {
                 SuccessorNameStep.DONE -> {
@@ -11395,6 +11408,7 @@ public class ChatRepository(
         }
 
         override suspend fun addPerson(successorGroupIdHex: String, personKeyB64: String): Boolean {
+            continuityWork.incrementAndGet()
             if (groups[successorGroupIdHex] == null) return false
             val (accountId, _) = verifiedAccountIdOf(personKeyB64) ?: return false
             return try {
@@ -11424,6 +11438,7 @@ public class ChatRepository(
             val have = continuityFactsOf(successorGroupIdHex)?.adminKeysB64.orEmpty()
             // One role change per sweep (C-65): one admin per pass.
             val next = adminKeysB64.firstOrNull { it !in have } ?: return
+            continuityWork.incrementAndGet()
             try {
                 setMemberAdminOnMlsThread(
                     groupIdHex = successorGroupIdHex,
@@ -11446,6 +11461,7 @@ public class ChatRepository(
         }
 
         override suspend fun transferOwnership(successorGroupIdHex: String, newOwnerKeyB64: String, stayAdmin: Boolean) {
+            continuityWork.incrementAndGet()
             try {
                 transferGroupOwnershipOnMlsThread(
                     groupIdHex = successorGroupIdHex,
@@ -11473,6 +11489,7 @@ public class ChatRepository(
             if (prepared == null || prepared.successorGroupIdHex != successorGroupIdHex) return
             if (key in continuityStore.row(account).resent) return
             val signedAtMs = resetLedgerStore.loadAll(account)[accountIdB64]?.resetSignedAtMs ?: return
+            continuityWork.incrementAndGet()
             val rows = old.snapshot()
             val byId = rows.filter { it.messageId > 0 }.associateBy { it.messageId }
             val ids = messagesToResend(
@@ -17377,6 +17394,9 @@ public class ChatRepository(
     /** The requester's per-conversation paging state. */
     private val historyReturns: HistoryReturnStore by lazy { HistoryReturnStore.onDevice(applicationContext) }
 
+    /** F1 (2026-11-29) — the core's answer rules ([historyAnswerPage]). */
+    internal var historyAnswerRules: HistoryAnswerRules = CoreHistoryAnswerRules
+
     /** D3 — the re-sends this device drew ([DrawnResendStore]). */
     private val resendOrigins: DrawnResendStore by lazy { DrawnResendStore.onDevice(applicationContext) }
 
@@ -17420,8 +17440,8 @@ public class ChatRepository(
 
     /**
      * ADR-0101 section 9 — the answerer: one page for a reset person's request
-     * ([historyAnswerAllowed] decides who answers): the earlier group's rows
-     * below `before`, [HISTORY_PAGE_SIZE] at most, sealed to the request's gap
+     * ([historyAnswerAllowed] decides who answers): the rows of every earlier
+     * segment the core serves ([historyAnswerPage]) below `before`, the core's page size at most, sealed to the request's gap
      * key for the successor and posted to its rendezvous. An empty page is
      * posted too. Never throws but for cancellation.
      */
@@ -17440,43 +17460,62 @@ public class ChatRepository(
             val reset = runCatching { reach.acceptedResetOf?.invoke(senderBytes) }.getOrNull()
             // ADR-0101 section 11: only keys a SEALED reset retired.
             val retired = if (reset == null) emptySet() else movableSupersededKeys().filter { it.value == reset.accountIdB64 }.keys
-            // The conversation's earlier group the requester's retired key was in.
+            // F1 (2026-11-29) — the conversation's lineage, oldest first, each
+            // segment with whether this device holds it and whether the
+            // requester's retired key was in its roster; the core serves every
+            // such earlier segment (before it, one segment only).
             val lineage = lineageNow()
             val segments = lineage.segmentsOf(lineage.conversationOf(groupIdHex))
-            val earlierHex = segments.takeWhile { it != groupIdHex }.reversed().firstOrNull { hex ->
-                val earlier = groups[hex] ?: return@firstOrNull false
-                val roster = try {
-                    providerLock.sessionLock { earlier.group.members() }
-                } catch (ended: me.lakko.app.StaleBindingException) {
-                    throw ended
-                } catch (cause: kotlinx.coroutines.CancellationException) {
-                    throw cause
-                } catch (_: Throwable) {
-                    return@firstOrNull false
+            val earlier = segments.takeWhile { it != groupIdHex }.toSet()
+            val facts = segments.map { hex ->
+                val held = groups[hex]
+                val wasMember = if (held == null || hex !in earlier || retired.isEmpty()) {
+                    false
+                } else {
+                    try {
+                        personKeysOf(providerLock.sessionLock { held.group.members() }).any { it in retired }
+                    } catch (ended: me.lakko.app.StaleBindingException) {
+                        throw ended
+                    } catch (cause: kotlinx.coroutines.CancellationException) {
+                        throw cause
+                    } catch (_: Throwable) {
+                        false
+                    }
                 }
-                personKeysOf(roster).any { it in retired }
+                HistorySegmentFact(groupIdHex = hex, held = held != null, requesterWasMember = wasMember)
             }
+            val served = facts.any { it.groupIdHex in earlier && it.held && it.requesterWasMember }
             val role = ownRole(groupIdHex)
             val allowed = historyAnswerAllowed(
                 fromSelf = senderKeyB64 in ownKeys,
                 requesterResetAccepted = reset != null,
-                requesterWasInEarlierGroup = earlierHex != null,
-                earlierGroupHeld = earlierHex != null,
+                requesterWasInEarlierGroup = served,
+                earlierGroupHeld = served,
                 kind = if (groupKind(groupIdHex) == GroupKind.ONE_TO_ONE) ConversationKind.Chat else ConversationKind.Group,
                 ownIsOwnerOrAdmin = role == Role.OWNER || role == Role.ADMIN,
             )
-            if (!allowed || earlierHex == null) return
+            if (!allowed) return
             val ownKey = providerLock.sessionLock { ownIdentity(record.group) }
             persistMessageLogBestEffort()
+            val page = historyAnswerPage(
+                lineage = facts,
+                requestGroupIdHex = groupIdHex,
+                beforeMessageId = request.beforeMessageId,
+                rules = historyAnswerRules,
+                rowsOf = { hex -> me.lakko.app.devices.HistoryBundleCodec.historyRowsOf(applicationContext, accountIdB64, hex) },
+                idOf = { it.messageId },
+                // Android files no re-send it holds the original of, and a
+                // stored row carries no origin: nothing to drop here.
+                resendOriginOf = { null },
+            ) ?: return
             var pageRows = -1
             val sealed = me.lakko.app.devices.HistoryBundleCodec.buildHistoryPage(
-                applicationContext,
-                accountIdB64,
-                sourceSlotHex = earlierHex,
                 targetGroupIdHex = groupIdHex,
-                beforeMessageId = request.beforeMessageId,
-                pageSize = HISTORY_PAGE_SIZE,
+                page = page,
                 ownAuthorKeyB64 = ownKey,
+                // G1 (2026-11-29) — a row the requester wrote under a key its
+                // resets retired goes out under its current key.
+                incomingAuthor = me.lakko.app.devices.HistoryBundleCodec.historyRowAuthorMapper(retired, senderKeyB64),
                 onPage = { pageRows = it },
             ) { groupsIn, maxHlc ->
                 uniffi.lakko_ffi_uniffi.sealGapHistoryStructured(identity, request.gapKeyPub, record.groupId, groupsIn, maxHlc)

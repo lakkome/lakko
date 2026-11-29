@@ -10,6 +10,8 @@ struct InviteLinkListRow: Identifiable, Equatable {
     let id: String
     let url: String
     let label: String
+    /// The terms line (expiry and uses left), empty when the list shows none.
+    var terms: String = ""
 }
 
 /// `docs/ux/group-and-channel-privacy.md` section 14.2 — the invite-link
@@ -20,6 +22,9 @@ struct InviteLinkListRow: Identifiable, Equatable {
 /// how they are made and revoked; the screen holds no rule of its own.
 struct InviteLinksListView: View {
     let load: () -> [InviteLinkListRow]
+    /// Read what `load` shows from a server (use counts), then the list is
+    /// loaded again. `nil`: nothing to read.
+    var refresh: (() async -> Void)? = nil
     let create: (_ label: String, _ expiryMs: UInt64, _ maxUses: UInt32) async throws -> Void
     /// Revoke one link. Returns a notice key to show (for instance a link
     /// only cleared because no device holds its key), or `nil`.
@@ -72,6 +77,9 @@ struct InviteLinksListView: View {
                             if !link.label.isEmpty {
                                 Text(link.label).font(.subheadline).foregroundStyle(Color.lakkoText)
                             }
+                            if !link.terms.isEmpty {
+                                Text(link.terms).font(.footnote).foregroundStyle(Color.lakkoTextMuted)
+                            }
                             Text(link.url)
                                 .font(.footnote)
                                 .foregroundStyle(Color.lakkoTextMuted)
@@ -105,6 +113,11 @@ struct InviteLinksListView: View {
         .navigationTitle(l10n.t("chat.invite_link.label"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { links = load() }
+        .task {
+            guard let refresh else { return }
+            await refresh()
+            links = load()
+        }
         // A link made or revoked on another device of the account arrives in
         // the synced register; the list follows it.
         .onReceive(Self.registerChanges) { _ in links = load() }

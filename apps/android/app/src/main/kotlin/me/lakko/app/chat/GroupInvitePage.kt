@@ -366,3 +366,26 @@ public fun groupInviteOpenFailure(error: Throwable): GroupInviteOpenFailure {
     }
     return GroupInviteOpenFailure.Invalid
 }
+
+/**
+ * `docs/ux/group-and-channel-privacy.md` section 7.2 — the line a channel's
+ * link page (and an invitation card) shows when Subscribe failed (fix
+ * 2026-11-29: Android showed nothing). A refused invite proof, an unknown or
+ * deleted channel: the link is invalid or has expired. Too many requests and
+ * the token allowance: their own lines. Anything else: could not load.
+ */
+public fun channelLinkSubscribeFailureText(error: Throwable): UiText {
+    var cause: Throwable? = error
+    val seen = HashSet<Throwable>()
+    while (cause != null && seen.add(cause)) {
+        if (cause is me.lakko.app.channels.ChannelsApiException) {
+            return when (cause.status) {
+                401, 404, 410 -> GROUP_INVITE_INVALID_TEXT
+                429 -> me.lakko.app.discovery.INVITE_RATE_LIMITED_TEXT
+                else -> INVITE_LINK_OPEN_FAILED_TEXT
+            }
+        }
+        cause = cause.cause
+    }
+    return anonTokenFailureText(error, AllowanceKind.SUBSCRIBE) ?: INVITE_LINK_OPEN_FAILED_TEXT
+}

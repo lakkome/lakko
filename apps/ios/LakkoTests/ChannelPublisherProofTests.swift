@@ -181,10 +181,44 @@ final class ChannelPublisherProofTests: XCTestCase {
         XCTAssertEqual(roles.role(forKey: signing.key), .owner)
     }
 
-    func testKnownRoleRefusedClearsTheCacheAndSurfacesWithoutRetry() async throws {
+    /// 2026-11-29 — a spurious refusal (a proof that arrived late or twice)
+    /// heals at once: the request goes once more with a fresh proof.
+    func testKnownRoleRefusedOnceIsSentAgainWithAFreshProof() async throws {
         let roles = ChannelPublisherRoleCache()
         roles.set(.owner, forKey: "role-key")
-        let transport = RecordingTransport([refused])
+        let transport = RecordingTransport([refused, ok()])
+        let signing = RecordingSigning()
+        let c = client(roles: roles, transport: transport)
+        let _: EmptyResponse = try await c.sendAsPublisher(
+            signing: signing, method: "GET", path: "/v1/channels/\(channelId)/subscribers",
+            query: "", body: Data(), contentType: nil)
+        XCTAssertEqual(transport.requests.count, 2)
+        XCTAssertEqual(signing.signed.map(\.role), [.owner, .owner])
+        XCTAssertNotEqual(
+            transport.requests[0].value(forHTTPHeaderField: "x-test-owner-proof"),
+            transport.requests[1].value(forHTTPHeaderField: "x-test-owner-proof"))
+        XCTAssertEqual(roles.role(forKey: "role-key"), .owner)
+    }
+
+    func testUnknownRoleRefusedBothWaysOnceIsSentAgainWithFreshProofs() async throws {
+        let roles = ChannelPublisherRoleCache()
+        let transport = RecordingTransport([refused, refused, ok()])
+        let signing = RecordingSigning()
+        let c = client(roles: roles, transport: transport)
+        let _: EmptyResponse = try await c.sendAsPublisher(
+            signing: signing, method: "POST", path: "/v1/channels/\(channelId)/posts",
+            query: "", body: Data([1]), contentType: "application/octet-stream")
+        XCTAssertEqual(signing.signed.map(\.role), [.owner, .copublisher, .owner])
+        XCTAssertEqual(Set(transport.requests.compactMap {
+            $0.value(forHTTPHeaderField: "x-test-owner-proof") ?? $0.value(forHTTPHeaderField: "x-test-copub-proof")
+        }).count, 3)
+        XCTAssertEqual(roles.role(forKey: signing.key), .owner)
+    }
+
+    func testKnownRoleRefusedTwiceClearsTheCacheAndSurfaces() async throws {
+        let roles = ChannelPublisherRoleCache()
+        roles.set(.owner, forKey: "role-key")
+        let transport = RecordingTransport([refused, refused])
         let signing = RecordingSigning()
         let c = client(roles: roles, transport: transport)
         do {
@@ -198,7 +232,7 @@ final class ChannelPublisherProofTests: XCTestCase {
             XCTAssertTrue(ChannelsApiError.isPublisherRefusal(err))
             XCTAssertEqual(ChannelsErrorCopy.key(forCode: err.code), "channels.error.publisher_refused")
         }
-        XCTAssertEqual(transport.requests.count, 1)
+        XCTAssertEqual(transport.requests.count, 2)
         XCTAssertNil(roles.role(forKey: "role-key"))
     }
 
@@ -222,7 +256,7 @@ final class ChannelPublisherProofTests: XCTestCase {
 
     func testBothProofsRefusedLeavesTheRoleUnknown() async throws {
         let roles = ChannelPublisherRoleCache()
-        let transport = RecordingTransport([refused, refused])
+        let transport = RecordingTransport([refused, refused, refused, refused])
         let signing = RecordingSigning()
         let c = client(roles: roles, transport: transport)
         do {
@@ -233,8 +267,42 @@ final class ChannelPublisherProofTests: XCTestCase {
         } catch let err as ChannelsApiError {
             XCTAssertEqual(err.code, ChannelsApiError.publisherRefusedCode)
         }
-        XCTAssertEqual(transport.requests.count, 2)
+        XCTAssertEqual(transport.requests.count, 4)
         XCTAssertNil(roles.role(forKey: signing.key))
+    }
+
+    // MARK: - The invite proof (2026-11-29)
+
+    /// The service spends an invite proof's nonce before it looks at the
+    /// token: the attempt a refused token is retried with carries a proof
+    /// of its own, with another nonce.
+    func testAPrivateSubscribeRetriedAfterATokenRefusalCarriesAFreshProof() async throws {
+        let anonymous = RecordingTransport([
+            (401, Data(#"{"error":"anon-token-spent"}"#.utf8)),
+            ok(#"{"subscriber_id":"s1"}"#),
+        ])
+        let c = ChannelsClient(
+            baseURL: "https://api.example/channels", tokens: FakeAnonTokens(),
+            roles: ChannelPublisherRoleCache(), transport: { _ in throw URLError(.badURL) },
+            anonymousTransport: { try await anonymous.perform($0) })
+        let signer = try ChannelInviteSigner.fromInviteSeed(inviteSeed: generateChannelInviteSeed())
+        let channel = try XCTUnwrap(ChannelsClient.hexToData(channelId))
+        let subscriber = Data(repeating: 4, count: 32)
+        var signed = 0
+        let id = try await c.subscribePrivate(
+            channelIdHex: channelId, subscriberPubkeyHex: ChannelsComposer.bytesToHex(subscriber),
+            inviteProof: {
+                signed += 1
+                return try signer.signProof(channelId: channel, subscriberPk: subscriber)
+            },
+            sealedTicket: Data([1, 2, 3]))
+        XCTAssertEqual(id, "s1")
+        XCTAssertEqual(signed, 2)
+        XCTAssertEqual(anonymous.requests.count, 2)
+        let header = channelInviteProofHeaderName()
+        let first = try XCTUnwrap(anonymous.requests[0].value(forHTTPHeaderField: header))
+        let second = try XCTUnwrap(anonymous.requests[1].value(forHTTPHeaderField: header))
+        XCTAssertNotEqual(first, second, "a new nonce on the retry")
     }
 
     func testCreatingTheChannelRecordsTheOwnerRoleUnderTheSigningKey() async throws {

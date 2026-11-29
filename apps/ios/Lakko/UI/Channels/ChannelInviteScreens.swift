@@ -183,7 +183,16 @@ struct ChannelInviteLinkScreen: View {
     var body: some View {
         // Section 14.2 — the group's screen, over the channel's links.
         InviteLinksListView(
-            load: { ChannelInvites.links(channelIdHex: channelId).map(Self.row) },
+            load: {
+                let now = Int64(Date().timeIntervalSince1970 * 1000)
+                return ChannelInvites.links(channelIdHex: channelId)
+                    .filter { !ChannelLinkTerms.isUsedUp(maxUses: $0.maxUses, used: ChannelInvites.uses(of: $0)) }
+                    .map { Self.row($0, nowMs: now) }
+            },
+            refresh: {
+                await ChannelInvites.refreshUses(
+                    channelIdHex: channelId, client: client, currentSeed: accountIdentitySeed)
+            },
             create: { label, expiryMs, maxUses in
                 _ = try await ChannelInvites.mintLink(
                     channelIdHex: channelId, state: state, client: client, currentSeed: accountIdentitySeed,
@@ -202,8 +211,15 @@ struct ChannelInviteLinkScreen: View {
             })
     }
 
-    static func row(_ link: ChannelInvites.MintedLink) -> InviteLinkListRow {
-        InviteLinkListRow(id: link.slug, url: link.url, label: link.label)
+    static func row(_ link: ChannelInvites.MintedLink, nowMs: Int64) -> InviteLinkListRow {
+        let terms = ChannelLinkTerms.terms(
+            expiryMs: link.expiryMs, maxUses: link.maxUses, used: ChannelInvites.uses(of: link), nowMs: nowMs)
+            .map { part in
+                part.count.map { Localization.shared.t(part.key, counts: ["count": $0]) }
+                    ?? Localization.shared.t(part.key)
+            }
+            .joined(separator: " · ")
+        return InviteLinkListRow(id: link.slug, url: link.url, label: link.label, terms: terms)
     }
 
     /// The line a failed mint shows: the real cause, never a network problem
@@ -212,6 +228,48 @@ struct ChannelInviteLinkScreen: View {
         if case ChannelInvites.InviteError.noAdmissionSeedYet = error { return "channels.links.needs_owner" }
         if error is URLError || DsTransientFailure.isNetwork(error) { return "group_handle.error.offline" }
         return "channels.links.failed"
+    }
+}
+
+/// Section 14.2 — the terms line under a listed channel link (web
+/// `termsOf`, Android `ChannelLinkTerms.termsOf`; 2026-11-29): expired or
+/// never expires, then unlimited, used up or the uses left. `used` is what
+/// the channels service counted for the link's invite key, `0` when not
+/// known. Pure.
+enum ChannelLinkTerms {
+    struct Part: Equatable {
+        let key: String
+        let count: UInt64?
+    }
+
+    static func terms(expiryMs: UInt64, maxUses: UInt32, used: UInt32, nowMs: Int64) -> [Part] {
+        var parts: [Part] = []
+        if expiryMs != 0 && Int64(clamping: expiryMs) < nowMs {
+            parts.append(Part(key: "invite.links.expired", count: nil))
+        } else if expiryMs == 0 {
+            parts.append(Part(key: "invite.links.never_expires", count: nil))
+        }
+        if maxUses == InviteCreateForm.unlimitedUsesWire {
+            parts.append(Part(key: "invite.links.unlimited_uses", count: nil))
+        } else {
+            let left = usesLeft(maxUses: maxUses, used: used)
+            parts.append(left == 0
+                ? Part(key: "invite.links.used_up", count: nil)
+                : Part(key: "invite.links.uses_left", count: UInt64(left)))
+        }
+        return parts
+    }
+
+    /// The uses a link has left: `0` one use, `UInt32.max` unlimited.
+    static func usesLeft(maxUses: UInt32, used: UInt32) -> UInt32 {
+        if maxUses == InviteCreateForm.unlimitedUsesWire { return UInt32.max }
+        let ceiling = maxUses == 0 ? 1 : maxUses
+        return ceiling > used ? ceiling - used : 0
+    }
+
+    /// Whether the list hides a link: its uses are spent.
+    static func isUsedUp(maxUses: UInt32, used: UInt32) -> Bool {
+        usesLeft(maxUses: maxUses, used: used) == 0
     }
 }
 

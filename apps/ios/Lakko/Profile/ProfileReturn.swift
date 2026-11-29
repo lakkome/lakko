@@ -53,18 +53,28 @@ public enum ProfileReturn {
         candidateStamp > heldStamp && candidateStamp > 0
     }
 
-    /// The newest envelope held under any of a person's keys (a reset
-    /// person's retired keys, newest stamp wins; a tie keeps the first
-    /// key's). `nil` when none is held.
-    public static func newestHeldEnvelope(
-        keysB64: [String], heldEnvelopeOf: (String) -> (envelope: Data, updatedAtMs: UInt64)?
+    /// G2 (2026-11-29) — the envelope carried back to a reset person: the
+    /// one held under their MOST RECENTLY retired key that holds a set
+    /// profile (stamp above 0), the core's `carriedProfileIndex`. `keysB64`
+    /// are the person's retired keys in any order; `rank` gives each its
+    /// place in the retirement order (higher newer, ``PeerPinStore/supersededKeyRanks()``;
+    /// a key with no rank counts as oldest). The newest stamp no longer
+    /// decides: an adopted profile keeps its original stamp, so after a
+    /// second reset several keys hold the same one, and the reset device
+    /// verifies only under its immediately previous key. `nil`: carry
+    /// nothing.
+    public static func carriedEnvelope(
+        keysB64: [String], rank: [String: Int],
+        heldEnvelopeOf: (String) -> (envelope: Data, updatedAtMs: UInt64)?
     ) -> Data? {
-        var best: (envelope: Data, updatedAtMs: UInt64)?
-        for key in keysB64 {
-            guard let held = heldEnvelopeOf(key) else { continue }
-            if best == nil || held.updatedAtMs > best!.updatedAtMs { best = held }
+        let ordered = keysB64.sorted { (rank[$0] ?? Int.min, $0) < (rank[$1] ?? Int.min, $1) }
+        let held = ordered.map(heldEnvelopeOf)
+        let retired = zip(ordered, held).map { key, h in
+            FfiRetiredProfile(key: base64Decode(key) ?? Data(), stamp: h?.updatedAtMs)
         }
-        return best?.envelope
+        guard let index = carriedProfileIndex(retiredOldestFirst: retired).map(Int.init),
+              index < held.count else { return nil }
+        return held[index]?.envelope
     }
 }
 

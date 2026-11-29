@@ -143,7 +143,7 @@ public enum ChannelPublisherCommits {
                 accountIdB64: context.accountIdB64, channelIdHex: context.channelIdHex)
         } catch {
             // The entry stays. A failure after the journal step holds the
-            // channel (a refusal: until the next start); an unanswered
+            // channel (a refusal: 30 minutes, 2026-11-29); an unanswered
             // journal step is sent again next pass.
             let after = PublisherCommitStore.shared.entries(accountIdB64: context.accountIdB64)
                 .first { $0.id == entry.id } ?? entry
@@ -353,7 +353,7 @@ public enum ChannelPublisherCommits {
     /// landed (a restart, a failed step). An entry whose group did not reach
     /// its target epoch is dropped (``PublisherCommitEntry/replayVerdict(_:restoredEpoch:)``).
     /// A failed entry stays; its channel is then held by
-    /// ``PublisherCommitRetry`` (a refusal until the next start, any other
+    /// ``PublisherCommitRetry`` (a refusal for 30 minutes, any other
     /// failure for a growing wait), and the channel's later entries wait with
     /// it, so a pile of entries costs one request per channel, not one each.
     public static func replayAll(

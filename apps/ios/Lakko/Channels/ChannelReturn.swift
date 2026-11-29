@@ -137,11 +137,33 @@ public enum ChannelReturnRules {
     /// The returns this device owes, over its channels and the resets it
     /// accepted (`superseded`: every retired key -> its account id). Nothing
     /// is sent for this account's own keys. Pure.
+    ///
+    /// 2026-11-29 — ONE return per (channel, returning account): the one
+    /// built from the card under the account's NEWEST retired key
+    /// (`retiredRank`: a retired key -> its place in the account's
+    /// retirement order, higher newer; a key with no rank counts as oldest,
+    /// and among equals the first card listed wins). The reset device checks
+    /// a return against its previous key only, so after a second reset a
+    /// return built from a card under the first key could only show as an
+    /// invitation.
     public static func returnsFor(
-        channels: [ReturnChannel], superseded: [String: String], ownKeysB64: Set<String>
+        channels: [ReturnChannel], superseded: [String: String], ownKeysB64: Set<String>,
+        retiredRank: [String: Int] = [:]
     ) -> [PlannedReturn] {
         var out: [PlannedReturn] = []
         for ch in channels {
+            var best: [String: (index: Int, rank: Int)] = [:]
+            func offer(_ planned: PlannedReturn, key: String) {
+                let rank = retiredRank[key] ?? Int.min
+                if let held = best[planned.accountIdB64] {
+                    guard rank > held.rank else { return }
+                    out[held.index] = planned
+                    best[planned.accountIdB64] = (held.index, rank)
+                } else {
+                    best[planned.accountIdB64] = (out.count, rank)
+                    out.append(planned)
+                }
+            }
             // A subscriber's device sends nothing: an owner comes back by
             // itself (``OwnedChannels``), and only a publishing device holds
             // the list of who reads.
@@ -153,11 +175,13 @@ public enum ChannelReturnRules {
                 if publishers.contains(card.identityPkB64) {
                     // A publisher's new devices are admitted by an owner device only.
                     if ch.ownRole == .owner {
-                        out.append(PlannedReturn(idHex: ch.idHex, role: .publisher, accountIdB64: acct, card: card))
+                        offer(PlannedReturn(idHex: ch.idHex, role: .publisher, accountIdB64: acct, card: card),
+                              key: card.identityPkB64)
                     }
                     continue
                 }
-                out.append(PlannedReturn(idHex: ch.idHex, role: .subscriber, accountIdB64: acct, card: card))
+                offer(PlannedReturn(idHex: ch.idHex, role: .subscriber, accountIdB64: acct, card: card),
+                      key: card.identityPkB64)
             }
         }
         return out
@@ -195,15 +219,17 @@ public enum ChannelReturnRules {
     }
 
     /// The profile a return carries for the reset account `accountIdB64`:
-    /// the newest RAW envelope held under any of THAT account's retired keys
-    /// (`superseded`: retired key -> account id), newest stamp wins, never a
-    /// key of another account; `nil` when none is held. Pure.
+    /// the RAW envelope held under THAT account's most recently retired key
+    /// that holds a set profile (`superseded`: retired key -> account id;
+    /// `rank`: retirement order, higher newer; G2 2026-11-29,
+    /// ``ProfileReturn/carriedEnvelope(keysB64:rank:heldEnvelopeOf:)``),
+    /// never a key of another account; `nil` when none is held. Pure.
     public static func returnProfile(
-        accountIdB64: String, superseded: [String: String],
+        accountIdB64: String, superseded: [String: String], rank: [String: Int],
         heldEnvelopeOf: (String) -> (envelope: Data, updatedAtMs: UInt64)?
     ) -> Data? {
-        let keys = superseded.filter { $0.value == accountIdB64 }.map(\.key).sorted()
-        return ProfileReturn.newestHeldEnvelope(keysB64: keys, heldEnvelopeOf: heldEnvelopeOf)
+        let keys = superseded.filter { $0.value == accountIdB64 }.map(\.key)
+        return ProfileReturn.carriedEnvelope(keysB64: keys, rank: rank, heldEnvelopeOf: heldEnvelopeOf)
     }
 
     /// The owner's account key of a channel, where this device knows it (a

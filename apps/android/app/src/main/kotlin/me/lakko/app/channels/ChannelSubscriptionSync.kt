@@ -377,7 +377,8 @@ internal fun accountKeyRegistrationsDue(
 public object ChannelSubscriptionSync {
     /** 2026-11-20 — the per-channel holds of the account reader key's
      *  registration ([PublisherCommitHold]); reset at unbind. */
-    internal var readerKeyRetry: PublisherCommitRetry = PublisherCommitRetry(warn = {})
+    internal var readerKeyRetry: PublisherCommitRetry =
+        PublisherCommitRetry(warn = { Log.w(TAG, it) }, what = "the account reader key")
 
     private const val TAG = "ChannelSubscriptionSync"
 
@@ -485,7 +486,7 @@ public object ChannelSubscriptionSync {
                 Log.w(
                     TAG,
                     "the account's reader key was not registered yet (${PublisherCommitFailure.logLabel(e)}); " +
-                        if (hold.refused) "not tried again until the next start" else "tried again after a wait",
+                        if (hold.refused) PublisherCommitHold.refusedLabel() else "tried again after a wait",
                 )
             }
         }

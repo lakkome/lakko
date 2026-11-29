@@ -399,8 +399,10 @@ public fun JoinGroupLandingScreen(
     onDone: () -> Unit,
     /** Opens the joined group's chat. */
     onOpenChat: (groupIdHex: String) -> Unit,
-    /** ADR-0087 section 7.2 — Subscribe on a channel's link page. */
-    onSubscribeChannel: (preview: me.lakko.app.chat.GroupInvitePreviewUi) -> Unit = {},
+    /** ADR-0087 section 7.2 — Subscribe on a channel's link page. Returns
+     *  when the subscribe finished (the page then gives way to the channel);
+     *  throws on a failure, which the page states under the button. */
+    onSubscribeChannel: suspend (preview: me.lakko.app.chat.GroupInvitePreviewUi) -> Unit = {},
     /** Section 15.2 — a co-publisher link opens the join-as-publisher page
      *  (only when [onAcceptPublisher] is not given). */
     onJoinAsPublisher: () -> Unit = {},
@@ -511,7 +513,7 @@ public fun JoinGroupLandingScreen(
                     if (followedHex != null) {
                         Button(onClick = { onOpenChannel(followedHex) }) { Text(t("search.conversation.open")) }
                     } else {
-                        Button(onClick = { onSubscribeChannel(preview) }) { Text(t("channels.subscribe.action")) }
+                        ChannelLinkSubscribe(preview, onSubscribeChannel)
                     }
                 } else if (preview?.coPublisher == true) {
                     InviteHeadline(card)
@@ -697,3 +699,42 @@ private fun PublisherAccept(
  */
 internal fun followedChannelHex(channelId: ByteArray?, isFollowed: (String) -> Boolean): String? =
     channelId?.let { me.lakko.app.channels.ChannelsComposer.bytesToHex(it) }?.takeIf(isFollowed)
+
+/**
+ * Section 7.2 — Subscribe on a channel's link page: "Subscribing..." while
+ * it runs, and the reason under the button when it failed (fix 2026-11-29:
+ * a refusal showed nothing, so a used-up link looked like a dead button).
+ */
+@Composable
+private fun ChannelLinkSubscribe(
+    preview: me.lakko.app.chat.GroupInvitePreviewUi,
+    onSubscribeChannel: suspend (preview: me.lakko.app.chat.GroupInvitePreviewUi) -> Unit,
+) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var failure by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<me.lakko.app.l10n.UiText?>(null) }
+    Button(
+        enabled = !busy,
+        onClick = {
+            busy = true
+            failure = null
+            scope.launch {
+                try {
+                    onSubscribeChannel(preview)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    failure = me.lakko.app.chat.channelLinkSubscribeFailureText(e)
+                } finally {
+                    busy = false
+                }
+            }
+        },
+    ) {
+        Text(if (busy) t("channels.subscribe.status.subscribing") else t("channels.subscribe.action"))
+    }
+    failure?.let { line ->
+        Spacer(Modifier.height(8.dp))
+        Text(line.text(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
+    }
+}

@@ -4,6 +4,7 @@
 package me.lakko.app
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.Intent
@@ -332,9 +333,10 @@ class MainActivity : ComponentActivity() {
         authRepository.onUsernameChanged = { username, renamedElsewhere ->
             authRepository.identitySecrets.value?.accountId?.let { accountId ->
                 val existing = me.lakko.app.profile.OwnProfileStore.load(applicationContext, accountId)
-                me.lakko.app.profile.applyOwnNameChange(
+                // G5 (2026-11-29): no profile yet -> created at stamp 0, so a
+                // name returned after a key reset can still be adopted.
+                me.lakko.app.profile.ownUsernameChange(
                     current = existing,
-                    newName = existing?.displayName,
                     username = username.takeIf { it.isNotBlank() },
                     nowMs = System.currentTimeMillis(),
                 )?.let { me.lakko.app.profile.OwnProfileStore.save(applicationContext, accountId, it) }
@@ -2426,6 +2428,18 @@ private fun SessionRoot(
     val publishesSomewhere = registeredPublisherChannels.orEmpty().any {
         it.subscribed && it.role != uniffi.lakko_ffi_uniffi.ChannelSubscriptionRole.SUBSCRIBER
     }
+    // F4 (2026-11-29) — a refused channel hold (subscriber admission, recorded
+    // commits, the account reader key, the owner repair mark) is cleared when
+    // the app comes back to the foreground and when the network comes back:
+    // the refusal may have come from a proof that waited through a sleep.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            me.lakko.app.channels.ChannelProofHolds.clearAll("foreground")
+            me.lakko.app.transport.ConnectionState.networkReturned.collect {
+                me.lakko.app.channels.ChannelProofHolds.clearAll("network back")
+            }
+        }
+    }
     LaunchedEffect(lifecycleOwner, subscriberAdmission, identitySecrets, publisherChannels.keys, publishesSomewhere) {
         if (identitySecrets == null || (publisherChannels.isEmpty() && !publishesSomewhere)) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -3780,7 +3794,10 @@ private fun SessionRoot(
                             val channelBytes = preview.channelId
                             val invite = preview.subscriber
                             if (channelBytes != null && invite != null) {
-                                channelLinkScope.launch {
+                                // Run where leaving the page does not cancel it;
+                                // the page waits for it and states a failure
+                                // (section 7.2, fix 2026-11-29).
+                                val failure: Throwable? = channelLinkScope.async {
                                     try {
                                         val idHex = me.lakko.app.channels.ChannelInviteLinks.subscribeFromLink(
                                             appContextForLinks,
@@ -3802,9 +3819,17 @@ private fun SessionRoot(
                                     } catch (e: kotlinx.coroutines.CancellationException) {
                                         throw e
                                     } catch (e: Throwable) {
-                                        android.util.Log.w("SessionRoot", "channel subscribe from link failed", e)
+                                        android.util.Log.w(
+                                            "SessionRoot",
+                                            "channel subscribe from link failed (${me.lakko.app.channels.PublisherCommitFailure.logLabel(e)})",
+                                        )
+                                        // Returned, not thrown: a failed child
+                                        // would cancel the session's scope.
+                                        return@async e
                                     }
-                                }
+                                    null
+                                }.await()
+                                if (failure != null) throw failure
                             }
                         },
                         onJoinAsPublisher = {

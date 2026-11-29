@@ -947,7 +947,7 @@ function approveExtras(
 export async function replayPublisherCommits(identity: Identity, apiBase?: string): Promise<LandedPublisherCommit[]> {
   // ADR-0090: an owed commit is re-sent; one a live run is driving is left
   // to it. 2026-11-20: a failed entry holds its channel
-  // (`publisherCommitRetry`: a refusal until the next start, any other
+  // (`publisherCommitRetry`: a refusal for 30 minutes or until the foreground or the network returns, any other
   // failure for a growing wait), and the channel's later entries wait with
   // it, so a pile of entries costs one request per channel, not one each.
   const pending = channelsActions.pendingPublisherCommits().filter((e) => !commitInFlight(e.id));

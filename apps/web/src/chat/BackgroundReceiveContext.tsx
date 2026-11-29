@@ -85,7 +85,7 @@ import { refreshContinuityTarget } from "../reach/continuity-target";
 import {
   fileReceivedProfile,
   markProfileCarried,
-  newestHeldEnvelope,
+  carriedHeldEnvelope,
   profileCarriedInto,
 } from "../profile/returned-profile";
 import { loadWasm } from "../wasm";
@@ -1110,6 +1110,16 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
         console.info("[continuity] the owner was not restored yet", err instanceof Error ? err.name : "");
       }
     },
+    successorSettled(oldGroupIdB64, successorGroupIdB64) {
+      const account = activeAccount;
+      if (account === null || chats.get(successorGroupIdB64) === undefined) return false;
+      const prepared = groupClosed.stateOf(oldGroupIdB64)?.prepared ?? null;
+      const founder = prepared !== null && prepared.successorGroupIdB64 === successorGroupIdB64;
+      if (founder && !prepared.delivered) return false;
+      if (conversationMovedAt(account, oldGroupIdB64) === null) return false;
+      if (!profileCarriedInto(account, successorGroupIdB64)) return false;
+      return !founder || wasResent(account, oldGroupIdB64);
+    },
     async carryProfile(_oldGroupIdB64, successorGroupIdB64, accountIdB64) {
       // ADR-0101 section 8: the reset person's newest profile this device
       // holds, verbatim (signed by their previous key), posted once into the
@@ -1123,7 +1133,9 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       // ADR-0101 section 11: no profile goes to an account that has since
       // reset again without a seal.
       const keys = [...loadMovableSupersededKeys()].filter(([, acct]) => acct === accountIdB64).map(([k]) => k);
-      const envelope = newestHeldEnvelope(keys, (k) => profiles.heldEnvelopeOf(k));
+      // G2: the envelope under the most recently retired key holding a set
+      // profile (`keys` are in retirement order, oldest first).
+      const envelope = carriedHeldEnvelope(await loadWasm(), keys, (k) => profiles.heldEnvelopeOf(k));
       if (envelope !== null) await chat.sendMessage(secrets, successor.group, envelope);
       markProfileCarried(account, successorGroupIdB64);
     },
@@ -1191,7 +1203,7 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
     continuityInFlight.add(entry.groupIdB64);
     try {
       const step = await continueConversation(continuityPort, entry.groupIdB64);
-      if (step !== "nothing" && step !== "adopted") {
+      if (step !== "nothing" && step !== "adopted" && step !== "settled") {
         // eslint-disable-next-line no-console
         console.info(`[continuity] ${step}`);
       }

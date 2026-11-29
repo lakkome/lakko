@@ -586,13 +586,43 @@ function exactBody(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
+/** Whether `resp` is the service's refusal of a publisher proof (`401
+ *  owner-proof-required`). Reads a clone, so `resp` can still be parsed. */
+async function refusesPublisherProof(resp: Response): Promise<boolean> {
+  if (resp.status !== 401 || !isJsonResponse(resp)) return false;
+  try {
+    const body = (await resp.clone().json()) as { code?: unknown };
+    return body.code === PUBLISHER_REFUSED;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 2026-11-29 (seen live on iOS 2026-11-29 and in the channels metric
+ * `lakko_channels_proof_refusals_total{kind="owner",reason="replayed"}`): a
+ * genuine publisher can be refused once, when its proof reached the service
+ * outside the proof window (a device that slept between signing and
+ * sending) or a transport sent the same signed request twice. `send` signs a
+ * FRESH proof (new time, new nonce) on every call; a `401
+ * owner-proof-required` is answered by one more call. So a refusal that
+ * reaches a caller has been refused twice, under two fresh proofs.
+ */
+export async function sendWithFreshProof(send: () => Promise<Response>): Promise<Response> {
+  const first = await send();
+  if (!(await refusesPublisherProof(first))) return first;
+  return send();
+}
+
 /** Send one publisher-signed request (ADR-0059 section 9) and return the
  *  successful response; a refusal throws the `ChannelApiError`.
  *
- *  With the role known, the request is signed once under it; a 401 then
- *  forgets the role, so the next call re-learns it, and surfaces. With the
- *  role unknown: the owner proof first, and on a 401 the co-publisher proof;
- *  whichever is accepted is remembered. */
+ *  With the role known, the request is signed under it; a refusal is tried
+ *  once more under a fresh proof, and a second refusal forgets the role, so
+ *  the next call re-learns it, and surfaces. With the role unknown: the owner
+ *  proof first, and on a 401 the co-publisher proof; whichever is accepted is
+ *  remembered, and when both are refused both are tried once more under
+ *  fresh proofs (2026-11-29). */
 export async function sendAsPublisher(
   accountIdentity: Identity,
   channelIdHex: string,
@@ -626,23 +656,33 @@ export async function sendAsPublisher(
 
   const known = roleByOwnerKey.get(key);
   if (known !== undefined) {
-    const resp = await attempt(known);
+    // A refusal is tried once more under a fresh proof (`sendWithFreshProof`).
+    const resp = await sendWithFreshProof(() => attempt(known));
     if (resp.ok) return resp;
     if (resp.status === 401) roleByOwnerKey.delete(key);
     throw await parseError(resp);
   }
-  const asOwner = await attempt("owner");
-  if (asOwner.ok) {
-    roleByOwnerKey.set(key, "owner");
-    return asOwner;
+  // The role unknown: the owner proof, then the co-publisher proof; when both
+  // are refused, both once more under fresh proofs (2026-11-29), so a
+  // refusal that surfaces is two refusals under fresh proofs for each role.
+  let lastRefusal: Response | null = null;
+  for (let round = 0; round < 2; round += 1) {
+    const asOwner = await attempt("owner");
+    if (asOwner.ok) {
+      roleByOwnerKey.set(key, "owner");
+      return asOwner;
+    }
+    if (asOwner.status !== 401) throw await parseError(asOwner);
+    const asCopublisher = await attempt("copublisher");
+    if (asCopublisher.ok) {
+      roleByOwnerKey.set(key, "copublisher");
+      return asCopublisher;
+    }
+    lastRefusal = asCopublisher;
+    if (!(await refusesPublisherProof(asCopublisher))) break;
   }
-  if (asOwner.status !== 401) throw await parseError(asOwner);
-  const asCopublisher = await attempt("copublisher");
-  if (asCopublisher.ok) {
-    roleByOwnerKey.set(key, "copublisher");
-    return asCopublisher;
-  }
-  throw await parseError(asCopublisher);
+  if (lastRefusal === null) throw unreachable(0);
+  throw await parseError(lastRefusal);
 }
 
 /** Parse a successful publisher response as JSON (same rules as
@@ -903,18 +943,21 @@ export async function putChannelAccess(
   const path = `/v1/channels/${channelIdHex}/access`;
   const body = utf8.encode(JSON.stringify({ private: isPrivate }));
   const wasm = await loadWasm();
-  const signer = await ownerSigner(accountIdentity, channelIdHex);
-  let proof: string;
-  try {
-    proof = signer.sign("PUT", path, "", body);
-  } finally {
-    signer.free();
-  }
-  await fetchJson<void>(`${base}${path}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json", [wasm.channelOwnerProofHeaderName()]: proof },
-    body: exactBody(body),
+  const resp = await sendWithFreshProof(async () => {
+    const signer = await ownerSigner(accountIdentity, channelIdHex);
+    let proof: string;
+    try {
+      proof = signer.sign("PUT", path, "", body);
+    } finally {
+      signer.free();
+    }
+    return writeGuardedFetch(`${base}${path}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", [wasm.channelOwnerProofHeaderName()]: proof },
+      body: exactBody(body),
+    });
   });
+  if (!resp.ok) throw await parseError(resp);
 }
 
 /** `PUT /v1/channels/:id/public-seed/:epoch` — file a public channel's seed
@@ -1104,13 +1147,20 @@ async function setCoPublisherAppointment(
 ): Promise<void> {
   const wasm = await loadWasm();
   const path = wasm.channelCoPublisherPath(hexToBytesStrict(channelIdHex), copublisherKey);
-  const signer = await ownerSigner(accountIdentity, channelIdHex);
-  const proof = signer.sign(method, path, "", new Uint8Array());
-  signer.free();
-  await fetchJson<void>(`${base}${path}`, {
-    method,
-    headers: { [wasm.channelOwnerProofHeaderName()]: proof },
+  const resp = await sendWithFreshProof(async () => {
+    const signer = await ownerSigner(accountIdentity, channelIdHex);
+    let proof: string;
+    try {
+      proof = signer.sign(method, path, "", new Uint8Array());
+    } finally {
+      signer.free();
+    }
+    return writeGuardedFetch(`${base}${path}`, {
+      method,
+      headers: { [wasm.channelOwnerProofHeaderName()]: proof },
+    });
   });
+  if (!resp.ok) throw await parseError(resp);
 }
 
 /** Appoint a co-publisher key (owner only). */
@@ -1416,19 +1466,28 @@ export async function probeChannelOwner(
   if (known !== undefined) return known === "owner";
   const path = `/v1/channels/${channelIdHex}/subscribers`;
   const wasm = await loadWasm();
-  const signer = await ownerSigner(accountIdentity, channelIdHex);
-  const proof = signer.sign("GET", path, "", new Uint8Array());
-  signer.free();
+  let resp: Response;
   try {
-    await fetchJson<ChannelSubscribers>(`${base}${path}`, {
-      headers: { [wasm.channelOwnerProofHeaderName()]: proof },
+    // A refusal is believed only under two fresh proofs (2026-11-29).
+    resp = await sendWithFreshProof(async () => {
+      const signer = await ownerSigner(accountIdentity, channelIdHex);
+      let proof: string;
+      try {
+        proof = signer.sign("GET", path, "", new Uint8Array());
+      } finally {
+        signer.free();
+      }
+      return writeGuardedFetch(`${base}${path}`, { headers: { [wasm.channelOwnerProofHeaderName()]: proof } });
     });
-    roleByOwnerKey.set(key, "owner");
-    return true;
-  } catch (err) {
-    if (isChannelApiError(err) && err.status === 401) return false;
+  } catch {
     return null;
   }
+  if (resp.ok) {
+    roleByOwnerKey.set(key, "owner");
+    return true;
+  }
+  if (resp.status === 401) return false;
+  return null;
 }
 
 /** Store or replace the channel's listing (owner-signed). `listing` is the

@@ -1088,12 +1088,38 @@ public class ContactsRepository(
                 } catch (cause: Throwable) {
                     Log.w(TAG, "ADR-0073: silent ack to an existing contact failed: ${cause.javaClass.simpleName}")
                 }
+                recordKnownContactLinkUse(request)
             }
             KnownRequestVerdict.DROP -> Log.w(TAG, "contacts inbox: a request from a contact's account was dropped")
         }
         // Answered or dropped: it waits no longer.
         dropWaiting(request.messageId)
         return true
+    }
+
+    /**
+     * Fix 2026-11-29 (F5) — a request through one of this account's invite
+     * links from a person who is already a contact ("already in your
+     * contacts" -> Open chat) spent a ledger use on the requester's side, but
+     * never reached the link inbox whose restore step records it, so a
+     * single-use link stayed listed although it was used up
+     * (`docs/ux/contact-invite-link.md`: a live link records its use). The
+     * same rule as the restore step: only a link whose answer is still
+     * ACCEPT (live, the secret right) records the use. Best effort.
+     */
+    private suspend fun recordKnownContactLinkUse(request: IncomingContactRequest) {
+        val answer = request.linkAnswer ?: return
+        val sync = deviceGroupSync ?: return
+        try {
+            val pressedAtMs = request.createdAtMs?.toULong() ?: ULong.MAX_VALUE
+            val verdict = sync.linkAnswerVerdictAt(answer.linkId, answer.linkSecret, request.fromPubkey, pressedAtMs)
+            if (verdict == uniffi.lakko_ffi_uniffi.LinkAnswerVerdict.ACCEPT) {
+                sync.recordLinkUse(answer.linkId, request.fromPubkey)
+            }
+        } catch (e: Throwable) {
+            me.lakko.app.rethrowIfCancelled(e)
+            Log.w(TAG, "ADR-0079: a contact's link use was not recorded (${e.javaClass.simpleName})")
+        }
     }
 
     /** The listed requests from contacts that asked for a chat
@@ -4325,7 +4351,7 @@ public class ContactsRepository(
                     createdAtMs = record.mintedAtMs.toLong(),
                 )
             }
-            return me.lakko.app.discovery.ListInvitesResult.List(rows)
+            return me.lakko.app.discovery.ListInvitesResult.List(dropSpentOwnLinks(rows, { it.blobIdSlug }, ::ownLinkLedgerState))
         }
         val rows = ownLinkStore.all(accountB64)
             .filter { it.kind == OwnLink.KIND_CONTACT && !it.isExpired(nowMs) }
@@ -4340,7 +4366,25 @@ public class ContactsRepository(
                     createdAtMs = link.mintedAtMs,
                 )
             }
-        return me.lakko.app.discovery.ListInvitesResult.List(rows)
+        return me.lakko.app.discovery.ListInvitesResult.List(dropSpentOwnLinks(rows, { it.blobIdSlug }, ::ownLinkLedgerState))
+    }
+
+    /** What the ledger says about the own link [slug] ([OwnLinkLedgerState]).
+     *  Deliberately the bare client: no session token is attached, and the
+     *  ledger row names no owner (ADR-0078 section 10). */
+    private suspend fun ownLinkLedgerState(slug: String): OwnLinkLedgerState {
+        val blobId = me.lakko.app.discovery.decodeInviteBlobId(slug) ?: return OwnLinkLedgerState.UNKNOWN
+        return try {
+            val row = discoveryClientFactory().use { discovery -> discovery.fetchInviteRow(blobId) }
+            when {
+                row == null -> OwnLinkLedgerState.GONE
+                row.usedUp -> OwnLinkLedgerState.USED_UP
+                else -> OwnLinkLedgerState.LIVE
+            }
+        } catch (e: Throwable) {
+            me.lakko.app.rethrowIfCancelled(e)
+            OwnLinkLedgerState.UNKNOWN
+        }
     }
 
     /**

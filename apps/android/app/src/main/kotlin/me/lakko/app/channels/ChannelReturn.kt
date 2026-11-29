@@ -137,15 +137,30 @@ public data class PlannedReturn(
 
 /**
  * The returns this device owes, over its channels and the resets it
- * accepted ([superseded]: every retired key -> its account id). A card is
- * matched on its identity key; nothing is sent for this account's own keys.
+ * accepted ([superseded]: every retired key -> its account id, in the order
+ * the resets retired them, oldest first per account, as the reset ledger
+ * keeps them). A card is matched on its identity key; nothing is sent for
+ * this account's own keys.
+ *
+ * Fix 2026-11-29 (F2) — ONE return per (channel, role, account), carrying
+ * the binding of the card under the NEWEST retired key of that account the
+ * channel lists: the reset device verifies a return against its previous
+ * key only, so after a second reset the card under the first key could only
+ * show as an invitation (seen live on 2026-11-29).
  */
 public fun channelReturnsFor(
     channels: List<ReturnChannel>,
     superseded: Map<String, String>,
     ownKeysB64: Set<String>,
 ): List<PlannedReturn> {
-    val out = ArrayList<PlannedReturn>()
+    val rank = HashMap<String, Int>()
+    superseded.keys.forEachIndexed { i, k -> rank[k] = i }
+    val chosen = LinkedHashMap<String, PlannedReturn>()
+    fun offer(r: PlannedReturn) {
+        val key = sentReturnKey(r)
+        val held = chosen[key]
+        if (held == null || (rank[r.card.identityPkB64] ?: -1) > (rank[held.card.identityPkB64] ?: -1)) chosen[key] = r
+    }
     for (ch in channels) {
         // An owner is never returned: it takes its channels back by itself
         // from its own list (ADR-0101 section 7, rewritten 2026-11-26).
@@ -158,14 +173,14 @@ public fun channelReturnsFor(
             if (card.identityPkB64 in publishers) {
                 // A publisher's new devices are admitted by an owner device only.
                 if (ch.ownRole == ReturnOwnRole.OWNER) {
-                    out += PlannedReturn(ch.idHex, ChannelReturnRoleName.PUBLISHER, acct, card)
+                    offer(PlannedReturn(ch.idHex, ChannelReturnRoleName.PUBLISHER, acct, card))
                 }
                 continue
             }
-            out += PlannedReturn(ch.idHex, ChannelReturnRoleName.SUBSCRIBER, acct, card)
+            offer(PlannedReturn(ch.idHex, ChannelReturnRoleName.SUBSCRIBER, acct, card))
         }
     }
-    return out
+    return chosen.values.toList()
 }
 
 /** The key a sent return is recorded under. */

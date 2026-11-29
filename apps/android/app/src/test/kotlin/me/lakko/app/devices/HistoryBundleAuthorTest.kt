@@ -54,6 +54,46 @@ class HistoryBundleAuthorTest {
         assertNull(HistoryBundleCodec.placeholderOf(row(7, "incoming", short)).authorKey)
     }
 
+    // -- G1 (2026-11-29): a history page re-authors the requester's rows ---
+
+    /** The core's `historyRowAuthor` rule, written out for the host JVM
+     *  (which loads no native core; the rule itself is tested in Rust). */
+    private val coreRule: (ByteArray, List<ByteArray>, ByteArray) -> ByteArray = { stored, retired, current ->
+        if (stored.size == 32 && current.size == 32 && retired.any { it.contentEquals(stored) }) current else stored
+    }
+
+    @Test
+    fun `after three resets a row authored by key0 is served with key3`() {
+        val b64 = java.util.Base64.getEncoder()
+        val keys = (0..3).map { i -> ByteArray(32) { (0x40 + i).toByte() } }
+        val (key0, key1, key2, key3) = keys
+        val mapper = HistoryBundleCodec.historyRowAuthorMapper(
+            requesterRetiredB64 = listOf(key0, key1, key2).map { b64.encodeToString(it) },
+            requesterCurrentB64 = b64.encodeToString(key3),
+            rule = coreRule,
+        )
+        // The requester's own row, attributed at receipt to key0.
+        val theirs = HistoryBundleCodec.placeholderOf(row(10, "incoming", b64.encodeToString(key0)), meB64, mapper)
+        assertArrayEquals(key3, theirs.authorKey)
+        // Someone else's incoming row keeps its author.
+        val other = HistoryBundleCodec.placeholderOf(row(11, "incoming", ownerB64), meB64, mapper)
+        assertArrayEquals(owner, other.authorKey)
+        // The answerer's own rows are never mapped.
+        val mine = HistoryBundleCodec.placeholderOf(row(12, "outgoing", meB64), meB64, mapper)
+        assertArrayEquals(me, mine.authorKey)
+        // A key1 row too.
+        assertArrayEquals(key3, HistoryBundleCodec.placeholderOf(row(13, "incoming", b64.encodeToString(key1)), meB64, mapper).authorKey)
+    }
+
+    @Test
+    fun `no retired keys or no current key maps nothing`() {
+        assertNull(HistoryBundleCodec.historyRowAuthorMapper(emptyList(), meB64, coreRule))
+        assertNull(HistoryBundleCodec.historyRowAuthorMapper(listOf(ownerB64), null, coreRule))
+        // A mapping that answers a malformed key keeps the stored one.
+        val bad: (ByteArray) -> ByteArray = { ByteArray(5) }
+        assertArrayEquals(owner, HistoryBundleCodec.placeholderOf(row(14, "incoming", ownerB64), meB64, bad).authorKey)
+    }
+
     // -- pairing receiver --------------------------------------------------
 
     @Test

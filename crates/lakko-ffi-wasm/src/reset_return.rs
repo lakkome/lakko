@@ -19,6 +19,9 @@
 //! `channelReturn`, `historyRequest`, `channelRecovery`).
 
 use lakko_channels::recovery::{ChannelRecoveryKey as RustRecoveryKey, RECOVERY_PROOF_HEADER_NAME};
+use lakko_contacts::carried_profile::{
+    carried_profile_index as rust_carried_profile_index, RetiredProfile,
+};
 use lakko_contacts::channel_epoch_seeds::ChannelEpochSeed;
 use lakko_contacts::channel_return::{
     compose_channel_return as rust_compose_return, decode_channel_return as rust_decode_return,
@@ -28,6 +31,10 @@ use lakko_contacts::channel_return::{
 use lakko_contacts::continuity::{
     verify_continuity_binding as rust_verify_binding, ContinuityBinding, CONTINUITY_BINDING_LEN,
     CONTINUITY_WINDOW_MS,
+};
+use lakko_contacts::history_answer::{
+    history_answer_segments as rust_answer_segments, history_page_rows as rust_page_rows,
+    history_row_author as rust_row_author, HistoryCandidate, HistorySegment, HISTORY_PAGE_SIZE,
 };
 use lakko_contacts::history_request::{
     compose_history_request as rust_compose_request, decode_history_request as rust_decode_request,
@@ -367,6 +374,174 @@ pub fn history_request_envelope_len() -> u32 {
 }
 
 // ============================================================================
+// History answer (lakko_contacts::history_answer)
+// ============================================================================
+
+/// The earlier segments to serve for a history request posted in
+/// `requestGroupId`, newest first, as 32-byte group ids concatenated.
+///
+/// The lineage is given oldest first as parallel inputs: `groupIds` (32
+/// bytes each, concatenated), `held` and `requesterWasMember` (one byte per
+/// segment, non-zero = true). Empty: do not answer.
+///
+/// # Errors
+///
+/// A `historyAnswer.badLineage` string when the three inputs do not describe
+/// the same number of segments, `historyAnswer.keyLength` for a request
+/// group id that is not 32 bytes.
+#[wasm_bindgen(js_name = historyAnswerSegments)]
+pub fn history_answer_segments(
+    group_ids: &[u8],
+    held: &[u8],
+    requester_was_member: &[u8],
+    request_group_id: &[u8],
+) -> Result<Vec<u8>, String> {
+    let request = array::<32>("historyAnswer", "requestGroupId", request_group_id)?;
+    if group_ids.len() % 32 != 0
+        || group_ids.len() / 32 != held.len()
+        || held.len() != requester_was_member.len()
+    {
+        return Err("historyAnswer.badLineage: the lineage inputs do not match".to_owned());
+    }
+    let lineage: Vec<HistorySegment> = group_ids
+        .chunks_exact(32)
+        .zip(held.iter().zip(requester_was_member))
+        .filter_map(|(id, (&h, &m))| {
+            Some(HistorySegment {
+                group_id: <[u8; 32]>::try_from(id).ok()?,
+                held: h != 0,
+                requester_was_member: m != 0,
+            })
+        })
+        .collect();
+    Ok(rust_answer_segments(&lineage, &request).concat())
+}
+
+/// The page to serve: indices into the candidate rows (the rows of every
+/// served segment together) of the newest `pageSize` rows below
+/// `beforeMessageId` (0: no bound), in ascending id order.
+///
+/// `messageIds` are the rows' DS ids; `resendOrigins` the DS id of the
+/// original each row re-sends, 0 for none (same length). A re-send whose
+/// original is also a candidate is left out.
+///
+/// # Errors
+///
+/// A `historyAnswer.badCandidates` string when the two arrays differ in
+/// length.
+#[wasm_bindgen(js_name = historyPageRows)]
+pub fn history_page_rows(
+    message_ids: &[i64],
+    resend_origins: &[i64],
+    before_message_id: i64,
+    page_size: u32,
+) -> Result<Vec<u32>, String> {
+    if message_ids.len() != resend_origins.len() {
+        return Err(
+            "historyAnswer.badCandidates: the candidate arrays differ in length".to_owned(),
+        );
+    }
+    let candidates: Vec<HistoryCandidate> = message_ids
+        .iter()
+        .zip(resend_origins)
+        .map(|(&id, &origin)| HistoryCandidate {
+            message_id: id,
+            resend_origin_message_id: (origin > 0).then_some(origin),
+        })
+        .collect();
+    Ok(rust_page_rows(&candidates, before_message_id, page_size)
+        .into_iter()
+        .filter_map(|i| u32::try_from(i).ok())
+        .collect())
+}
+
+/// Rows per history page (200, chosen).
+#[wasm_bindgen(js_name = historyPageSize)]
+#[must_use]
+pub fn history_page_size() -> u32 {
+    HISTORY_PAGE_SIZE
+}
+
+/// The author key a served history-page row carries: `storedAuthor` when it
+/// is not one of `requesterRetired` (the keys the requester's accepted
+/// resets retired, 32 bytes each, concatenated, any order), else
+/// `requesterCurrent` (the key the request's sender resolves to). For
+/// history pages only, not the re-entry bundle.
+///
+/// # Errors
+///
+/// A `historyAnswer.keyLength` string when a key is not 32 bytes or
+/// `requesterRetired` is not a multiple of 32 bytes.
+#[wasm_bindgen(js_name = historyRowAuthor)]
+pub fn history_row_author(
+    stored_author: &[u8],
+    requester_retired: &[u8],
+    requester_current: &[u8],
+) -> Result<Vec<u8>, String> {
+    let stored = array::<32>("historyAnswer", "storedAuthor", stored_author)?;
+    let current = array::<32>("historyAnswer", "requesterCurrent", requester_current)?;
+    if requester_retired.len() % 32 != 0 {
+        return Err(format!(
+            "historyAnswer.keyLength: requesterRetired must be a multiple of 32 bytes, got {}",
+            requester_retired.len()
+        ));
+    }
+    let retired: Vec<[u8; 32]> = requester_retired
+        .chunks_exact(32)
+        .filter_map(|k| <[u8; 32]>::try_from(k).ok())
+        .collect();
+    Ok(rust_row_author(&stored, &retired, &current).to_vec())
+}
+
+// ============================================================================
+// Carried profile (ADR-0101 section 8; lakko_contacts::carried_profile)
+// ============================================================================
+
+/// The index of the envelope to carry back to a reset person: `stamps` are
+/// the `updated_at_ms` of the envelopes held under the person's retired keys
+/// in retirement order, oldest first (0: none held, or a profile never set).
+/// The most recently retired entry with a stamp above 0 is chosen;
+/// `undefined`: carry nothing.
+#[wasm_bindgen(js_name = carriedProfileIndex)]
+#[must_use]
+pub fn carried_profile_index(stamps: &[u64]) -> Option<u32> {
+    let entries: Vec<RetiredProfile> = stamps
+        .iter()
+        .map(|&s| RetiredProfile {
+            key: [0; 32],
+            stamp: Some(s),
+        })
+        .collect();
+    rust_carried_profile_index(&entries).and_then(|i| u32::try_from(i).ok())
+}
+
+/// The retired key whose held envelope to carry back: `keys` are the
+/// person's retired keys in retirement order, oldest first (32 bytes each,
+/// concatenated), `stamps` the stamp held under each (0: none). `undefined`:
+/// carry nothing.
+///
+/// # Errors
+///
+/// A `carriedProfile.badInput` string when `keys` is not 32 bytes per stamp.
+#[wasm_bindgen(js_name = carriedProfileKey)]
+pub fn carried_profile_key(keys: &[u8], stamps: &[u64]) -> Result<Option<Vec<u8>>, String> {
+    if keys.len() % 32 != 0 || keys.len() / 32 != stamps.len() {
+        return Err("carriedProfile.badInput: keys must be 32 bytes per stamp".to_owned());
+    }
+    let entries: Vec<RetiredProfile> = keys
+        .chunks_exact(32)
+        .zip(stamps)
+        .filter_map(|(k, &s)| {
+            Some(RetiredProfile {
+                key: <[u8; 32]>::try_from(k).ok()?,
+                stamp: Some(s),
+            })
+        })
+        .collect();
+    Ok(rust_carried_profile_index(&entries).map(|i| entries[i].key.to_vec()))
+}
+
+// ============================================================================
 // Channel recovery key
 // ============================================================================
 
@@ -503,6 +678,53 @@ mod tests {
         let decoded = decode_history_request_envelope(&req).unwrap();
         assert_eq!(decoded.before_message_id(), 0);
         assert_eq!(decoded.gap_key_pub(), vec![7; 32]);
+    }
+
+    #[test]
+    fn the_history_answer_serves_every_earlier_segment() {
+        let ids = [[0u8; 32], [1; 32], [2; 32]].concat();
+        let out = history_answer_segments(&ids, &[1, 1, 1], &[1, 1, 0], &[2; 32]).unwrap();
+        assert_eq!(out, [[1u8; 32], [0; 32]].concat());
+        assert!(history_answer_segments(&ids, &[1, 1], &[1, 1, 0], &[2; 32]).is_err());
+        assert!(history_answer_segments(&ids, &[1, 1, 1], &[1, 1, 0], &[2; 31]).is_err());
+        assert_eq!(
+            history_page_rows(&[20, 10, 11], &[10, 0, 0], 0, 200).unwrap(),
+            vec![1, 2]
+        );
+        assert!(history_page_rows(&[1], &[], 0, 200).is_err());
+        assert_eq!(history_page_size(), 200);
+    }
+
+    #[test]
+    fn a_retired_author_returns_under_the_current_key() {
+        let retired = [[0u8; 32], [1; 32]].concat();
+        assert_eq!(
+            history_row_author(&[1; 32], &retired, &[3; 32]).unwrap(),
+            vec![3; 32]
+        );
+        assert_eq!(
+            history_row_author(&[7; 32], &retired, &[3; 32]).unwrap(),
+            vec![7; 32]
+        );
+        assert_eq!(
+            history_row_author(&[7; 32], &[], &[3; 32]).unwrap(),
+            vec![7; 32]
+        );
+        assert!(history_row_author(&[7; 31], &retired, &[3; 32]).is_err());
+        assert!(history_row_author(&[7; 32], &[1; 33], &[3; 32]).is_err());
+    }
+
+    #[test]
+    fn the_most_recently_retired_named_profile_is_carried() {
+        let keys = [[0u8; 32], [1; 32], [2; 32]].concat();
+        assert_eq!(carried_profile_index(&[5, 5, 0]), Some(1));
+        assert_eq!(
+            carried_profile_key(&keys, &[5, 5, 0]).unwrap(),
+            Some(vec![1; 32])
+        );
+        assert_eq!(carried_profile_key(&keys, &[0, 0, 0]).unwrap(), None);
+        assert_eq!(carried_profile_index(&[]), None);
+        assert!(carried_profile_key(&keys, &[5, 5]).is_err());
     }
 
     #[test]

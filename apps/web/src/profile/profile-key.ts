@@ -26,6 +26,9 @@
  * Only keys this device accepted as the same person are ever aliased, so
  * this names nobody new.
  *
+ * With `namedOf`, a nameless profile at stamp 0 is passed over while a key
+ * along the alias holds a real one (G3, 2026-11-29).
+ *
  * Pure: no store, no Solid.
  */
 
@@ -35,6 +38,25 @@
  * when none is held for that key.
  */
 export function profileKeyFor(
+  keyB64: string,
+  aliases: ReadonlyMap<string, string>,
+  stampOf: (keyB64: string) => bigint | undefined,
+  namedOf?: (keyB64: string) => boolean,
+): string | undefined {
+  if (namedOf !== undefined) {
+    // G3 (2026-11-29): a nameless profile at stamp 0 (a reset device that
+    // never set a name, which publishes its username alone) does not hide a
+    // name held under another key of the same person: it counts as absent
+    // while any key along the alias holds a real profile. A name removed on
+    // purpose carries a real stamp and still wins.
+    const placeholder = (k: string): boolean => stampOf(k) === 0n && !namedOf(k);
+    const preferred = keyAlong(keyB64, aliases, (k) => (placeholder(k) ? undefined : stampOf(k)));
+    if (preferred !== undefined) return preferred;
+  }
+  return keyAlong(keyB64, aliases, stampOf);
+}
+
+function keyAlong(
   keyB64: string,
   aliases: ReadonlyMap<string, string>,
   stampOf: (keyB64: string) => bigint | undefined,

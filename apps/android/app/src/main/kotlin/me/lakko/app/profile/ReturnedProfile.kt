@@ -85,16 +85,32 @@ public val NATIVE_PROFILE_VERIFIER: (ByteArray, ByteArray) -> Unit = { envelope,
 public fun adoptsReturnedProfile(candidate: ULong, held: ULong): Boolean = candidate > held && candidate > 0uL
 
 /**
- * The newest envelope held under any of a person's keys (a reset person's
- * retired keys; newest stamp wins, a tie keeps the first key's), or `null`.
+ * G2 (2026-11-29) — the envelope carried back to a reset person (ADR-0101
+ * section 8): the core's `carriedProfileIndex` over the person's retired keys
+ * in RETIREMENT order, oldest first ([retiredOldestFirstB64]: the reset
+ * ledger's `supersededKeysB64` order): the most recently retired key holding
+ * an envelope with a stamp above 0. The reset device verifies a returned
+ * profile under its one previous key only, and an adopted profile keeps its
+ * stamp, so after two resets the newest-stamp rule (with a tie broken by
+ * base64 order) usually carried an envelope the device could not verify.
+ * `null`: nothing is carried. [index] is the core's rule (a parameter for
+ * the host tests).
  */
-public fun newestHeldEnvelope(keysB64: List<String>, heldEnvelopeOf: (keyB64: String) -> HeldEnvelope?): ByteArray? {
-    var best: HeldEnvelope? = null
-    for (k in keysB64) {
-        val held = heldEnvelopeOf(k) ?: continue
-        if (best == null || held.updatedAtMs > best.updatedAtMs) best = held
+public fun carriedHeldEnvelope(
+    retiredOldestFirstB64: List<String>,
+    heldEnvelopeOf: (keyB64: String) -> HeldEnvelope?,
+    index: (List<uniffi.lakko_ffi_uniffi.FfiRetiredProfile>) -> UInt? = { uniffi.lakko_ffi_uniffi.carriedProfileIndex(it) },
+): ByteArray? {
+    val dec = java.util.Base64.getDecoder()
+    val held = retiredOldestFirstB64.map { heldEnvelopeOf(it) }
+    val entries = retiredOldestFirstB64.mapIndexed { i, k ->
+        // A key that does not decode is never carried: an empty key the core
+        // passes over (it carries only 32-byte keys).
+        val key = runCatching { dec.decode(k) }.getOrDefault(ByteArray(0))
+        uniffi.lakko_ffi_uniffi.FfiRetiredProfile(key, held[i]?.updatedAtMs)
     }
-    return best?.envelope
+    val chosen = index(entries)?.toInt() ?: return null
+    return held.getOrNull(chosen)?.envelope
 }
 
 /**

@@ -34,8 +34,10 @@ import kotlinx.coroutines.sync.Mutex
 public class SubscriberAdmission(
     private val port: Port,
     /** 2026-11-20 — the per-channel holds after a failed list read: a
-     *  refusal (`401 owner-proof-required`) waits for [clear] (sign-out, a
-     *  new session), anything else 30 s, doubling to 10 minutes. */
+     *  refusal (`401 owner-proof-required` twice under fresh proofs) waits
+     *  [PublisherCommitHold.REFUSED_HOLD_MS] or until [ChannelProofHolds]
+     *  clears it (foreground, network back), anything else 30 s, doubling to
+     *  10 minutes. */
     private val retry: PublisherCommitRetry = PublisherCommitRetry(warn = {}),
     private val warn: (String, Throwable) -> Unit = { _, _ -> },
 ) {
@@ -136,7 +138,7 @@ public class SubscriberAdmission(
                 val hold = retry.noteFailure(HOLD_ACCOUNT, channelIdHex, e)
                 warn(
                     "list subscribers failed (${PublisherCommitFailure.logLabel(e)}); " +
-                        if (hold.refused) "not tried again until the next start" else "tried again after a wait",
+                        if (hold.refused) PublisherCommitHold.refusedLabel() else "tried again after a wait",
                     e,
                 )
                 return
@@ -204,7 +206,10 @@ public class SubscriberAdmission(
         public fun forChannels(state: ChannelsUiState, client: ChannelsClient): SubscriberAdmission =
             synchronized(shared) {
                 shared.getOrPut(state) {
-                    SubscriberAdmission(ChannelsPort(state, client)) { msg, e -> Log.w(TAG, msg, e) }
+                    SubscriberAdmission(
+                        ChannelsPort(state, client),
+                        PublisherCommitRetry(warn = { Log.w(TAG, it) }, what = "subscriber admission"),
+                    ) { msg, e -> Log.w(TAG, msg, e) }
                 }
             }
     }

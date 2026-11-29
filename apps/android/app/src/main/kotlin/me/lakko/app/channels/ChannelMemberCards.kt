@@ -7,6 +7,7 @@ import me.lakko.app.profile.toFfi
 import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.lakko.app.contacts.grantMailboxPkOrNull
@@ -508,6 +509,46 @@ public object ChannelMemberCards {
         val input = ownCardInput(context, state, channelIdHex, epoch, seed) ?: return false
         val outcome = keepOwnCardCurrent(ReachManager.get(context), client, input)
         return outcome == OwnCardOutcome.UPLOADED || outcome == OwnCardOutcome.UNCHANGED || outcome == OwnCardOutcome.STALE
+    }
+
+    private val background = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+    )
+
+    /**
+     * Fix 2026-11-29 (F2) — upload this device's reader card of
+     * [channelIdHex] now, not only while its conversation screen is open:
+     * right after a subscribe (a link, an invitation card, a channel return
+     * after a key reset). Without it a person who subscribed and never opened
+     * the channel had no card under their current key, so a later reset found
+     * only a card under an older key and the channel came back as an
+     * invitation instead of silently (seen live 2026-11-29). Learns the
+     * channel's epoch first when nothing has; a private channel whose seed
+     * is not held yet uploads nothing (the screen uploads once it is).
+     * Best effort, in the background; logs no identifier.
+     */
+    public fun uploadReaderCardSoon(
+        context: android.content.Context,
+        state: ChannelsUiState,
+        client: ChannelsClient,
+        channelIdHex: String,
+    ) {
+        val app = context.applicationContext
+        background.launch {
+            try {
+                if (RemovedChannels.isRemoved(channelIdHex)) return@launch
+                if (state.epochByChannel.value[channelIdHex] == null) {
+                    state.setEpoch(channelIdHex, client.fetchEpoch(channelIdHex))
+                }
+                if (refreshReaderCard(app, state, client, channelIdHex)) {
+                    Log.i(LOG_TAG, "a reader card was uploaded after a subscribe")
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Throwable) {
+                Log.i(LOG_TAG, "a reader card was not uploaded after a subscribe (${PublisherCommitFailure.logLabel(e)})")
+            }
+        }
     }
 
     /**

@@ -182,6 +182,21 @@ describe("a one-to-one whose other person reset (R.7 case 1)", () => {
     expect(w.log).toEqual(["prepare", "claim:S-mine"]);
   });
 
+  it("a pass over a successor whose steps all ran reports settled, not built (2026-11-29)", async () => {
+    const w = world("chat");
+    await continueConversation(port(w), OLD);
+    w.cursor = 40;
+    expect(await continueConversation(port(w), OLD)).toBe("built");
+    // Every recorded step ran: the port says so from now on.
+    const settledPort: ContinuityPort = { ...port(w), successorSettled: () => true };
+    expect(await continueConversation(settledPort, OLD)).toBe("settled");
+    // Still idempotent: nothing was done twice.
+    expect(w.log.filter((l) => l.startsWith("deliver:"))).toHaveLength(1);
+    expect(w.log.filter((l) => l.startsWith("resend:"))).toHaveLength(1);
+    // Not settled (a step still owed): built, as before.
+    expect(await continueConversation({ ...port(w), successorSettled: () => false }, OLD)).toBe("built");
+  });
+
   it("wins when no earlier eligible claim is in the journal, then builds and re-sends", async () => {
     const w = world("chat");
     await continueConversation(port(w), OLD);

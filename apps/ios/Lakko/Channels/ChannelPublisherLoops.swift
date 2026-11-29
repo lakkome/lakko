@@ -254,9 +254,13 @@ final class ChannelPublisherLoops {
               // A recorded commit of the channel reseals it itself; a channel
               // whose reseal was refused or failed waits out its hold.
               !Self.hasOwedCommit(
-                channelId: channelId, entries: PublisherCommitStore.shared.entries(accountIdB64: accountIdB64)),
-              PublisherCommitRetry.shared.mayAttempt(accountIdB64: accountIdB64, channelIdHex: channelId),
-              let mls = try? group.epoch(),
+                channelId: channelId, entries: PublisherCommitStore.shared.entries(accountIdB64: accountIdB64))
+        else { return }
+        guard PublisherCommitRetry.shared.mayAttempt(accountIdB64: accountIdB64, channelIdHex: channelId) else {
+            HoldSkipLog.note("reseal takeover")
+            return
+        }
+        guard let mls = try? group.epoch(),
               let server = try? await client.fetchEpoch(channelIdHex: channelId) else { return }
         let groupEpoch = UInt64(ChannelDeviceAdmission.channelEpoch(
             mls: mls, offset: channels.extras(channelId).epochOffset))
@@ -289,7 +293,7 @@ final class ChannelPublisherLoops {
                 accountIdB64: accountIdB64, channelIdHex: channelId, error: error)
             NSLog("[channels] the reseal takeover did not complete (%@); %@",
                   PublisherCommitFailure.logLabel(error),
-                  hold.refused ? "not tried again until the next start" : "tried again after a wait")
+                  hold.refused ? "held for 30 minutes" : "tried again after a wait")
         }
     }
 

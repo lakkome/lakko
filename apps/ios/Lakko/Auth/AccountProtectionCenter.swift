@@ -235,6 +235,17 @@ final class AccountProtectionCenter: ObservableObject {
             afterKeyReset: ports.afterKeyReset())
     }
 
+    /// The sign-up protect step was left (2026-11-29): it showed the
+    /// honest notice of 19.1d itself whenever it applied, so the
+    /// once-per-device dialog is closed here and the app does not open on
+    /// the same warning a second time. A step that showed no notice had
+    /// nothing to warn about (the chats were kept, or a phrase was saved).
+    func closePasswordOnlyNoticeAfterSignUp(accountIdB64: String?) {
+        guard let accountIdB64 = accountIdB64 ?? self.accountIdB64 else { return }
+        if accountIdB64 == self.accountIdB64 { passwordOnlyDialogDue = false }
+        sealsStore.closePasswordOnlyNotice(accountIdB64: accountIdB64)
+    }
+
     /// The once-per-device dialog was answered (`Not now`, or one of its
     /// actions): closed for good on this device.
     func closePasswordOnlyDialog() {

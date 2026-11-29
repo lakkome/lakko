@@ -117,6 +117,11 @@ public final class ReachCenter: ObservableObject {
     /// Called after a setting change or a rotation so profiles are republished
     /// with the new grants (set by the chat layer).
     public var onGrantsChanged: (() -> Void)?
+    /// `true` only while ``onGrantsChanged`` runs for a setting change the
+    /// person made on this device (``updateSetting(_:)``); read synchronously
+    /// by the handler (G5, 2026-11-29: the own profile is restamped for the
+    /// `Nobody` flag on a reset device only on the person's own change).
+    public private(set) var grantsChangedByPerson = false
     /// ADR-0050 2.5a item 7 — called with the account key (base64) of a person
     /// a grant or a committer delegation was just kept for, so a Welcome owed
     /// to their mailbox for lack of a key is retried at once (set by the chat
@@ -657,6 +662,8 @@ public final class ReachCenter: ObservableObject {
             AutoBackupStore.markDirty(accountIdB64: accountIdB64, nowMs: Int64(clamping: Self.nowMs()))
         }
         onDeviceEnvelope?(envelope)
+        grantsChangedByPerson = true
+        defer { grantsChangedByPerson = false }
         rotateClasses(narrowed ? [.group, .channel, .fof] : [.group, .channel], sync: true)
         return narrowed
     }

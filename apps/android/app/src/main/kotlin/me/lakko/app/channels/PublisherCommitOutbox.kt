@@ -651,10 +651,16 @@ public enum class PublisherCommitFailure {
 }
 
 /**
- * One channel's hold after a failure. A refusal holds the channel until the
- * holds are reset (the next start, a new account binding); a transient
+ * One channel's hold after a failure. A refusal holds the channel for
+ * [REFUSED_HOLD_MS], or until the holds are cleared (the app back in front,
+ * the network back, a new account binding: [ChannelProofHolds]); a transient
  * failure waits [backoffMs]: 30 s doubling to 10 minutes, the schedule of the
  * owed DS registrations ([me.lakko.app.chat.SweepRegistrationBackoff]).
+ *
+ * A refusal reaches a hold only after two `401`s in a row, each under a
+ * fresh proof: [ChannelsClient] answers the first one once more itself (F4,
+ * 2026-11-29; before it one stale proof held the channel until the next
+ * process start, seen live on an iPhone on 2026-11-29).
  */
 public data class PublisherCommitHold(
     val refused: Boolean,
@@ -666,9 +672,22 @@ public data class PublisherCommitHold(
     /** Whether the channel may be tried at [nowMs]. A clock that went back
      *  past the failure allows it. */
     public fun allows(nowMs: Long): Boolean =
-        !refused && (nowMs >= failedAtMs + backoffMs(failures) || nowMs < failedAtMs)
+        nowMs < failedAtMs || nowMs >= failedAtMs + waitMs()
+
+    /** How long this hold lasts from [failedAtMs]. */
+    public fun waitMs(): Long = if (refused) REFUSED_HOLD_MS else backoffMs(failures)
 
     public companion object {
+        /** How long a refused channel is held before it is tried again
+         *  (chosen, not measured: long enough not to hammer a channel whose
+         *  owner key really moved, short enough that a spurious refusal heals
+         *  within one sitting). */
+        public const val REFUSED_HOLD_MS: Long = 30L * 60L * 1_000L
+
+        /** The log tail of a refusal: how long it holds. */
+        public fun refusedLabel(): String =
+            "not tried again for ${REFUSED_HOLD_MS / 60_000} minutes, or until the app returns to the foreground or the network comes back"
+
         /** The wait after [failures] consecutive transient failures. */
         public fun backoffMs(failures: Int): Long {
             if (failures <= 0) return 0L
@@ -692,16 +711,41 @@ public data class PublisherCommitHold(
 public class PublisherCommitRetry(
     private val clock: () -> Long = System::currentTimeMillis,
     private val warn: (String) -> Unit = { android.util.Log.w("PublisherCommit", it) },
+    /** What the held work is, for the skip line ("subscriber admission"). */
+    private val what: String = "recorded channel commits",
 ) {
     private val holds = java.util.concurrent.ConcurrentHashMap<String, PublisherCommitHold>()
+
+    @Volatile
+    private var lastSkipLogMs: Long? = null
+
+    init {
+        ChannelProofHolds.register(this)
+    }
 
     private fun key(accountIdB64: String, channelIdHex: String) = accountIdB64 + "|" + channelIdHex.lowercase()
 
     public fun hold(accountIdB64: String, channelIdHex: String): PublisherCommitHold? =
         holds[key(accountIdB64, channelIdHex)]
 
-    public fun mayAttempt(accountIdB64: String, channelIdHex: String): Boolean =
-        hold(accountIdB64, channelIdHex)?.allows(clock()) ?: true
+    /** Whether the channel may be tried now. A skip is logged, at most once
+     *  per [SKIP_LOG_INTERVAL_MS] per instance and with no identifier
+     *  (F4, 2026-11-29: a held channel used to be skipped in silence). */
+    public fun mayAttempt(accountIdB64: String, channelIdHex: String): Boolean {
+        val hold = hold(accountIdB64, channelIdHex) ?: return true
+        val now = clock()
+        if (hold.allows(now)) return true
+        val last = lastSkipLogMs
+        if (last == null || now < last || now - last >= SKIP_LOG_INTERVAL_MS) {
+            lastSkipLogMs = now
+            val leftS = maxOf(0L, hold.failedAtMs + hold.waitMs() - now) / 1000
+            warn(
+                "[channels] $what: a channel is skipped this pass, held after " +
+                    (if (hold.refused) "a refusal" else "a failure") + "; tried again in $leftS s",
+            )
+        }
+        return false
+    }
 
     public fun noteFailure(accountIdB64: String, channelIdHex: String, cause: Throwable): PublisherCommitHold {
         val k = key(accountIdB64, channelIdHex)
@@ -721,6 +765,7 @@ public class PublisherCommitRetry(
     /** Every hold goes (a new start does the same). */
     public fun reset() {
         holds.clear()
+        lastSkipLogMs = null
     }
 
     /**
@@ -762,7 +807,7 @@ public class PublisherCommitRetry(
                 val hold = noteFailure(accountIdB64, channel, e)
                 warn(
                     if (hold.refused) {
-                        "G-50: a recorded commit was refused by the channels service (${PublisherCommitFailure.logLabel(e)}); kept, not tried again until the next start"
+                        "G-50: a recorded commit was refused by the channels service (${PublisherCommitFailure.logLabel(e)}); kept, ${PublisherCommitHold.refusedLabel()}"
                     } else {
                         "G-50: a recorded commit did not finish (${PublisherCommitFailure.logLabel(e)}); tried again in ${PublisherCommitHold.backoffMs(hold.failures) / 1000} s"
                     },
@@ -772,6 +817,9 @@ public class PublisherCommitRetry(
     }
 
     public companion object {
+        /** Between two skip lines of one instance (chosen). */
+        public const val SKIP_LOG_INTERVAL_MS: Long = 10L * 60L * 1_000L
+
         /** The process's holds. */
         public val shared: PublisherCommitRetry = PublisherCommitRetry()
 
@@ -796,6 +844,36 @@ public class PublisherCommitRetry(
                     !e.journalLost &&
                     e.remainingSteps.any { it == PublisherCommitEntry.Step.JOURNAL || it == PublisherCommitEntry.Step.RESEAL }
             }
+        }
+    }
+}
+
+/**
+ * Every refusal hold of the channel work in one place (F4, 2026-11-29): the
+ * subscriber admission, the recorded PublisherGroup commits (rotate, reseal,
+ * approve), the account reader key, and the owner repair's once-per-process
+ * mark. [clearAll] runs when the app returns to the foreground and when the
+ * network comes back, so a hold never outlives the moment that may have
+ * caused it (before it, a refusal held until the next process start).
+ */
+public object ChannelProofHolds {
+    private val retries = java.util.Collections.synchronizedSet(
+        java.util.Collections.newSetFromMap(java.util.WeakHashMap<PublisherCommitRetry, Boolean>()),
+    )
+
+    internal fun register(retry: PublisherCommitRetry) {
+        retries += retry
+    }
+
+    /** Clear every hold. [reason] is a fixed word for the log line. */
+    public fun clearAll(reason: String) {
+        val all = synchronized(retries) { retries.toList() }
+        all.forEach { it.reset() }
+        ChannelOwnerRepair.reset()
+        try {
+            android.util.Log.i("ChannelProofHolds", "[channels] channel holds cleared ($reason)")
+        } catch (_: Throwable) {
+            // A host JVM test has no android.util.Log.
         }
     }
 }

@@ -129,6 +129,7 @@ import { contactRowAction, isCurrentContactKey, type ContactRowAction } from "..
 import {
   contactSignedBy,
   establishedContactOfAccount,
+  knownContactRecordsLinkUse,
   knownContactRequestVerdict,
   requestPredatesContact,
   siblingMayAdmit,
@@ -830,6 +831,23 @@ export function MailboxProvider(props: { children: JSX.Element }): JSX.Element {
         // other failure keeps the request for the next pass.
         answered = isAnswerUnreachable(err);
       }
+    }
+    // 2026-11-29: a request that came through one of this account's invite
+    // links records the link's use, as the link inbox's `restore` step does.
+    const answer = request.linkAnswer;
+    if (
+      answer !== null &&
+      knownContactRecordsLinkUse({
+        verdict,
+        answered,
+        hasLinkAnswer: true,
+        linkVerdict: sync.linkAnswerVerdictAt(answer.linkId, answer.linkSecret, request.fromPubkey, Date.parse(request.createdAt)),
+      })
+    ) {
+      await sync.recordLinkUse(answer.linkId, request.fromPubkey).catch((err: unknown) => {
+        // eslint-disable-next-line no-console
+        console.warn("contacts inbox: a link use was not recorded", err instanceof Error ? err.name : "");
+      });
     }
     if (verdict === "wait" || !answered) {
       // Kept on disk first: the cursor is about to move past this row.

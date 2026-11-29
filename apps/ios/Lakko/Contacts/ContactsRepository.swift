@@ -864,7 +864,7 @@ public final class ContactsRepository: ObservableObject {
                     // from the new ones) is never a request row: it is
                     // answered silently, dropped, or kept waiting for a
                     // verdict. Nothing is shown either way.
-                    if await handleKnownContactRequest(req, client: client) { continue }
+                    if await handleKnownContactRequest(req, linkAnswer: linkAnswer, client: client) { continue }
                     // ADR-0079 section 3 (reworked 2026-10-17) — a request
                     // sent through one of this account's invite links is kept
                     // undecided (sealed on the device, not shown) and decided
@@ -2332,7 +2332,16 @@ public final class ContactsRepository: ObservableObject {
     /// established contact and was dealt with here (answered, dropped or
     /// kept waiting): the caller then lists nothing. `false` for a
     /// stranger's request.
-    func handleKnownContactRequest(_ request: IncomingContactRequest, client: ContactsClient) async -> Bool {
+    ///
+    /// `linkAnswer` (2026-11-29): the `/i/` link of this account the request
+    /// came through, if any. The requester's consume already spent a use at
+    /// the ledger; when the request is answered here (silently, as a known
+    /// contact) and the link counts for it, the use is recorded in the link
+    /// register too, so a single-use link leaves this account's list
+    /// (`docs/ux/contact-invite-link.md`: "a live link records its use").
+    func handleKnownContactRequest(
+        _ request: IncomingContactRequest, linkAnswer: FfiLinkAnswer? = nil, client: ContactsClient
+    ) async -> Bool {
         guard let accountIdB64 = boundAccountIdB64, let fromAccountId = request.fromAccountId else {
             return false
         }
@@ -2421,6 +2430,9 @@ public final class ContactsRepository: ObservableObject {
                 NSLog("contacts inbox: silent ack to an existing contact failed")
             }
             waiting.drop(messageId: request.messageId, accountIdB64: accountIdB64)
+            if let linkAnswer {
+                await recordKnownContactLinkUse(request: request, linkAnswer: linkAnswer)
+            }
         case .wait:
             // Kept on disk: the cursor is about to move past this row.
             waiting.hold(request, accountIdB64: accountIdB64)
@@ -2429,6 +2441,19 @@ public final class ContactsRepository: ObservableObject {
             waiting.drop(messageId: request.messageId, accountIdB64: accountIdB64)
         }
         return true
+    }
+
+    /// A known contact's request through one of this account's links was
+    /// answered silently: its use is recorded when the link counts for it,
+    /// the rule the `restore` step applies (``decideLinkRequests()``).
+    func recordKnownContactLinkUse(request: IncomingContactRequest, linkAnswer: FfiLinkAnswer) async {
+        guard let sync = deviceGroupSync,
+              let verdict = sync.linkAnswerVerdictAt(
+                linkId: linkAnswer.linkId, linkSecret: linkAnswer.linkSecret,
+                requesterKey: request.fromPubkey, pressedAtMs: request.createdAtMs ?? UInt64.max),
+              verdict == .accept
+        else { return }
+        await sync.recordLinkUse(linkId: linkAnswer.linkId, requesterKey: request.fromPubkey)
     }
 
     /// Judge again the requests that were waiting for a verdict. Returns the
@@ -3051,7 +3076,7 @@ public final class ContactsRepository: ObservableObject {
                         createdAt: iso.string(
                             from: Date(timeIntervalSince1970: TimeInterval(record.mintedAtMs) / 1000)))
                 }
-            return .list(rows)
+            return .list(await withoutSpentLinks(rows))
         }
         let rows = OwnLinkStore.shared.all(accountIdB64: accountIdB64)
             .filter { $0.kind == .contact && !$0.isExpired(nowMs: nowMs) }
@@ -3067,7 +3092,40 @@ public final class ContactsRepository: ObservableObject {
                     bootstrapReferral: link.bootstrapReferral,
                     createdAt: iso.string(from: Date(timeIntervalSince1970: TimeInterval(link.mintedAtMs) / 1000)))
             }
-        return .list(rows)
+        return .list(await withoutSpentLinks(rows))
+    }
+
+    /// 2026-11-29 — the list asks the ledger about each of its links
+    /// (`GET /discovery/invite/{blob_id}`, no session) and drops one the
+    /// ledger says is spent: a use can be spent by a path that records
+    /// nothing in the link register (a requester who then failed to send,
+    /// a request this device dropped), and a single-use link that is used
+    /// up "disappears from A's link list" (`docs/ux/contact-invite-link.md`).
+    /// A link the ledger did not answer about stays listed.
+    private func withoutSpentLinks(_ rows: [ActiveInvite]) async -> [ActiveInvite] {
+        guard !rows.isEmpty else { return rows }
+        let factory = discoveryClientFactory
+        let answers: [String: LedgerLinkAnswer] = await withTaskGroup(
+            of: (String, LedgerLinkAnswer).self
+        ) { group in
+            for row in rows {
+                group.addTask {
+                    guard let blobId = base64UrlDecodeNoPad(row.blobIdSlug) else { return (row.blobIdSlug, .unknown) }
+                    do {
+                        guard let fetched = try await factory().fetchInviteRow(blobId: blobId) else {
+                            return (row.blobIdSlug, .gone)
+                        }
+                        return (row.blobIdSlug, fetched.usedUp ? .usedUp : .live)
+                    } catch {
+                        return (row.blobIdSlug, .unknown)
+                    }
+                }
+            }
+            var out: [String: LedgerLinkAnswer] = [:]
+            for await (slug, answer) in group { out[slug] = answer }
+            return out
+        }
+        return rows.filter { LedgerLinkAnswer.keeps(answers[$0.blobIdSlug] ?? .unknown) }
     }
 
     /// Revoke every live link this device keeps a record of, each with its

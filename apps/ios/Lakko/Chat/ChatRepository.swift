@@ -378,6 +378,10 @@ public final class ChatRepository: ObservableObject {
     var preparedLinkGroups: [String: Group] = [:]
     /// Old groups with a continuity pass in flight.
     var continuityInFlight: Set<String> = []
+    /// ADR-0073 R.7 — the successor builds this process found complete
+    /// (`old|successor`, base64): the pass returns ``ContinuityStep/settled``
+    /// for them (2026-11-29).
+    var continuitySettledBuilds: Set<String> = []
     /// When every held group was last offered a continuity pass, UNIX ms.
     var lastContinuitySweepAtMs: Int64 = 0
     /// One flush of the held messages at a time.
@@ -401,6 +405,10 @@ public final class ChatRepository: ObservableObject {
     /// When the roster identities of a group were last re-checked because a
     /// claim was kept pending, UNIX ms.
     var claimIdentityCheckedAtMs: [String: Int64] = [:]
+    /// ADR-0073 R.2 — when the other person of a one-to-one was last put
+    /// through the identity check on opening it or before a send, UNIX ms
+    /// (``checkOneToOnePeerIdentityIfDue(groupIdHex:force:)``).
+    var peerIdentityCheckedAtMs: [String: Int64] = [:]
     /// ADR-0073 R.7 case 1 — how the held-message queue is sealed at rest:
     /// under the Keychain wrap key the message log uses (a held message is
     /// message plaintext). Injectable for a test host with no Keychain.
@@ -4714,6 +4722,10 @@ public final class ChatRepository: ObservableObject {
             return
         }
         guard row.ack == .failed else { return }
+        // ADR-0073 R.2 — the other person's identity first, when its check
+        // is due (bounded): an accepted reset re-pins, so the route below
+        // holds the message rather than sending it to removed devices.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — a retry in a dead one-to-one holds the
         // message again: the ordinary retry of the ordinary failed state. A
         // media row uploads first (``sendUnsentNow``).
@@ -4860,6 +4872,10 @@ public final class ChatRepository: ObservableObject {
         guard let record = groups[groupIdHex] else {
             throw ChatError.argument("no live Group handle for \(groupIdHex)")
         }
+        // ADR-0073 R.2 — the other person's identity first, when its check
+        // is due (bounded): an accepted reset re-pins, so the route below
+        // holds the message rather than sending it to removed devices.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — nothing is sent into a one-to-one whose other
         // person's reset this device accepted (only removed devices would get
         // it). The message is HELD: the bubble shows the ordinary sending
@@ -10146,10 +10162,12 @@ public final class ChatRepository: ObservableObject {
         // A rotation or a setting change changed the grants the profiles
         // carry: republish them.
         ReachCenter.shared.onGrantsChanged = { [weak self] in
+            // Read now, while the handler runs for the change (G5).
+            let byPerson = ReachCenter.shared.grantsChangedByPerson
             Task { @MainActor in
                 // ADR-0092 section 7 — a move to or from `Nobody` changes the
                 // card-sharing flag: a new stamp, or receivers keep the old one.
-                ProfileDirectory.shared.restampIfCardShareableChanged()
+                ProfileDirectory.shared.restampIfCardShareableChanged(byPerson: byPerson)
                 await self?.publishOwnProfileToAllGroups()
                 await self?.sendIntroductions()
             }

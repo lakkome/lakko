@@ -160,9 +160,10 @@ describe("the account's reader key on the publishing device", () => {
     const transient = { refused: false, failures: 1, failedAtMs: 1_000_000 - 1000 };
     expect(readerKeyStep({ ...base, publishing: true, hold: transient })).toBe("nothing");
     expect(readerKeyStep({ ...base, publishing: true, nowMs: 1_000_000 + 30_000, hold: transient })).toBe("register");
-    // 2026-11-20: a refusal waits for the next start, however long it is.
+    // 2026-11-29: a refusal waits 30 minutes (it was the next start).
     const refused = { refused: true, failures: 1, failedAtMs: 0 };
-    expect(readerKeyStep({ ...base, publishing: true, nowMs: 86_400_000, hold: refused })).toBe("nothing");
+    expect(readerKeyStep({ ...base, publishing: true, nowMs: 30 * 60_000 - 1, hold: refused })).toBe("nothing");
+    expect(readerKeyStep({ ...base, publishing: true, nowMs: 30 * 60_000, hold: refused })).toBe("register");
   });
 
   it("a private channel's rotation reseals to it even above the admission mark", async () => {

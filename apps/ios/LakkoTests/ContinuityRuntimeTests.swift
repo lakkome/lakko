@@ -39,6 +39,15 @@ final class ContinuityRuntimeTests: XCTestCase {
         var recheckIsDue = true
         /// D4 — whether the founder may hand the ownership over yet.
         var transferIsDue = true
+        var settled: Set<String> = []
+
+        func isBuildSettled(oldGroupIdB64: String, successorGroupIdB64: String) -> Bool {
+            settled.contains(oldGroupIdB64 + "|" + successorGroupIdB64)
+        }
+
+        func noteBuildSettled(oldGroupIdB64: String, successorGroupIdB64: String) {
+            settled.insert(oldGroupIdB64 + "|" + successorGroupIdB64)
+        }
 
         init(
             _ kind: ContinuityKind, roster: [String]? = nil, owner: String?? = nil,
@@ -217,6 +226,12 @@ final class ContinuityRuntimeTests: XCTestCase {
             ["prepare", "claim:S-mine", "settle:S-mine", "deliver:S-mine", "lineage:S-mine", "resend:S-mine"])
         // A one-to-one has no name to carry, nobody to add, no roles.
         XCTAssertFalse(w.log.contains { $0.hasPrefix("add") || $0 == "name" || $0.hasPrefix("transfer") })
+        // 2026-11-29 — the next pass has nothing left to do: settled, no
+        // step runs again.
+        let before = w.log.count
+        let again = await pass(w)
+        XCTAssertEqual(again, .settled)
+        XCTAssertEqual(w.log.count, before)
     }
 
     func testLosesToAnEarlierClaimOfThePersonsOtherDeviceDiscardsAndAdopts() async {
@@ -388,6 +403,10 @@ final class ContinuityRuntimeTests: XCTestCase {
         let before = w.log.count
         let three = await pass(w)
         XCTAssertEqual(three, .built)
+        XCTAssertEqual(w.log.count, before)
+        // Pass 4: settled.
+        let four = await pass(w)
+        XCTAssertEqual(four, .settled)
         XCTAssertEqual(w.log.count, before)
     }
 

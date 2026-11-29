@@ -58,15 +58,22 @@ describe("adopting a returned own profile", () => {
   });
 });
 
-import { newestHeldEnvelope } from "./returned-profile";
+import { carriedHeldEnvelope } from "./returned-profile";
 
-describe("the newest profile held for a reset person", () => {
-  it("across their retired keys, by stamp", () => {
+describe("the profile carried back to a reset person (G2)", () => {
+  /** The core's rule, as `carriedProfileIndex` states it. */
+  const rule = {
+    carriedProfileIndex(stamps: BigUint64Array): number | undefined {
+      for (let i = stamps.length - 1; i >= 0; i -= 1) if ((stamps[i] ?? 0n) > 0n) return i;
+      return undefined;
+    },
+  };
+  it("the most recently retired key holding a set profile, whatever the stamps", () => {
     const held: Record<string, { envelope: Uint8Array; updatedAtMs: bigint }> = {
-      A: { envelope: new Uint8Array([1]), updatedAtMs: 5n },
-      B: { envelope: new Uint8Array([2]), updatedAtMs: 9n },
+      A: { envelope: new Uint8Array([1]), updatedAtMs: 9n },
+      B: { envelope: new Uint8Array([2]), updatedAtMs: 5n },
     };
-    expect(Array.from(newestHeldEnvelope(["A", "B", "C"], (k) => held[k] ?? null) ?? [])).toEqual([2]);
-    expect(newestHeldEnvelope(["C"], () => null)).toBeNull();
+    expect(Array.from(carriedHeldEnvelope(rule, ["A", "B", "C"], (k) => held[k] ?? null) ?? [])).toEqual([2]);
+    expect(carriedHeldEnvelope(rule, ["C"], () => null)).toBeNull();
   });
 });

@@ -86,17 +86,42 @@ class ReturnedProfileTest {
         assertFalse(adoptsReturnedProfile(0uL, 0uL))
     }
 
+    /** The core's `carriedProfileIndex`, written out for the host JVM (it
+     *  loads no native core; the rule is tested in Rust). */
+    private val coreIndex: (List<uniffi.lakko_ffi_uniffi.FfiRetiredProfile>) -> UInt? = { entries ->
+        entries.indices.reversed().firstOrNull { i ->
+            entries[i].key.size == 32 && (entries[i].stamp ?: 0uL) > 0uL
+        }?.toUInt()
+    }
+
+    private fun k(i: Int) = java.util.Base64.getEncoder().encodeToString(ByteArray(32) { (0x50 + i).toByte() })
+
     @Test
-    fun `the newest profile held for a reset person, across their retired keys`() {
+    fun `equal stamps under key0, key1 and key2 carry key2's envelope`() {
+        // G2 (2026-11-29): an adopted profile keeps its stamp, so after two
+        // resets the same stamp is held under every retired key.
         val held = mapOf(
-            "A" to HeldEnvelope(byteArrayOf(1), 5uL),
-            "B" to HeldEnvelope(byteArrayOf(2), 9uL),
+            k(0) to HeldEnvelope(byteArrayOf(0), 5uL),
+            k(1) to HeldEnvelope(byteArrayOf(1), 5uL),
+            k(2) to HeldEnvelope(byteArrayOf(2), 5uL),
         )
-        assertArrayEquals(byteArrayOf(2), newestHeldEnvelope(listOf("A", "B", "C")) { held[it] })
-        assertNull(newestHeldEnvelope(listOf("C")) { null })
-        // A tie keeps the first key's.
-        val tie = mapOf("A" to HeldEnvelope(byteArrayOf(1), 5uL), "B" to HeldEnvelope(byteArrayOf(2), 5uL))
-        assertArrayEquals(byteArrayOf(1), newestHeldEnvelope(listOf("A", "B")) { tie[it] })
+        val oldestFirst = listOf(k(0), k(1), k(2))
+        val seen = ArrayList<List<uniffi.lakko_ffi_uniffi.FfiRetiredProfile>>()
+        val carried = carriedHeldEnvelope(oldestFirst, { held[it] }) { seen += it; coreIndex(it) }
+        assertArrayEquals(byteArrayOf(2), carried)
+        // The core is handed the keys in retirement order with their stamps.
+        assertEquals(listOf(5uL, 5uL, 5uL), seen.single().map { it.stamp })
+        assertArrayEquals(java.util.Base64.getDecoder().decode(k(0)), seen.single().first().key)
+    }
+
+    @Test
+    fun `nothing held, or only a never-set profile, carries nothing`() {
+        assertNull(carriedHeldEnvelope(listOf(k(0)), { null }, coreIndex))
+        val unset = mapOf(k(0) to HeldEnvelope(byteArrayOf(0), 0uL))
+        assertNull(carriedHeldEnvelope(listOf(k(0)), { unset[it] }, coreIndex))
+        // A newer stamp under an older key loses to a set one under a later key.
+        val mixed = mapOf(k(0) to HeldEnvelope(byteArrayOf(0), 9uL), k(1) to HeldEnvelope(byteArrayOf(1), 3uL))
+        assertArrayEquals(byteArrayOf(1), carriedHeldEnvelope(listOf(k(0), k(1)), { mixed[it] }, coreIndex))
     }
 
     @Test

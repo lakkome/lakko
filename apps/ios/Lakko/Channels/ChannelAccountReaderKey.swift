@@ -26,7 +26,7 @@ enum ChannelAccountReaderKey {
 
     /// The longest wait after a transient failure (2026-11-20: the
     /// ``PublisherCommitHold`` schedule, 30 s doubling to this; a refusal
-    /// waits for the next start).
+    /// waits ``PublisherCommitHold/refusedHoldMs``, 2026-11-29).
     static let retryAfterMs: UInt64 = UInt64(SweepRegistrationBackoff.maxDelayMs)
 
     private static var holds: [String: PublisherCommitHold] = [:]
@@ -71,7 +71,12 @@ enum ChannelAccountReaderKey {
             publishing: state.keysByChannel[channelId] != nil, keyHex: keyHex,
             registeredHex: state.extras(channelId).readerKeyRegisteredHex,
             hold: holds[channelId], nowMs: nowMs)
-        guard decision == .register, let keyHex = keyHex?.lowercased() else { return }
+        guard decision == .register, let keyHex = keyHex?.lowercased() else {
+            if decision == .nothing, let hold = holds[channelId], !hold.allows(nowMs: Int64(clamping: nowMs)) {
+                HoldSkipLog.note("account reader key")
+            }
+            return
+        }
         // The flag is not known yet (the creating screen writes the first
         // record just after the keys): a public subscribe of a private
         // channel would only fail. The next pass decides.
@@ -84,14 +89,15 @@ enum ChannelAccountReaderKey {
             }
             holds[channelId] = nil
         } catch {
-            // 2026-11-20 — a refusal (`401 owner-proof-required`) waits for
-            // the next start; anything else 30 s, doubling to 10 minutes.
+            // 2026-11-20 — a refusal (`401 owner-proof-required`, twice with
+            // fresh proofs) waits 30 minutes (2026-11-29); anything else 30 s,
+            // doubling to 10 minutes.
             let hold = PublisherCommitHold.after(
                 holds[channelId], failure: .of(error), nowMs: Int64(clamping: nowMs))
             holds[channelId] = hold
             NSLog("[channels] the account's reader key was not registered (%@); %@",
                   PublisherCommitFailure.logLabel(error),
-                  hold.refused ? "not tried again until the next start" : "tried again after a wait")
+                  hold.refused ? "held for 30 minutes" : "tried again after a wait")
             return
         }
         // Lost before it is written (a crash), the next pass registers again:
@@ -167,8 +173,10 @@ enum ChannelAccountReaderKey {
         let ticket = try signer.sealTicket(
             admissionPublicKey: try channelAdmissionPublicKey(admissionSeed: admission.seed),
             admissionVersion: admission.version, channelId: channelBytes, subscriberPk: subscriber)
-        let proof = try signer.signProof(channelId: channelBytes, subscriberPk: subscriber)
+        // A fresh proof per attempt (a proof's nonce is single use).
         _ = try await client.subscribePrivate(
-            channelIdHex: channelId, subscriberPubkeyHex: keyHex, inviteProof: proof, sealedTicket: ticket)
+            channelIdHex: channelId, subscriberPubkeyHex: keyHex,
+            inviteProof: { try signer.signProof(channelId: channelBytes, subscriberPk: subscriber) },
+            sealedTicket: ticket)
     }
 }

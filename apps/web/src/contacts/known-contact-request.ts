@@ -107,6 +107,26 @@ export function knownContactRequestVerdict(input: {
   return input.siblingMayAdmit === true ? "wait" : "show";
 }
 
+/**
+ * Whether a request answered on the known-contact path records the use of
+ * the invite link it came through (2026-11-29, `docs/ux/contact-invite-link.md`
+ * "already in your contacts"): a person who is already a contact pressed Add
+ * on one of this account's links and the requester's ledger consume spent a
+ * use. Before, this path answered and recorded nothing, so a single-use link
+ * stayed listed as live after its use was gone. Recorded when the request was
+ * answered here and the link counts for it (`accept`, the rule the link
+ * inbox's `restore` step applies); a request with no link answer records
+ * nothing.
+ */
+export function knownContactRecordsLinkUse(input: {
+  readonly verdict: KnownRequestVerdict;
+  readonly answered: boolean;
+  readonly hasLinkAnswer: boolean;
+  readonly linkVerdict: "accept" | "answered" | "dead" | "unknown" | null;
+}): boolean {
+  return input.verdict === "answer" && input.answered && input.hasLinkAnswer && input.linkVerdict === "accept";
+}
+
 /** How long a request from a contact this device holds no chat with waits
  *  for another device of the account to admit this one (ADR-0050
  *  re-admission) before it is listed. Chosen, not measured. */

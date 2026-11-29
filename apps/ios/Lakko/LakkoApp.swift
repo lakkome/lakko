@@ -837,6 +837,7 @@ struct LakkoApp: App {
                 if phase == .background {
                     ContactBackgroundRefresh.schedule()
                     ChannelPostBackgroundRefresh.schedule()
+                    ChannelRefusalHolds.noteBackground()
                 }
                 // The foreground receive runs only while the app is active;
                 // becoming active again sweeps at once, so an offer that
@@ -851,6 +852,9 @@ struct LakkoApp: App {
                     services.chatRepository.mirrorCallPeerNames()
                 }
                 if phase == .active {
+                    // 2026-11-29 — a channel refusal seen before the
+                    // background says nothing now: every hold goes.
+                    ChannelRefusalHolds.noteActive()
                     // ADR-0061 section 5 — the same throttled check on return
                     // to the foreground; a no-op until a day has passed.
                     Task { await TranslationUpdater.shared.check() }
@@ -878,6 +882,11 @@ struct LakkoApp: App {
             // language (a nameless group's title, the placeholder), so a
             // language switch rewrites them rather than leaving the lock
             // screen in the old language until the next activation.
+            // 2026-11-29 — the network came back: a channel refusal seen
+            // offline (a proof that arrived late or twice) is dropped.
+            .onReceive(NotificationCenter.default.publisher(for: ConnectionState.networkReturned)) { _ in
+                ChannelRefusalHolds.noteNetworkReturned()
+            }
             .onReceive(Localization.shared.$language.removeDuplicates()) { _ in
                 services.chatRepository.mirrorCallPeerNames()
             }

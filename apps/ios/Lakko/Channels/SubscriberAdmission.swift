@@ -370,10 +370,14 @@ final class SubscriberAdmission: ObservableObject {
                     // its public seed; nobody reads its subscriber list.
                     if channels.extras(id).isPublic == true { continue }
                     // 2026-11-20 — a refused or failing channel waits out its
-                    // hold (a refusal: until the next start) instead of being
-                    // read again every pass.
-                    guard let account = AcceptedContactsStore.boundAccountIdB64,
-                          Self.retry.mayAttempt(accountIdB64: account, channelIdHex: id) else { continue }
+                    // hold (a refusal: 30 minutes, or until the foreground or
+                    // the network returns; 2026-11-29) instead of being read
+                    // again every pass.
+                    guard let account = AcceptedContactsStore.boundAccountIdB64 else { continue }
+                    guard Self.retry.mayAttempt(accountIdB64: account, channelIdHex: id) else {
+                        HoldSkipLog.note("subscriber admission")
+                        continue
+                    }
                     do {
                         try await admitNewSubscribers(
                             channelId: id, state: channels, accountIdentitySeed: seed)
@@ -382,7 +386,7 @@ final class SubscriberAdmission: ObservableObject {
                         let hold = Self.retry.noteFailure(accountIdB64: account, channelIdHex: id, error: error)
                         NSLog("[channels] subscriber admission failed (%@); %@",
                               PublisherCommitFailure.logLabel(error),
-                              hold.refused ? "not tried again until the next start" : "tried again after a wait")
+                              hold.refused ? "held for 30 minutes" : "tried again after a wait")
                     }
                 }
             }

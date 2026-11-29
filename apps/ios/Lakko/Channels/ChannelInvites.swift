@@ -30,6 +30,11 @@ enum ChannelInvites {
         let expiryMs: UInt64
         let maxUses: UInt32
         let mintedAtMs: Int64
+        /// 2026-11-29 — a one-use invitation card sent to one person in a
+        /// one-to-one (section 14 "Invite people"), not a link of the list:
+        /// kept on this device (to revoke it), never in the link register
+        /// and never listed. `nil` on a record made before: a link.
+        var isCard: Bool? = nil
         var id: String { slug }
     }
 
@@ -159,10 +164,12 @@ enum ChannelInvites {
     // MARK: - Links
 
     /// Mint a subscriber invitation link for `channelIdHex` (section 14.2):
-    /// upload it to the ledger and keep it in this device's links.
+    /// upload it to the ledger and keep it in this device's links. A `card`
+    /// (section 14, one person in a one-to-one) stays this device's: not in
+    /// the account's link register, never listed (2026-11-29, as web).
     static func mintLink(
         channelIdHex: String, state: ChannelsUiState, client: ChannelsClient, currentSeed: Data,
-        label: String = "", expiryMs: UInt64 = 0, maxUses: UInt32 = UInt32.max
+        label: String = "", expiryMs: UInt64 = 0, maxUses: UInt32 = UInt32.max, card: Bool = false
     ) async throws -> MintedLink {
         guard state.keysByChannel[channelIdHex] != nil,
               let channelId = ChannelsClient.hexToData(channelIdHex) else { throw InviteError.notPublisher }
@@ -226,13 +233,15 @@ enum ChannelInvites {
         let minted = MintedLink(
             channelIdHex: channelIdHex.lowercased(), slug: slug, url: url, invitePublicKey: invitePk,
             label: label, expiryMs: expiryMs, maxUses: maxUses,
-            mintedAtMs: Int64(Date().timeIntervalSince1970 * 1000))
+            mintedAtMs: Int64(Date().timeIntervalSince1970 * 1000), isCard: card ? true : nil)
         // ADR-0087 phase B — in the synced register, so every device of the
-        // account lists it and any of them revokes it.
-        await GroupLinkRegister.record(
-            kind: .channel, ledgerId: blobId, linkSecret: mint.linkSecret, revocationSeed: revocation.seed,
-            targetId: channelId, inviteSeed: inviteSeedKept, admissionVersion: admissionVersion,
-            capability: mint.sealed, label: label, expiryMs: expiryMs, maxUses: maxUses)
+        // account lists it and any of them revokes it. A card is not.
+        if !card {
+            await GroupLinkRegister.record(
+                kind: .channel, ledgerId: blobId, linkSecret: mint.linkSecret, revocationSeed: revocation.seed,
+                targetId: channelId, inviteSeed: inviteSeedKept, admissionVersion: admissionVersion,
+                capability: mint.sealed, label: label, expiryMs: expiryMs, maxUses: maxUses)
+        }
         if let account = AcceptedContactsStore.boundAccountIdB64 {
             OwnLinkStore.shared.put(accountIdB64: account, OwnLink(
                 kind: .group, slug: slug, revocationSeed: revocation.seed, label: label,
@@ -279,8 +288,30 @@ enum ChannelInvites {
             .map { base64UrlEncodeNoPad($0.ledgerId) })
         out += ChannelLinkStore.load(account).filter {
             $0.channelIdHex == channelIdHex.lowercased() && !inRegister.contains($0.slug) && !revoked.contains($0.slug)
+                && $0.isCard != true
         }
         return out.sorted { $0.mintedAtMs > $1.mintedAtMs }
+    }
+
+    /// 2026-11-29 — what the channels service counted for each of the
+    /// channel's invite keys (`GET /v1/channels/{id}/invite-keys`), read when
+    /// the link list is shown, by lower-case hex key. In memory.
+    private(set) static var usesByKey: [String: UInt32] = [:]
+
+    /// Read the use counts of the channel's invite keys. Best effort: the
+    /// counts stay as last read on a failure.
+    static func refreshUses(channelIdHex: String, client: ChannelsClient, currentSeed: Data) async {
+        guard let identity = try? Identity.fromSeed(seed: currentSeed),
+              let keys = try? await client.inviteKeyUses(channelIdHex: channelIdHex, accountIdentity: identity)
+        else { return }
+        for key in keys { usesByKey[key.pkHex.lowercased()] = key.usedCount }
+    }
+
+    /// The use count the service reported for `link`'s invite key: `0` for a
+    /// public link (no invite key) or a key not read yet.
+    static func uses(of link: MintedLink) -> UInt32 {
+        guard let pk = link.invitePublicKey else { return 0 }
+        return usesByKey[ChannelsComposer.bytesToHex(pk).lowercased()] ?? 0
     }
 
     /// Revoke a link (section 7.2): the ledger row and, for a private one,
@@ -315,7 +346,7 @@ enum ChannelInvites {
         let isPrivate = state.extras(channelIdHex).isPublic == false
         let minted = try await mintLink(
             channelIdHex: channelIdHex, state: state, client: client, currentSeed: currentSeed,
-            maxUses: isPrivate ? 0 : UInt32.max)
+            maxUses: isPrivate ? 0 : UInt32.max, card: true)
         guard let blobId = base64UrlDecodeNoPad(minted.slug),
               let secret = InviteLinkSecret.read(InviteLinkSecret.split(minted.url).fragment),
               let sealed = try await DiscoveryClient(sessionToken: AmbientSessionToken.shared.current)

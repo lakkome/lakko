@@ -479,7 +479,7 @@ opens it, never a second `Subscribe` (as the card, section 14.1).
 | State | What it shows |
 |---|---|
 | Subscribing | Button reads "Subscribing...". |
-| Waiting to be let in (private) | "Subscribed. Posts appear once the owner or an admin next opens Lakko." The channel is in Chats with an empty timeline. A public channel has no such state. |
+| Waiting to be let in (private) | "Subscribed. Posts appear once the owner or a publisher next opens Lakko." (wording changed 2026-11-29: a channel has publishers, not admins). The channel is in Chats with an empty timeline. A public channel has no such state. |
 | Admitted | Posts appear, and the line goes. |
 | Revoked, expired, used up | "This invite link is invalid or has expired." |
 | Damaged | As `group-invite-page.md`: "This invite link is damaged. Ask for a new link." |
