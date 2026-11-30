@@ -760,7 +760,7 @@ public fun ProtectAccountStep(
         // 2026-11-28); no recovery phrase row (maintainer, 2026-11-29).
         for (method in me.lakko.app.auth.protectStepOrder(rows)) when (method) {
             me.lakko.app.auth.ProtectMethod.TOTP -> MethodRow(
-                icon = R.drawable.ic_lk_clock,
+                icon = R.drawable.ic_lk_smartphone,
                 title = t("protect.totp.title") + if (done.totp) " · $doneMark" else "",
                 subtitle = t("protect.totp.body"),
                 onClick = { sub = ProtectSub.Totp },
