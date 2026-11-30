@@ -280,6 +280,39 @@ export class TransparencyClient {
     };
   }
 
+  /**
+   * ADR-0078 section 7 (as built 2026-11-30): a reset-filter batch, from the
+   * period `since` this device holds to the newest (`/since/{period}`), or
+   * the newest period alone when it holds none (`/latest`). Open, names no
+   * account. `null` while no period has closed yet (503). Verified by the
+   * caller (`verifyResetFilterBatch`), never trusted as served.
+   */
+  async fetchResetFilters(since: bigint | null): Promise<{ readonly batch: Uint8Array } | null> {
+    const endpoint =
+      since === null ? "/transparency/reset-filters/latest" : `/transparency/reset-filters/since/${since.toString()}`;
+    const url = `${this.baseUrl}${endpoint}`;
+    let response: Response;
+    try {
+      response = await fetch(url, { method: "GET" });
+    } catch (err) {
+      throw new TransparencyNetworkError(endpoint, err);
+    }
+    if (response.status === 503) return null;
+    if (!response.ok) {
+      throw new TransparencyHttpError(response.status, endpoint, await safeReadBody(response));
+    }
+    let wire: { batch_b64?: unknown };
+    try {
+      wire = (await response.json()) as { batch_b64?: unknown };
+    } catch (err) {
+      throw new TransparencyHttpError(response.status, endpoint, `body is not valid JSON: ${String(err)}`);
+    }
+    if (typeof wire.batch_b64 !== "string") {
+      throw new TransparencyHttpError(response.status, endpoint, "not a reset-filter batch body");
+    }
+    return { batch: base64Decode(wire.batch_b64) };
+  }
+
   // -----------------------------------------------------------------
   // Internals
   // -----------------------------------------------------------------

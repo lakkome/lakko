@@ -397,7 +397,7 @@ extension ChatRepository {
     }
 
     /// One continuity pass over one group this device holds.
-    private func continueFor(oldGroupIdHex: String) async {
+    private func continueFor(oldGroupIdHex: String, afterImmediateRead: Bool = false) async {
         guard let record = groups[oldGroupIdHex], !continuityInFlight.contains(oldGroupIdHex) else {
             return
         }
@@ -410,6 +410,24 @@ extension ChatRepository {
         if step != .nothing && step != .adopted && step != .settled {
             NSLog("ADR-0073 continuity: \(step)")
         }
+        // R3 (2026-11-30) — a claim just posted is judged once this device
+        // has read the old journal up to it: read it now and take the next
+        // step, instead of waiting for the next poll of a conversation that
+        // is often not open.
+        // Once per claim: a second immediate read never chains another.
+        if !afterImmediateRead, Self.readsOldJournalAtOnce(after: step) {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                try? await self.pollGroup(groupIdHex: oldGroupIdHex)
+                await self.continueFor(oldGroupIdHex: oldGroupIdHex, afterImmediateRead: true)
+            }
+        }
+    }
+
+    /// R3 — whether a continuity step reads the old journal at once: after
+    /// the claim was posted. Pure.
+    nonisolated static func readsOldJournalAtOnce(after step: ContinuityStep) -> Bool {
+        step == .claimed
     }
 
     /// The conversation `oldGroupIdHex` belongs to has a successor on this

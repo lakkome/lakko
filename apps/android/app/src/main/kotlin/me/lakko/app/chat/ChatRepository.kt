@@ -5123,6 +5123,10 @@ public class ChatRepository(
         pendingFiles: List<PendingAttachment> = emptyList(),
     ): Unit =
         forSession {
+            // R2 (2026-11-30) — a send into a one-to-one checks the peer first
+            // (bounded): a sealed reset accepted now holds the message for
+            // the successor instead of sending it to removed devices.
+            checkPeerIdentityBeforeSend(groupIdHex)
             sendMessageOnMlsThread(
                 groupIdHex = groupIdHex,
                 plaintext = plaintext,
@@ -5247,6 +5251,9 @@ public class ChatRepository(
         forSession { retrySendOnMlsThread(groupIdHex, localId) }
 
     private suspend fun retrySendOnMlsThread(groupIdHex: String, localId: Long) {
+        // R2 (2026-11-30) — a Retry checks the peer first (bounded), so a
+        // reset accepted now holds the message rather than sending it.
+        checkPeerIdentityBeforeSend(groupIdHex)
         // docs/ux/connection-state.md section 7 — an outbox entry: a waiting
         // row starts its conversation's pass, a "Not sent" one goes again
         // behind the waiting ones.
@@ -5569,6 +5576,11 @@ public class ChatRepository(
         val localId = entry.localId
         val record = groups[groupIdHex] ?: return DeliverOutcome.Dropped
         val row = record.snapshot().firstOrNull { it.localId == localId } ?: return DeliverOutcome.Dropped
+        // R2 (2026-11-30) — every outbox delivery (a waiting message, a
+        // Retry, a media or tray message, sent now or after a restart)
+        // checks a one-to-one's peer first, bounded; throttled per chat, so a
+        // queue of waiting messages waits once.
+        checkPeerIdentityBeforeSend(groupIdHex)
         // ADR-0073 R.7 case 1 — never into a dead one-to-one. An automatic
         // send leaves it "Not sent"; the person's Retry holds it for the
         // successor (the held queue owns it from there).
@@ -5766,6 +5778,9 @@ public class ChatRepository(
             ?: throw IllegalStateException("ChatRepository not bootstrapped")
         val record = groups[groupIdHex]
             ?: throw ChatError("no live Group handle for $groupIdHex", IllegalStateException("unknown group"))
+        // R2 (2026-11-30) — a poll or checklist op in a one-to-one checks the
+        // peer first, bounded.
+        checkPeerIdentityBeforeSend(groupIdHex)
         if (deadOneToOne(groupIdHex)) throw deadSessionError()
         // Walk 3, W3-R5 — refused while behind, before anything is folded.
         requirePersonActionAllowed(groupIdHex)
@@ -10063,6 +10078,17 @@ public class ChatRepository(
     public fun checkResetsOnOpen(groupIdHex: String) {
         if (conversationKindOf(groupKind(groupIdHex)) == ConversationKind.Chat) {
             DeviceReadmission.clearSlot(groupIdHex)
+            // R2 (2026-11-30) — opening the one-to-one checks the peer now
+            // (throttled per conversation), not at the next arm pass.
+            pushScope.launch {
+                try {
+                    withContext(mlsDispatcher) { runIdentityCheckOfPeer(groupIdHex) }
+                } catch (cause: kotlinx.coroutines.CancellationException) {
+                    throw cause
+                } catch (cause: Throwable) {
+                    android.util.Log.w("ChatRepository", "ADR-0073: the peer check on open failed (${errorLogTag(cause)})")
+                }
+            }
         }
         scheduleResetRepair(groupIdHex)
     }
@@ -10643,9 +10669,9 @@ public class ChatRepository(
      */
     private suspend fun continuityPass(groupIdHex: String) {
         val account = currentAccountIdB64.get() ?: return
-        // A one-to-one whose peer this device has no verdict on yet: the
-        // identity check is one of the rule's triggers and may accept a reset.
-        runIdentityCheckOfPeer(groupIdHex)
+        // R2 (2026-11-30): the peer's identity check no longer runs on this
+        // schedule; the reset filter (ADR-0078 section 7) triggers it, and
+        // so do opening the one-to-one and a send ([checkPeerIdentityLazily]).
         rejudgePendingClaims(groupIdHex)
         val key = groupIdHex.lowercase()
         if (continuityInFlight.add(key)) {
@@ -10707,8 +10733,28 @@ public class ChatRepository(
     public var lineageRecorder: (suspend (successorGroupId: ByteArray, rootConversationId: ByteArray) -> Boolean)? = null
 
     /** R.2 "Triggers" — the identity check of the other person of a
-     *  one-to-one, at most once per [DeviceReadmission.INTERVAL_MS]. */
+     *  one-to-one, at most once per [DeviceReadmission.INTERVAL_MS]. Run on
+     *  the lazy triggers only (opening the one-to-one, before a send); the
+     *  scheduled re-check is the reset filter's (R2, 2026-11-30). */
     private val peerCheckedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * R2 (2026-11-30) — before a send into a one-to-one: the peer's identity
+     * check when due, waited for at most [SEND_IDENTITY_CHECK_WAIT_MS] (as web
+     * and iOS). The check goes on after the wait; a later answer still takes
+     * effect (an accepted reset re-pins and moves the conversation).
+     */
+    private suspend fun checkPeerIdentityBeforeSend(groupIdHex: String) {
+        oneToOneSendCheck.beforeSend(groupIdHex)
+    }
+
+    /** The before-send check every one-to-one send path shares ([OneToOneSendCheck]). */
+    private val oneToOneSendCheck: OneToOneSendCheck by lazy {
+        OneToOneSendCheck(
+            scope = pushScope,
+            isOneToOne = { conversationKindOf(groupKind(it)) == ConversationKind.Chat },
+        ) { hex -> withContext(mlsDispatcher) { runIdentityCheckOfPeer(hex) } }
+    }
 
     private suspend fun runIdentityCheckOfPeer(groupIdHex: String) {
         if (conversationKindOf(groupKind(groupIdHex)) != ConversationKind.Chat) return
@@ -13344,20 +13390,37 @@ public class ChatRepository(
             // still learns of a reset within the interval. An accepted reset
             // re-pins there; its answer is read back from the stores it
             // writes.
-            val identityCheck = contactIdentityCheck?.let { check ->
-                try {
-                    check(id, candidate.rosterKeyB64)
-                } catch (cause: kotlinx.coroutines.CancellationException) {
-                    throw cause
-                } catch (_: Throwable) {
-                    // best-effort
-                    null
-                }
-            }
-            val pin = try {
+            // R2 (2026-11-30): only the FIRST observation of an account is
+            // checked here (the first pin); its later re-checks are the reset
+            // filter's (ADR-0078 section 7) and the lazy triggers', not a
+            // directory fetch per person per chat every 10 minutes.
+            val heldPin = try {
                 pins?.readPin(candidate.accountIdB64)
             } catch (_: Throwable) {
                 null
+            }
+            val identityCheck = if (!armRunsIdentityCheck(pinHeld = heldPin != null)) {
+                null
+            } else {
+                contactIdentityCheck?.let { check ->
+                    try {
+                        check(id, candidate.rosterKeyB64)
+                    } catch (cause: kotlinx.coroutines.CancellationException) {
+                        throw cause
+                    } catch (_: Throwable) {
+                        // best-effort
+                        null
+                    }
+                }
+            }
+            val pin = if (identityCheck == null) {
+                heldPin
+            } else {
+                try {
+                    pins?.readPin(candidate.accountIdB64)
+                } catch (_: Throwable) {
+                    null
+                }
             }
             // Read after the check above: the conversation link it may just
             // have recorded (ADR-0074 section 3.7) counts in this same round.
@@ -17920,6 +17983,31 @@ public class ChatRepository(
         }
     }
 
+    /** R4 (2026-11-30) — whether this device is inside the first minutes
+     *  after its own sealed reset ([me.lakko.app.auth.resetFastWindowOpen]). */
+    private fun resetFastWindowNow(accountIdB64: String): Boolean =
+        try {
+            me.lakko.app.auth.resetFastWindowOpen(
+                me.lakko.app.auth.ResetContinuityStore.onDevice(applicationContext).load(accountIdB64),
+                System.currentTimeMillis(),
+            )
+        } catch (_: Throwable) {
+            false
+        }
+
+    /** R4 (2026-11-30) — one look for every conversation whose gap or
+     *  history answer this device waits for, launched (the fast loop of the
+     *  first minutes after a sealed reset). Each is throttled by its record. */
+    public fun lookForAllGapHistoryNow() {
+        val accountIdB64 = currentAccountIdB64.get() ?: return
+        val held = try {
+            gapLookStore.load(accountIdB64).keys.toList()
+        } catch (_: Throwable) {
+            return
+        }
+        for (hex in held) pushScope.launchSession { lookForGapHistoryBestEffort(hex) }
+    }
+
     /** Section 7 — one look for [groupIdHex]'s gap bundle, launched (the
      *  chat opened). Throttled by the record itself. */
     internal fun lookForGapHistoryOnOpen(groupIdHex: String) {
@@ -17962,6 +18050,9 @@ public class ChatRepository(
             gapHistoryLooker.lookIfDue(
                 accountIdB64 = accountIdB64,
                 groupIdHex = hex,
+                // R4 (2026-11-30) — every 5 s in the first minutes after this
+                // device's sealed reset, else once a minute.
+                intervalMs = if (resetFastWindowNow(accountIdB64)) me.lakko.app.auth.RESET_FAST_POLL_MS else GAP_HISTORY_LOOK_INTERVAL_MS,
                 read = { rendezvous ->
                     // The whole rendezvous, page by page (2026-11-21): a
                     // member who saw the request can post rows there, and

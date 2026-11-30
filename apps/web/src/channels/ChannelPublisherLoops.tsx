@@ -133,6 +133,7 @@ import {
  *  recorded commits' so a transient failure here never delays those. */
 const subscriberAdmissionRetry = new PublisherCommitRetry(undefined, "subscriber admission");
 import { fetchEpoch, ownerProofIdentity } from "./api";
+import { subscribeResetAccepted } from "../contacts/reset-events";
 import {
   catchUpChannel,
   ensurePublicSeed,
@@ -1777,6 +1778,9 @@ export const ChannelPublisherLoops: Component = () => {
     // ADR-0101: a channel return the mailbox kept runs the pass now.
     installChannelReturnRunner(run);
     onCleanup(() => installChannelReturnRunner(null));
+    // 2026-11-30 (R3): a reset this device just accepted sends that
+    // person's channel returns now, not at the next 60 s pass.
+    onCleanup(subscribeResetAccepted(() => run()));
     installOwnedChannelsWake(runOwned);
     onCleanup(() => {
       installOwnedChannelsWake(null);

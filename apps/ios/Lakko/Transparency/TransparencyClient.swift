@@ -162,6 +162,26 @@ public final class TransparencyClient: TransparencyFetching {
             idx: wire.idx, keyGeneration: wire.keyGeneration, seq: wire.seq, announcement: announcement)
     }
 
+    /// ADR-0078 section 7 (as built 2026-11-30) — the reset filters: `nil`
+    /// `since` asks `GET /transparency/reset-filters/latest`, a held period
+    /// `GET /transparency/reset-filters/since/{period}`. Returns the batch
+    /// bytes (`batch_b64` decoded), or `nil` on 404 (no closed period yet).
+    /// No request names an account.
+    public func fetchResetFilters(since: UInt64?) async throws -> Data? {
+        struct Wire: Decodable {
+            let batchB64: String
+            enum CodingKeys: String, CodingKey { case batchB64 = "batch_b64" }
+        }
+        let endpoint = since.map { "/transparency/reset-filters/since/\($0)" }
+            ?? "/transparency/reset-filters/latest"
+        guard let wire: Wire = try await getJsonOr404(endpoint: endpoint) else { return nil }
+        guard let batch = base64Decode(wire.batchB64) else {
+            throw TransparencyClientError.http(
+                status: 200, endpoint: "/transparency/reset-filters", detail: "batch_b64 not valid base64")
+        }
+        return batch
+    }
+
     /// `GET /transparency/proof/:idx`.
     public func fetchProof(idx: UInt64) async throws -> InclusionProof {
         let endpoint = "/transparency/proof/\(idx)"

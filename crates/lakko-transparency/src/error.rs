@@ -17,8 +17,8 @@ pub enum Error {
         size: u64,
     },
 
-    /// The leaf at this index is a seal-announcement leaf, not an identity
-    /// entry (ADR-0101 section 10).
+    /// The leaf at this index is a seal-announcement leaf (ADR-0101 section
+    /// 10) or a reset-filter leaf (ADR-0078 section 7), not an identity entry.
     #[error("leaf index {index} is not an identity entry")]
     NotAnIdentityLeaf {
         /// Requested leaf index.

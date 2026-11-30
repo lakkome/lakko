@@ -287,15 +287,18 @@ export async function afterGroupPollForGapHistory(group: WasmGroup, ports: GapSe
 
 /**
  * Whether a gap look is due at `nowMs`: dropped once the retention passed
- * since the device came back, held for {@link GAP_HISTORY_LOOK_INTERVAL_MS}
- * after the last look. A clock that moved back counts as due.
+ * since the device came back, held for `intervalMs` (by default
+ * {@link GAP_HISTORY_LOOK_INTERVAL_MS}; the reset device's first minutes use
+ * a shorter one, `auth/reset-fast-window.ts`) after the last look. A clock
+ * that moved back counts as due.
  */
 export function gapLookStep(
   look: { readonly gapToMs: number; readonly lastLookMs: number },
   nowMs: number,
+  intervalMs: number = GAP_HISTORY_LOOK_INTERVAL_MS,
 ): "look" | "wait" | "drop" {
   if (nowMs - look.gapToMs > GAP_HISTORY_LOOK_RETENTION_MS) return "drop";
-  if (look.lastLookMs > 0 && nowMs >= look.lastLookMs && nowMs - look.lastLookMs < GAP_HISTORY_LOOK_INTERVAL_MS) {
+  if (look.lastLookMs > 0 && nowMs >= look.lastLookMs && nowMs - look.lastLookMs < intervalMs) {
     return "wait";
   }
   return "look";
@@ -312,6 +315,9 @@ export interface FiledGapHistory {
 /** What a look needs from the app. */
 export interface GapLookPorts {
   now(): number;
+  /** The hold between two looks of a group (2026-11-30, R4); absent:
+   *  {@link GAP_HISTORY_LOOK_INTERVAL_MS}. */
+  lookIntervalMs?(): number;
   /** The account's device key, or `null`. */
   deviceKey(): Promise<DeviceCipher | null>;
   /** The rendezvous a gap secret's history is posted to
@@ -405,7 +411,7 @@ export async function lookForGapHistory(
   const look = gapLookFor(groupIdB64);
   if (look === undefined) return "absent";
   const nowMs = ports.now();
-  const step = gapLookStep(look, nowMs);
+  const step = gapLookStep(look, nowMs, ports.lookIntervalMs?.() ?? GAP_HISTORY_LOOK_INTERVAL_MS);
   if (step === "drop") {
     deleteGapLook(groupIdB64);
     // eslint-disable-next-line no-console

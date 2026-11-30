@@ -58,6 +58,7 @@
 pub(crate) mod handlers;
 pub(crate) mod metrics;
 pub(crate) mod operator_key;
+pub(crate) mod reset_filters;
 pub(crate) mod service_auth;
 pub(crate) mod store;
 pub(crate) mod witness_client;
@@ -263,9 +264,14 @@ async fn main() -> Result<()> {
     metrics::witnesses_configured(witnesses.len());
     let witness = Arc::new(witnesses);
 
+    let store = Arc::new(store);
+    // ADR-0078 section 7: close reset-filter periods (a catch-up now, then
+    // every few seconds).
+    let _closer = reset_filters::spawn_closer(Arc::clone(&store), pool.clone());
+
     let state = AppState {
         db: pool.clone(),
-        store: Arc::new(store),
+        store,
         append_secret,
         require_leaf_auth,
         genesis_attest_key,
@@ -367,7 +373,19 @@ pub(crate) fn build_app(state: AppState) -> Router {
             "/transparency/announcement/{username_hash_b64}/{generation}",
             get(handlers::announcement),
         )
-        .route("/transparency/operator-key", get(handlers::operator_key));
+        .route("/transparency/operator-key", get(handlers::operator_key))
+        .route(
+            "/transparency/reset-filters/latest",
+            get(handlers::reset_filters_latest),
+        )
+        .route(
+            "/transparency/reset-filters/since/{period}",
+            get(handlers::reset_filters_since),
+        )
+        .route(
+            "/transparency/reset-filters/period/{period}",
+            get(handlers::reset_filter_period),
+        );
 
     open.merge(protected)
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))

@@ -1377,11 +1377,17 @@ internal data class GapLookRecord(
 /** What one pass of the gap look decided for a record. */
 internal enum class GapLookStep { LOOK, WAIT, DROP }
 
-internal fun gapLookStep(record: GapLookRecord, nowMs: Long): GapLookStep {
+internal fun gapLookStep(
+    record: GapLookRecord,
+    nowMs: Long,
+    /** R4 (2026-11-30): [me.lakko.app.auth.RESET_FAST_POLL_MS] in the first
+     *  minutes after this device's sealed reset, else the minute. */
+    intervalMs: Long = GAP_HISTORY_LOOK_INTERVAL_MS,
+): GapLookStep {
     if (nowMs - record.gapToMs > GAP_HISTORY_LOOK_RETENTION_MS) return GapLookStep.DROP
     val since = nowMs - record.lastLookMs
     // A clock that moved back reads as due: one look, then throttled again.
-    if (record.lastLookMs > 0L && since in 0 until GAP_HISTORY_LOOK_INTERVAL_MS) return GapLookStep.WAIT
+    if (record.lastLookMs > 0L && since in 0 until intervalMs) return GapLookStep.WAIT
     return GapLookStep.LOOK
 }
 
@@ -1516,6 +1522,8 @@ internal class GapHistoryLooker(
         read: suspend (rendezvous: ByteArray) -> List<ByteArray>?,
         open: suspend (secret: ByteArray, payload: ByteArray, route: ReentryRouteKind) -> T?,
         rendezvousOf: (gapPublicKey: ByteArray) -> ByteArray = { uniffi.lakko_ffi_uniffi.gapHistoryRendezvous(it) },
+        /** R4 — the look interval ([gapLookStep]). */
+        intervalMs: Long = GAP_HISTORY_LOOK_INTERVAL_MS,
         received: (record: GapLookRecord, applied: T) -> Unit,
     ): GapLookOutcome {
         val hex = groupIdHex.lowercase()
@@ -1524,7 +1532,7 @@ internal class GapHistoryLooker(
         try {
             val record = store.get(accountIdB64, hex) ?: return GapLookOutcome.NOT_HELD
             val now = clock()
-            when (gapLookStep(record, now)) {
+            when (gapLookStep(record, now, intervalMs)) {
                 GapLookStep.DROP -> {
                     store.remove(accountIdB64, hex)
                     return GapLookOutcome.DROPPED

@@ -63,6 +63,7 @@ import {
 import { reachSession, reachSessionSignal } from "../reach/reach-service";
 import { DiscoveryClient } from "../discovery/client";
 import { continuityMailboxReadable, readResetContinuity } from "../auth/reset-continuity";
+import { inResetFastWindow, RESET_FAST_INTERVAL_MS } from "../auth/reset-fast-window";
 import { peerContinuityTarget } from "../reach/continuity";
 import { installContinuityMailboxAccess } from "../ds/session-access";
 import { holdReturn } from "../channels/channel-return";
@@ -1908,6 +1909,19 @@ export function MailboxProvider(props: { children: JSX.Element }): JSX.Element {
     return expiresAtMs !== null && now < expiresAtMs;
   }
 
+  /** One read of the continuity mailbox at a time: the long-poll tick and
+   *  the reset device's fast reads (R4) share it, so the cursor is never
+   *  read and written by two at once. */
+  let continuityRead: Promise<void> | null = null;
+  function readContinuityOnce(accountIdB64: string, signal: AbortSignal): Promise<void> {
+    if (continuityRead !== null) return continuityRead;
+    const run = pollContinuityMailbox(accountIdB64, signal).finally(() => {
+      continuityRead = null;
+    });
+    continuityRead = run;
+    return run;
+  }
+
   /** Read the continuity mailbox once when its window is open. */
   async function pollContinuityMailbox(accountIdB64: string, signal: AbortSignal): Promise<void> {
     if (!(await continuityWindowOpen(accountIdB64))) {
@@ -1990,6 +2004,15 @@ export function MailboxProvider(props: { children: JSX.Element }): JSX.Element {
     });
     const controller = new AbortController();
     loopAbort = controller;
+    // 2026-11-30 (R4): the reset device reads its continuity mailbox every
+    // RESET_FAST_INTERVAL_MS for the first RESET_FAST_WINDOW_MS after its
+    // reset, while in the foreground, instead of once per long poll.
+    const fastRead = setInterval(() => {
+      if (globalThis.document?.visibilityState === "hidden") return;
+      if (!inResetFastWindow(readResetContinuity(globalThis.localStorage, accountIdB64), Date.now())) return;
+      void readContinuityOnce(accountIdB64, controller.signal).catch(() => undefined);
+    }, RESET_FAST_INTERVAL_MS);
+    controller.signal.addEventListener("abort", () => clearInterval(fastRead), { once: true });
     void runLongPollLoop(controller.signal, {
       shouldContinue: () => true,
       isPaused: mayPark,
@@ -2001,7 +2024,7 @@ export function MailboxProvider(props: { children: JSX.Element }): JSX.Element {
         // Rule 4 of section 3.5a: read only, for 30 days from the adoption,
         // then left. Nothing is registered or written there.
         await pollPredecessorMailboxes(accountIdB64, signal);
-        await pollContinuityMailbox(accountIdB64, signal);
+        await readContinuityOnce(accountIdB64, signal);
         await poller.poll(LONG_POLL_WAIT_SECS, signal);
         // ADR-0079 (reworked 2026-10-17): a claim whose journal read did not
         // finish, or a won claim whose build failed, is taken up again after

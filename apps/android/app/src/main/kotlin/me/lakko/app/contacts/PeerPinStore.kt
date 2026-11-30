@@ -332,6 +332,16 @@ public class PeerPinStore(
         return SetPinResult.Set
     }
 
+    /** The account ids (standard base64) this account holds a pin for: the
+     *  people the reset filter tests (ADR-0078 section 7). Empty on a read
+     *  failure. */
+    public fun pinnedAccountIdsB64(): List<String> =
+        try {
+            pinnedAccountsIn(openPrefs(appContext).all.keys, ownerAccountIdB64)
+        } catch (_: Throwable) {
+            emptyList()
+        }
+
     override fun removePin(accountIdB64: String) {
         me.lakko.app.account.AccountStoreGate.write(ownerAccountIdB64) {
             openPrefs(appContext).edit().remove(keyOf(accountIdB64)).apply()
@@ -418,6 +428,13 @@ public class PeerPinStore(
          *  [ownerAccountIdB64]. Visible for the unit test. */
         internal fun pinKey(ownerAccountIdB64: String, peerAccountIdB64: String): String =
             "$KEY_PREFIX$ownerAccountIdB64:$peerAccountIdB64"
+
+        /** The peer account ids of the `pin-v2` rows [ownerAccountIdB64]
+         *  holds among [keys]. Visible for the unit test. */
+        internal fun pinnedAccountsIn(keys: Collection<String>, ownerAccountIdB64: String): List<String> {
+            val prefix = "$KEY_PREFIX$ownerAccountIdB64:"
+            return keys.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.filter { it.isNotEmpty() }
+        }
 
         /** The keys among [keys] that belong to [ownerAccountIdB64], plus any
          *  retired device-wide `pin-v1:` rows. Visible for the unit test. */

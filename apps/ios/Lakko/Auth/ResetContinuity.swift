@@ -87,6 +87,21 @@ public enum ResetContinuityRules {
         record?.sealed == false
     }
 
+    /// R4 (2026-11-30) — for this long after its own reset (chosen) the
+    /// device reads the continuity mailbox and the history answers every
+    /// ``fastReadIntervalMs`` (chosen) while in the foreground, so its
+    /// conversations come back within minutes; then the ordinary cadence.
+    public static let fastReadWindowMs: Int64 = 10 * 60 * 1000
+    public static let fastReadIntervalMs: UInt64 = 5_000
+
+    /// Whether `record` (this device's own reset) is inside the fast-read
+    /// window at `nowMs`: a sealed reset whose `signed_at` is known
+    /// (`expiresAtMs - windowMs`) and less than ``fastReadWindowMs`` old.
+    public static func fastReadOpen(_ record: ResetContinuity?, nowMs: Int64) -> Bool {
+        guard let record, !ownResetUnsealed(record), record.expiresAtMs > 0 else { return false }
+        return nowMs < record.expiresAtMs - windowMs + fastReadWindowMs
+    }
+
     /// Whether the continuity mailbox is read at `nowMs`.
     public static func mailboxReadable(expiresAtMs: Int64?, nowMs: Int64) -> Bool {
         guard let expiresAtMs, expiresAtMs > 0 else { return false }

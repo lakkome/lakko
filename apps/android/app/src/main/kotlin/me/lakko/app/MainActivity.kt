@@ -2519,6 +2519,89 @@ private fun SessionRoot(
         }
     }
 
+    // ADR-0078 section 7 / R1 (2026-11-30) — the reset filters: every period
+    // while the app is in front (and once on its return there) the newest
+    // filters are fetched, verified against the KT pins, and the hash of every
+    // pinned person tested; a hit runs that person's identity check at once.
+    // Replaces the per-chat identity re-check every 10 minutes.
+    val resetFilterContext = LocalContext.current.applicationContext
+    LaunchedEffect(lifecycleOwner, identitySecrets) {
+        val secrets = identitySecrets ?: return@LaunchedEffect
+        if (guest != null) return@LaunchedEffect
+        val operatorKey = me.lakko.app.transparency.TransparencyConfig.pinnedOperatorKey() ?: return@LaunchedEffect
+        val client = me.lakko.app.transparency.TransparencyClient.forOptionalConfig() ?: return@LaunchedEffect
+        val accountB64 = me.lakko.app.auth.base64Encode(secrets.accountId)
+        val port = me.lakko.app.transparency.CoreResetFilterPort(
+            client = client,
+            operatorKey = operatorKey,
+            witnessKeys = me.lakko.app.transparency.TransparencyConfig.pinnedWitnessKeys(),
+            witnessThreshold = me.lakko.app.transparency.TransparencyConfig.witnessThreshold().toUInt(),
+            known = {
+                me.lakko.app.transparency.resetFilterPeople(
+                    ownAccountIdB64 = accountB64,
+                    pinnedB64 = me.lakko.app.contacts.PeerPinStore(resetFilterContext, accountB64).pinnedAccountIdsB64(),
+                    contactIds = try {
+                        me.lakko.app.contacts.AcceptedContactsStore.load(resetFilterContext, secrets.accountId)
+                            .mapNotNull { it.request.fromAccountId }
+                    } catch (_: Throwable) {
+                        emptyList()
+                    },
+                )
+            },
+            check = { id -> contactsRepository.checkContactIdentity(id) },
+        )
+        val watcher = me.lakko.app.transparency.ResetFilterWatcher(
+            port,
+            me.lakko.app.transparency.ResetFilterHeadStore.onDevice(resetFilterContext),
+            accountB64,
+        )
+        val periodMs = try {
+            uniffi.lakko_ffi_uniffi.resetFilterPeriodSecs().toLong() * 1_000L
+        } catch (_: Throwable) {
+            60_000L
+        }
+        try {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                while (true) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { watcher.pass() }
+                    kotlinx.coroutines.delay(periodMs)
+                }
+            }
+        } finally {
+            client.close()
+        }
+    }
+
+    // R4 (2026-11-30) — the first minutes after this device's sealed reset:
+    // the continuity mailbox and the history-answer rendezvous are read every
+    // 5 s while the app is in front, so the returns land within seconds.
+    LaunchedEffect(lifecycleOwner, identitySecrets) {
+        val secrets = identitySecrets ?: return@LaunchedEffect
+        if (guest != null) return@LaunchedEffect
+        val accountB64 = me.lakko.app.auth.base64Encode(secrets.accountId)
+        val store = me.lakko.app.auth.ResetContinuityStore.onDevice(resetFilterContext)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                val open = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    me.lakko.app.auth.resetFastWindowOpen(store.load(accountB64), System.currentTimeMillis())
+                }
+                if (open) {
+                    try {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            contactsRepository.pollContinuityMailboxNow()
+                        }
+                        chatRepository.lookForAllGapHistoryNow()
+                    } catch (cause: kotlinx.coroutines.CancellationException) {
+                        throw cause
+                    } catch (cause: Throwable) {
+                        android.util.Log.w("SessionRoot", "ADR-0101: a fast continuity read failed (${cause.javaClass.simpleName})")
+                    }
+                }
+                kotlinx.coroutines.delay(me.lakko.app.auth.RESET_FAST_POLL_MS)
+            }
+        }
+    }
+
     // A tapped shared-feed link pushes the import screen.
     val pendingFeedImport by me.lakko.app.ui.feed.FeedImportIntake.pending.collectAsStateWithLifecycle()
     val pendingFeedFile by me.lakko.app.ui.feed.FeedImportIntake.pendingFile.collectAsStateWithLifecycle()

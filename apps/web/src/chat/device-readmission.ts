@@ -64,6 +64,17 @@ export interface ReadmissionPlan {
   readonly retire: readonly string[];
 }
 
+/**
+ * ADR-0078 section 7 (2026-11-30): whether the re-admission arm fetches a
+ * person's identity. Only for an account this device holds neither a pin nor
+ * a verified binding for (its first binding); the scheduled re-check of an
+ * account it already holds is replaced by the reset filter, and opening a
+ * one-to-one and a send still check lazily. Pure.
+ */
+export function readmissionFetchesIdentity(input: { readonly pinned: boolean; readonly bound: boolean }): boolean {
+  return !input.pinned && !input.bound;
+}
+
 /** How often one chat is re-checked, per account in it. */
 export const READMISSION_INTERVAL_MS = 10 * 60_000;
 

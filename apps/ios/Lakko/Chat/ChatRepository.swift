@@ -7148,6 +7148,13 @@ public final class ChatRepository: ObservableObject {
         await sweepIfCommitter(groupIdHex: groupIdHex)
     }
 
+    /// R2 (2026-11-30) — whether the re-admission arm puts each roster
+    /// person through the identity check: only where the reset filter does
+    /// not run. Pure.
+    nonisolated static func readmissionChecksIdentity(resetFilterRuns: Bool) -> Bool {
+        !resetFilterRuns
+    }
+
     /// ADR-0050 section 2.4 — re-check the device lists of the accounts in
     /// `groupIdHex` against its roster: propose an Add for a listed device with
     /// no leaf, and — for this account only — a Remove for a leaf whose
@@ -7197,13 +7204,23 @@ public final class ChatRepository: ObservableObject {
             accounts.append(DeviceReadmission.AccountDevices(personKeyB64: ownPerson, devices: nil))
         }
         var resetRepairs: [(supersededKeyB64: String, newKeyB64: String, accountId: Data)] = []
+        // R2 (2026-11-30) — the scheduled identity re-check of every roster
+        // person is gone where the reset filter runs (``ResetFilterWatch``):
+        // a reset is found by the filter, and opening a one-to-one or a send
+        // still checks. The arm judges each person from what this device
+        // already holds; devices are added only when bound to a key it
+        // trusts (``expectedPersonDevices``). A build with no transparency
+        // service keeps the old per-chat check.
+        let identityChecks = Self.readmissionChecksIdentity(resetFilterRuns: ResetFilterWatch.isConfigured)
         for candidate in candidates {
             // One of the acceptance rule's triggers. A refusal, an
             // inconclusive check and a network failure all end the same way
             // here: nothing is proposed for this person on this pass.
-            guard (try? await identityGateClient().checkContactIdentity(
-                accountId: candidate.accountId, heldKeyB64: candidate.rosterKeyB64)) != nil
-            else { continue }
+            if identityChecks {
+                guard (try? await identityGateClient().checkContactIdentity(
+                    accountId: candidate.accountId, heldKeyB64: candidate.rosterKeyB64)) != nil
+                else { continue }
+            }
             let accountIdB64 = base64Encode(candidate.accountId)
             let pin = readmissionPins().readPin(accountIdB64: accountIdB64)
             let standing = DeviceReadmission.lookupStanding(
@@ -7226,7 +7243,9 @@ public final class ChatRepository: ObservableObject {
                 // its proven chain) are theirs.
                 guard let rosterKey = base64Decode(candidate.rosterKeyB64) else { continue }
                 do {
-                    // The gate for this account ran a few lines up.
+                    // The gate for this account ran a few lines up, or (R2)
+                    // the reset filter stands in for it; either way only
+                    // devices bound to a key this device trusts are taken.
                     let list = try await expectedPersonDevices(
                         accountId: candidate.accountId, expectedKey: rosterKey, gateAlreadyRan: true)
                     accounts.append(DeviceReadmission.AccountDevices(

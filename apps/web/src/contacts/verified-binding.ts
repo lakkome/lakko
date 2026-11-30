@@ -248,6 +248,13 @@ export function loadBoundAccountKeys(owner?: string): AccountKeys[] {
   return out;
 }
 
+/** The account ids (standard base64) this device holds a verified binding
+ *  for: group members it never pinned (ADR-0078 section 7, the reset
+ *  filter's people). */
+export function boundAccountIdsB64(owner?: string): string[] {
+  return Object.keys(load(ownerOf(owner)));
+}
+
 /** Drop a binding (the account is pinned now: the pin is the binding). */
 export function dropVerifiedBinding(accountIdB64: string, owner?: string): void {
   const account = ownerOf(owner);

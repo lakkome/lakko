@@ -30,6 +30,7 @@ import { useAuth } from "../auth/AuthContext";
 import { base64Decode, base64Encode } from "../auth/account-id";
 import { getDeviceKey } from "../auth/key-store";
 import { readResetContinuity } from "../auth/reset-continuity";
+import { inResetFastWindow, RESET_FAST_INTERVAL_MS } from "../auth/reset-fast-window";
 import { markHistoryServed } from "./history-served";
 import { ContactsClient, knockKeyFor } from "../contacts/client";
 import { loadAccepted } from "../contacts/local-store";
@@ -76,6 +77,7 @@ import { personKeysOf } from "./person-key";
 import {
   afterGroupPollForGapHistory,
   emitGapHistoryFiled,
+  GAP_HISTORY_LOOK_INTERVAL_MS,
   onGapHistoryFiled,
   installGapLookRequester,
   lookForGapHistory,
@@ -286,6 +288,15 @@ export function ConversationRejoinRuntime(): JSX.Element {
     lookOpenChats();
   }, REJOIN_TICK_MS);
   onCleanup(() => clearInterval(tick));
+  // 2026-11-30 (R4): in the reset device's first minutes, every group with a
+  // gap look (the history requests after the reset) is looked for every
+  // RESET_FAST_INTERVAL_MS while in the foreground, whether its chat is open
+  // or not.
+  const fastLook = setInterval(() => {
+    if (globalThis.document?.visibilityState === "hidden" || !inOwnResetFastWindow()) return;
+    for (const g of gapLookGroups()) lookFor(g);
+  }, RESET_FAST_INTERVAL_MS);
+  onCleanup(() => clearInterval(fastLook));
 
   // ---------- bringing another device back (section 4) -------------------
 
@@ -503,9 +514,24 @@ export function ConversationRejoinRuntime(): JSX.Element {
 
   // ---------- the device that came back looks for the gap -----------------
 
+  /** Whether this device is in the first minutes after its own key reset
+   *  (R4, `auth/reset-fast-window.ts`). */
+  function inOwnResetFastWindow(): boolean {
+    const account = sessionAccount(auth.state());
+    if (account === null) return false;
+    try {
+      return inResetFastWindow(readResetContinuity(globalThis.localStorage, account), Date.now());
+    } catch {
+      return false;
+    }
+  }
+
   function gapLookPorts(wasm: Wasm): GapLookPorts {
     return {
       now: () => Date.now(),
+      // R4: a history answer is picked up within RESET_FAST_INTERVAL_MS in
+      // the reset device's first minutes, else once a minute.
+      lookIntervalMs: () => (inOwnResetFastWindow() ? RESET_FAST_INTERVAL_MS : GAP_HISTORY_LOOK_INTERVAL_MS),
       deviceKey: async () => {
         const account = sessionAccount(auth.state());
         return account === null ? null : getDeviceKey(account);

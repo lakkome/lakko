@@ -221,3 +221,24 @@ extension ConnectionState {
         return signal.current != since
     }
 }
+
+extension ConnectionState {
+    /// ``sleepUnlessNetworkReturns(ms:signal:)`` that also returns early when
+    /// `wake` fires after `wakeSince` (its ``NetworkReturnSignal/current``
+    /// read before the work the loop just did, so a fire during that work is
+    /// not lost). Used by loops another part of the app can ask for a pass
+    /// now (2026-11-30: the reset filter watch, the channel-return pass).
+    nonisolated static func sleepUnlessWoken(
+        ms: UInt64, wake: NetworkReturnSignal, wakeSince: UInt64, network: NetworkReturnSignal = .shared
+    ) async {
+        let networkSince = network.current
+        guard ms > 0, wake.current == wakeSince else { return }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { try? await Task.sleep(nanoseconds: ms.multipliedReportingOverflow(by: 1_000_000).partialValue) }
+            group.addTask { await wake.wait(since: wakeSince) }
+            group.addTask { await network.wait(since: networkSince) }
+            _ = await group.next()
+            group.cancelAll()
+        }
+    }
+}

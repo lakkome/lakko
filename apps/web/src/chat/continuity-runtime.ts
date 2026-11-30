@@ -194,6 +194,16 @@ export type ContinuityStep =
   | "failed";
 
 /**
+ * 2026-11-30 (R3): whether the caller reads the old journal back at once and
+ * runs the pass again: after a claim was posted, so the build does not wait
+ * for the next read of a journal no view polls. Only `claimed`: it happens
+ * once per claim, so the re-run cannot repeat. Pure.
+ */
+export function continuityReadsBackNow(step: ContinuityStep): boolean {
+  return step === "claimed";
+}
+
+/**
  * One pass over one OLD group. Never throws.
  */
 export async function continueConversation(

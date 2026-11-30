@@ -38,8 +38,9 @@
 
 use lakko_attest::verify_genesis_fresh;
 use lakko_transparency::{
-    verify_leaf_genesis, verify_supersession, AnnouncementLeaf, InMemoryLog, InclusionProof,
-    LogEntry, SignedRoot, TreeHash, WITNESS_COSIG_LEN,
+    next_chain, verify_leaf_genesis, verify_supersession, AnnouncementLeaf, InMemoryLog,
+    InclusionProof, LogEntry, ResetFilterLeaf, SignedRoot, TreeHash, RESET_FILTER_MAX_ENTRIES,
+    WITNESS_COSIG_LEN,
 };
 use sqlx::MySqlPool;
 use tokio::sync::Mutex;
@@ -63,6 +64,14 @@ pub(crate) enum StoreError {
         /// The index the in-memory log returned for it.
         log_idx: u64,
     },
+    /// A `log_reset_filters` row does not follow the previous one: a
+    /// period skipped, or a chain value that does not follow (ADR-0078
+    /// section 7).
+    #[error("reset-filter corruption at db idx {db_idx}")]
+    FilterCorrupt {
+        /// The `idx` column value of the offending row.
+        db_idx: u64,
+    },
     /// A wire error from the underlying crate (e.g. index out of bounds
     /// on a proof request).
     #[error("transparency log error: {0}")]
@@ -76,6 +85,14 @@ pub(crate) enum StoreError {
     /// logged (ADR-0101 section 10). Maps to HTTP 409.
     #[error("announcement seq is not above the logged ones")]
     Stale,
+    /// The open reset-filter period already holds
+    /// [`RESET_FILTER_MAX_ENTRIES`] resets (ADR-0078 section 7); the reset is
+    /// refused until the period closes. Maps to HTTP 503.
+    #[error("the open reset-filter period is full")]
+    Busy,
+    /// The reset filter of a period could not be built (ADR-0078 section 7).
+    #[error("reset filter: {0}")]
+    Filter(#[from] lakko_transparency::FilterError),
 }
 
 /// One replayed `log_entries` row: `(idx, username_hash,
@@ -99,6 +116,33 @@ type LatestRow = (
 /// One replayed `log_announcements` row: `(idx, username_hash,
 /// key_generation, seq, announcement_hash)` (ADR-0101 section 10).
 type AnnouncementRow = (u64, Vec<u8>, u64, u64, Vec<u8>);
+
+/// One replayed `log_reset_filters` row: `(idx, period, reset_count,
+/// filter_hash, chain)` (ADR-0078 section 7).
+type FilterRow = (u64, u64, u32, Vec<u8>, Vec<u8>);
+
+/// The newest reset-filter leaf (ADR-0078 section 7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct FilterHead {
+    /// Its period.
+    pub(crate) period: u64,
+    /// Its log index.
+    pub(crate) idx: u64,
+    /// The chain value through it.
+    pub(crate) chain: [u8; 32],
+}
+
+/// Reset-filter bookkeeping. Locked after `inner`, never before.
+#[derive(Debug, Default)]
+pub(crate) struct FilterState {
+    /// The newest filter leaf, `None` before the first period closed.
+    pub(crate) head: Option<FilterHead>,
+    /// The first period the log holds a filter leaf for.
+    pub(crate) first_period: Option<u64>,
+    /// Reset leaves appended since the newest filter leaf (rows, not
+    /// distinct accounts: an upper bound of the next filter's count).
+    pub(crate) pending_resets: u32,
+}
 
 /// The inputs to the ADR-0036 S4 auth-attested genesis gate, bundled so the
 /// [`LogStore::append`] argument list stays within bounds.
@@ -195,7 +239,9 @@ struct Witnessed {
 
 /// Persistent append-only transparency log.
 pub(crate) struct LogStore {
-    inner: Mutex<InMemoryLog>,
+    pub(crate) inner: Mutex<InMemoryLog>,
+    /// Reset-filter state (ADR-0078 section 7). Lock order: `inner` first.
+    pub(crate) filters: Mutex<FilterState>,
     /// The last witness-co-signed root, cached + DB-backed (ADR-0020 Sprint 4).
     witnessed: Mutex<Option<Witnessed>>,
 }
@@ -209,6 +255,7 @@ impl LogStore {
     /// Returns [`StoreError::Db`] on a query failure, or
     /// [`StoreError::Corrupt`] if the rows are not a contiguous 0-based
     /// `idx` sequence (the replay would fork the tree).
+    #[allow(clippy::too_many_lines)]
     pub(crate) async fn load(
         pool: &MySqlPool,
         operator: signing::SigningKey,
@@ -229,29 +276,46 @@ impl LogStore {
         )
         .fetch_all(pool)
         .await?;
+        // ADR-0078 section 7: the reset-filter leaves too.
+        let filter_rows: Vec<FilterRow> = sqlx::query_as(
+            "SELECT idx, period, reset_count, filter_hash, chain \
+             FROM log_reset_filters ORDER BY idx ASC",
+        )
+        .fetch_all(pool)
+        .await?;
         let mut identities = rows.into_iter().peekable();
         let mut announced = announcements.into_iter().peekable();
+        let mut filtered = filter_rows.into_iter().peekable();
 
         let mut log = InMemoryLog::new(operator);
+        let mut filters = FilterState::default();
         loop {
-            let take_identity = match (identities.peek(), announced.peek()) {
-                (None, None) => break,
-                (Some(_), None) => true,
-                (None, Some(_)) => false,
-                (Some(i), Some(a)) => i.0 < a.0,
+            let next_identity = identities.peek().map(|r| r.0);
+            let next_announcement = announced.peek().map(|r| r.0);
+            let next_filter = filtered.peek().map(|r| r.0);
+            let Some(lowest) = [next_identity, next_announcement, next_filter]
+                .into_iter()
+                .flatten()
+                .min()
+            else {
+                break;
             };
-            let (db_idx, assigned) = if take_identity {
-                let Some((db_idx, username_hash, identity_pubkey, version, _)) = identities.next()
+            let (db_idx, assigned) = if next_identity == Some(lowest) {
+                let Some((db_idx, username_hash, identity_pubkey, version, is_reset)) =
+                    identities.next()
                 else {
                     break;
                 };
+                if is_reset != 0 && filters.head.is_some() {
+                    filters.pending_resets = filters.pending_resets.saturating_add(1);
+                }
                 let entry = LogEntry {
                     username_hash: clamp_hash(&username_hash),
                     identity_pubkey,
                     version,
                 };
                 (db_idx, log.append(entry))
-            } else {
+            } else if next_announcement == Some(lowest) {
                 let Some((db_idx, username_hash, key_generation, seq, hash)) = announced.next()
                 else {
                     break;
@@ -263,6 +327,35 @@ impl LogStore {
                     announcement_hash: clamp_hash(&hash),
                 };
                 (db_idx, log.append_announcement(&leaf))
+            } else {
+                let Some((db_idx, period, count, filter_hash, chain)) = filtered.next() else {
+                    break;
+                };
+                let leaf = ResetFilterLeaf {
+                    period,
+                    count,
+                    filter_hash: clamp_hash(&filter_hash),
+                    chain: clamp_hash(&chain),
+                };
+                // Periods are consecutive and each chain value follows from
+                // the previous one; anything else is a corrupt table.
+                let prev = filters.head.map_or([0u8; 32], |h| h.chain);
+                let consecutive = filters
+                    .head
+                    .map_or(true, |h| h.period.checked_add(1) == Some(period));
+                if !consecutive || next_chain(&prev, period, count, &leaf.filter_hash) != leaf.chain
+                {
+                    return Err(StoreError::FilterCorrupt { db_idx });
+                }
+                let assigned = log.append_reset_filter(&leaf);
+                filters.first_period.get_or_insert(period);
+                filters.head = Some(FilterHead {
+                    period,
+                    idx: assigned,
+                    chain: leaf.chain,
+                });
+                filters.pending_resets = 0;
+                (db_idx, assigned)
             };
             if assigned != db_idx {
                 // The replay must reconstruct the SAME index sequence the
@@ -291,8 +384,12 @@ impl LogStore {
             crate::metrics::cosigned(w.log_size, false);
         }
 
+        if let Some(h) = filters.head {
+            crate::metrics::reset_filter_head(h.period);
+        }
         Ok(Self {
             inner: Mutex::new(log),
+            filters: Mutex::new(filters),
             witnessed: Mutex::new(witnessed),
         })
     }
@@ -303,6 +400,7 @@ impl LogStore {
     pub(crate) fn from_log(log: InMemoryLog) -> Self {
         Self {
             inner: Mutex::new(log),
+            filters: Mutex::new(FilterState::default()),
             witnessed: Mutex::new(None),
         }
     }
@@ -498,6 +596,16 @@ impl LogStore {
                 .map_err(|_| StoreError::Unauthorised("genesis attestation did not verify"))?;
         }
 
+        // ADR-0078 section 7: a reset joins the open reset-filter period,
+        // which holds at most RESET_FILTER_MAX_ENTRIES. Refused (503) while
+        // it is full; the discovery reconciler retries it into the next one.
+        if is_reset {
+            let filters = self.filters.lock().await;
+            if filters.pending_resets >= RESET_FILTER_MAX_ENTRIES {
+                return Err(StoreError::Busy);
+            }
+        }
+
         // Assign the version: latest existing for this username_hash, + 1.
         // We already hold the latest row above; `latest_version + 1` (or 1
         // for a brand-new username) is the next version. Run under the lock
@@ -543,6 +651,10 @@ impl LogStore {
             return Err(StoreError::Db(e));
         }
 
+        if is_reset {
+            let mut filters = self.filters.lock().await;
+            filters.pending_resets = filters.pending_resets.saturating_add(1);
+        }
         crate::metrics::append(crate::metrics::AppendOutcome::Appended);
         crate::metrics::log_size(log.size());
         Ok(AppendResult { idx, version })
@@ -2053,7 +2165,11 @@ mod tests {
             .await
             .expect("connect test DB");
         crate::MIGRATIONS.run(&pool).await.expect("run migrations");
-        for clear in ["DELETE FROM log_entries", "DELETE FROM log_announcements"] {
+        for clear in [
+            "DELETE FROM log_entries",
+            "DELETE FROM log_announcements",
+            "DELETE FROM log_reset_filters",
+        ] {
             sqlx::query(clear).execute(&pool).await.expect("clear");
         }
 
@@ -2197,7 +2313,11 @@ mod tests {
         assert_eq!(reloaded.signed_root(9).await.tree_root, root.tree_root);
         assert_eq!(reloaded.size().await, 5);
 
-        for clear in ["DELETE FROM log_entries", "DELETE FROM log_announcements"] {
+        for clear in [
+            "DELETE FROM log_entries",
+            "DELETE FROM log_announcements",
+            "DELETE FROM log_reset_filters",
+        ] {
             sqlx::query(clear).execute(&pool).await.expect("clear");
         }
         pool.close().await;

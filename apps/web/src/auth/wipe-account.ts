@@ -115,6 +115,7 @@ import { deleteProfileRow } from "../profile/profile-idb";
 import { deleteAvatarCache } from "../profile/avatar-cache-idb";
 import { deleteAccountKv } from "../storage/account-kv";
 import { clearOwnProfile } from "../profile/own-profile";
+import { clearResetFilterHead } from "../contacts/reset-filter";
 import { clearMemberBaselinesForAccount } from "../profile/membership-baseline";
 import { clearProfileRequestsForAccount } from "../profile/profile-request";
 import { clearGrantSignatures } from "../profile/grant-signatures";
@@ -506,6 +507,8 @@ export function accountWipeSteps(accountIdB64: string): WipeStep[] {
     { name: "folder-tab", run: () => clearSelectedTab(accountIdB64) },
     { name: "feed-selection", run: () => clearFeedSelection(accountIdB64) },
     { name: "own-profile", run: () => clearOwnProfile(accountIdB64) },
+    // ADR-0078 section 7: the reset filter's held head.
+    { name: "reset-filter-head", run: () => clearResetFilterHead(globalThis.localStorage, accountIdB64) },
     { name: "member-baseline", run: () => clearMemberBaselinesForAccount(accountIdB64) },
     { name: "profile-requests", run: () => clearProfileRequestsForAccount(accountIdB64) },
     { name: "profile-grants", run: () => clearGrantSignatures(accountIdB64) },

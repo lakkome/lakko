@@ -359,6 +359,7 @@ function seedAccount(acct: string, acctUrl: string): void {
   put(`lakko:continuity-mailbox-cursor:${acct}`, "3");
   put(`lakko:history-return:${acct}`, JSON.stringify({ G: { before: "0", pages: 0, sentAtMs: 0, done: false } }));
   put(`lakko:continuity-profile-carried:${acct}`, JSON.stringify(["S"]));
+  put(`lakko:reset-filter-head:${acct}`, JSON.stringify({ period: "5", chainB64: "AAAA" }));
   put(`lakko:continuity-name-carried:${acct}`, JSON.stringify(["S"]));
   put(`lakko:history-served:${acct}`, JSON.stringify({ S: { firstHeldMs: 1, served: false } }));
   put(`lakko:channel-recovered:${acct}`, JSON.stringify({ c: { throughSeq: 4 } }));
@@ -799,6 +800,7 @@ const CLASSIFIED: Record<string, "account" | "device" | "retired" | "not-storage
   "lakko:history-return:": "account",
   "lakko:channel-recovered:": "account",
   "lakko:continuity-profile-carried:": "account",
+  "lakko:reset-filter-head:": "account",
   "lakko:continuity-name-carried:": "account",
   "lakko:history-served:": "account",
   "lakko.channels.orphaned-by-reset.v1": "account",

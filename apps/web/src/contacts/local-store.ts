@@ -675,6 +675,13 @@ export function readPin(accountIdB64: string, owner?: string): AccountPubkeyPin 
   return load(ownerOf(owner)).pins[accountIdB64];
 }
 
+/** The account ids (standard base64) this device holds a pin for
+ *  (contacts, and the people of held conversations whose identity it
+ *  pinned). The reset filter tests each of them (ADR-0078 section 7). */
+export function pinnedAccountIdsB64(owner?: string): string[] {
+  return Object.keys(load(ownerOf(owner)).pins);
+}
+
 /** Outcome of a [`setPin`] call. `"set"` covers both a first-time
  *  TOFU-pin and a monotonic forward re-pin; `"rejected-backward"`
  *  signals the marker would have moved backwards (ADR-0016 rule

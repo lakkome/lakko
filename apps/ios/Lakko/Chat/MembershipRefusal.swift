@@ -492,7 +492,9 @@ public func membershipRefusalReason(of error: Error) -> FfiRefusalReason? {
                 // credential and the open-items hand-over.
                 .Content, .Ballot, .AnonCred, .OpenItems,
                 // ADR-0099 message attestation and reports.
-                .Moderation:
+                .Moderation,
+                // ADR-0078 section 7 (2026-11-30) the reset filter.
+                .ResetFilter:
                 return nil
             }
         }

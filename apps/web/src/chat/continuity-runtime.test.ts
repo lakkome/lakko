@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   continueConversation,
+  continuityReadsBackNow,
   mayRecheckCompleteness,
   type ContinuityFacts,
   type ContinuityPort,
@@ -508,5 +509,14 @@ describe("ADR-0101 section 8: the profile comes back with the conversation", () 
     const p: ContinuityPort = { ...port(w), carryProfile: async (_g, s) => void carried.push(s) };
     expect(await continueConversation(p, OLD)).toBe("waiting-for-reach");
     expect(carried).toEqual([]);
+  });
+});
+
+describe("a claim is read back at once (2026-11-30, R3)", () => {
+  it("only after a claim was posted, so the re-run happens once", () => {
+    expect(continuityReadsBackNow("claimed")).toBe(true);
+    for (const step of ["nothing", "adopted", "waiting-for-journal", "built", "settled", "failed", "lost"] as const) {
+      expect(continuityReadsBackNow(step)).toBe(false);
+    }
   });
 });

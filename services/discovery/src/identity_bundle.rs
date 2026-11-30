@@ -1175,7 +1175,8 @@ async fn try_apply_identity_once(
                     previous_reset_seals        = IF(?, reset_seals, previous_reset_seals), \
                     reset_seals                 = IF(?, ?, IF(?, NULL, reset_seals)), \
                     reset_seals_seq             = IF(?, ?, IF(?, NULL, reset_seals_seq)), \
-                    reset_seal                  = IF(?, ?, reset_seal) \
+                    reset_seal                  = IF(?, ?, reset_seal), \
+                    log_is_reset                = IF(?, ?, log_is_reset) \
                  WHERE account_id = ?",
             )
             .bind(signature_pubkey)
@@ -1212,6 +1213,10 @@ async fn try_apply_identity_once(
             .bind(i64::from(moves))
             .bind(i64::from(key_changed))
             .bind(stored_seal)
+            // ADR-0078 section 7: the flag the reconciler re-sends if the
+            // hot-path append below fails, so a reset still reaches a filter.
+            .bind(i64::from(key_changed))
+            .bind(attested_generation.is_some() && !proven)
             .bind(account_id)
             .execute(&mut *tx)
             .await?;

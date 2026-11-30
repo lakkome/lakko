@@ -20,6 +20,8 @@ final class ContinuityMailboxWindow {
     /// How often another device of a reset account asks the directory
     /// whether a window is open (chosen, not measured).
     static let recheckMs: Int64 = 6 * 60 * 60 * 1000
+    /// A read of the continuity mailbox is running.
+    var reading = false
 
     private var checked: [String: (expiresAtMs: Int64?, checkedAtMs: Int64)] = [:]
 
@@ -98,8 +100,14 @@ extension ContactsRepository {
     /// open: a refused read claims it, as for the account mailbox). Never
     /// costs the account mailbox its poll.
     func pollContinuityMailboxIfOpen(accountIdB64: String, secrets: IdentitySecrets) async {
-        guard let identity = try? Identity.fromSeed(seed: secrets.accountIdentitySeed),
-              await continuityWindowOpen(accountIdB64: accountIdB64, identity: identity) else { return }
+        // One read at a time (R4, 2026-11-30: the fast-read loop and the
+        // inbox tick both read it): a second would file the same rows again.
+        guard !continuityWindow.reading,
+              let identity = try? Identity.fromSeed(seed: secrets.accountIdentitySeed),
+              await continuityWindowOpen(accountIdB64: accountIdB64, identity: identity),
+              !continuityWindow.reading else { return }
+        continuityWindow.reading = true
+        defer { continuityWindow.reading = false }
         await refreshInbox(waitSecs: 0, source: .continuity)
     }
 

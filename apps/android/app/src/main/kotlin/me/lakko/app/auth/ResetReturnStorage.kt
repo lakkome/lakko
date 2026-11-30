@@ -37,6 +37,7 @@ public object ResetReturnStorage {
         me.lakko.app.profile.CarriedProfileStore.NAME_KEY_PREFIX,
         me.lakko.app.chat.DrawnResendStore.KEY_PREFIX,
         me.lakko.app.chat.HistoryServedStore.KEY_PREFIX,
+        me.lakko.app.transparency.ResetFilterHeadStore.KEY_PREFIX,
     )
 
     /** Every prefix of the encrypted file. */

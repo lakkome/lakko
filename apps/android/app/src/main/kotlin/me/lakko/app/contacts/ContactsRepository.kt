@@ -445,6 +445,8 @@ public class ContactsRepository(
         } catch (cause: Throwable) {
             Log.w(TAG, "ADR-0073: chat layer not told: ${cause.javaClass.simpleName}")
         }
+        // R3 (2026-11-30) — the channel returns owed the person run now.
+        me.lakko.app.channels.ChannelReturnRuntime.notifyResetAccepted()
     }
 
     /**
@@ -4501,6 +4503,14 @@ public class ContactsRepository(
         return expiresAtMs != null && now < expiresAtMs
     }
 
+    /** R4 (2026-11-30) — one read of the continuity mailbox now (the fast
+     *  loop of the first minutes after this device's sealed reset). Never
+     *  throws but for cancellation. */
+    public suspend fun pollContinuityMailboxNow() {
+        val secrets = authRepo.identitySecrets.value ?: return
+        pollContinuityMailbox(secrets.accountId, secrets.accountIdentitySeed)
+    }
+
     /**
      * ADR-0101 section 5 - read the account's continuity mailbox once when its
      * window is open: the successor Welcomes a peer that accepted the reset
@@ -4510,6 +4520,19 @@ public class ContactsRepository(
      * cancellation.
      */
     private suspend fun pollContinuityMailbox(accountId: ByteArray, accountIdentitySeed: ByteArray) {
+        // R4 (2026-11-30): the fast loop and the inbox pass both read it; one
+        // read at a time, so no row is taken twice under one cursor.
+        if (!continuityMailboxLock.tryLock()) return
+        try {
+            pollContinuityMailboxLocked(accountId, accountIdentitySeed)
+        } finally {
+            continuityMailboxLock.unlock()
+        }
+    }
+
+    private val continuityMailboxLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun pollContinuityMailboxLocked(accountId: ByteArray, accountIdentitySeed: ByteArray) {
         val context = appCtx ?: return
         val chat = chatRepo
         if (chat != null && !chat.isReadyFor(accountId)) return

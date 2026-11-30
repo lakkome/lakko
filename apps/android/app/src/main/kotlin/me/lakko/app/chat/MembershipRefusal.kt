@@ -627,6 +627,8 @@ internal fun membershipRefusalReason(error: Throwable): FfiRefusalReason? {
                 is FfiException.SupportersList,
                 is FfiException.ResetSeal,
                 is FfiException.OwnedChannels,
+                // ADR-0078 section 7 - a reset-filter batch was refused.
+                is FfiException.ResetFilter,
                 -> null
             }
         }

@@ -267,6 +267,9 @@ struct LakkoApp: App {
         ResetEvents.subscribe { [weak contacts] event in
             Task { @MainActor in
                 contacts?.applyAcceptedReset(event)
+                // R3 (2026-11-30) — the person's channel returns go now, not
+                // at the next 60 s publisher pass.
+                ChannelPublisherLoops.shared.passNow()
             }
         }
         // `docs/ux/call-links.md` section 3 — `Invite contacts` on a call
@@ -855,6 +858,9 @@ struct LakkoApp: App {
                     // 2026-11-29 — a channel refusal seen before the
                     // background says nothing now: every hold goes.
                     ChannelRefusalHolds.noteActive()
+                    // R1 (2026-11-30) — the reset filter is read once on
+                    // every return to the foreground.
+                    ResetFilterWatch.shared.wake()
                     // ADR-0061 section 5 — the same throttled check on return
                     // to the foreground; a no-op until a day has passed.
                     Task { await TranslationUpdater.shared.check() }
@@ -2197,6 +2203,34 @@ private struct SessionRoot: View, Equatable {
             await admission.runLoop(
                 channels: models.channelsState,
                 accountIdentitySeed: { authRepository.identitySecrets?.accountIdentitySeed })
+        }
+        // R4 (2026-11-30) — the first minutes after this device's own
+        // reset: the continuity mailbox and the history answers are read
+        // every few seconds while in the foreground, not once per long poll
+        // or once a minute. Outside that window the loop only looks at the
+        // clock.
+        .task(id: account.accountIdB64) {
+            while !Task.isCancelled {
+                let record = ResetContinuityStore().read(accountIdB64: account.accountIdB64)
+                let now = Int64(Date().timeIntervalSince1970 * 1000)
+                let open = ResetContinuityRules.fastReadOpen(record, nowMs: now)
+                if open, UIApplication.shared.applicationState != .background,
+                   let secrets = authRepository.identitySecrets {
+                    await contactsRepository.pollContinuityMailboxIfOpen(
+                        accountIdB64: account.accountIdB64, secrets: secrets)
+                    await chatRepository.fastResetHistoryLooks()
+                }
+                let waitMs = open ? ResetContinuityRules.fastReadIntervalMs : 30_000
+                try? await Task.sleep(nanoseconds: waitMs * 1_000_000)
+            }
+        }
+        // ADR-0078 section 7 (2026-11-30, R1) — the reset filter: every
+        // period while in the foreground, a hit puts that one person through
+        // the identity check.
+        .task(id: account.accountIdB64) {
+            await ResetFilterWatch.shared.runLoop(
+                accountIdB64: account.accountIdB64, chat: chatRepository,
+                isForeground: { UIApplication.shared.applicationState != .background })
         }
         // ADR-0087 section 12 — the rotation, the public seed and the
         // co-publisher journal read of every channel this device publishes,

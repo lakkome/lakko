@@ -85,18 +85,27 @@ final class ChannelPublisherLoops {
         ChannelOwnerRepair.reset()
     }
 
+    /// Fired to run a pass now (R3, 2026-11-30: an accepted reset sends its
+    /// channel returns at once, not at the next 60 s pass).
+    let wakeSignal = NetworkReturnSignal()
+
+    /// A pass now.
+    func passNow() { wakeSignal.fire() }
+
     func runLoop(
         channels: ChannelsUiState, client: ChannelsClient = ChannelsClient(),
         accountIdentitySeed: () -> Data?
     ) async {
         while !Task.isCancelled {
+            // Read before the pass: a wake during it runs the next one at once.
+            let since = wakeSignal.current
             if UIApplication.shared.applicationState != .background, let seed = accountIdentitySeed() {
                 await pass(channels: channels, client: client, seed: seed)
             }
             let wait = identityNotReady ? Self.notReadyIntervalSeconds : Self.intervalSeconds
             // `docs/ux/connection-state.md` section 3 — a pass runs at once
-            // when the network comes back.
-            await ConnectionState.sleepUnlessNetworkReturns(ms: wait * 1_000)
+            // when the network comes back, and when asked (``passNow()``).
+            await ConnectionState.sleepUnlessWoken(ms: wait * 1_000, wake: wakeSignal, wakeSince: since)
         }
     }
 

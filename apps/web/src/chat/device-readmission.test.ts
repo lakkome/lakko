@@ -203,7 +203,7 @@ describe("planReadmission (ADR-0050 section 2.4)", () => {
 
 // ---- ADR-0073 R.2: the wider lookup ----------------------------------------
 
-import { lookupStanding, readmissionCandidates } from "./device-readmission";
+import { lookupStanding, readmissionCandidates, readmissionFetchesIdentity } from "./device-readmission";
 
 describe("readmissionCandidates (ADR-0073 R.2)", () => {
   const HEX_A = "0123456789abcdef0123456789abcdef";
@@ -309,5 +309,13 @@ describe("readmissionRunsHere (ADR-0050 section 2.4, the open chat)", () => {
     expect(plan.admit).toEqual([restored]);
     // Another account's stale leaf is its own devices' to retire, never ours.
     expect(plan.retire).toEqual([]);
+  });
+});
+
+describe("the arm no longer re-checks a held identity (2026-11-30, R2)", () => {
+  it("fetches only an account this device holds neither a pin nor a binding for", () => {
+    expect(readmissionFetchesIdentity({ pinned: false, bound: false })).toBe(true);
+    expect(readmissionFetchesIdentity({ pinned: true, bound: false })).toBe(false);
+    expect(readmissionFetchesIdentity({ pinned: false, bound: true })).toBe(false);
   });
 });

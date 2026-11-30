@@ -9,6 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.lakko.app.contacts.sealFor
@@ -66,7 +67,13 @@ public object ChannelReturnRuntime {
 
     /** The mailbox kept a channel return. */
     public fun notifyHeld() {
-        _wakes.value = _wakes.value + 1
+        _wakes.update { it + 1 }
+    }
+
+    /** R3 (2026-11-30) — this device accepted a contact's sealed reset: the
+     *  returns it owes that person go now, not at the next 60 s pass. */
+    public fun notifyResetAccepted() {
+        _wakes.update { it + 1 }
     }
 
     private val mutex = Mutex()

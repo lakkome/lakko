@@ -276,6 +276,164 @@ pub fn verify_consistency(
     it.next().is_none() && &h_old == old_root && &h_new == new_root
 }
 
+/// An append-only RFC 6962 tree that keeps the hash of every complete
+/// (perfect, aligned) subtree, so the root, an inclusion proof and a
+/// consistency proof at any size up to the current one cost `O(log n)`
+/// hashes, and an append amortised `O(1)` (at most `log n` node hashes).
+///
+/// `levels[k][i]` is the root of the perfect subtree of `2^k` leaves
+/// starting at leaf `i * 2^k`; a level holds only complete subtrees. Every
+/// answer is byte-identical to the slice functions ([`root`],
+/// [`audit_path`], [`consistency_proof`]), which stay as the reference
+/// (property-tested against each other). Memory: about two hashes (64
+/// bytes) per leaf.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MerkleLevels {
+    levels: Vec<Vec<TreeHash>>,
+}
+
+impl MerkleLevels {
+    /// An empty tree.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { levels: Vec::new() }
+    }
+
+    /// Number of leaves.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.levels.first().map_or(0, Vec::len)
+    }
+
+    /// Whether the tree has no leaf.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Append a leaf (its raw bytes; hashed with the leaf prefix).
+    pub fn push(&mut self, leaf: &[u8]) {
+        let mut hash = hash_leaf(leaf);
+        let mut level = 0;
+        loop {
+            if self.levels.len() == level {
+                self.levels.push(Vec::new());
+            }
+            self.levels[level].push(hash);
+            let row = &self.levels[level];
+            if row.len() % 2 == 1 {
+                break;
+            }
+            hash = hash_node(&row[row.len() - 2], &row[row.len() - 1]);
+            level += 1;
+        }
+    }
+
+    /// The root of the first `size` leaves (all-zero for 0), or `None` when
+    /// `size` exceeds the tree.
+    #[must_use]
+    pub fn root_at(&self, size: usize) -> Option<TreeHash> {
+        if size > self.len() {
+            return None;
+        }
+        Some(if size == 0 {
+            [0u8; 32]
+        } else {
+            self.mth(0, size)
+        })
+    }
+
+    /// The root of the whole tree.
+    #[must_use]
+    pub fn root(&self) -> TreeHash {
+        self.root_at(self.len()).unwrap_or([0u8; 32])
+    }
+
+    /// The audit path of leaf `index` in the tree of the first `size`
+    /// leaves, identical to [`audit_path`]; `None` when `size` exceeds the
+    /// tree or `index >= size`.
+    #[must_use]
+    pub fn audit_path(&self, index: usize, size: usize) -> Option<Vec<TreeHash>> {
+        if size > self.len() || index >= size {
+            return None;
+        }
+        let mut out = Vec::new();
+        self.path_inner(0, size, index, &mut out);
+        Some(out)
+    }
+
+    /// The consistency proof from `old_size` to `new_size`, identical to
+    /// [`consistency_proof`]; `None` when `new_size` exceeds the tree.
+    #[must_use]
+    pub fn consistency_proof(&self, old_size: usize, new_size: usize) -> Option<Vec<TreeHash>> {
+        if new_size > self.len() {
+            return None;
+        }
+        if old_size == 0 || old_size >= new_size {
+            return Some(Vec::new());
+        }
+        Some(self.subproof(old_size, 0, new_size, true))
+    }
+
+    /// RFC 6962 `MTH(D[start..end])`. Every range the recursions here ask
+    /// for splits into perfect aligned subtrees, which are looked up.
+    fn mth(&self, start: usize, end: usize) -> TreeHash {
+        let size = end - start;
+        if size.is_power_of_two() && start % size == 0 {
+            let level = size.trailing_zeros() as usize;
+            if let Some(hash) = self
+                .levels
+                .get(level)
+                .and_then(|row| row.get(start >> level))
+            {
+                return *hash;
+            }
+        }
+        if size == 1 {
+            // Unreachable for a range inside the tree; keeps the function total.
+            return [0u8; 32];
+        }
+        let k = largest_pow2_strictly_less(size);
+        hash_node(&self.mth(start, start + k), &self.mth(start + k, end))
+    }
+
+    fn path_inner(&self, start: usize, end: usize, index: usize, out: &mut Vec<TreeHash>) {
+        let size = end - start;
+        if size <= 1 {
+            return;
+        }
+        let k = largest_pow2_strictly_less(size);
+        if index < k {
+            self.path_inner(start, start + k, index, out);
+            out.push(self.mth(start + k, end));
+        } else {
+            self.path_inner(start + k, end, index - k, out);
+            out.push(self.mth(start, start + k));
+        }
+    }
+
+    fn subproof(&self, m: usize, start: usize, end: usize, b: bool) -> Vec<TreeHash> {
+        let n = end - start;
+        if m == n {
+            return if b {
+                Vec::new()
+            } else {
+                vec![self.mth(start, end)]
+            };
+        }
+        let k = largest_pow2_strictly_less(n);
+        if m <= k {
+            let mut proof = self.subproof(m, start, start + k, b);
+            proof.push(self.mth(start + k, end));
+            proof
+        } else {
+            let mut proof = self.subproof(m - k, start + k, end, false);
+            proof.push(self.mth(start, start + k));
+            proof
+        }
+    }
+}
+
 /// Largest power of two strictly less than `n` (n >= 2).
 fn largest_pow2_strictly_less(n: usize) -> usize {
     debug_assert!(n >= 2);
@@ -293,6 +451,85 @@ fn largest_pow2_strictly_less_u64(n: u64) -> u64 {
         k <<= 1;
     }
     k >> 1
+}
+
+#[cfg(test)]
+mod levels_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn build(leaves: &[Vec<u8>]) -> MerkleLevels {
+        let mut tree = MerkleLevels::new();
+        for leaf in leaves {
+            tree.push(leaf);
+        }
+        tree
+    }
+
+    #[test]
+    fn every_size_up_to_70_matches_the_reference() {
+        let leaves: Vec<Vec<u8>> = (0..70u32).map(|i| i.to_be_bytes().to_vec()).collect();
+        let tree = build(&leaves);
+        for n in 0..=leaves.len() {
+            assert_eq!(tree.root_at(n), Some(root(&leaves[..n])), "root at {n}");
+            for i in 0..n {
+                assert_eq!(
+                    tree.audit_path(i, n),
+                    Some(audit_path(&leaves[..n], i)),
+                    "path {i} of {n}"
+                );
+            }
+            for m in 0..=n {
+                assert_eq!(
+                    tree.consistency_proof(m, n),
+                    Some(consistency_proof(m, &leaves[..n])),
+                    "consistency {m} -> {n}"
+                );
+            }
+        }
+        assert_eq!(tree.root_at(71), None);
+        assert_eq!(tree.audit_path(3, 71), None);
+        assert_eq!(tree.audit_path(70, 70), None);
+        assert_eq!(tree.consistency_proof(1, 71), None);
+        assert_eq!(MerkleLevels::new().root(), [0u8; 32]);
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(64))]
+
+        /// Over random sizes and leaf contents, the incremental root, a
+        /// random audit path and a random consistency proof equal the O(n)
+        /// reference byte for byte, at the full size and at a random earlier
+        /// one; and a tree rebuilt from the same leaves (the boot replay)
+        /// is the same tree.
+        #[test]
+        fn incremental_equals_reference(
+            leaves in proptest::collection::vec(
+                proptest::collection::vec(any::<u8>(), 0..40), 1..600),
+            pick in any::<(usize, usize, usize)>(),
+        ) {
+            let tree = build(&leaves);
+            let n = leaves.len();
+            prop_assert_eq!(tree.root(), root(&leaves));
+            let earlier = pick.0 % (n + 1);
+            prop_assert_eq!(tree.root_at(earlier), Some(root(&leaves[..earlier])));
+            let index = pick.1 % n;
+            prop_assert_eq!(tree.audit_path(index, n), Some(audit_path(&leaves, index)));
+            if earlier > 0 {
+                let i = pick.2 % earlier;
+                prop_assert_eq!(
+                    tree.audit_path(i, earlier),
+                    Some(audit_path(&leaves[..earlier], i))
+                );
+            }
+            prop_assert_eq!(
+                tree.consistency_proof(earlier, n),
+                Some(consistency_proof(earlier, &leaves))
+            );
+            let replayed = build(&leaves);
+            prop_assert_eq!(&replayed, &tree);
+        }
+    }
 }
 
 #[cfg(test)]

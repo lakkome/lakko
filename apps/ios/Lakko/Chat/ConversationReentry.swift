@@ -1208,9 +1208,14 @@ public enum ConversationReentryRules {
     public static let gapHistoryLookRetentionMs: UInt64 = 30 * 24 * 60 * 60 * 1000
 
     /// What a look for `look` does at `nowMs`.
-    public static func gapLookVerdict(_ look: ReentryGapLook, nowMs: UInt64) -> ReentryGapLookVerdict {
+    /// `intervalMs` (R4, 2026-11-30): ``gapHistoryLookIntervalMs``, or the
+    /// fast-read interval in the first minutes after this device's own
+    /// reset.
+    public static func gapLookVerdict(
+        _ look: ReentryGapLook, nowMs: UInt64, intervalMs: UInt64 = gapHistoryLookIntervalMs
+    ) -> ReentryGapLookVerdict {
         if nowMs >= look.gapToMs &+ gapHistoryLookRetentionMs { return .drop }
-        if let last = look.lastLookMs, nowMs < last &+ gapHistoryLookIntervalMs { return .wait }
+        if let last = look.lastLookMs, nowMs < last &+ intervalMs { return .wait }
         return .look
     }
 
