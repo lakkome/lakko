@@ -64,5 +64,84 @@ class PasskeyRowsTest {
         assertEquals("protect.passkey.face_unlock.body", PasskeyRowKind.FACE_UNLOCK.bodyKey)
         assertEquals("protect.passkey.screen_lock.title", PasskeyRowKind.SCREEN_LOCK.titleKey)
         assertEquals("protect.passkey.screen_lock.body", PasskeyRowKind.SCREEN_LOCK.bodyKey)
+        assertEquals("protect.passkey.fingerprint.password", PasskeyRowKind.FINGERPRINT.passwordKey)
+        assertEquals("protect.passkey.face_unlock.password", PasskeyRowKind.FACE_UNLOCK.passwordKey)
+        assertEquals("protect.passkey.screen_lock.password", PasskeyRowKind.SCREEN_LOCK.passwordKey)
+    }
+
+    @Test
+    fun `a tap opens the system sheet at once while a fresh proof is live`() {
+        // Right after sign-up, or a password sign-in in the last ten minutes.
+        assertEquals(PasskeyRowTap.SHEET, passkeyRowTap(freshProofLive = true))
+    }
+
+    @Test
+    fun `a tap asks for the password first only without a live proof`() {
+        assertEquals(PasskeyRowTap.PASSWORD, passkeyRowTap(freshProofLive = false))
+    }
+
+    @Test
+    fun `after the sheet the step says only what the person needs`() {
+        assertEquals(PasskeyRowAfter.Nothing, passkeyRowAfter(PasskeyRowOutcome.ADDED))
+        // "Not turned on. Try again or choose another way.", no error styling.
+        assertEquals(
+            PasskeyRowAfter.Line("protect.passkey.cancelled", error = false),
+            passkeyRowAfter(PasskeyRowOutcome.CANCELLED),
+        )
+        // The proof ran out between the tap and the server: the password screen.
+        assertEquals(PasskeyRowAfter.AskPassword, passkeyRowAfter(PasskeyRowOutcome.PROOF_REFUSED))
+        assertEquals(
+            PasskeyRowAfter.Line("protect.passkey.failed", error = true),
+            passkeyRowAfter(PasskeyRowOutcome.FAILED),
+        )
+        assertEquals(
+            PasskeyRowAfter.Line("protect.passkey.already", error = true),
+            passkeyRowAfter(PasskeyRowOutcome.ALREADY_EXISTS),
+        )
+        // The passkey was made but its keys were not stored: said, not an error.
+        assertEquals(
+            PasskeyRowAfter.Line("protect.passkey.no_keys", error = false),
+            passkeyRowAfter(PasskeyRowOutcome.NO_KEYS),
+        )
+    }
+
+    @Test
+    fun `anything thrown after the passkey was made tells the missing keys`() {
+        // A second system sheet closed while storing the keys, or any other
+        // failure after the creation: the passkey exists, its keys do not.
+        for (thrown in PasskeyRowOutcome.entries) {
+            assertEquals(PasskeyRowOutcome.NO_KEYS, passkeyRowOutcomeAfterThrow(made = true, thrown = thrown))
+        }
+        // Before it, the failure stands (the first sheet closed, and so on).
+        assertEquals(PasskeyRowOutcome.CANCELLED, passkeyRowOutcomeAfterThrow(false, PasskeyRowOutcome.CANCELLED))
+        assertEquals(PasskeyRowOutcome.FAILED, passkeyRowOutcomeAfterThrow(false, PasskeyRowOutcome.FAILED))
+    }
+
+    @Test
+    fun `a passkey whose keys were not stored is told under its row`() {
+        assertEquals(PasskeyRowOutcome.ADDED, passkeyRowOutcomeOf(me.lakko.app.webauthn.PasskeyKeysStoreEnd.Stored))
+        // A provider with no secret signs in only, by design: no line here.
+        assertEquals(PasskeyRowOutcome.ADDED, passkeyRowOutcomeOf(me.lakko.app.webauthn.PasskeyKeysStoreEnd.NoPrf))
+        val untold = me.lakko.app.webauthn.PasskeyKeysStoreEnd.entries.filter {
+            it != me.lakko.app.webauthn.PasskeyKeysStoreEnd.Stored &&
+                it != me.lakko.app.webauthn.PasskeyKeysStoreEnd.NoPrf &&
+                passkeyRowOutcomeOf(it) != PasskeyRowOutcome.NO_KEYS
+        }
+        assertEquals(emptyList<me.lakko.app.webauthn.PasskeyKeysStoreEnd>(), untold)
+    }
+
+    @Test
+    fun `no line after the sheet says passkey, except the one naming Settings, Passkeys`() {
+        val catalog = listOf("src/main/assets/l10n/source.json", "app/src/main/assets/l10n/source.json")
+            .map { java.io.File(it) }.first { it.exists() }.readText()
+        for (outcome in PasskeyRowOutcome.entries) {
+            val line = passkeyRowAfter(outcome) as? PasskeyRowAfter.Line ?: continue
+            val at = catalog.indexOf("\"${line.key}\": {")
+            assertEquals("missing catalog key ${line.key}", true, at >= 0)
+            // Points to the screen by its name, which keeps the word (19.1a).
+            if (outcome == PasskeyRowOutcome.NO_KEYS) continue
+            val text = Regex("\"text\"\\s*:\\s*\"([^\"]*)\"").find(catalog, at)!!.groupValues[1]
+            assertEquals("${line.key} says passkey: $text", false, text.contains("passkey", ignoreCase = true))
+        }
     }
 }

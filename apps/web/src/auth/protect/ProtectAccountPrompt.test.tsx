@@ -39,19 +39,34 @@ vi.mock("../webauthn-client", () => ({
 // Which app this build is: the desktop app shows no passkey row.
 const platform = { desktop: false };
 vi.mock("../../platform", () => ({ isDesktop: () => platform.desktop }));
-vi.mock("../SignupPhrasePrompt", () => ({
-  PasskeyOffer: (props: { onAdded?: () => void; onDone: () => void; onCancelled?: () => void }) => (
-    <>
-      <button
-        data-testid="passkey-offer"
-        onClick={() => {
-          props.onAdded?.();
-          props.onDone();
-        }}
-      />
-      <button data-testid="passkey-cancel" onClick={() => props.onCancelled?.()} />
-    </>
-  ),
+// The fresh-auth proof a passkey row needs: live or not, and what the
+// password screen's Continue yields. Its block is stood in for.
+const proof = { live: true, grant: "grant" as string | null, ensured: 0 };
+vi.mock("../proof-gate", () => ({
+  createProofGate: () => ({
+    proofLive: () => proof.live,
+    view: () => ({ ready: true }),
+    clear: () => {},
+    failed: () => ({ kind: "other" }),
+    ensure: () => {
+      proof.ensured += 1;
+      return Promise.resolve(proof.grant);
+    },
+  }),
+}));
+vi.mock("../ProofBlock", () => ({ ProofBlock: () => <div data-testid="proof-block" /> }));
+// The ceremony itself (`passkey-turn-on.ts`): what the system sheet did.
+const ceremony = {
+  result: { kind: "added", keysFailed: false } as { kind: string; key?: string; keysFailed?: boolean },
+  run: vi.fn(),
+};
+vi.mock("./passkey-turn-on", () => ({
+  usePasskeyTurnOn: () => ({
+    run: (...args: unknown[]) => {
+      ceremony.run(...args);
+      return Promise.resolve(ceremony.result);
+    },
+  }),
 }));
 
 import { all, installLocalStorage, one, present, renderUi, settle } from "../../test/ui";
@@ -89,6 +104,11 @@ const notes = (): string[] => all(".lk-warning-note").map((el) => el.textContent
 
 beforeEach(() => {
   installLocalStorage();
+  proof.live = true;
+  proof.grant = "grant";
+  proof.ensured = 0;
+  ceremony.result = { kind: "added", keysFailed: false };
+  ceremony.run.mockReset();
   platform.desktop = false;
   delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential;
   auth.finishProtectStep.mockClear();
@@ -222,24 +242,94 @@ describe("Continue", () => {
     expect(rowButtons()[1]?.textContent).toContain("Screen lock");
   });
 
-  it("a created passkey returns to the step with its row marked Done", async () => {
+  it("tapping a passkey row with a live proof opens the system sheet at once, no screen in between", async () => {
     known();
     await show();
+    const heading = one("h1").textContent;
+    ceremony.run.mockImplementation(() => notePasskeyCount("acct", 1));
     rowButtons()[1]?.click();
-    notePasskeyCount("acct", 1);
-    one<HTMLButtonElement>('[data-testid="passkey-offer"]').click();
+    // Synchronously: the step is still on screen, no card titled "Add a passkey".
+    expect(one("h1").textContent).toBe(heading);
+    await settle();
+    expect(ceremony.run).toHaveBeenCalledTimes(1);
     expect(rows()[1]).toBe("Screen lock Done");
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(false);
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
+    expect((document.body.textContent ?? "").toLowerCase().includes("passkey")).toBe(false);
   });
 
-  it("a closed passkey sheet returns to the step with one plain line and nothing done", async () => {
+  it("asks for the password first only without a live proof, titled with the row", async () => {
+    proof.live = false;
     known();
     await show();
     rowButtons()[1]?.click();
-    one<HTMLButtonElement>('[data-testid="passkey-cancel"]').click();
-    expect(all("p").some((p) => p.textContent === "No passkey was added.")).toBe(true);
+    expect(one("h1").textContent).toBe("Screen lock");
+    expect(document.body.textContent).toContain("Enter your password to turn on screen lock.");
+    expect(present('[data-testid="proof-block"]')).toBe(true);
+    expect(ceremony.run).not.toHaveBeenCalled();
+    button("Continue")?.click();
+    await settle();
+    expect(proof.ensured).toBe(1);
+    expect(ceremony.run).toHaveBeenCalledTimes(1);
+    // Back on the step.
+    expect(one("h1").textContent).toBe("Add a second way to get back in");
+  });
+
+  it("a wrong or missing password keeps the password screen and runs nothing", async () => {
+    proof.live = false;
+    proof.grant = null;
+    known();
+    await show();
+    rowButtons()[1]?.click();
+    button("Continue")?.click();
+    await settle();
+    expect(ceremony.run).not.toHaveBeenCalled();
+    expect(one("h1").textContent).toBe("Screen lock");
+  });
+
+  it("the Your phone row's password line says continue", async () => {
+    (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential = {
+      isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(false),
+    };
+    proof.live = false;
+    known();
+    await show();
+    rowButtons()[1]?.click();
+    expect(one("h1").textContent).toBe("Your phone");
+    expect(document.body.textContent).toContain("Enter your password to continue.");
+  });
+
+  it("a closed system sheet returns to the step with one plain line under the row and nothing done", async () => {
+    ceremony.result = { kind: "cancelled" };
+    known();
+    await show();
+    rowButtons()[1]?.click();
+    await settle();
+    expect(all("p").some((p) => p.textContent === "Not turned on. Try again or choose another way.")).toBe(true);
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a row turned on whose keys could not be stored is Done, with the line saying what to fix", async () => {
+    ceremony.result = { kind: "added", keysFailed: true };
+    ceremony.run.mockImplementation(() => notePasskeyCount("acct", 1));
+    known();
+    await show();
+    rowButtons()[1]?.click();
+    await settle();
+    expect(rows()[1]).toBe("Screen lock Done");
+    expect(document.body.textContent).toContain(
+      "Turned on for signing in, but it cannot bring back your chats yet. Fix it in Settings, Passkeys.",
+    );
+  });
+
+  it("a failed turn-on says so under the row without the word passkey", async () => {
+    ceremony.result = { kind: "failed", key: "protect.passkey.failed" };
+    known();
+    await show();
+    rowButtons()[1]?.click();
+    await settle();
+    expect(document.body.textContent).toContain("Could not turn it on. Try again, or choose another way.");
+    expect((document.body.textContent ?? "").toLowerCase().includes("passkey")).toBe(false);
   });
 
   it("pressing it leaves the 'Your chats depend on your password' dialog due on this device", async () => {

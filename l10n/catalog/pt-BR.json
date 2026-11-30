@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "Nenhuma chave de acesso foi adicionada.",
+      "text": "Não foi ativado. Tente de novo ou escolha outra forma.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "Não foi possível ativar. Tente de novo ou escolha outra forma.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Este dispositivo já está configurado para esta conta.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Ativado para entrar, mas ainda não consegue trazer de volta suas conversas. Corrija em Configurações, Chaves de acesso.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Digite sua senha para ativar o Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Digite sua senha para ativar o Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Digite sua senha para ativar a impressão digital.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Digite sua senha para ativar o desbloqueio facial.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Digite sua senha para ativar o Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "Digite sua senha para ativar o bloqueio de tela.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "Digite sua senha para continuar.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

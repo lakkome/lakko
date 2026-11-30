@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "کلید عبوری افزوده نشد.",
+      "text": "روشن نشد. دوباره امتحان کنید یا راه دیگری را انتخاب کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "روشن نشد. دوباره امتحان کنید یا راه دیگری را انتخاب کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "این دستگاه از قبل برای این حساب تنظیم شده است.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "برای ورود روشن شد، اما هنوز نمی‌تواند گفتگوهایتان را برگرداند. آن را در تنظیمات، کلیدهای عبور درست کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "برای روشن کردن Face ID رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "برای روشن کردن Touch ID رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "برای روشن کردن اثر انگشت رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "برای روشن کردن باز کردن قفل با چهره رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "برای روشن کردن Windows Hello رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "برای روشن کردن قفل صفحه رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "برای ادامه رمز عبورتان را وارد کنید.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

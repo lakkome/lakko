@@ -82,9 +82,9 @@ struct LakkoConfirmDialog: View {
 /// recovery phrase and no "Your chats depend on your password" here
 /// (2026-11-29, maintainer): the dialog after the step offers the phrase.
 /// No `Not now`: `Continue` is the only way off the step and stays disabled
-/// until one of the three is done. The same
-/// screen is the Settings entry (no `Continue`) and the step the landing
-/// rule puts in front of the app (19.1c, `required`).
+/// until one of the three is done. The same screen is the step the landing
+/// rule puts in front of the app (19.1c, `required`); both are drawn by
+/// ``SignupProtectScreen``, whose passkey row runs ``ProtectPasskeyFlow``.
 struct ProtectAccountScreen: View {
     @ObservedObject var center: AccountProtectionCenter
     /// The account has a username (a guest is offered neither the email nor

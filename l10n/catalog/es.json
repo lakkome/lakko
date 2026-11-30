@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "No se añadió ninguna llave de acceso.",
+      "text": "No se activó. Inténtalo de nuevo o elige otra forma.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "No se pudo activar. Inténtalo de nuevo o elige otra forma.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Este dispositivo ya está configurado para esta cuenta.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Activado para iniciar sesión, pero aún no puede recuperar tus chats. Arréglalo en Ajustes, Llaves de acceso.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Escribe tu contraseña para activar Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Escribe tu contraseña para activar Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Escribe tu contraseña para activar la huella digital.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Escribe tu contraseña para activar el desbloqueo facial.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Escribe tu contraseña para activar Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "Escribe tu contraseña para activar el bloqueo de pantalla.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "Escribe tu contraseña para continuar.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

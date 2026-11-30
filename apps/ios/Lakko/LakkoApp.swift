@@ -1467,8 +1467,6 @@ enum TabRoute: Hashable {
     case devices
     case addDevice
     case recoveryFactors
-    /// ADR-0075 — "Protect your account" behind the banner's `Protect it`.
-    case protectAccount
     /// Settings > Account > Recovery email: add or replace, or (`remove`)
     /// the removal confirmation.
     case recoveryEmail(remove: Bool)
@@ -2906,14 +2904,6 @@ private struct SessionRoot: View, Equatable {
                 authRepository: authRepository,
                 center: services.accountProtection,
                 onOpen: { push($0, on: tab) }
-            )
-        case .protectAccount:
-            ProtectAccountScreen(
-                center: services.accountProtection,
-                hasUsername: !account.username.isEmpty,
-                onAddEmail: { push(.recoveryEmail(remove: false), on: tab) },
-                onAddAuthenticator: { push(.authenticator, on: tab) },
-                onAddPasskey: { push(.passkeys, on: tab) }
             )
         case .authenticator:
             // UX 19.1b — the same screen the sign-up step shows.

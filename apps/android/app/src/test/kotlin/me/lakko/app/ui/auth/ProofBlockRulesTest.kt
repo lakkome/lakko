@@ -204,6 +204,8 @@ class ProofBlockRulesTest {
             ProofSurface.ChangeUsername to "chat.record.cancelled",
             // UX 19.1b: the same.
             ProofSurface.AddTotp to "chat.record.cancelled",
+            // UX 19.1a: a passkey row's password screen; no gesture there.
+            ProofSurface.TurnOnUnlock to "chat.record.cancelled",
         )
         assertEquals(ProofSurface.entries.toSet(), expected.keys)
         for ((surface, key) in expected) {
@@ -263,6 +265,8 @@ class ProofBlockRulesTest {
         assertEquals("proof.change_password.help", proofCopy(ProofSurface.ChangePassword).helper)
         assertEquals("proof.recovery_email.help", proofCopy(ProofSurface.RecoveryEmail).helper)
         assertEquals("proof.save_phrase.help", proofCopy(ProofSurface.SavePhrase).helper)
+        // UX 19.1a: the screen's own line says it, so no helper at all.
+        assertEquals("", proofCopy(ProofSurface.TurnOnUnlock).helper)
         assertEquals("proof.username.help", proofCopy(ProofSurface.ChangeUsername).helper)
     }
 
@@ -270,7 +274,8 @@ class ProofBlockRulesTest {
     fun `every key of the copy table and the surface labels is in the catalog`() {
         val keys = ProofSurface.entries.flatMap {
             val copy = proofCopy(it)
-            listOf(copy.helper, copy.wrongPassword, copy.cancelled, copy.generic)
+            // An empty helper is "no helper" (UX 19.1a's passkey rows).
+            listOf(copy.helper, copy.wrongPassword, copy.cancelled, copy.generic).filter { key -> key.isNotEmpty() }
         } + PASSWORD_CHANGE_USE_WORDS +
             deleteButtonLabel(deleting = true, checking = false) +
             deleteButtonLabel(deleting = false, checking = true) +

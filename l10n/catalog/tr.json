@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "Geçiş anahtarı eklenmedi.",
+      "text": "Açılmadı. Tekrar deneyin veya başka bir yol seçin.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "Açılamadı. Tekrar deneyin veya başka bir yol seçin.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Bu cihaz bu hesap için zaten ayarlı.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Giriş için açıldı, ancak henüz sohbetlerinizi geri getiremiyor. Ayarlar, Geçiş anahtarları bölümünden düzeltin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Face ID'yi açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Touch ID'yi açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Parmak izini açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Yüzle kilit açmayı açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Windows Hello'yu açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "Ekran kilidini açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "Devam etmek için şifrenizi girin.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

@@ -9260,8 +9260,48 @@
       "comment": "Row title on the protect-your-account step."
     },
     "protect.passkey.cancelled": {
-      "text": "No passkey was added.",
-      "comment": "Plain line under the passkey row on the 'Protect your account' step after the person closed the system passkey sheet. Not an error."
+      "text": "Not turned on. Try again or choose another way.",
+      "comment": "Plain line under the row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step after the person closed the system sheet that turns it on. Not an error. The word 'passkey' is deliberately absent."
+    },
+    "protect.passkey.failed": {
+      "text": "Could not turn it on. Try again, or choose another way.",
+      "comment": "Line under a row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step when turning it on failed for a reason other than the person closing the system sheet. The word 'passkey' is deliberately absent."
+    },
+    "protect.passkey.already": {
+      "text": "This device is already set up for this account.",
+      "comment": "Line under a row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step when the system says this device already holds a sign-in key for this account. The word 'passkey' is deliberately absent."
+    },
+    "protect.passkey.no_keys": {
+      "text": "Turned on for signing in, but it cannot bring back your chats yet. Fix it in Settings, Passkeys.",
+      "comment": "Line under a row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step when the row was turned on (it signs in) but storing the keys that bring back chats failed. 'Settings, Passkeys' names the screen Settings > Passkeys, where it is fixed."
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Enter your password to turn on Face ID.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Enter your password to turn on Touch ID.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Enter your password to turn on fingerprint.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Enter your password to turn on face unlock.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Enter your password to turn on Windows Hello.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "Enter your password to turn on screen lock.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.phone.password": {
+      "text": "Enter your password to continue.",
+      "comment": "Line on the password screen before the browser shows a code to scan with the person's phone (row 'Your phone' of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes."
     },
     "protect.passkey.face_id.title": {
       "text": "Face ID",

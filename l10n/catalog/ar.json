@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "لم يُضَف أي مفتاح مرور.",
+      "text": "لم يتم التفعيل. حاول مرة أخرى أو اختر طريقة أخرى.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "تعذّر التفعيل. حاول مرة أخرى أو اختر طريقة أخرى.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "هذا الجهاز مُعدّ بالفعل لهذا الحساب.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "تم التفعيل لتسجيل الدخول، لكنه لا يستطيع بعد استعادة محادثاتك. أصلح ذلك من الإعدادات، مفاتيح المرور.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "أدخل كلمة المرور لتفعيل Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "أدخل كلمة المرور لتفعيل Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "أدخل كلمة المرور لتفعيل بصمة الإصبع.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "أدخل كلمة المرور لتفعيل فتح القفل بالوجه.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "أدخل كلمة المرور لتفعيل Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "أدخل كلمة المرور لتفعيل قفل الشاشة.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "أدخل كلمة المرور للمتابعة.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

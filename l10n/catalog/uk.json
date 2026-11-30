@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "Ключ доступу не додано.",
+      "text": "Не ввімкнено. Спробуйте ще раз або виберіть інший спосіб.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "Не вдалося ввімкнути. Спробуйте ще раз або виберіть інший спосіб.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Цей пристрій уже налаштовано для цього акаунта.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Увімкнено для входу, але поки не може повернути ваші чати. Виправте це в Налаштуваннях, розділ «Ключі доступу».",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Введіть пароль, щоб увімкнути Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Введіть пароль, щоб увімкнути Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Введіть пароль, щоб увімкнути вхід за відбитком пальця.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Введіть пароль, щоб увімкнути розблокування обличчям.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Введіть пароль, щоб увімкнути Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "Введіть пароль, щоб увімкнути вхід через блокування екрана.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "Введіть пароль, щоб продовжити.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

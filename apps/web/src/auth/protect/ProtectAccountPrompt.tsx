@@ -28,7 +28,9 @@ import { createResource, createSignal, createUniqueId, For, Match, onMount, Show
 import { useAuth } from "../AuthContext";
 import { TotpSetup } from "../RecoveryFactors";
 import { ownSealFacts } from "../seal/own-seals";
-import { PasskeyOffer } from "../SignupPhrasePrompt";
+import { PROOF_COPY } from "../fresh-auth";
+import { createProofGate } from "../proof-gate";
+import { ProofBlock } from "../ProofBlock";
 import { WebauthnClient } from "../webauthn-client";
 import { t } from "../../l10n";
 import { isDesktop } from "../../platform";
@@ -39,6 +41,7 @@ import { accountFactors, refreshFactors } from "./factors";
 import { plainStore } from "./local";
 import { WarningNote } from "./PasswordOnlyNotice";
 import { browserPasskeyRows, PASSKEY_ROW, readPasskeyDeviceFacts, type PasskeyRowKind } from "./passkey-rows";
+import { usePasskeyTurnOn } from "./passkey-turn-on";
 import { phraseProtectedHere, protectionStatus } from "./protection-state";
 import {
   protectStepCanContinue,
@@ -63,8 +66,19 @@ function rowView(choice: ProtectFactorRow, kind: PasskeyRowKind | null): { icon:
 export default function ProtectAccountPrompt(): JSX.Element {
   const auth = useAuth();
   const [picked, setPicked] = createSignal<ProtectFactorRow | null>(null);
-  // The system passkey sheet was closed: one plain line under the row.
-  const [passkeyCancelled, setPasskeyCancelled] = createSignal(false);
+  // UX 19.1a "Tapping a row" (2026-11-30): a passkey row opens the system
+  // sheet at once; the password screen comes first only when no fresh-auth
+  // proof is live. No screen of this flow says "passkey".
+  const [passwordFor, setPasswordFor] = createSignal<PasskeyRowKind | null>(null);
+  const [turningOn, setTurningOn] = createSignal<PasskeyRowKind | null>(null);
+  // The one line under a passkey row after it was tapped: the sheet was
+  // closed ("Not turned on. ..."), or turning it on failed.
+  const [passkeyLine, setPasskeyLine] = createSignal<{
+    readonly kind: PasskeyRowKind;
+    readonly key: string;
+    readonly error: boolean;
+  } | null>(null);
+  const turnOnner = usePasskeyTurnOn();
   const continueHelpId = createUniqueId();
   // The passkey rows are named by what unlocks this device (UX 19.1a,
   // 2026-11-30); none while the browser has not answered yet.
@@ -100,6 +114,18 @@ export default function ProtectAccountPrompt(): JSX.Element {
     })(),
   );
 
+  // The proof a passkey needs (a fresh-auth grant, UX 17.1). Its block is
+  // drawn only on the password screen; the line above the field there is
+  // the row's own (`protect.passkey.<row>.password`).
+  const gate = createProofGate({
+    auth,
+    copy: { ...PROOF_COPY.addPasskey, helpKey: null },
+    offerPasskey: false,
+    busy: () => turningOn() !== null,
+    sessionToken: () => null,
+    usernameKnown: hasUsername,
+  });
+
   function refresh(): void {
     const acct = account();
     const token = auth.identitySecrets()?.sessionToken ?? null;
@@ -112,9 +138,66 @@ export default function ProtectAccountPrompt(): JSX.Element {
     setPicked(null);
     refresh();
   }
-  function open(row: ProtectFactorRow): void {
-    setPasskeyCancelled(false);
+  function open(row: ProtectFactorRow, kind: PasskeyRowKind | null = null): void {
+    setPasskeyLine(null);
+    if (row === "passkey" && kind !== null) {
+      openPasskey(kind);
+      return;
+    }
     setPicked(row);
+  }
+
+  /** A passkey row: the sheet now, or the password screen first. */
+  function openPasskey(kind: PasskeyRowKind): void {
+    if (turningOn() !== null) return;
+    if (gate.proofLive()) {
+      void turnOn(kind);
+    } else {
+      gate.clear();
+      setPasswordFor(kind);
+    }
+  }
+
+  function leavePasswordScreen(): void {
+    gate.clear();
+    setPasswordFor(null);
+  }
+
+  /** Obtain the grant (live, or from the password just typed) and run the
+   *  ceremony; then back on the step, or the password screen with the
+   *  gate's line when the proof did not hold. */
+  async function turnOn(kind: PasskeyRowKind): Promise<void> {
+    if (turningOn() !== null) return;
+    setTurningOn(kind);
+    try {
+      const grant = await gate.ensure();
+      if (grant === null) {
+        // The gate's line says why; on the step, that is the password screen.
+        setPasswordFor(kind);
+        return;
+      }
+      const result = await turnOnner.run(gate, grant);
+      switch (result.kind) {
+        case "added":
+          leavePasswordScreen();
+          if (result.keysFailed) setPasskeyLine({ kind, key: "protect.passkey.no_keys", error: true });
+          refresh();
+          return;
+        case "cancelled":
+          leavePasswordScreen();
+          setPasskeyLine({ kind, key: "protect.passkey.cancelled", error: false });
+          return;
+        case "proof":
+          setPasswordFor(kind);
+          return;
+        case "failed":
+          leavePasswordScreen();
+          setPasskeyLine({ kind, key: result.key, error: true });
+          return;
+      }
+    } finally {
+      setTurningOn(null);
+    }
   }
   function onContinue(): void {
     if (!canContinue()) return;
@@ -123,7 +206,7 @@ export default function ProtectAccountPrompt(): JSX.Element {
     auth.finishProtectStep();
   }
 
-  const row = (choice: ProtectFactorRow, kind: PasskeyRowKind | null = null, last = true): JSX.Element => {
+  const row = (choice: ProtectFactorRow, kind: PasskeyRowKind | null = null): JSX.Element => {
     // Every passkey row is Done once the account has a passkey: any of them
     // signs in with it.
     const isDone = (): boolean => done().includes(choice);
@@ -152,15 +235,32 @@ export default function ProtectAccountPrompt(): JSX.Element {
           when={!isDone()}
           fallback={<div class="lk-method-row">{body()}</div>}
         >
-          <button type="button" class="lk-method-row" onClick={() => open(choice)}>
+          <button
+            type="button"
+            class="lk-method-row"
+            disabled={turningOn() !== null}
+            aria-busy={kind !== null && turningOn() === kind}
+            onClick={() => open(choice, kind)}
+          >
             {body()}
             <Icon name="chevron-forward" size={14} />
           </button>
         </Show>
-        <Show when={choice === "passkey" && last && passkeyCancelled() && !isDone()}>
-          <p class="lk-muted" role="status">
-            {t("protect.passkey.cancelled")}
-          </p>
+        {/* A Done row keeps only the line about its keys (no_keys). */}
+        <Show
+          when={
+            choice === "passkey" && (!isDone() || passkeyLine()?.key === "protect.passkey.no_keys")
+              ? passkeyLine()
+              : null
+          }
+        >
+          {(line) => (
+            <Show when={line().kind === kind}>
+              <p class={line().error ? "form-error" : "lk-muted"} role={line().error ? "alert" : "status"}>
+                {t(line().key)}
+              </p>
+            </Show>
+          )}
         </Show>
       </li>
     );
@@ -177,17 +277,25 @@ export default function ProtectAccountPrompt(): JSX.Element {
           <h1>{t("protect.totp.title")}</h1>
           <TotpSetup onDone={back} onBack={back} />
         </Match>
-        <Match when={picked() === "passkey"}>
-          {/* The existing passkey creation, which stores the keys for it, under
-              the sign-up's proof; then back to the step. */}
-          <PasskeyOffer
-            onAdded={refresh}
-            onDone={back}
-            onCancelled={() => {
-              setPasskeyCancelled(true);
-              back();
-            }}
-          />
+        <Match when={passwordFor()}>
+          {(kind) => (
+            <>
+              <h1>{t(PASSKEY_ROW[kind()].titleKey)}</h1>
+              <p class="lk-auth-lede">{t(PASSKEY_ROW[kind()].passwordKey)}</p>
+              <ProofBlock gate={gate} />
+              <button
+                type="button"
+                class="primary"
+                disabled={turningOn() !== null || !gate.view().ready}
+                onClick={() => void turnOn(kind())}
+              >
+                {t("protect.continue")}
+              </button>
+              <button type="button" class="ghost" disabled={turningOn() !== null} onClick={leavePasswordScreen}>
+                {t("common.back")}
+              </button>
+            </>
+          )}
         </Match>
         <Match when={true}>
           <h1>{t(titleKey)}</h1>
@@ -197,7 +305,7 @@ export default function ProtectAccountPrompt(): JSX.Element {
               {(choice) =>
                 choice === "passkey" ? (
                   <For each={passkeyRows()}>
-                    {(kind, i) => row(choice, kind, i() === passkeyRows().length - 1)}
+                    {(kind) => row(choice, kind)}
                   </For>
                 ) : (
                   row(choice)

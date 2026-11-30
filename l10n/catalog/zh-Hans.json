@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "未添加通行密钥。",
+      "text": "未开启。请重试或选择其他方式。",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "无法开启。请重试或选择其他方式。",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "这台设备已为此账号设置好。",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "已开启用于登录，但暂时无法找回你的聊天。请在“设置 > 通行密钥”中修复。",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "输入密码以开启 Face ID。",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "输入密码以开启 Touch ID。",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "输入密码以开启指纹。",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "输入密码以开启人脸解锁。",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "输入密码以开启 Windows Hello。",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "输入密码以开启屏幕锁。",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "输入密码以继续。",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

@@ -2824,6 +2824,17 @@ step. The authenticator-only warning stays, since it is about the factors.
   fingerprint or lock of the row. The same rows replace `Create a passkey`
   wherever this step is shown again (Settings, the landing rule of 19.1c).
   Settings > Passkeys keeps the word passkey.
+  **Tapping a row (2026-11-30, maintainer's review on the devices).** No
+  screen in this flow says "passkey". Tapping a row opens the system sheet
+  at once; there is no intermediate screen with an `Add a passkey` button.
+  A password is asked for first only when the session holds no live
+  fresh-auth grant (a sign-up or a password sign-in in the last ten
+  minutes holds one, so right after sign-up it is never asked); that
+  screen is titled with the row's title, says "Enter your password to
+  turn on Face ID." (the row's name in place of Face ID; `Screen lock`
+  reads "to turn on screen lock", `Your phone` "to continue") and has
+  `Continue`. Closing the system sheet returns to the step with the line
+  "Not turned on. Try again or choose another way." under the row.
 - **Order and badge (2026-11-28, maintainer's decision).** The email is
   last of the three: it is the weakest, since anyone who reads the mailbox
   can get in (it was first, with the `Recommended` badge, until then). The

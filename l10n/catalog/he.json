@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "לא נוסף מפתח גישה.",
+      "text": "לא הופעל. אפשר לנסות שוב או לבחור דרך אחרת.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "לא ניתן היה להפעיל. אפשר לנסות שוב או לבחור דרך אחרת.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "המכשיר הזה כבר מוגדר לחשבון הזה.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "הופעל לכניסה, אבל עדיין לא יכול להחזיר את הצ'אטים שלך. אפשר לתקן את זה בהגדרות, מפתחות גישה.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל את Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל את Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל טביעת אצבע.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל ביטול נעילה בזיהוי פנים.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל את Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל נעילת מסך.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "יש להזין את הסיסמה כדי להמשיך.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

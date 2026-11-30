@@ -39,6 +39,11 @@ public enum class ProofSurface {
     /** ADR-0076 - change the username. */
     ChangeUsername,
 
+    /** UX 19.1a ("Tapping a row", 2026-11-30) - a passkey row of the protect
+     *  step without a live proof: the screen's own line says what the
+     *  password is for, so the block has no helper and never says passkey. */
+    TurnOnUnlock,
+
     /** UX 19.1b - set up an authenticator app (one of the reset's factors,
      *  so a bare session may not add one). */
     AddTotp,
@@ -121,6 +126,14 @@ public fun proofCopy(surface: ProofSurface): ProofCopy = when (surface) {
         wrongPassword = "restore_identity.reset.error.wrong_password",
         cancelled = "chat.record.cancelled",
         generic = "settings.recovery.totp.error.generic",
+    )
+    // UX 19.1a: no helper (the screen's line says it); no passkey gesture
+    // is offered here (the account has none while the row is not done).
+    ProofSurface.TurnOnUnlock -> ProofCopy(
+        helper = "",
+        wrongPassword = "restore_identity.reset.error.wrong_password",
+        cancelled = "chat.record.cancelled",
+        generic = "common.error.unavailable",
     )
     // UX 18.6.
     ProofSurface.RemoveDevice -> ProofCopy(

@@ -52,7 +52,9 @@ class RecoveryEmailCatalogTest {
             "notice.secure.password_saved", "recall.phrase.wrong", "recovery_email.totp_warning",
             "protect.passkey.fingerprint.title", "protect.passkey.fingerprint.body",
             "protect.passkey.face_unlock.title", "protect.passkey.face_unlock.body",
-            "protect.passkey.screen_lock.title", "protect.passkey.screen_lock.body", "protect.done", "protect.continue",
+            "protect.passkey.screen_lock.title", "protect.passkey.screen_lock.body",
+            "protect.passkey.fingerprint.password", "protect.passkey.face_unlock.password",
+            "protect.passkey.screen_lock.password", "protect.done", "protect.continue",
             "account.keys_changed.finishing",
             "username.claim.title", "username.claim.body", "username.claim.password_help",
             "username.claim.save", "auth.signup.error.username_taken",
@@ -139,7 +141,7 @@ class RecoveryEmailCatalogTest {
         val screens = File(root, "me/lakko/app/ui/auth/AccountProtectionScreens.kt").readText()
         val step = screens.substring(
             screens.indexOf("public fun ProtectAccountStep("),
-            screens.indexOf("private enum class ProtectSub"),
+            screens.indexOf("private sealed interface ProtectSub"),
         )
         assertTrue("no phrase row", !step.contains("protect.phrase."))
         assertTrue("no password-only notice", !step.contains("PasswordOnlyNotice("))

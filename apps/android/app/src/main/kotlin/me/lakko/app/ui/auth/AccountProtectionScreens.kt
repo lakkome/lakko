@@ -609,6 +609,7 @@ public fun ProtectAccountStep(
     onFinished: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val stepContext = LocalContext.current
     var sub: ProtectSub by remember { mutableStateOf(ProtectSub.Choose) }
     val mailAvailable by produceState<Boolean?>(initialValue = null, repository) {
         value = repository.mailAvailable()
@@ -618,9 +619,8 @@ public fun ProtectAccountStep(
         hasUsername = hasUsername,
         passkeysSupported = ProofController.PASSKEYS_SUPPORTED,
     )
-    val context = LocalContext.current
     val passkeyKinds = remember(rows.passkey) {
-        val sensors = me.lakko.app.auth.unlockSensors(context.packageManager)
+        val sensors = me.lakko.app.auth.unlockSensors(stepContext.packageManager)
         me.lakko.app.auth.passkeyRows(
             passkeysSupported = rows.passkey,
             hasFingerprint = sensors.fingerprint,
@@ -630,7 +630,13 @@ public fun ProtectAccountStep(
     // What was finished on this step; a row already true of the account is
     // marked the same way.
     var doneHere by remember { mutableStateOf(me.lakko.app.auth.ProtectStepDone()) }
-    var passkeyCancelled by remember { mutableStateOf(false) }
+    // The line under the passkey row last tapped (cancelled, or an error).
+    var passkeyLine by remember {
+        mutableStateOf<Pair<me.lakko.app.auth.PasskeyRowKind, me.lakko.app.auth.PasskeyRowAfter.Line>?>(null)
+    }
+    // The system sheet is open (or the passkey is being stored).
+    var passkeyBusy by remember { mutableStateOf(false) }
+    val passkeyName = t("auth.signup.passkey.default_name")
     var finishing by remember { mutableStateOf(false) }
     val status by repository.recoveryEmail.collectAsStateWithLifecycle()
     val factors by repository.accountFactors.collectAsStateWithLifecycle()
@@ -643,6 +649,59 @@ public fun ProtectAccountStep(
     )
     // Only the wording of the authenticator-only note (a phrase saved earlier).
     val phraseSaved = seals?.phrase != null || repository.phraseProtected()
+
+    val context = stepContext
+    // The existing passkey creation, run from the row itself: the system
+    // sheet opens at once ("Tapping a row", 19.1a, 2026-11-30).
+    fun createPasskey(kind: me.lakko.app.auth.PasskeyRowKind) {
+        if (passkeyBusy) return
+        passkeyBusy = true
+        passkeyLine = null
+        scope.launch {
+            // Set once the passkey exists; anything thrown after it means
+            // the keys were not stored.
+            var made = false
+            val thrown = try {
+                val added = me.lakko.app.webauthn.WebauthnClient().use { client ->
+                    me.lakko.app.webauthn.addPasskeyWithKeys(
+                        context,
+                        repository,
+                        passkeyName,
+                        client,
+                        onAdded = {
+                            made = true
+                            doneHere = doneHere.copy(passkey = true)
+                        },
+                    )
+                }
+                null to me.lakko.app.auth.passkeyRowOutcomeOf(added.keys)
+            } catch (_: FreshAuthRequired) {
+                true to me.lakko.app.auth.PasskeyRowOutcome.PROOF_REFUSED
+            } catch (_: me.lakko.app.webauthn.WebauthnUserCancelledError) {
+                true to me.lakko.app.auth.PasskeyRowOutcome.CANCELLED
+            } catch (_: me.lakko.app.webauthn.PasskeyAlreadyExistsError) {
+                true to me.lakko.app.auth.PasskeyRowOutcome.ALREADY_EXISTS
+            } catch (cause: Throwable) {
+                if (cause is CancellationException) {
+                    passkeyBusy = false
+                    throw cause
+                }
+                Log.w("lakko-auth", "adding a passkey from the protect step failed: ${cause.javaClass.simpleName}")
+                true to me.lakko.app.auth.PasskeyRowOutcome.FAILED
+            }
+            val outcome = if (thrown.first == true) {
+                me.lakko.app.auth.passkeyRowOutcomeAfterThrow(made, thrown.second)
+            } else {
+                thrown.second
+            }
+            passkeyBusy = false
+            when (val after = me.lakko.app.auth.passkeyRowAfter(outcome)) {
+                me.lakko.app.auth.PasskeyRowAfter.Nothing -> Unit
+                is me.lakko.app.auth.PasskeyRowAfter.Line -> passkeyLine = kind to after
+                me.lakko.app.auth.PasskeyRowAfter.AskPassword -> sub = ProtectSub.PasskeyPassword(kind)
+            }
+        }
+    }
 
     when (sub) {
         ProtectSub.Email -> {
@@ -668,21 +727,18 @@ public fun ProtectAccountStep(
             )
             return
         }
-        ProtectSub.Passkey -> {
-            // The existing passkey creation flow, under sign-up's proof.
+        is ProtectSub.PasskeyPassword -> {
+            val kind = (sub as ProtectSub.PasskeyPassword).kind
             BackHandler(enabled = true) { sub = ProtectSub.Choose }
-            SignupPasskeyOffer(
+            PasskeyRowPasswordScreen(
                 repository = repository,
-                onDone = { sub = ProtectSub.Choose },
-                modifier = modifier,
-                onAdded = {
-                    passkeyCancelled = false
-                    doneHere = doneHere.copy(passkey = true)
-                },
-                onCancelled = {
-                    passkeyCancelled = true
+                kind = kind,
+                onBack = { sub = ProtectSub.Choose },
+                onProved = {
                     sub = ProtectSub.Choose
+                    createPasskey(kind)
                 },
+                modifier = modifier,
             )
             return
         }
@@ -720,20 +776,26 @@ public fun ProtectAccountStep(
                         title = t(kind.titleKey) + if (done.passkey) " · $doneMark" else "",
                         subtitle = t(kind.bodyKey),
                         onClick = {
-                            passkeyCancelled = false
-                            sub = ProtectSub.Passkey
+                            passkeyLine = null
+                            when (me.lakko.app.auth.passkeyRowTap(repository.freshProofLive())) {
+                                me.lakko.app.auth.PasskeyRowTap.SHEET -> createPasskey(kind)
+                                me.lakko.app.auth.PasskeyRowTap.PASSWORD -> sub = ProtectSub.PasskeyPassword(kind)
+                            }
                         },
-                        enabled = !done.passkey,
+                        enabled = !done.passkey && !passkeyBusy,
                     )
-                }
-                if (passkeyCancelled && !done.passkey) {
-                    // No error styling: nothing went wrong.
-                    Lead(
-                        t("protect.passkey.cancelled"),
-                        modifier = Modifier
+                    // The no-keys line belongs to a done row; the others only
+                    // stand while nothing was turned on.
+                    val line = passkeyLine?.takeIf {
+                        it.first == kind && (!done.passkey || it.second.key == "protect.passkey.no_keys")
+                    }?.second
+                    if (line != null) {
+                        val lineModifier = Modifier
                             .padding(horizontal = 16.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                        // The cancelled line has no error styling: nothing went wrong.
+                        if (line.error) FormError(t(line.key), lineModifier) else Lead(t(line.key), modifier = lineModifier)
+                    }
                 }
             }
             me.lakko.app.auth.ProtectMethod.EMAIL -> MethodRow(
@@ -778,7 +840,59 @@ public fun ProtectAccountStep(
     }
 }
 
-private enum class ProtectSub { Choose, Email, Totp, Passkey }
+private sealed interface ProtectSub {
+    data object Choose : ProtectSub
+    data object Email : ProtectSub
+    data object Totp : ProtectSub
+
+    /** The password screen of one passkey row (no live fresh-auth proof). */
+    data class PasskeyPassword(val kind: me.lakko.app.auth.PasskeyRowKind) : ProtectSub
+}
+
+/**
+ * The password asked for before a passkey row's system sheet, only when the
+ * session holds no live fresh-auth proof ("Tapping a row", 19.1a): titled
+ * with the row, "Enter your password to turn on fingerprint.", `Continue`.
+ * Never says "passkey". On a proof accepted, [onProved] opens the sheet.
+ */
+@Composable
+private fun PasskeyRowPasswordScreen(
+    repository: AuthRepository,
+    kind: me.lakko.app.auth.PasskeyRowKind,
+    onBack: () -> Unit,
+    onProved: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val proof = rememberProofController(repository, ProofSurface.TurnOnUnlock, key = kind.name)
+    var busy by remember { mutableStateOf(false) }
+    val submit: () -> Unit = submit@{
+        if (busy || !proof.view().mainEnabled) return@submit
+        busy = true
+        scope.launch {
+            try {
+                if (proof.ensure(context)) onProved()
+            } finally {
+                busy = false
+            }
+        }
+    }
+    AuthScaffold(title = t(kind.titleKey), onBack = onBack, modifier = modifier) {
+        Lead(t(kind.passwordKey))
+        Spacer(Modifier.height(16.dp))
+        ProofBlock(controller = proof, onSubmit = submit)
+        Spacer(Modifier.height(24.dp))
+        BusyButton(
+            label = t("protect.continue"),
+            busy = busy,
+            busyLabel = t("common.checking"),
+            enabled = proof.view().mainEnabled,
+            onClick = submit,
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
 
 /** The face, fingerprint or lock of a passkey row (19.1a). */
 @androidx.annotation.DrawableRes

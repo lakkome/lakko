@@ -60,32 +60,63 @@ export function browserPasskeyRows(f: PasskeyDeviceFacts): PasskeyRowKind[] {
   return ["screen_lock"];
 }
 
-/** Title, line and icon of each row (catalog keys of 2026-11-30). */
-export const PASSKEY_ROW: Record<PasskeyRowKind, { icon: IconName; titleKey: string; bodyKey: string }> = {
-  face_id: { icon: "face-id", titleKey: "protect.passkey.face_id.title", bodyKey: "protect.passkey.face_id.body" },
-  touch_id: { icon: "fingerprint", titleKey: "protect.passkey.touch_id.title", bodyKey: "protect.passkey.touch_id.body" },
+/** Title, line, icon and password-screen line of each row (catalog keys of
+ *  2026-11-30). */
+export const PASSKEY_ROW: Record<
+  PasskeyRowKind,
+  { icon: IconName; titleKey: string; bodyKey: string; passwordKey: string }
+> = {
+  face_id: {
+    icon: "face-id",
+    titleKey: "protect.passkey.face_id.title",
+    bodyKey: "protect.passkey.face_id.body",
+    passwordKey: "protect.passkey.face_id.password",
+  },
+  touch_id: {
+    icon: "fingerprint",
+    titleKey: "protect.passkey.touch_id.title",
+    bodyKey: "protect.passkey.touch_id.body",
+    passwordKey: "protect.passkey.touch_id.password",
+  },
   fingerprint: {
     icon: "fingerprint",
     titleKey: "protect.passkey.fingerprint.title",
     bodyKey: "protect.passkey.fingerprint.body",
+    passwordKey: "protect.passkey.fingerprint.password",
   },
   face_unlock: {
     icon: "face-id",
     titleKey: "protect.passkey.face_unlock.title",
     bodyKey: "protect.passkey.face_unlock.body",
+    passwordKey: "protect.passkey.face_unlock.password",
   },
   windows_hello: {
     icon: "lock",
     titleKey: "protect.passkey.windows_hello.title",
     bodyKey: "protect.passkey.windows_hello.body",
+    passwordKey: "protect.passkey.windows_hello.password",
   },
-  screen_lock: { icon: "lock", titleKey: "protect.passkey.screen_lock.title", bodyKey: "protect.passkey.screen_lock.body" },
-  phone: { icon: "smartphone-arrow", titleKey: "protect.passkey.phone.title", bodyKey: "protect.passkey.phone.body" },
+  screen_lock: {
+    icon: "lock",
+    titleKey: "protect.passkey.screen_lock.title",
+    bodyKey: "protect.passkey.screen_lock.body",
+    passwordKey: "protect.passkey.screen_lock.password",
+  },
+  phone: {
+    icon: "smartphone-arrow",
+    titleKey: "protect.passkey.phone.title",
+    bodyKey: "protect.passkey.phone.body",
+    passwordKey: "protect.passkey.phone.password",
+  },
 };
 
 /** Whether a platform string or user agent names Windows. */
-export function isWindowsPlatform(uaDataPlatform: string | undefined, userAgent: string | undefined): boolean {
-  if (typeof uaDataPlatform === "string" && uaDataPlatform.length > 0) return uaDataPlatform === "Windows";
+export function isWindowsPlatform(
+  uaDataPlatform: string | undefined,
+  userAgent: string | undefined,
+): boolean {
+  if (typeof uaDataPlatform === "string" && uaDataPlatform.length > 0)
+    return uaDataPlatform === "Windows";
   return typeof userAgent === "string" && /\bWindows\b/.test(userAgent);
 }
 
@@ -117,13 +148,26 @@ export async function askPlatformAuthenticator(
 }
 
 /** Read {@link PasskeyDeviceFacts} from this page. */
-export async function readPasskeyDeviceFacts(desktopApp: boolean, webauthn: boolean): Promise<PasskeyDeviceFacts> {
-  const nav: (Navigator & { userAgentData?: { platform?: string } }) | undefined =
+export async function readPasskeyDeviceFacts(
+  desktopApp: boolean,
+  webauthn: boolean,
+): Promise<PasskeyDeviceFacts> {
+  const nav:
+    (Navigator & { userAgentData?: { platform?: string } }) | undefined =
     typeof navigator === "undefined" ? undefined : navigator;
-  const windows = isWindowsPlatform(nav?.userAgentData?.platform, nav?.userAgent);
-  if (desktopApp || !webauthn) return { desktopApp, webauthn, platformAuthenticator: null, windows };
-  const pkc = (globalThis as { PublicKeyCredential?: { isUserVerifyingPlatformAuthenticatorAvailable?: () => Promise<boolean> } })
-    .PublicKeyCredential;
+  const windows = isWindowsPlatform(
+    nav?.userAgentData?.platform,
+    nav?.userAgent,
+  );
+  if (desktopApp || !webauthn)
+    return { desktopApp, webauthn, platformAuthenticator: null, windows };
+  const pkc = (
+    globalThis as {
+      PublicKeyCredential?: {
+        isUserVerifyingPlatformAuthenticatorAvailable?: () => Promise<boolean>;
+      };
+    }
+  ).PublicKeyCredential;
   const fn = pkc?.isUserVerifyingPlatformAuthenticatorAvailable;
   const platformAuthenticator = await askPlatformAuthenticator(
     typeof fn === "function" ? () => fn.call(pkc) : undefined,

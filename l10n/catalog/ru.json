@@ -8238,7 +8238,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "Ключ доступа не добавлен.",
+      "text": "Не включено. Попробуйте ещё раз или выберите другой способ.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "Не удалось включить. Попробуйте ещё раз или выберите другой способ.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Это устройство уже настроено для этого аккаунта.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Включено для входа, но пока не может вернуть ваши чаты. Исправьте это в Настройках, раздел «Ключи доступа».",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Введите пароль, чтобы включить Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Введите пароль, чтобы включить Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Введите пароль, чтобы включить вход по отпечатку пальца.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Введите пароль, чтобы включить разблокировку по лицу.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Введите пароль, чтобы включить Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "Введите пароль, чтобы включить вход через блокировку экрана.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "Введите пароль, чтобы продолжить.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {

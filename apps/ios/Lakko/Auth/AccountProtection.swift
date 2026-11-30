@@ -228,6 +228,17 @@ public enum PasskeyRowKind: Equatable, Sendable {
         }
     }
 
+    /// The line of the password screen shown before the system sheet when
+    /// no fresh-auth grant is live ("Enter your password to turn on Face
+    /// ID.").
+    public var passwordKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.password"
+        case .touchID: return "protect.passkey.touch_id.password"
+        case .screenLock: return "protect.passkey.screen_lock.password"
+        }
+    }
+
     /// The catalog key of the line under the title.
     public var bodyKey: String {
         switch self {

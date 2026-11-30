@@ -7946,7 +7946,47 @@
       "status": "machine"
     },
     "protect.passkey.cancelled": {
-      "text": "कोई पासकी नहीं जोड़ी गई।",
+      "text": "चालू नहीं हुआ। फिर से कोशिश करें या कोई दूसरा तरीका चुनें।",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "चालू नहीं हो सका। फिर से कोशिश करें या कोई दूसरा तरीका चुनें।",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "यह डिवाइस इस खाते के लिए पहले से सेट है।",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "साइन इन के लिए चालू हो गया, लेकिन अभी यह आपकी चैट वापस नहीं ला सकता। इसे सेटिंग्स, पासकी में ठीक करें।",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Face ID चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Touch ID चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "फ़िंगरप्रिंट चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "फ़ेस अनलॉक चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Windows Hello चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.password": {
+      "text": "स्क्रीन लॉक चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.phone.password": {
+      "text": "जारी रखने के लिए अपना पासवर्ड डालें।",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
