@@ -7945,16 +7945,64 @@
       "text": "ईमेल जोड़ें",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "अपने फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से साइन इन करें। कोई पासवर्ड याद रखने की ज़रूरत नहीं।",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "पासकी बनाएँ",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "कोई पासकी नहीं जोड़ी गई।",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "स्क्रीन की ओर देखकर फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "अपने फ़िंगरप्रिंट से फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "फ़िंगरप्रिंट",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "अपने फ़िंगरप्रिंट से फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "फ़ेस अनलॉक",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "स्क्रीन की ओर देखकर फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "अपने चेहरे, फ़िंगरप्रिंट या PIN से फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "स्क्रीन लॉक",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "उसी तरह फिर से अंदर आएँ जैसे आप यह डिवाइस अनलॉक करते हैं।",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "आपका फ़ोन",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "अपने फ़ोन से एक कोड स्कैन करें और कुंजी वहीं रखें।",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "नेटवर्क की प्रतीक्षा",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "इसके लिए आपकी पासकी चाहिए, और पासकी डेस्कटॉप ऐप में काम नहीं करतीं। यह अपने फ़ोन पर Lakko में या Lakko की वेबसाइट पर करें।",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "पासकी डेस्कटॉप ऐप में काम नहीं करतीं। उन्हें अपने फ़ोन पर Lakko में या Lakko की वेबसाइट पर जोड़ें, इस्तेमाल करें या हटाएँ।",
       "status": "machine"
     }
   },

@@ -177,6 +177,67 @@ public struct ProtectStep: Equatable {
     }
 }
 
+/// UX 19.1a, "The passkey row is named by what unlocks this device"
+/// (2026-11-30): the passkey row of the step is titled after the way this
+/// iPhone or iPad is unlocked. Every kind runs the same passkey creation;
+/// only the title, the line under it and the icon differ. On iOS exactly one
+/// of them is shown.
+public enum PasskeyRowKind: Equatable, Sendable {
+    case faceID
+    case touchID
+    case screenLock
+
+    /// What the device reports about how it is unlocked.
+    public enum Biometry: Equatable, Sendable {
+        case faceID
+        case touchID
+        /// No biometry the system can evaluate (none fitted, none enrolled,
+        /// or one this rule has no row for).
+        case none
+    }
+
+    /// The row's kind, or `nil` where no passkey row is shown at all.
+    ///
+    /// - Parameters:
+    ///   - biometry: what `LAContext` reports for
+    ///     `deviceOwnerAuthenticationWithBiometrics`.
+    ///   - hasPasscode: `deviceOwnerAuthentication` can be evaluated.
+    ///   - passkeysUsable: this device can use passkeys and the account has
+    ///     a username (the step's own condition for the row).
+    ///
+    /// A device with no passcode keeps the row as before this rule (iOS
+    /// refuses the creation itself and the step says so); it is titled
+    /// `Screen lock`, the generic row.
+    public static func decide(
+        biometry: Biometry, hasPasscode: Bool, passkeysUsable: Bool
+    ) -> PasskeyRowKind? {
+        guard passkeysUsable else { return nil }
+        switch biometry {
+        case .faceID: return .faceID
+        case .touchID: return .touchID
+        case .none: return .screenLock
+        }
+    }
+
+    /// The title's catalog key.
+    public var titleKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.title"
+        case .touchID: return "protect.passkey.touch_id.title"
+        case .screenLock: return "protect.passkey.screen_lock.title"
+        }
+    }
+
+    /// The catalog key of the line under the title.
+    public var bodyKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.body"
+        case .touchID: return "protect.passkey.touch_id.body"
+        case .screenLock: return "protect.passkey.screen_lock.body"
+        }
+    }
+}
+
 /// UX 19.1c — at every session landing an account with a username and none
 /// of the three is shown the step before the app.
 public enum FactorLanding {

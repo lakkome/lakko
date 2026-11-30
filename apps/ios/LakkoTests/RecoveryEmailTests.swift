@@ -1186,7 +1186,10 @@ final class RecoveryEmailTests: XCTestCase {
         let keys = [
             "protect.title", "protect.title_required", "protect.body", "protect.email.title",
             "protect.email.body", "protect.totp.title", "protect.totp.body",
-            "protect.passkey.title", "protect.passkey.body", "protect.passkey.cancelled",
+            "protect.passkey.face_id.title", "protect.passkey.face_id.body",
+            "protect.passkey.touch_id.title", "protect.passkey.touch_id.body",
+            "protect.passkey.screen_lock.title", "protect.passkey.screen_lock.body",
+            "protect.passkey.cancelled",
             "protect.phrase.title", "protect.phrase.body", "protect.continue",
             "protect.continue_needs", "protect.totp_only.warning", "protect.totp_only.warning_phrase",
             "protect.totp_only.remove_notice", "protect.totp_only.remove_notice_phrase",

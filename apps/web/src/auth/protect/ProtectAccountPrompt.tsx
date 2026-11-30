@@ -23,7 +23,7 @@
  *
  * Every decision is `protect-step.ts` and `factors.ts`.
  */
-import { createSignal, createUniqueId, For, Match, onMount, Show, Switch, type JSX } from "solid-js";
+import { createResource, createSignal, createUniqueId, For, Match, onMount, Show, Switch, type JSX } from "solid-js";
 
 import { useAuth } from "../AuthContext";
 import { TotpSetup } from "../RecoveryFactors";
@@ -31,12 +31,14 @@ import { ownSealFacts } from "../seal/own-seals";
 import { PasskeyOffer } from "../SignupPhrasePrompt";
 import { WebauthnClient } from "../webauthn-client";
 import { t } from "../../l10n";
+import { isDesktop } from "../../platform";
 import { AuthLayout } from "../../ui/AuthLayout";
 import { Icon, type IconName } from "../../ui/icons";
 import { isProtectStepOwed } from "./account-protection";
 import { accountFactors, refreshFactors } from "./factors";
 import { plainStore } from "./local";
 import { WarningNote } from "./PasswordOnlyNotice";
+import { browserPasskeyRows, PASSKEY_ROW, readPasskeyDeviceFacts, type PasskeyRowKind } from "./passkey-rows";
 import { phraseProtectedHere, protectionStatus } from "./protection-state";
 import {
   protectStepCanContinue,
@@ -48,13 +50,15 @@ import {
 } from "./protect-step";
 import { RecoveryEmailForm } from "./RecoveryEmailForm";
 
-const PASSKEYS_SUPPORTED = WebauthnClient.isWebauthnAvailable();
-
-const ROW: Record<ProtectFactorRow, { icon: IconName; titleKey: string; bodyKey: string }> = {
+const ROW: Record<Exclude<ProtectFactorRow, "passkey">, { icon: IconName; titleKey: string; bodyKey: string }> = {
   email: { icon: "envelope", titleKey: "protect.email.title", bodyKey: "protect.email.body" },
   totp: { icon: "smartphone", titleKey: "protect.totp.title", bodyKey: "protect.totp.body" },
-  passkey: { icon: "passkey", titleKey: "protect.passkey.title", bodyKey: "protect.passkey.body" },
 };
+
+/** The look of one row: a factor row, or one of the passkey rows. */
+function rowView(choice: ProtectFactorRow, kind: PasskeyRowKind | null): { icon: IconName; titleKey: string; bodyKey: string } {
+  return choice === "passkey" && kind !== null ? PASSKEY_ROW[kind] : ROW[choice as Exclude<ProtectFactorRow, "passkey">];
+}
 
 export default function ProtectAccountPrompt(): JSX.Element {
   const auth = useAuth();
@@ -62,6 +66,15 @@ export default function ProtectAccountPrompt(): JSX.Element {
   // The system passkey sheet was closed: one plain line under the row.
   const [passkeyCancelled, setPasskeyCancelled] = createSignal(false);
   const continueHelpId = createUniqueId();
+  // The passkey rows are named by what unlocks this device (UX 19.1a,
+  // 2026-11-30); none while the browser has not answered yet.
+  const [passkeyFacts] = createResource(() =>
+    readPasskeyDeviceFacts(isDesktop(), WebauthnClient.isWebauthnAvailable()),
+  );
+  const passkeyRows = (): PasskeyRowKind[] => {
+    const f = passkeyFacts();
+    return f === undefined ? [] : browserPasskeyRows(f);
+  };
 
   const account = (): { accountIdB64: string; username: string } | null => {
     const s = auth.state();
@@ -75,7 +88,7 @@ export default function ProtectAccountPrompt(): JSX.Element {
   const seals = () => ownSealFacts(accountId());
   const phraseSaved = (): boolean => seals()?.phrase === true || phraseProtectedHere(accountId());
   const rows = () =>
-    protectStepRows(protectionStatus(accountId())?.available ?? null, hasUsername(), PASSKEYS_SUPPORTED);
+    protectStepRows(protectionStatus(accountId())?.available ?? null, hasUsername(), passkeyRows().length > 0);
   const done = (): ProtectFactorRow[] => protectStepDone(factors());
   const canContinue = (): boolean => protectStepCanContinue(factors());
   const totpWarning = (): string | null => protectStepTotpWarning(factors(), phraseSaved());
@@ -110,22 +123,25 @@ export default function ProtectAccountPrompt(): JSX.Element {
     auth.finishProtectStep();
   }
 
-  const row = (choice: ProtectFactorRow): JSX.Element => {
+  const row = (choice: ProtectFactorRow, kind: PasskeyRowKind | null = null, last = true): JSX.Element => {
+    // Every passkey row is Done once the account has a passkey: any of them
+    // signs in with it.
     const isDone = (): boolean => done().includes(choice);
+    const view = rowView(choice, kind);
     const body = (): JSX.Element => (
       <>
         <span class="lk-card-row-icon">
-          <Icon name={ROW[choice].icon} size={20} />
+          <Icon name={view.icon} size={20} />
         </span>
         <span class="lk-method-row-body">
           <span class="lk-method-row-title">
-            {t(ROW[choice].titleKey)}
+            {t(view.titleKey)}
             <Show when={isDone()}>
               {" "}
               <span class="lk-badge muted">{t("protect.done")}</span>
             </Show>
           </span>
-          <span class="lk-method-row-sub">{t(ROW[choice].bodyKey)}</span>
+          <span class="lk-method-row-sub">{t(view.bodyKey)}</span>
         </span>
       </>
     );
@@ -141,7 +157,7 @@ export default function ProtectAccountPrompt(): JSX.Element {
             <Icon name="chevron-forward" size={14} />
           </button>
         </Show>
-        <Show when={choice === "passkey" && passkeyCancelled() && !isDone()}>
+        <Show when={choice === "passkey" && last && passkeyCancelled() && !isDone()}>
           <p class="lk-muted" role="status">
             {t("protect.passkey.cancelled")}
           </p>
@@ -177,7 +193,17 @@ export default function ProtectAccountPrompt(): JSX.Element {
           <h1>{t(titleKey)}</h1>
           <p class="lk-auth-lede">{t("protect.body")}</p>
           <ul class="lk-method-list">
-            <For each={rows()}>{(choice) => row(choice)}</For>
+            <For each={rows()}>
+              {(choice) =>
+                choice === "passkey" ? (
+                  <For each={passkeyRows()}>
+                    {(kind, i) => row(choice, kind, i() === passkeyRows().length - 1)}
+                  </For>
+                ) : (
+                  row(choice)
+                )
+              }
+            </For>
           </ul>
           <Show when={totpWarning()}>{(key) => <WarningNote text={t(key())} />}</Show>
           <button

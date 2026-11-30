@@ -38,6 +38,7 @@
  */
 
 import { AccountSuspendedError, DEFAULT_BASE_URL } from "./client";
+import { isDesktop } from "../platform";
 import { isSuspendedBody, suspendedLandingOf } from "./suspension";
 import { base64Encode, base64UrlEncodeNoPad } from "./account-id";
 import { sessionFetch } from "./session-fetch";
@@ -337,9 +338,16 @@ export class WebauthnClient {
 
   /** Quick capability probe. Returns `true` only when the
    *  browser exposes `navigator.credentials.create/get` AND the
-   *  WebAuthn `PublicKeyCredential` global is present. */
+   *  WebAuthn `PublicKeyCredential` global is present.
+   *
+   *  Always `false` in the desktop app (2026-11-30, docs/ux/desktop.md):
+   *  its page is served from the app's own scheme (`lakkoapp://localhost`,
+   *  `http://lakkoapp.localhost`), and WebAuthn refuses a relying-party id
+   *  (the Lakko domain) that is not the page's own domain, so every
+   *  ceremony would fail. Every passkey control asks here, so none shows. */
   static isWebauthnAvailable(): boolean {
     return (
+      !isDesktop() &&
       typeof window !== "undefined" &&
       typeof window.PublicKeyCredential === "function" &&
       typeof navigator !== "undefined" &&
@@ -564,13 +572,16 @@ export class WebauthnClient {
       onlyCredentialIdB64?: string;
     } = {},
   ): Promise<ActionFinishResponse & PasskeyCeremonyExtras> {
-    if (!WebauthnClient.isWebauthnAvailable()) {
-      throw new WebauthnUnsupportedError();
-    }
+    // The server is asked first: an account with no passkey answers `404`
+    // there, which callers read as "no gesture needed" and which needs no
+    // WebAuthn (the desktop app, a browser without passkeys).
     const start = await this.post<ActionStartRequest, ActionStartResponse>(
       "/auth/action/start",
       { action_hash_b64: actionHashB64 },
     );
+    if (!WebauthnClient.isWebauthnAvailable()) {
+      throw new WebauthnUnsupportedError();
+    }
     const publicKey = decodeRequestOptions(start.options.publicKey);
     if (options.onlyCredentialIdB64 !== undefined) {
       publicKey.allowCredentials = [

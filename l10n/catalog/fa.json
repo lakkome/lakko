@@ -7945,16 +7945,64 @@
       "text": "افزودن ایمیل",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "با اثر انگشت، چهره یا قفل صفحه وارد شوید. نیازی به یادآوری رمز عبور نیست.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "ساخت کلید عبور",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "کلید عبوری افزوده نشد.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "با نگاه کردن به صفحه دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "با اثر انگشتتان دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "اثر انگشت",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "با اثر انگشتتان دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "باز کردن قفل با چهره",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "با نگاه کردن به صفحه دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "با چهره، اثر انگشت یا PIN خود دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "قفل صفحه",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "به همان روشی که قفل این دستگاه را باز می‌کنید دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "تلفن شما",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "با تلفنتان یک کد را اسکن کنید و کلید را روی آن نگه دارید.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "در انتظار شبکه",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "این کار به کلید عبور شما نیاز دارد و کلیدهای عبور در برنامهٔ دسکتاپ کار نمی‌کنند. آن را در Lakko روی تلفنتان یا در وب‌سایت Lakko انجام دهید.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "کلیدهای عبور در برنامهٔ دسکتاپ کار نمی‌کنند. آن‌ها را در Lakko روی تلفنتان یا در وب‌سایت Lakko اضافه، استفاده یا حذف کنید.",
       "status": "machine"
     }
   },

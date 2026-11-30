@@ -2764,9 +2764,8 @@ you get back in. Choose at least one.
           A 6-digit code from an app on your phone. If
           the app is only on this device, you lose it
           with the device.
-  [passkey] Create a passkey                           >
-          Sign in with your fingerprint, face or screen
-          lock. No password to remember.
+  [face]  Face ID                                      >
+          Get back in by looking at the screen.
   [mail]  Add an email                                 >
           We send a code to it. Anyone who can read that
           mailbox can get into your account.
@@ -2795,6 +2794,36 @@ step. The authenticator-only warning stays, since it is about the factors.
   separate block under the caption `Optional`, `protect.optional`, removed,
   to the top of the one list; later that day it left the step, see the
   note above.)
+- **The passkey row is named by what unlocks this device (2026-11-30,
+  maintainer's decision).** "Passkey" means nothing to most people and the
+  line under a row is not read, so `Create a passkey` is replaced by one
+  or more rows named after the way this device is unlocked. Every one of
+  them runs the same passkey creation; the system decides how it confirms
+  the person (it may ask for the face on a phone that also has a
+  fingerprint). Rows, in this order, each shown only when its condition
+  holds:
+
+  | Row title | Line under it | Shown when |
+  |---|---|---|
+  | Face ID | Get back in by looking at the screen. | iOS: the device reports Face ID |
+  | Touch ID | Get back in with your fingerprint. | iOS: the device reports Touch ID; desktop app on macOS: the Mac has Touch ID |
+  | Fingerprint | Get back in with your fingerprint. | Android: the device has a fingerprint sensor |
+  | Face unlock | Get back in by looking at the screen. | Android: the device has face unlock |
+  | Windows Hello | Get back in with your face, fingerprint or PIN. | Windows, in the desktop app or a browser, when a passkey can be made on this computer |
+  | Screen lock | Get back in the same way you unlock this device. | a passkey can be made on this device and no row above applies (iOS with a passcode only, Android with neither sensor, a Mac without Touch ID, a browser that does not say which) |
+  | Your phone | Scan a code with your phone and keep the key there. | browser or desktop app only, when this device cannot make a passkey itself but the browser can use one on a phone |
+
+  A browser never guesses the sensor: on a Mac, an iPhone or Android it
+  shows `Screen lock`, because it cannot tell Face ID from Touch ID or a
+  fingerprint from a face. On Android both `Fingerprint` and `Face unlock`
+  are shown when the device has both. No row is shown where no passkey can
+  be made at all (as `Create a passkey` before). The rows sit where the
+  passkey row sat, between the authenticator and the email. Once the
+  account has a passkey, every one of these rows carries `Done`, which is
+  true: any of them signs in with that passkey. The icon is the face,
+  fingerprint or lock of the row. The same rows replace `Create a passkey`
+  wherever this step is shown again (Settings, the landing rule of 19.1c).
+  Settings > Passkeys keeps the word passkey.
 - **Order and badge (2026-11-28, maintainer's decision).** The email is
   last of the three: it is the weakest, since anyone who reads the mailbox
   can get in (it was first, with the `Recommended` badge, until then). The

@@ -7945,16 +7945,64 @@
       "text": "添加邮箱",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "使用指纹、面容或屏幕锁登录。无需记住密码。",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "创建通行密钥",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "未添加通行密钥。",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "看一眼屏幕即可重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "用指纹重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "指纹",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "用指纹重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "人脸解锁",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "看一眼屏幕即可重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "用面容、指纹或 PIN 重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "屏幕锁",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "用解锁这台设备的方式重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "你的手机",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "用手机扫描二维码，把密钥保存在手机上。",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "等待网络",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "此操作需要你的通行密钥，而通行密钥在桌面应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上进行。",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "通行密钥在桌面应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上添加、使用或移除通行密钥。",
       "status": "machine"
     }
   },

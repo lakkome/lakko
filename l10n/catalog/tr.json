@@ -7945,16 +7945,64 @@
       "text": "E-posta ekle",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "Parmak iziniz, yüzünüz veya ekran kilidinizle giriş yapın. Hatırlanacak şifre yok.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "Geçiş anahtarı oluştur",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "Geçiş anahtarı eklenmedi.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Ekrana bakarak tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Parmak izinizle tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Parmak izi",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Parmak izinizle tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Yüzle kilit açma",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Ekrana bakarak tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Yüzünüz, parmak iziniz veya PIN'inizle tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "Ekran kilidi",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "Bu cihazın kilidini nasıl açıyorsanız öyle tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "Telefonunuz",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "Telefonunuzla bir kod tarayın, anahtar orada kalsın.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "Ağ bekleniyor",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "Bunun için geçiş anahtarınız gerekiyor ve geçiş anahtarları masaüstü uygulamasında çalışmıyor. Bunu telefonunuzdaki Lakko'da veya Lakko web sitesinde yapın.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "Geçiş anahtarları masaüstü uygulamasında çalışmaz. Onları telefonunuzdaki Lakko'da veya Lakko web sitesinde ekleyin, kullanın ya da kaldırın.",
       "status": "machine"
     }
   },

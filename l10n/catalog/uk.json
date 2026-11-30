@@ -7945,16 +7945,64 @@
       "text": "Додати пошту",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "Вхід за відбитком пальця, обличчям або блокуванням екрана. Пароль пам’ятати не потрібно.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "Створити ключ доступу",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "Ключ доступу не додано.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Вхід: просто подивіться на екран.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Вхід за відбитком пальця.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Відбиток пальця",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Вхід за відбитком пальця.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Розблокування обличчям",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Вхід: просто подивіться на екран.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Вхід за обличчям, відбитком пальця або PIN-кодом.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "Блокування екрана",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "Вхід тим самим способом, яким ви розблоковуєте цей пристрій.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "Ваш телефон",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "Відскануйте код телефоном, і ключ залишиться на ньому.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "Очікування мережі",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "Для цього потрібен ключ доступу, а в застосунку для комп'ютера ключі доступу не працюють. Зробіть це в Lakko на телефоні або на сайті Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "Ключі доступу не працюють у застосунку для комп'ютера. Додавати, використовувати й видаляти їх можна в Lakko на телефоні або на сайті Lakko.",
       "status": "machine"
     }
   },

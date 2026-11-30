@@ -391,4 +391,59 @@ final class ProtectStepTests: XCTestCase {
         XCTAssertNil(FreshAuthSurface.addAuthenticator.cancelledKey)
         XCTAssertNotEqual(Localization.text("proof.add_totp.help"), "proof.add_totp.help")
     }
+
+    // MARK: - 19.1a: the passkey row is named by what unlocks this device
+
+    func testThePasskeyRowIsNamedByTheDevicesUnlock() {
+        // Face ID and Touch ID name their own row, with or without a
+        // passcode reported separately.
+        for passcode in [true, false] {
+            XCTAssertEqual(
+                PasskeyRowKind.decide(biometry: .faceID, hasPasscode: passcode, passkeysUsable: true),
+                .faceID)
+            XCTAssertEqual(
+                PasskeyRowKind.decide(biometry: .touchID, hasPasscode: passcode, passkeysUsable: true),
+                .touchID)
+        }
+        // A passcode only: `Screen lock`.
+        XCTAssertEqual(
+            PasskeyRowKind.decide(biometry: .none, hasPasscode: true, passkeysUsable: true),
+            .screenLock)
+        // No passcode either: the row stays, as before the rule.
+        XCTAssertEqual(
+            PasskeyRowKind.decide(biometry: .none, hasPasscode: false, passkeysUsable: true),
+            .screenLock)
+        // Where no passkey can be used (a guest), no row whatever the device.
+        for biometry in [PasskeyRowKind.Biometry.faceID, .touchID, .none] {
+            for passcode in [true, false] {
+                XCTAssertNil(PasskeyRowKind.decide(
+                    biometry: biometry, hasPasscode: passcode, passkeysUsable: false))
+            }
+        }
+    }
+
+    func testEachPasskeyRowCarriesItsOwnKeys() {
+        XCTAssertEqual(PasskeyRowKind.faceID.titleKey, "protect.passkey.face_id.title")
+        XCTAssertEqual(PasskeyRowKind.faceID.bodyKey, "protect.passkey.face_id.body")
+        XCTAssertEqual(PasskeyRowKind.touchID.titleKey, "protect.passkey.touch_id.title")
+        XCTAssertEqual(PasskeyRowKind.touchID.bodyKey, "protect.passkey.touch_id.body")
+        XCTAssertEqual(PasskeyRowKind.screenLock.titleKey, "protect.passkey.screen_lock.title")
+        XCTAssertEqual(PasskeyRowKind.screenLock.bodyKey, "protect.passkey.screen_lock.body")
+        // The design system's own glyphs, never system symbols.
+        XCTAssertEqual(PasskeyRowKind.faceID.icon, .faceId)
+        XCTAssertEqual(PasskeyRowKind.touchID.icon, .fingerprint)
+        XCTAssertEqual(PasskeyRowKind.screenLock.icon, .lock)
+    }
+
+    func testTheProbeFeedsTheRuleAndKeepsTheRowDone() {
+        let faceProbe = DeviceUnlockProbe(biometry: { .faceID }, hasPasscode: { true })
+        XCTAssertEqual(faceProbe.passkeyRowKind(passkeysUsable: true), .faceID)
+        XCTAssertNil(faceProbe.passkeyRowKind(passkeysUsable: false))
+        // The step shows the row exactly when the rule names one, and a
+        // done passkey still shows (every row carries `Done`).
+        let kind = faceProbe.passkeyRowKind(passkeysUsable: true)
+        let step = ProtectStep.decide(
+            offersEmail: false, passkeysSupported: kind != nil, done: [.passkey], leavable: true)
+        XCTAssertEqual(step.factors.first { $0.row == .passkey }?.done, true)
+    }
 }

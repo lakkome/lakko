@@ -55,6 +55,7 @@ import { PhraseRecover } from "../auth/recover/PhraseRecover";
 import { DeviceRecover } from "../auth/recover/DeviceRecover";
 import { TotpRecover } from "../auth/recover/TotpRecover";
 import { EmailRecover } from "../auth/recover/EmailRecover";
+import { isDesktop } from "../platform";
 
 export default function Recover(): JSX.Element {
   const auth = useAuth();
@@ -75,8 +76,10 @@ export default function Recover(): JSX.Element {
   // cached account, its phrase and its keys under the device key). While it
   // is being read the row is absent; it appears when the answer is yes.
   const [wordsAccount, { refetch: refetchWordsAccount }] = createResource(() => auth.threeWordsAccount());
-  const device = (): { threeWords: boolean } => ({
+  const device = (): { threeWords: boolean; passkeys: boolean } => ({
     threeWords: (wordsAccount() ?? null) !== null,
+    // The desktop app makes and uses no passkeys (docs/ux/desktop.md).
+    passkeys: !isDesktop(),
   });
   const backToList = (): void => {
     setMethod(null);

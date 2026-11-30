@@ -301,6 +301,28 @@ goes out directly. While the connection is being set up, or when it could not
 be, requests fail until it works or the switch is turned off. A build made
 without the setting says so, and stays direct.
 
+### 9.1 No passkeys (2026-11-30, maintainer's decision)
+
+The desktop app makes and uses no passkeys. Its page is served from the
+app's own scheme (`lakkoapp://localhost` on macOS, `http://lakkoapp.localhost`
+on Windows and Linux), not from the Lakko domain, and WebAuthn refuses a
+relying-party id that is not the page's own domain; the auth server also
+checks the origin. Every passkey ceremony would fail, so no passkey control
+is shown:
+
+- no passkey row on the "Protect your account" step, no `Use passkey` on
+  sign-in, no passkey row on the recovery screen, in the restore prompt, among
+  the reset factors or in the password proof;
+- Settings > Passkeys lists the account's passkeys with no `Add passkey`, `Remove`
+  or `Restore keys with this passkey`, under the line "Passkeys don't work in the desktop app.
+  Add, use or remove them in Lakko on your phone or on the Lakko website.";
+- an action that needs the passkey (deleting an account that has one,
+  removing a device under the attested-removal policy, a reset whose only
+  second factor is a passkey) says "This needs your passkey, and passkeys
+  don't work in the desktop app. Do it in Lakko on your phone or on the
+  Lakko website." in place of a button that would fail. Neither line says
+  "browser" (section 2.2).
+
 ## 10. Signing out and forgetting this device
 
 Same as the other clients: Settings > Account. "Forget this device" also

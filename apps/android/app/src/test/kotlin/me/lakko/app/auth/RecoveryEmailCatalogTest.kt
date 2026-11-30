@@ -50,7 +50,9 @@ class RecoveryEmailCatalogTest {
             // The alignment pass's keys.
             "proof.recovery_email.help", "proof.save_phrase.help", "notice.secure.title",
             "notice.secure.password_saved", "recall.phrase.wrong", "recovery_email.totp_warning",
-            "protect.passkey.title", "protect.passkey.body", "protect.done", "protect.continue",
+            "protect.passkey.fingerprint.title", "protect.passkey.fingerprint.body",
+            "protect.passkey.face_unlock.title", "protect.passkey.face_unlock.body",
+            "protect.passkey.screen_lock.title", "protect.passkey.screen_lock.body", "protect.done", "protect.continue",
             "account.keys_changed.finishing",
             "username.claim.title", "username.claim.body", "username.claim.password_help",
             "username.claim.save", "auth.signup.error.username_taken",

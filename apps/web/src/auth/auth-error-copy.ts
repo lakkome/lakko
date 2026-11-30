@@ -25,6 +25,8 @@ import { isDsNetworkFailure } from "../ds/client";
 import { t } from "../l10n";
 import { keyedErrorText } from "../l10n/keyed-error";
 import { usernameRuleText } from "../profile/rules";
+import { isDesktop } from "../platform";
+import { WebauthnUnsupportedError } from "./webauthn-client";
 import {
   PAIRING_NEEDS_USERNAME,
   PAIRING_UNSUPPORTED,
@@ -152,6 +154,9 @@ export function pairingText(message: string): string | null {
 export function screenText(err: unknown): string | null {
   const keyed = keyedErrorText(err);
   if (keyed !== null) return keyed;
+  // The desktop app makes and uses no passkeys (docs/ux/desktop.md): an
+  // action that needs one says where to do it.
+  if (err instanceof WebauthnUnsupportedError && isDesktop()) return t("desktop.passkey.needed");
   // The identity checks of a restore carry English `message`s for the logs;
   // whichever form shows them (the three words, a recovery form), they render
   // from their kind (ADR-0061 section 6).

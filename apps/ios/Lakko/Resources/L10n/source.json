@@ -9259,17 +9259,65 @@
       "text": "Add an email",
       "comment": "Row title on the protect-your-account step."
     },
-    "protect.passkey.body": {
-      "text": "Sign in with your fingerprint, face or screen lock. No password to remember.",
-      "comment": "Under 'Create a passkey' on the protect-your-account step."
-    },
-    "protect.passkey.title": {
-      "text": "Create a passkey",
-      "comment": "Row on the protect-your-account step."
-    },
     "protect.passkey.cancelled": {
       "text": "No passkey was added.",
       "comment": "Plain line under the passkey row on the 'Protect your account' step after the person closed the system passkey sheet. Not an error."
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "comment": "Row title on the protect-your-account step, shown on an iPhone or iPad with Face ID. Apple's product name: keep it as Apple writes it in this language."
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Get back in by looking at the screen.",
+      "comment": "Under 'Face ID' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "comment": "Row title on the protect-your-account step, shown on an iPhone, iPad or Mac with Touch ID. Apple's product name: keep it as Apple writes it in this language."
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Get back in with your fingerprint.",
+      "comment": "Under 'Touch ID' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Fingerprint",
+      "comment": "Row title on the protect-your-account step, shown on an Android phone with a fingerprint sensor. It creates a passkey the phone confirms with the fingerprint."
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Get back in with your fingerprint.",
+      "comment": "Under 'Fingerprint' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Face unlock",
+      "comment": "Row title on the protect-your-account step, shown on an Android phone with face unlock. Use the name Android gives the feature in this language."
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Get back in by looking at the screen.",
+      "comment": "Under 'Face unlock' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "comment": "Row title on the protect-your-account step, shown on Windows. Microsoft's product name: keep it as Microsoft writes it in this language."
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Get back in with your face, fingerprint or PIN.",
+      "comment": "Under 'Windows Hello' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "Screen lock",
+      "comment": "Row title on the protect-your-account step, shown where the device can make a passkey but does not say which sensor it has. Use the name the system settings give the screen lock."
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "Get back in the same way you unlock this device.",
+      "comment": "Under 'Screen lock' on the protect-your-account step: the passkey is confirmed with whatever unlocks this device (face, fingerprint, PIN or pattern)."
+    },
+    "protect.passkey.phone.title": {
+      "text": "Your phone",
+      "comment": "Row title on the protect-your-account step, shown in a browser or the desktop app on a computer that cannot make a passkey itself: the key is made and kept on the person's phone."
+    },
+    "protect.passkey.phone.body": {
+      "text": "Scan a code with your phone and keep the key there.",
+      "comment": "Under 'Your phone' on the protect-your-account step: the browser shows a QR code, the person scans it with their phone and the passkey is kept on the phone."
     },
     "protect.phrase.body": {
       "text": "12 words only you keep. The strongest way back.",
@@ -12160,6 +12208,14 @@
     "chat.message.waiting_network": {
       "text": "Waiting for network",
       "comment": "In place of the time under the reader's message, with a clock, while it waits to be sent until the network returns (docs/ux/connection-state.md section 7)."
+    },
+    "desktop.passkey.needed": {
+      "text": "This needs your passkey, and passkeys don't work in the desktop app. Do it in Lakko on your phone or on the Lakko website.",
+      "comment": "Desktop app only: shown where an action (reset the account keys, remove a device, delete the account) needs the person's passkey. The desktop app cannot use passkeys at all."
+    },
+    "settings.passkeys.desktop": {
+      "text": "Passkeys don't work in the desktop app. Add, use or remove them in Lakko on your phone or on the Lakko website.",
+      "comment": "Desktop app only: Settings > Passkeys, above the list of the account's passkeys, which are shown but cannot be changed here."
     }
   }
 }

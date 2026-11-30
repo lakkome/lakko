@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 import LakkoCore
+import LocalAuthentication
 import SwiftUI
 
 // ADR-0075 / docs/ux/identity-recovery.md section 19 — the screens of an
@@ -102,12 +103,17 @@ struct ProtectAccountScreen: View {
 
     @ObservedObject private var l10n = Localization.shared
 
+    /// The passkey row's kind on this device (`nil`: no row).
+    private var passkeyKind: PasskeyRowKind? {
+        // Every iOS version this app runs on can use passkeys.
+        DeviceUnlockProbe.live.passkeyRowKind(passkeysUsable: hasUsername)
+    }
+
     private var layout: ProtectStep {
         ProtectStep.decide(
             offersEmail: ProtectStep.offersEmail(
                 available: center.status?.available ?? false, hasUsername: hasUsername),
-            // Every iOS version this app runs on can use passkeys.
-            passkeysSupported: hasUsername,
+            passkeysSupported: passkeyKind != nil,
             done: ProtectStep.done(factors: Self.knownFactors(center)),
             phraseSaved: center.phraseSaved,
             leavable: onLeave != nil,
@@ -186,9 +192,13 @@ struct ProtectAccountScreen: View {
                 detail: l10n.t("protect.totp.body"),
                 done: item.done, action: onAddAuthenticator)
         case .passkey:
+            // Named by what unlocks this device (19.1a, 2026-11-30). A row
+            // kept only because it is done reads `Screen lock` if the device
+            // offers none now.
+            let kind = passkeyKind ?? .screenLock
             option(
-                icon: .passkey, title: l10n.t("protect.passkey.title"),
-                detail: l10n.t("protect.passkey.body"),
+                icon: kind.icon, title: l10n.t(kind.titleKey),
+                detail: l10n.t(kind.bodyKey),
                 done: item.done, action: onAddPasskey)
         }
     }
@@ -230,6 +240,49 @@ struct ProtectAccountScreen: View {
         .disabled(done)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(done ? "\(title), \(l10n.t("protect.done"))" : title)
+    }
+}
+
+/// How this device is unlocked, as `LAContext` reports it (UX 19.1a, the
+/// passkey row's name). A seam: the rule itself is
+/// ``PasskeyRowKind/decide(biometry:hasPasscode:passkeysUsable:)``.
+struct DeviceUnlockProbe {
+    var biometry: () -> PasskeyRowKind.Biometry
+    var hasPasscode: () -> Bool
+
+    func passkeyRowKind(passkeysUsable: Bool) -> PasskeyRowKind? {
+        PasskeyRowKind.decide(
+            biometry: biometry(), hasPasscode: hasPasscode(), passkeysUsable: passkeysUsable)
+    }
+
+    static let live = DeviceUnlockProbe(
+        biometry: {
+            let context = LAContext()
+            var error: NSError?
+            // A sensor that is fitted but has nothing enrolled cannot be
+            // evaluated: the device unlocks with its passcode.
+            guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+            else { return .none }
+            switch context.biometryType {
+            case .faceID: return .faceID
+            case .touchID: return .touchID
+            default: return .none
+            }
+        },
+        hasPasscode: {
+            var error: NSError?
+            return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+        })
+}
+
+extension PasskeyRowKind {
+    /// The row's icon (design system): the face, the fingerprint or the lock.
+    var icon: LkIcon {
+        switch self {
+        case .faceID: return .faceId
+        case .touchID: return .fingerprint
+        case .screenLock: return .lock
+        }
     }
 }
 

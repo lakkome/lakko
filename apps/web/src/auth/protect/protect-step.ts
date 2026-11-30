@@ -28,9 +28,11 @@ export type ProtectFactorRow = "email" | "totp" | "passkey";
  *     While that is not known yet the row is absent.
  *   - `Use an authenticator app` is always shown: the server refuses to
  *     start without the authenticator configured.
- *   - `Create a passkey` is shown where this device or browser can use
- *     passkeys and the account has a username (a passkey is registered
- *     under it).
+ *   - The passkey slot is shown where this device or browser can make a
+ *     passkey and the account has a username (a passkey is registered
+ *     under it). It is drawn as one or more rows named by what unlocks the
+ *     device (2026-11-30: `Screen lock`, `Windows Hello`, `Your phone` in a
+ *     browser; `passkey-rows.ts`), each running the same passkey creation.
  */
 export function protectStepRows(
   mailAvailable: boolean | null,

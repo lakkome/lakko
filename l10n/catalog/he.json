@@ -7945,16 +7945,64 @@
       "text": "הוספת אימייל",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "התחברו עם טביעת אצבע, פנים או נעילת המסך. אין סיסמה שצריך לזכור.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "יצירת מפתח גישה",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "לא נוסף מפתח גישה.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "חזרה לחשבון במבט אל המסך.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "חזרה לחשבון עם טביעת האצבע שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "טביעת אצבע",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "חזרה לחשבון עם טביעת האצבע שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "ביטול נעילה בזיהוי פנים",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "חזרה לחשבון במבט אל המסך.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "חזרה לחשבון עם הפנים, טביעת האצבע או קוד ה-PIN שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "נעילת מסך",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "חזרה לחשבון באותה דרך שבה פותחים את נעילת המכשיר הזה.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "הטלפון שלך",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "סורקים קוד בטלפון והמפתח נשמר בו.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "ממתין לרשת",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "לפעולה הזו צריך את מפתח הגישה שלך, ומפתחות גישה לא עובדים באפליקציה למחשב. אפשר לעשות את זה ב-Lakko בטלפון או באתר של Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "מפתחות גישה לא עובדים באפליקציה למחשב. אפשר להוסיף, להשתמש ולהסיר אותם ב-Lakko בטלפון או באתר של Lakko.",
       "status": "machine"
     }
   },

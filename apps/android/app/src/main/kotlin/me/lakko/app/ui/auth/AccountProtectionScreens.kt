@@ -618,6 +618,15 @@ public fun ProtectAccountStep(
         hasUsername = hasUsername,
         passkeysSupported = ProofController.PASSKEYS_SUPPORTED,
     )
+    val context = LocalContext.current
+    val passkeyKinds = remember(rows.passkey) {
+        val sensors = me.lakko.app.auth.unlockSensors(context.packageManager)
+        me.lakko.app.auth.passkeyRows(
+            passkeysSupported = rows.passkey,
+            hasFingerprint = sensors.fingerprint,
+            hasFace = sensors.face,
+        )
+    }
     // What was finished on this step; a row already true of the account is
     // marked the same way.
     var doneHere by remember { mutableStateOf(me.lakko.app.auth.ProtectStepDone()) }
@@ -702,16 +711,21 @@ public fun ProtectAccountStep(
                 enabled = !done.totp,
             )
             me.lakko.app.auth.ProtectMethod.PASSKEY -> {
-                MethodRow(
-                    icon = R.drawable.ic_lk_passkey,
-                    title = t("protect.passkey.title") + if (done.passkey) " · $doneMark" else "",
-                    subtitle = t("protect.passkey.body"),
-                    onClick = {
-                        passkeyCancelled = false
-                        sub = ProtectSub.Passkey
-                    },
-                    enabled = !done.passkey,
-                )
+                // Named by what unlocks this phone (19.1a, 2026-11-30); each
+                // row runs the same passkey creation, and once the account
+                // has a passkey every one of them is done.
+                for (kind in passkeyKinds) {
+                    MethodRow(
+                        icon = passkeyRowIcon(kind),
+                        title = t(kind.titleKey) + if (done.passkey) " · $doneMark" else "",
+                        subtitle = t(kind.bodyKey),
+                        onClick = {
+                            passkeyCancelled = false
+                            sub = ProtectSub.Passkey
+                        },
+                        enabled = !done.passkey,
+                    )
+                }
                 if (passkeyCancelled && !done.passkey) {
                     // No error styling: nothing went wrong.
                     Lead(
@@ -765,6 +779,14 @@ public fun ProtectAccountStep(
 }
 
 private enum class ProtectSub { Choose, Email, Totp, Passkey }
+
+/** The face, fingerprint or lock of a passkey row (19.1a). */
+@androidx.annotation.DrawableRes
+private fun passkeyRowIcon(kind: me.lakko.app.auth.PasskeyRowKind): Int = when (kind) {
+    me.lakko.app.auth.PasskeyRowKind.FINGERPRINT -> R.drawable.ic_lk_fingerprint
+    me.lakko.app.auth.PasskeyRowKind.FACE_UNLOCK -> R.drawable.ic_lk_face_id
+    me.lakko.app.auth.PasskeyRowKind.SCREEN_LOCK -> R.drawable.ic_lk_lock
+}
 
 /**
  * Settings > Account (UX 19.1c): the status line that says what keeps the

@@ -59,6 +59,7 @@ import {
   screenText,
 } from "./auth-error-copy";
 import { t } from "../l10n";
+import { isDesktop } from "../platform";
 import { KeyedError } from "../l10n/keyed-error";
 import { tRich } from "../l10n/rich";
 import { AuthClient } from "./client";
@@ -563,6 +564,11 @@ function LostEverythingPanel(props: {
               <div class="lk-stack">
                 <strong>{t("proof.reset.no_factor.title")}</strong>
                 <p>{t(none().accountHasNone ? "proof.reset.no_factor.body_none" : "proof.reset.no_factor.body")}</p>
+                {/* The account has a passkey, which the desktop app cannot
+                    use (docs/ux/desktop.md): say where it works. */}
+                <Show when={isDesktop() && !none().accountHasNone && (factors.factors()?.passkeys ?? 0) > 0}>
+                  <p>{t("desktop.passkey.needed")}</p>
+                </Show>
                 <CannotResetOptions />
                 <Show when={!none().accountHasNone}>
                   <div class="lk-actions">

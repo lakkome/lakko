@@ -248,6 +248,12 @@ struct SignupProtectScreen: View {
         return account
     }
 
+    /// The row the person tapped, named by what unlocks this device (UX
+    /// 19.1a, 2026-11-30): its title heads the sub-step too.
+    private var passkeyKind: PasskeyRowKind {
+        DeviceUnlockProbe.live.passkeyRowKind(passkeysUsable: true) ?? .screenLock
+    }
+
     /// Back to the step with the passkey row marked done.
     private func passkeyDone() {
         center.passkeyAdded()
@@ -289,8 +295,8 @@ struct SignupProtectScreen: View {
         case .passkey:
             AuthScreen {
                 AuthTitle(
-                    title: l10n.t("protect.passkey.title"),
-                    subtitle: l10n.t("protect.passkey.body"))
+                    title: l10n.t(passkeyKind.titleKey),
+                    subtitle: l10n.t(passkeyKind.bodyKey))
                 FreshAuthBlock(model: proof, onSubmit: addPasskey)
                 if let error {
                     AuthHint(text: error.text, isError: true)
@@ -309,7 +315,7 @@ struct SignupProtectScreen: View {
             .onDisappear { proof.closed() }
         case .result(let line):
             AuthScreen {
-                AuthTitle(title: l10n.t("protect.passkey.title"))
+                AuthTitle(title: l10n.t(passkeyKind.titleKey))
                 AuthHint(text: line.text)
                 AuthPrimaryButton(title: l10n.t("protect.continue"), action: passkeyDone)
             }

@@ -7945,16 +7945,64 @@
       "text": "Añadir un correo",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "Inicia sesión con tu huella, tu rostro o el bloqueo de pantalla. Sin contraseña que recordar.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "Crear una llave de acceso",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
       "text": "No se añadió ninguna llave de acceso.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Vuelve a entrar mirando la pantalla.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Vuelve a entrar con tu huella.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Huella digital",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Vuelve a entrar con tu huella.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Desbloqueo facial",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Vuelve a entrar mirando la pantalla.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Vuelve a entrar con tu rostro, tu huella o tu PIN.",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.title": {
+      "text": "Bloqueo de pantalla",
+      "status": "machine"
+    },
+    "protect.passkey.screen_lock.body": {
+      "text": "Vuelve a entrar igual que desbloqueas este dispositivo.",
+      "status": "machine"
+    },
+    "protect.passkey.phone.title": {
+      "text": "Tu teléfono",
+      "status": "machine"
+    },
+    "protect.passkey.phone.body": {
+      "text": "Escanea un código con tu teléfono y guarda la llave allí.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -10287,6 +10335,14 @@
     },
     "chat.message.waiting_network": {
       "text": "Esperando red",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "Esto necesita tu llave de acceso, y las llaves de acceso no funcionan en la app de escritorio. Hazlo en Lakko en tu teléfono o en el sitio web de Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "Las llaves de acceso no funcionan en la app de escritorio. Añádelas, úsalas o elimínalas en Lakko en tu teléfono o en el sitio web de Lakko.",
       "status": "machine"
     }
   },
