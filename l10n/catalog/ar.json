@@ -25,14 +25,6 @@
       "text": "جارٍ إعادة التحميل...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "الدردشات والمجموعات والقنوات والمكالمات مشفّرة تشفيرًا تامًا بين الطرفين افتراضيًا.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "تواصل على طريقتك. دون الحاجة إلى رقم هاتف.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "رسائلك، قواعدك.",
       "status": "machine"

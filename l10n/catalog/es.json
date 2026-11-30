@@ -25,14 +25,6 @@
       "text": "Recargando...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Chats, grupos, canales y llamadas, con cifrado de extremo a extremo por defecto.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "Comunícate a tu manera. Sin número de teléfono.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Tus mensajes, tus reglas.",
       "status": "machine"

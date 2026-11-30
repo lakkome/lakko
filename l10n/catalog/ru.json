@@ -25,14 +25,6 @@
       "text": "Перезагрузка...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Чаты, группы, каналы и звонки — со сквозным шифрованием по умолчанию.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "Общение по-вашему. Без номера телефона.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Ваши сообщения — ваши правила.",
       "status": "machine"

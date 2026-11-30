@@ -237,12 +237,12 @@
       "comment": "Shown on an audio message that could not be played."
     },
     "auth.brand.body": {
-      "text": "Chats, groups, channels and calls, end-to-end encrypted by default.",
+      "text": "Chats, groups, channels and calls. Always private and secure.",
       "comment": "Text under the headline on the brand panel beside the sign-in and sign-up forms.",
       "security_critical": true
     },
     "auth.brand.foot": {
-      "text": "Communication your way. No phone number required.",
+      "text": "Communication your way.",
       "comment": "Small line at the bottom of the brand panel."
     },
     "auth.brand.tagline": {

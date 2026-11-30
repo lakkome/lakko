@@ -25,14 +25,6 @@
       "text": "Перезавантаження...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Чати, групи, канали й дзвінки з наскрізним шифруванням за замовчуванням.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "Спілкування по-вашому. Без номера телефону.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Ваші повідомлення, ваші правила.",
       "status": "machine"

@@ -25,14 +25,6 @@
       "text": "फिर से लोड हो रहा है...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "चैट, ग्रुप, चैनल और कॉल, सब डिफ़ॉल्ट रूप से एंड-टू-एंड एन्क्रिप्टेड।",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "बातचीत आपके तरीके से। फ़ोन नंबर की ज़रूरत नहीं।",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "आपके मैसेज, आपके नियम।",
       "status": "machine"

@@ -25,14 +25,6 @@
       "text": "Yeniden yükleniyor...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Sohbetler, gruplar, kanallar ve aramalar varsayılan olarak uçtan uca şifreli.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "İletişim sizin tarzınızda. Telefon numarası gerekmez.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Mesajlarınız, kurallarınız.",
       "status": "machine"

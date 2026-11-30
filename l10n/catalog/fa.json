@@ -25,14 +25,6 @@
       "text": "در حال بارگذاری دوباره...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "گفتگوها، گروه‌ها، کانال‌ها و تماس‌ها به‌طور پیش‌فرض رمزگذاری سرتاسری دارند.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "ارتباط به روش خودتان. بدون نیاز به شماره تلفن.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "پیام‌های شما، قوانین شما.",
       "status": "machine"

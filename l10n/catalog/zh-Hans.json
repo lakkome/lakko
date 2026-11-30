@@ -25,14 +25,6 @@
       "text": "正在重新加载...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "聊天、群组、频道和通话默认端到端加密。Lakko 的服务器永远看不到你的消息。",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "按你的方式交流。无需手机号码。",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "你的消息，你做主。",
       "status": "machine"
