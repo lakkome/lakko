@@ -224,4 +224,26 @@ enum LinkCallHostRules {
             )
         }
     }
+
+    // MARK: - Telling the chats the call ended (`docs/ux/call-links.md` 3.1)
+
+    /// Whether leaving the call makes this device the one that tells the
+    /// chats holding its link that the call ended: it ended the call for
+    /// everyone (always), or it was in the call and nobody else is left in it
+    /// as it leaves. A device still waiting to be admitted was never in the
+    /// call and tells nobody.
+    static func reportsCallEnd(phase: Phase?, othersInCall: Int, endedForEveryone: Bool) -> Bool {
+        if endedForEveryone { return true }
+        return phase == .live && othersInCall == 0
+    }
+
+    /// The short ids of the call's links this device knows: the link it was
+    /// opened from and the one it minted, each only when well formed.
+    static func knownLinkIds(openedFrom: String?, minted: [String]) -> [String] {
+        var ids: [String] = []
+        for id in [openedFrom].compactMap({ $0 }) + minted where CallLinkEnd.isValidLinkId(id) {
+            if !ids.contains(id) { ids.append(id) }
+        }
+        return ids
+    }
 }

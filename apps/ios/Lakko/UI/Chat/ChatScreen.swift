@@ -430,6 +430,20 @@ public struct ChatScreen: View {
                     onOpenGroupInfo()
                 }
             }
+            // The timeline must not touch the top edge of the safe area. On
+            // iOS 27 a scroll view that does is given the navigation bar's
+            // height again as a top inset while the screen is pushed, on top
+            // of starting below the bar: seen on a simulator (27.0 and 27.2),
+            // a short conversation drew about 120 pt low for the push and then
+            // jumped up under the header, and once stayed low (reported on a
+            // phone the other way round: drawn under the header, then
+            // lower). iOS 26.4 does not do it. A line of nothing above the
+            // list keeps the scroll view off that edge, so the first frame is
+            // already the final position. `ignoresSafeArea` on the scroll view
+            // is not the fix: it extends the list under the bar.
+            Color.clear
+                .frame(height: 1)
+                .accessibilityHidden(true)
             messagesList
             Divider()
             // Section 8 — the composer is REPLACED by the action bar while
@@ -900,12 +914,15 @@ public struct ChatScreen: View {
     /// system rows and the deleted messages (`docs/ux/message-actions.md`
     /// section 9: only one in its 2-second going is still drawn), laid out
     /// into days and runs (UX spec section 5.2) over what remains.
-    private var timelineEntries: [ChatTimeline.Entry] {
+    private func timelineEntries(callLinkEnds: CallLinkEnd.Summary) -> [ChatTimeline.Entry] {
         let held = viewModel.heldDeletedIds
         return ChatTimeline.layout(
             messages: viewModel.messages.filter {
                 DeletedRows.isDrawn($0, held: held)
-                    && !ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                    && (!ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                        // `docs/ux/call-links.md` section 3.1 — a `call ended`
+                        // row is drawn only when its card is not.
+                        || callLinkEnds.standaloneRowIds.contains($0.messageId))
             },
             nowMs: ChatRepository.nowMs(),
             calendar: .current,
@@ -939,10 +956,22 @@ public struct ChatScreen: View {
 
     private var lastDrawnMessageId: Int64? {
         let held = viewModel.heldDeletedIds
+        let standalone = callLinkEnds.standaloneRowIds
         return viewModel.messages.last(where: {
             DeletedRows.isDrawn($0, held: held)
-                && !ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                && (!ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                    || standalone.contains($0.messageId))
         })?.messageId
+    }
+
+    /// `docs/ux/call-links.md` section 3.1 — the ends of the call links this
+    /// chat holds, over the rows it draws.
+    private var callLinkEnds: CallLinkEnd.Summary {
+        let held = viewModel.heldDeletedIds
+        return CallLinkEnd.summary(
+            viewModel.messages.filter { DeletedRows.isDrawn($0, held: held) },
+            ownOrigin: CallInviteUrl.defaultOrigin,
+            parseMs: ChatRepository.parseDsTimestampMs)
     }
 
     /// See `messagesList`.
@@ -1019,7 +1048,8 @@ public struct ChatScreen: View {
                     if !viewModel.messages.contains(where: viewModel.isDrawn) {
                         if !viewModel.isAloneInGroup { emptyHint }
                     } else {
-                        let entries = timelineEntries
+                        let linkEnds = callLinkEnds
+                        let entries = timelineEntries(callLinkEnds: linkEnds)
                         ForEach(entries, id: \.message.id) { entry in
                             if let dateLabel = entry.dateLabel {
                                 DateSeparator(label: dateLabel)
@@ -1063,6 +1093,7 @@ public struct ChatScreen: View {
                                 // the timeline width.
                                 maxBubbleWidth: width * 0.78,
                                 conversationIdHex: viewModel.groupIdHex,
+                                callLinkEndedAtMs: linkEnds.endedAtMs,
                                 reactorNames: { emoji in
                                     entry.message.heldReactions
                                         .filter { $0.emoji == emoji }
@@ -2420,7 +2451,29 @@ private struct TimelineBottomAnchor: ViewModifier {
 struct DateSeparator: View {
     let label: String
 
+#if DEBUG
+    /// Set by ``ChatOpenFixture`` only: told where a separator is drawn on
+    /// screen (its top, in screen points) at every layout, so a UI test can
+    /// see a timeline that moves after first layout. `nil` everywhere else,
+    /// where nothing is observed.
+    @MainActor static var debugPositionProbe: ((CGFloat) -> Void)?
+#endif
+
     var body: some View {
+#if DEBUG
+        if let probe = Self.debugPositionProbe {
+            separator.onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).minY
+            } action: { probe($0) }
+        } else {
+            separator
+        }
+#else
+        separator
+#endif
+    }
+
+    private var separator: some View {
         Text(label)
             .font(.caption)
             .fontWeight(.medium)
@@ -2432,6 +2485,7 @@ struct DateSeparator: View {
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 8)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("timeline-date-separator")
     }
 }
 
@@ -2545,6 +2599,9 @@ struct MessageRow: View {
     /// The conversation the row is in (per-message state such as a channel
     /// invitation card is kept under it).
     var conversationIdHex: String? = nil
+    /// `docs/ux/call-links.md` section 3.1 — per call link id, when the
+    /// chat's earliest `call ended` message for it arrived (DS time).
+    var callLinkEndedAtMs: [String: Int64] = [:]
     /// ADR-0048 — the resolved names of who reacted with an emoji.
     var reactorNames: (String) -> [String] = { _ in [] }
     /// ADR-0045 UX §6.2.5 — whether Edit / Delete / React are offered at all.
@@ -2881,6 +2938,16 @@ struct MessageRow: View {
         case .system:
             if let call = ChatTimeline.callRow(message) {
                 callRow(call)
+            } else if CallLinkEnd.linkId(of: message) != nil {
+                // `docs/ux/call-links.md` section 3.1 — a call ended whose
+                // invitation this chat does not show: one small row, no
+                // `Join`, no link (the screen draws only the earliest).
+                Text(l10n.t("chat.call_invite.ended_at", texts: ["time": callEndedTimeText]))
+                    .font(.caption)
+                    .foregroundStyle(Color.lakkoTextMuted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 4)
             } else if ChatTimeline.reentryGapRow(message) != nil {
                 // ADR-0091 phase 2, `docs/ux/conversation-rejoin.md` 2.4 —
                 // styled as the date separators, local to this device.
@@ -2914,6 +2981,14 @@ struct MessageRow: View {
                     .padding(.vertical, 4)
             }
         }
+    }
+
+    /// `docs/ux/call-links.md` section 3.1 — `{time}` of a standalone
+    /// `call ended` row: its DS time, the time alone today.
+    private var callEndedTimeText: String {
+        guard let ms = ChatRepository.parseDsTimestampMs(message.createdAt) else { return timeLabel ?? "" }
+        return CallLinkEnd.endedTimeLabel(
+            ms: ms, nowMs: ChatRepository.nowMs(), calendar: .current, locale: l10n.locale)
     }
 
     /// `docs/ux/calls.md` section 6 — a finished call, centred like the other
@@ -3373,7 +3448,13 @@ struct MessageRow: View {
                         // whole text is one call link of this deployment is an
                         // invitation with a `Join` button, never a line of
                         // characters to copy.
-                        CallInvitationCard(outgoing: isOutgoing) {
+                        // Section 3.1 — after the call ended, or once the
+                        // link is too old, the card says so and has no `Join`.
+                        CallInvitationCard(
+                            outgoing: isOutgoing,
+                            sentAtMs: ChatRepository.parseDsTimestampMs(message.createdAt),
+                            endedAtMs: callLinkEndedAtMs[invite.slug]
+                        ) {
                             onJoinCallInvite(invite.url)
                         }
                     } else if !message.text.isEmpty {

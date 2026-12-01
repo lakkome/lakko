@@ -41,13 +41,13 @@ import {
 } from "./background-choice";
 import type { StageMode } from "./background-mode";
 import { backgroundPhotos } from "./background-photos";
+import { loadPresetBitmap } from "./background-presets";
 import { createBackgroundStage, type BackgroundStage, type StageFactory, type StageState } from "./background-stage";
 import {
   publishCameraBackground,
   reportCameraBackgroundFailure,
   type CameraBackgroundState,
 } from "./background-status";
-import { wasmSync } from "../wasm";
 
 export interface CameraBackgroundDeps {
   /** Names the call kind in the log line (`group`, `1x1`, `preview`). */
@@ -87,28 +87,20 @@ function closeMode(mode: StageMode): void {
   if (mode.kind === "picture") mode.bitmap.close();
 }
 
-/** The built-in ids in strip order, from the shared rule. */
-function builtinIds(): readonly string[] {
-  try {
-    return wasmSync().backgroundBuiltinIds();
-  } catch {
-    return [];
-  }
-}
-
 /**
- * The default mode for a choice: a blur, a built-in by its index, or the own
- * photo decoded. A photo that is missing or cannot be read is blur, never the
- * camera; so is an unknown built-in.
+ * The default mode for a choice: a blur, or a picture decoded (a preset from
+ * the app's bundle, or the own photo), drawn the same way. A photo that is
+ * missing or cannot be read is blur, never the camera; so is an unknown
+ * preset, or one whose picture cannot be loaded.
  */
 export async function resolveStageMode(choice: BackgroundChoice): Promise<StageMode> {
   switch (choice.kind) {
     case "none":
     case "blur":
       return { kind: "blur", strong: choice.kind === "blur" && choice.strong };
-    case "builtin": {
-      const index = builtinIds().indexOf(choice.id);
-      return index < 0 ? { kind: "blur", strong: false } : { kind: "builtin", index };
+    case "preset": {
+      const bitmap = await loadPresetBitmap(choice.id);
+      return bitmap === null ? { kind: "blur", strong: false } : { kind: "picture", bitmap };
     }
     case "photo": {
       let bitmap: ImageBitmap | null = null;

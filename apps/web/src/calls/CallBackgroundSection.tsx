@@ -4,7 +4,8 @@
 /**
  * The `Background` section of the call's Settings sheet (UX
  * `docs/ux/call-backgrounds.md` section 2, ADR-0089): a 16:9 preview of the
- * camera as the others see it (not mirrored), the strip of choices, the hint.
+ * camera as the others see it (not mirrored), the grid of choices, `More` /
+ * `Less`, the hint.
  *
  * - With the camera on, the preview plays the track the call sends.
  * - With the camera off, opening the section starts the camera for the
@@ -12,10 +13,19 @@
  *   camera button stays off, and the line `call.background.preview_camera_off`
  *   shows. Closing the sheet stops that camera.
  * - A tap applies at once (`setBackgroundChoice`); the live call follows.
+ * - The grid shows six tiles to a row in the core's order (a selected
+ *   picture fourth). The order is taken when the sheet opens and holds
+ *   while it is open: a pick moves only the selection ring. It always opens
+ *   collapsed to its first row; `More` shows every tile and reads `Less`,
+ *   which collapses it again.
+ * - On a phone only None, Blur and Strong blur are offered
+ *   (`backgroundPicturesAllowed`, maintainer 2026-12-01): no pictures, no
+ *   `+`, no `More`.
  * - `+` opens the browser's file picker for images, the same `<input
  *   type=file>` the profile photo uses. Right-click (and a long press on a
  *   touch screen) on an own photo offers `Remove`, with no confirmation.
- * - Arrow keys move along the strip, Enter or Space selects.
+ * - Arrow keys move through the tiles in reading order and by a row, Enter
+ *   or Space selects.
  */
 
 import {
@@ -34,7 +44,6 @@ import {
 import { t, isRtl } from "../l10n";
 import { paintVideoBehind } from "../media/video-overlay";
 import { callActions, callState } from "../state/call-state";
-import { wasmSync } from "../wasm";
 import { Icon } from "../ui/icons";
 import {
   backgroundChoice,
@@ -52,46 +61,23 @@ import {
   type PhotoEntry,
 } from "./background-photos";
 import { cameraBackgroundState, sentCameraTrack, type CameraBackgroundState } from "./background-status";
-import { isSelectedItem, nextStripIndex, selectedPhotoId, stripItems, type StripItem } from "./background-strip";
-import { backgroundSupported } from "./background-support";
+import {
+  hasMore,
+  isSelectedItem,
+  nextGridIndex,
+  openSheetOrder,
+  pickerRowLen,
+  selectedPhotoId,
+  shownItems,
+  type PickerItem,
+} from "./background-picker";
+import { presetThumbUrl } from "./background-presets";
+import { backgroundPicturesAllowed, backgroundSupported } from "./background-support";
 
-/** Side of a built-in thumbnail as drawn, in pixels. */
-const THUMB_PX = 112;
 /** A touch held this long opens the photo menu. */
 const LONG_PRESS_MS = 500;
 
-const builtinThumbs = new Map<string, string>();
-
-/** A built-in background drawn small by the shared rule, as a data URL. */
-function builtinThumb(id: string): string | undefined {
-  const cached = builtinThumbs.get(id);
-  if (cached !== undefined) return cached;
-  try {
-    const rgba = wasmSync().backgroundBuiltinRender(id, THUMB_PX, THUMB_PX);
-    if (rgba === undefined) return undefined;
-    const canvas = document.createElement("canvas");
-    canvas.width = THUMB_PX;
-    canvas.height = THUMB_PX;
-    const ctx = canvas.getContext("2d");
-    if (ctx === null) return undefined;
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), THUMB_PX, THUMB_PX), 0, 0);
-    const url = canvas.toDataURL("image/png");
-    builtinThumbs.set(id, url);
-    return url;
-  } catch {
-    return undefined;
-  }
-}
-
-function builtinIds(): string[] {
-  try {
-    return wasmSync().backgroundBuiltinIds();
-  } catch {
-    return [];
-  }
-}
-
-function itemName(item: StripItem): string {
+function itemName(item: PickerItem): string {
   if (item.kind === "add") return t("call.background.add_photo");
   const c = item.choice;
   switch (c.kind) {
@@ -99,7 +85,7 @@ function itemName(item: StripItem): string {
       return t("call.background.none");
     case "blur":
       return t(c.strong ? "call.background.strong_blur" : "call.background.blur");
-    case "builtin":
+    case "preset":
       return t("call.background.builtin_label", { name: t(`call.background.name.${c.id}`) });
     case "photo":
       return t("call.background.your_photo");
@@ -128,6 +114,7 @@ const PreviewVideo: Component<{ track: MediaStreamTrack | null }> = (props) => {
 
 export const CallBackgroundSection: Component = () => {
   const supported = backgroundSupported();
+  const pictures = backgroundPicturesAllowed();
   const [choice, setChoice] = createSignal<BackgroundChoice>(backgroundChoice());
   onCleanup(onBackgroundChoiceChange(setChoice));
 
@@ -142,7 +129,7 @@ export const CallBackgroundSection: Component = () => {
   let loadSeq = 0;
   const loadPhotos = async (): Promise<void> => {
     const seq = ++loadSeq;
-    const store = backgroundPhotos();
+    const store = pictures ? backgroundPhotos() : null;
     const list = store === null ? [] : await store.list().catch(() => []);
     const urls = new Map<string, string>();
     for (const p of list) {
@@ -164,7 +151,25 @@ export const CallBackgroundSection: Component = () => {
     for (const url of photoUrls().values()) URL.revokeObjectURL(url);
   });
 
-  const items = createMemo(() => stripItems(builtinIds(), photos()));
+  const rowLen = pickerRowLen();
+  // The order is fixed by the choice stored when the sheet opened: a tile
+  // picked now only moves the selection ring, and comes fourth the next
+  // time the sheet opens (`openSheetOrder`, maintainer 2026-12-01).
+  const order = openSheetOrder(untrack(choice), pictures);
+  // One object per tile key, so a photo added or removed while the sheet is
+  // open moves the other tiles instead of drawing them again.
+  const itemCache = new Map<string, PickerItem>();
+  const items = createMemo(() =>
+    order(photos()).map((item) => {
+      const held = itemCache.get(item.key);
+      if (held !== undefined) return held;
+      itemCache.set(item.key, item);
+      return item;
+    }),
+  );
+  // UX section 2.1: the sheet always opens with the grid collapsed.
+  const [expanded, setExpanded] = createSignal(false);
+  const visible = createMemo(() => shownItems(items(), expanded(), rowLen));
 
   // ----- the preview -----------------------------------------------------
   const cameraOn = (): boolean => callState.participants().find((p) => p.isLocal)?.camOn === true;
@@ -237,15 +242,26 @@ export const CallBackgroundSection: Component = () => {
 
   // ----- choosing ---------------------------------------------------------
   let fileInput: HTMLInputElement | undefined;
-  const buttons: HTMLButtonElement[] = [];
-  const [focusIndex, setFocusIndex] = createSignal(0);
+  let grid: HTMLDivElement | undefined;
+  const buttons = new Map<string, HTMLButtonElement>();
+  const [focusKey, setFocusKey] = createSignal<string>("none");
   createEffect(() => {
-    const list = items();
-    const at = list.findIndex((it) => isSelectedItem(it, choice()));
-    setFocusIndex(at < 0 ? 0 : at);
+    const list = visible();
+    const at = list.find((it) => isSelectedItem(it, choice()));
+    const keep = list.some((it) => it.key === untrack(focusKey));
+    if (at !== undefined) setFocusKey(at.key);
+    else if (!keep) setFocusKey(list[0]?.key ?? "none");
   });
 
-  const pick = (item: StripItem): void => {
+  /** A picked tile stays in place while the sheet is open; keep the
+   *  keyboard on it. */
+  const refocusSelected = (): void => {
+    const inGrid = grid !== undefined && grid.contains(document.activeElement);
+    if (!inGrid) return;
+    queueMicrotask(() => buttons.get(focusKey())?.focus());
+  };
+
+  const pick = (item: PickerItem): void => {
     setMenu(null);
     if (item.kind === "add") {
       setUnusable(false);
@@ -254,6 +270,7 @@ export const CallBackgroundSection: Component = () => {
     }
     setUnusable(false);
     setBackgroundChoice(item.choice);
+    refocusSelected();
   };
 
   const onFile = async (file: File): Promise<void> => {
@@ -278,12 +295,16 @@ export const CallBackgroundSection: Component = () => {
     notifyPhotosChanged();
   };
 
-  const onStripKey = (event: KeyboardEvent): void => {
-    const next = nextStripIndex(focusIndex(), event.key, items().length, isRtl());
+  const onGridKey = (event: KeyboardEvent): void => {
+    const list = visible();
+    const current = list.findIndex((it) => it.key === focusKey());
+    const next = nextGridIndex(Math.max(0, current), event.key, list.length, rowLen, isRtl());
     if (next === null) return;
+    const target = list[next];
+    if (target === undefined) return;
     event.preventDefault();
-    setFocusIndex(next);
-    buttons[next]?.focus();
+    setFocusKey(target.key);
+    buttons.get(target.key)?.focus();
   };
 
   let pressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -311,7 +332,7 @@ export const CallBackgroundSection: Component = () => {
     onCleanup(() => document.removeEventListener("keydown", onKey, true));
   });
 
-  const thumbBody = (item: StripItem): JSX.Element => {
+  const thumbBody = (item: PickerItem): JSX.Element => {
     if (item.kind === "add") {
       return (
         <span class="lk-call-bg-thumb-face lk-call-bg-thumb-add" aria-hidden="true">
@@ -339,7 +360,7 @@ export const CallBackgroundSection: Component = () => {
         </span>
       );
     }
-    const src = c.kind === "builtin" ? builtinThumb(c.id) : photoUrls().get(c.id);
+    const src = c.kind === "preset" ? presetThumbUrl(c.id) : photoUrls().get(c.id);
     return (
       <span class="lk-call-bg-thumb-face" aria-hidden="true">
         <Show when={src}>{(s) => <img src={s()} alt="" draggable={false} />}</Show>
@@ -347,7 +368,7 @@ export const CallBackgroundSection: Component = () => {
     );
   };
 
-  const visibleLabel = (item: StripItem): string | null => {
+  const visibleLabel = (item: PickerItem): string | null => {
     if (item.kind !== "choice") return null;
     const k = item.choice.kind;
     return k === "none" || k === "blur" ? itemName(item) : null;
@@ -384,26 +405,33 @@ export const CallBackgroundSection: Component = () => {
         </div>
         <Show when={supported}>
           <div
-            class="lk-call-bg-strip"
+            id="lk-call-bg-grid"
+            class="lk-call-bg-grid"
             role="group"
             aria-labelledby="lk-call-settings-background"
-            onKeyDown={onStripKey}
+            onKeyDown={onGridKey}
+            ref={(el) => {
+              grid = el;
+            }}
           >
-            <For each={items()}>
-              {(item, index) => (
+            <For each={visible()}>
+              {(item) => (
                 <div class="lk-call-bg-item">
                   <button
                     type="button"
                     class="lk-call-bg-thumb"
                     classList={{ selected: isSelectedItem(item, choice()) }}
                     ref={(el) => {
-                      buttons[index()] = el;
+                      buttons.set(item.key, el);
+                      onCleanup(() => {
+                        if (buttons.get(item.key) === el) buttons.delete(item.key);
+                      });
                     }}
-                    tabIndex={index() === focusIndex() ? 0 : -1}
+                    tabIndex={item.key === focusKey() ? 0 : -1}
                     aria-label={itemName(item)}
                     aria-pressed={item.kind === "choice" ? isSelectedItem(item, choice()) : undefined}
                     onFocus={(): void => {
-                      setFocusIndex(index());
+                      setFocusKey(item.key);
                     }}
                     onClick={(): void => {
                       if (suppressClick) {
@@ -446,6 +474,21 @@ export const CallBackgroundSection: Component = () => {
               )}
             </For>
           </div>
+          <Show when={hasMore(items().length, rowLen)}>
+            <button
+              type="button"
+              class="lk-call-bg-more"
+              aria-expanded={expanded()}
+              aria-controls="lk-call-bg-grid"
+              onClick={(): void => {
+                setMenu(null);
+                setExpanded(!expanded());
+              }}
+            >
+              {expanded() ? t("call.background.less") : t("call.background.more")}
+              <Icon name={expanded() ? "chevron-up" : "chevron-down"} size={16} />
+            </button>
+          </Show>
           <input
             ref={fileInput}
             type="file"

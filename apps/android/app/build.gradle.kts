@@ -500,6 +500,24 @@ android.sourceSets.getByName("main").assets.srcDir(
     layout.buildDirectory.dir("generated/lakko-emoji-assets"),
 )
 tasks.named("preBuild") { dependsOn(copyEmojiData) }
+
+// docs/ux/call-backgrounds.md section 5 — the twelve picture presets of the
+// camera background and their picker thumbnails, ONE set for every client:
+// the repository's `assets/call-backgrounds/` (annotated in REUSE.toml). Copied
+// into this app's assets at build time, like the emoji data above, rather
+// than checked in a second time; read at runtime as
+// `call-backgrounds/<id>.jpg` and `call-backgrounds/<id>-thumb.jpg`
+// (`calls/BackgroundPresets.kt`).
+val callBackgroundsSource: File =
+    rootProject.layout.projectDirectory.dir("../../assets/call-backgrounds").asFile
+val copyCallBackgrounds = tasks.register<Sync>("copyCallBackgrounds") {
+    from(callBackgroundsSource) { include("*.jpg") }
+    into(layout.buildDirectory.dir("generated/lakko-call-background-assets/call-backgrounds"))
+}
+android.sourceSets.getByName("main").assets.srcDir(
+    layout.buildDirectory.dir("generated/lakko-call-background-assets"),
+)
+tasks.named("preBuild") { dependsOn(copyCallBackgrounds) }
 android.testOptions.unitTests.all {
     // The emoji index tests parse the real dataset, from its source path.
     it.systemProperty("lakko.emojiDataPath", emojiDataSource.absolutePath)

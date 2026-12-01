@@ -409,28 +409,60 @@
       "text": "Kamerayı arka plan olmadan aç",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Şafak",
+    "call.background.less": {
+      "text": "Daha az",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Alacakaranlık",
+    "call.background.more": {
+      "text": "Daha fazla",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Liman",
+    "call.background.name.office": {
+      "text": "Ofis",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Çayır",
+    "call.background.name.library": {
+      "text": "Kütüphane",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Sabah",
+    "call.background.name.kitchen": {
+      "text": "Mutfak",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Gece",
+    "call.background.name.white-wall": {
+      "text": "Beyaz duvar",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Mavi duvar",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Tuğla duvar",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Plaj",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Göl",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Orman",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Park",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Santorini terası",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Santorini avlusu",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "Ara",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Arama bitti: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "Arama bağlantısının süresi doldu",
       "status": "machine"
     },
     "chat.call_invite.title": {

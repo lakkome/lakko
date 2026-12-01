@@ -60,6 +60,20 @@ const ROOT_ASSETS = ["/", "/index.html", "/manifest.webmanifest"];
  *  surface itself). */
 const EXCLUDE_RE = /\.map$|^sw\.js$|^manifest\.webmanifest$|^robots\.txt$/;
 
+/** The file names of the preset call backgrounds, from the repository's
+ *  `assets/call-backgrounds/` (Vite emits each as `assets/<name>-<hash>.jpg`). */
+const CALL_BACKGROUND_NAMES = new Set(
+  readdirSync(join(HERE, "..", "..", "..", "assets", "call-backgrounds"))
+    .filter((f) => f.endsWith(".jpg"))
+    .map((f) => f.slice(0, -4)),
+);
+
+/** Whether `rel` (a path under dist/) is a preset call background. */
+function isCallBackground(rel) {
+  const m = /^assets[\\/](.+)-[A-Za-z0-9_-]{8}\.jpg$/.exec(rel);
+  return m !== null && CALL_BACKGROUND_NAMES.has(m[1]);
+}
+
 function walk(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -125,6 +139,10 @@ function main() {
     // for the fetchers of other apps, never for the app offline.
     if (rel.startsWith("link-preview/") || rel.startsWith("link-preview\\")) continue;
     if (/^assets[\\/]link-preview-[0-9a-f]+\.png$/.test(rel)) continue;
+    // The preset call backgrounds (src/calls/background-presets.ts): about
+    // 4 MB of pictures, fetched when a person opens the Background section
+    // or picks one, never on install.
+    if (isCallBackground(rel)) continue;
     // The legal pages (scripts/legal-pages.mjs) are pages of their own, not
     // part of the app.
     if (/^(terms|privacy)[\\/]/.test(rel)) continue;

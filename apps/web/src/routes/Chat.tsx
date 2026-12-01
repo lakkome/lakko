@@ -658,6 +658,10 @@ import { durableSnapshotHook, sessionAccountOf } from "../chat/persist-hooks";
 import { isDesktop, publicOrigin } from "../platform";
 import { lastEditableOwnMessage, upEditsLastMessage } from "../chat/edit-last";
 import { displayLocale } from "../l10n/display-locale";
+import { callEndsOf, loadCallEnds, recordCallEnd } from "../chat/call-ended-store";
+import { rowText, withDrawnRows, withStandaloneCallEnds } from "../chat/drawn-rows";
+import { callLinkCardView, cardSlugsOf, type CallLinkCardView } from "../calls/call-link-card";
+import { callLinkCard as wasmCallLinkCard } from "../../wasm/lakko_ffi_wasm";
 import { evidenceFromPersisted, type MessageEvidence } from "../moderation/attestation";
 import { oneToOnePeer, signalsWithheldFrom } from "../moderation/block-conversation";
 import { isBlockedKeyB64 } from "../moderation/block-registry";
@@ -1086,8 +1090,65 @@ function ChatView(props: {
     }
     return out;
   };
+  // `docs/ux/call-links.md` section 3.1 — the `call ended` messages this
+  // conversation holds, filed at receipt; a minute clock so a card turns
+  // `Call link expired` when its link's lifetime passes.
+  createEffect(() => {
+    // Tracks the store, so a load runs again once the account is bound.
+    if (callEndsOf(props.entry.groupIdB64) === undefined) void loadCallEnds(props.entry.groupIdB64);
+  });
+  const [nowMinute, setNowMinute] = createSignal(Date.now());
+  {
+    const timer = setInterval(() => setNowMinute(Date.now()), 60_000);
+    onCleanup(() => clearInterval(timer));
+  }
+  /** What a call invitation card of the link `slug` shows (section 3.1). */
+  const callCardOf = (slug: string, cardCreatedAt: string | undefined): CallLinkCardView =>
+    callLinkCardView({
+      cardCreatedAt,
+      endedAt: callEndsOf(props.entry.groupIdB64)?.[slug]?.createdAt,
+      nowMs: nowMinute(),
+      rule: (sent, end, now) => wasmCallLinkCard(sent, end, now),
+      locale: displayLocale(),
+    });
+  /** The name a membership row prints for a person, or `null` while this
+   *  device has none (the row then waits, `membership-rows.ts`). */
+  const membershipNameOf = (k: string): string | null => {
+    const resolved = profiles.resolve(k);
+    const name = realNameOfResolved(resolved);
+    if (name === null) reportUnnamedPerson(resolved.name, "a membership row");
+    return name;
+  };
+  const madeCallEndRows = new Map<string, TimelineRow>();
+  /** The rows the timeline walks: those that draw something, decided BEFORE
+   *  the layout so a date separator never stands over a day with nothing
+   *  drawn under it (`chat/drawn-rows.ts`), plus the standalone `Call ended
+   *  at` rows of links whose card this chat does not show (section 3.1). */
+  const drawnRows = createMemo(
+    () => {
+      const shown = shownRows();
+      let origin: string;
+      try {
+        origin = publicOrigin();
+      } catch {
+        origin = "";
+      }
+      const slugs = origin === "" ? new Set<string>() : cardSlugsOf(shown.flatMap((r) => {
+        const text = rowText(r);
+        return text === null ? [] : [text];
+      }), origin);
+      return withStandaloneCallEnds(
+        withDrawnRows(shown, membershipNameOf),
+        callEndsOf(props.entry.groupIdB64),
+        slugs,
+        madeCallEndRows,
+      );
+    },
+    [],
+    { equals: (a, b) => a.length === b.length && a.every((r, i) => r === b[i]) },
+  );
   const timelineEntries = createMemo(() =>
-    mergeConversationEntries(shownRows, callRows(), rowCreatedAt, rowIdentity),
+    mergeConversationEntries(drawnRows, callRows(), rowCreatedAt, rowIdentity),
   );
   /** ADR-0082 / UX 3.6 — the incoming messages the conversation bar's rule
    *  reads, newest first. Not the person's own, from any of their devices. */
@@ -4952,6 +5013,12 @@ function ChatView(props: {
       if (e.kind === "groupContactRequest") continue;
       // An unrecognised `lakko/…` service envelope: never a row.
       if (e.kind === "serviceEnvelope") continue;
+      // Call-links section 3.1 — filed at receipt by the chat client; a stray
+      // one is filed here too and never becomes a row of `rows()`.
+      if (e.kind === "callEnded") {
+        void recordCallEnd(props.entry.groupIdB64, e.linkId, { messageId: e.messageId, createdAt: e.createdAt });
+        continue;
+      }
       if (incomingIds.has(e.messageId)) continue;
       fresh.push({ kind: "incoming", event: e });
     }
@@ -9691,6 +9758,7 @@ function ChatView(props: {
                 onToggleSelect={toggleSelectedRow}
                 onSelect={enterSelectionMode}
                 onReport={membershipEnded() ? undefined : openMessageReport}
+                callCardOf={callCardOf}
               />
               </Show>
                 )}
@@ -11944,7 +12012,12 @@ function timelineRowToPersisted(
     // sealed contact request.
     return null;
   }
-  if (row.event.kind === "serviceEnvelope" || row.event.kind === "contentOp" || row.event.kind === "openItems") {
+  if (
+    row.event.kind === "serviceEnvelope" ||
+    row.event.kind === "contentOp" ||
+    row.event.kind === "openItems" ||
+    row.event.kind === "callEnded"
+  ) {
     // An unrecognised `lakko/…` service envelope, or an ADR-0092 op or
     // hand-over: never a row, never persisted, so it can never become the
     // chat-list preview line.

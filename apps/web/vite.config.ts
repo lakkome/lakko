@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
-import { defineConfig, loadEnv } from "vite";
+import { fileURLToPath } from "node:url";
+
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from "vite";
 import solid from "vite-plugin-solid";
 import wasm from "vite-plugin-wasm";
 import pkg from "./package.json";
@@ -55,6 +57,16 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
+      // The preset call backgrounds live once in the repository's
+      // `assets/call-backgrounds/`, shared with iOS and Android, and are
+      // imported from there (`src/calls/background-presets.ts`); the dev
+      // server may read that one directory outside this app.
+      fs: {
+        allow: [
+          searchForWorkspaceRoot(process.cwd()),
+          fileURLToPath(new URL("../../assets/call-backgrounds", import.meta.url)),
+        ],
+      },
       proxy: {
         "/api/auth": {
           target: "http://127.0.0.1:8081",

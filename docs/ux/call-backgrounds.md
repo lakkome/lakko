@@ -19,6 +19,23 @@ The maintainer's decisions, 2026-11-07:
   good enough. The engine is the ADR's subject, not this spec's: nothing in this
   spec depends on it.
 
+The maintainer's decisions, 2026-12-01:
+
+- **The six code-drawn built-ins are replaced by twelve picture presets**
+  (section 5): Office, Library, Kitchen, White wall, Blue wall, Brick wall,
+  Beach, Lake, Forest, Park, Santorini terrace, Santorini patio. A preset is
+  drawn exactly like an own photo; only where the picture comes from differs.
+- **The horizontal strip is replaced by a grid with `More`** (section 2.1):
+  nobody saw that the strip scrolled.
+- **A selected picture comes fourth**, right after `None`, `Blur` and `Strong
+  blur`, so it is always in the row the collapsed picker shows.
+- **On a phone there are no picture backgrounds** (section 2.4): only `None`,
+  `Blur` and `Strong blur`. Tablets and computers keep the full picker.
+- **The choice is filed under the signed-in account on this device** on every
+  client (it was per browser on web and per phone on Android), and own photos
+  are sealed under the device key on every client (they were plain files on
+  iOS) (section 8).
+
 ## 1. What the person gets
 
 A person in a video call can replace what is behind them with one of:
@@ -28,7 +45,7 @@ A person in a video call can replace what is behind them with one of:
 | `None` | The camera as it is. The default |
 | `Blur` | The room blurred enough to keep its colours and hide its details |
 | `Strong blur` | The room blurred so that nothing in it can be told apart |
-| A built-in background | One of six pictures drawn for Lakko |
+| A preset | One of twelve pictures that ship with Lakko (section 5) |
 | `Your photo` | A picture the person chose from their own library |
 
 The person stays sharp in front of it. The edge around hair and hands will not
@@ -44,7 +61,20 @@ headed `Background`, under `Sound` and above the device lists:
 ```
 Background
   [ preview of my camera, as the others see it ]
-  ( None ) ( Blur ) ( Strong ) ( img ) ( img ) ( img ) ( img ) ( img ) ( img ) ( my ) ( + )
+  ( None ) ( Blur ) ( Strong ) ( img ) ( img ) ( img )
+                                                  More v
+  The others see this behind you. It stays on this device.
+```
+
+Expanded (after `More`):
+
+```
+Background
+  [ preview of my camera, as the others see it ]
+  ( None ) ( Blur ) ( Strong ) ( img ) ( img ) ( img )
+  ( img )  ( img )  ( img )    ( img ) ( img ) ( img )
+  ( img )  ( img )  ( img )    ( my )  ( my )  (  +  )
+                                                  Less ^
   The others see this behind you. It stays on this device.
 ```
 
@@ -52,12 +82,51 @@ Background
   sheet's width, 16:9, **not mirrored**: it shows exactly the picture the others
   receive. (The self-view tile on the call screen stays mirrored as it is today,
   background included, as in every other messenger.)
-- **The strip** is one horizontal row of round-cornered square thumbnails,
-  scrolling sideways when it does not fit: `None`, `Blur`, `Strong blur`, the six
-  built-in backgrounds, the person's own photos (newest first), then `+`. The
-  selected thumbnail carries the selection ring of the design system and is read
-  as selected by the screen reader. `None`, `Blur` and `Strong blur` are drawn
-  as a crossed circle and two blurred swatches, with their names under them.
+- **The grid** is made of round-cornered square tiles, **six per row**, never
+  scrolling sideways. The order is one rule written once in the core
+  (`background_picker_tiles`, ADR-0089 amendment of 2026-12-01): `None`,
+  `Blur`, `Strong blur`, the twelve presets in the order of section 5, the
+  person's own photos (newest first), then `+` (`Add photo`) as the last tile.
+  **When the selected background is a picture** (a preset or an own photo),
+  that picture comes fourth, right after the three fixed tiles, and the other
+  pictures keep their usual order; with `None` or a blur selected the order
+  is the usual one. The same order holds collapsed and expanded.
+- **The order holds while the sheet is open** (maintainer, 2026-12-01). It is
+  taken from the background stored when the sheet opens and does not change
+  until the sheet closes: picking a tile only moves the selection ring, and
+  a picked picture comes fourth the next time the sheet opens. The own photos
+  still follow the device while the sheet is open: a photo removed from the
+  menu leaves its place and the tiles after it close up; a photo just added
+  appears where the core puts the newest photo, right after the twelve
+  presets (behind the picture that was selected when the sheet opened, which
+  stays fourth), so it is selected but may lie outside the collapsed row and
+  is seen in the preview.
+- **Collapsed and expanded.** The sheet always opens with the grid collapsed
+  to its first row: `None`, `Blur`, `Strong blur` and three pictures. Under
+  the row a text button `More` expands the grid to every tile, six per row;
+  under the expanded grid the same button reads `Less` and collapses it to
+  the one row. Nothing else expands or collapses the grid. A selection that
+  is not in the shown row is seen in the preview above. The button
+  (maintainer, 2026-12-01) sits directly under the grid, its text no further
+  below the last row of tiles than one row sits below the other, at the
+  grid's trailing edge (right in a left-to-right language, left in a
+  right-to-left one); its touch target extends downward, never over a tile.
+  It reads `More` followed by a small chevron pointing down, and `Less` with
+  a chevron pointing up (the Lakko icons `chevron-down` and `chevron-up`);
+  the chevron is decoration and is not read by screen readers. It is drawn
+  like the sheet's other text buttons in the accent colour, never
+  underlined like a link.
+- **Tile size.** The six tiles of a row fill the section's width with an 8 pt
+  (8 px) gap between them, at every width, on every client; they shrink with
+  the width and are never fewer than six to a row. On the narrowest phone
+  Lakko supports (320 pt wide) a tile is about 40 pt; no minimum beyond that
+  is needed (chosen, not measured). On a wide sheet a tile is at most 96 pt
+  and the row starts at the leading edge (chosen).
+- The selected tile carries the selection ring of the design system and is
+  read as selected by the screen reader. `None`, `Blur` and `Strong blur` are
+  drawn as a crossed circle and two blurred swatches, with their names under
+  them; a preset tile shows its small picture, with no name under it (the
+  name is its spoken label).
 - **A tap applies at once**, to the preview and to what the others see, without
   renegotiating the call and without a gap the person must wait out. There is
   no Save button. The choice holds for every later call on this device.
@@ -90,7 +159,8 @@ off. Revisit if people ask for it.
 uses ([`profile-screen.md`](profile-screen.md)); there is no other way to read
 a photo from the library. After a pick:
 
-- The photo is added to the strip and selected at once.
+- The photo is added to the grid and selected at once (so it moves to the
+  fourth tile).
 - It is stored on this device only, scaled down so its longer side is at most
   1920 pixels. It is never uploaded anywhere and never sent as a file: the
   others receive only the camera picture with the person in front of it.
@@ -102,8 +172,28 @@ a photo from the library. After a pick:
   `Remove`, with no confirmation (the photo is still in the person's library).
   Removing the selected one selects `None`.
 
-A picked file that cannot be read as a picture leaves the strip unchanged and
+A picked file that cannot be read as a picture leaves the grid unchanged and
 shows under it: `This photo can't be used. Try another one.`
+
+### 2.4 On a phone (added 2026-12-01)
+
+The maintainer's decision of 2026-12-01: **on a phone the `Background` section
+offers only `None`, `Blur` and `Strong blur`**, one row of three tiles. No
+presets, no own photos, no `Add photo` tile and no `More` button. A stored
+picture choice (a preset or an own photo, stored before this rule)
+**reads as `Blur`**, so it
+still hides the room; the stored value itself is kept, not rewritten. Tablets
+and computers keep the full picker of section 2.1 and the own photos of
+section 2.3.
+
+How each client decides it is a phone (one place per client, nothing else
+asks):
+
+| Client | Phone when |
+|---|---|
+| Web and desktop (`backgroundPicturesAllowed()`, `apps/web/src/calls/background-support.ts`) | The browser says it is mobile (`navigator.userAgentData.mobile`); otherwise when the main pointer is coarse (a finger) and the screen's shorter side is under 600 CSS px (`PHONE_SHORT_SIDE_MAX_PX`, chosen, not measured). An unknown fact reads as not a phone. A computer with a mouse or trackpad, the desktop app included, is not a phone |
+| iOS (`BackgroundPictures.allowed`) | `UIDevice.current.userInterfaceIdiom == .phone`; an iPad is not a phone |
+| Android (`backgroundPicturesAllowed`) | `smallestScreenWidthDp < 600` (`TABLET_MIN_SMALLEST_WIDTH_DP`); when it cannot be read, a phone |
 
 ## 3. States
 
@@ -132,22 +222,53 @@ sent.**
   sent as it is.
 - **Not** what others send: each device processes only its own camera.
 
-## 5. Built-in backgrounds
+## 5. Presets
 
-Six pictures drawn for Lakko, not photographs and not licensed stock: calm
-abstract compositions in the brand palette of the design system (soft shapes and
-gradients), two light, two mid, two dark, so the person's face reads against
-each. They ship inside each client and are the same on all of them. Each has a
-spoken name for the screen reader (`Background: morning`, `Background: dusk`,
-...); the names are catalog strings.
+Replaced 2026-12-01 (maintainer). Until then this section specified six
+abstract pictures drawn by code in the brand palette; they are gone, and a
+stored choice naming one of them reads as `Blur`.
+
+Twelve pictures of real-looking places, in this order:
+
+| Id | Name |
+|---|---|
+| `office` | Office |
+| `library` | Library |
+| `kitchen` | Kitchen |
+| `white-wall` | White wall |
+| `blue-wall` | Blue wall |
+| `bricks` | Brick wall |
+| `beach` | Beach |
+| `lake` | Lake |
+| `forest` | Forest |
+| `park` | Park |
+| `santorini-terrace` | Santorini terrace |
+| `santorini-patio` | Santorini patio |
+
+- **Where they come from.** Generated by the maintainer with OpenAI's image
+  tool on 2026-12-01; the maintainer's own pictures, in the repository under
+  AGPL-3.0-or-later like the rest (`REUSE.toml` records the origin).
+- **What ships.** `assets/call-backgrounds/<id>.jpg` (1672 x 941) and
+  `<id>-thumb.jpg` (320 x 180), the same files in every client. The tile
+  shows the thumbnail, cropped from its centre to the square tile.
+- **How it is drawn.** Exactly like an own photo: it fills the picture edge
+  to edge, cropped from the centre when its shape differs from the camera's
+  (the same cover rectangle, the same blend behind the person). Only where
+  the picture comes from differs: the app's bundle instead of the photo
+  store.
+- **Names.** Each has a name for the screen reader (`Background: Beach`,
+  ...): the catalog string `call.background.name.<id>` inside
+  `call.background.builtin_label`. The id list and its order come from the
+  core (`background_preset_ids`), so no client writes it down.
 
 ## 6. Copy
 
 | Where | Text |
 |---|---|
 | Section heading | `Background` |
-| Hint under the strip | `The others see this behind you. It stays on this device.` |
-| Thumbnails | `None`, `Blur`, `Strong blur`, the six names, `Your photo`, `Add photo` |
+| Hint under the grid | `The others see this behind you. It stays on this device.` |
+| Tiles | `None`, `Blur`, `Strong blur`, the twelve names, `Your photo`, `Add photo` |
+| Expand / collapse button | `More` / `Less` |
 | Preview with the camera off | `Only you see this. Your camera is off.` |
 | Starting | `Preparing background...` |
 | Failure (call screen and preview) | `Background stopped working, so your camera was turned off.` |
@@ -160,17 +281,22 @@ know what the others see, not how.
 
 ## 7. Accessibility
 
-Every thumbnail is a button with a spoken name and a selected state; the strip
-is reachable by keyboard (web, desktop: arrow keys move along it, Enter or Space
-selects) and by swipe (VoiceOver, TalkBack). The failure line is announced. The
+Every tile is a button with a spoken name and a selected state; the grid is
+reachable by keyboard (web, desktop: left and right arrows move through the
+tiles in reading order, up and down move by a row, Enter or Space selects) and
+by swipe (VoiceOver, TalkBack). `More` / `Less` is one button with an expanded
+or collapsed state read by the screen reader; tiles hidden by the collapsed
+grid are not reachable. The failure line is announced. The
 preview carries the spoken label `Your camera as the others see it`.
 
 ## 8. Data this needs
 
 | Need | Why |
 |---|---|
-| A per-device stored choice: `none`, `blur`, `strong-blur`, `builtin:<id>`, or `photo:<local id>` | Section 2.1: the choice holds across calls on this device |
-| A per-device store of up to twelve photos, behind the account's store gate (ADR-0077) and wiped with the account on the device | Section 2.3; a photo of the person's home is personal data |
+| A stored choice, filed under the signed-in account on this device: `none`, `blur`, `strong-blur`, `builtin:<id>` (a preset), or `photo:<local id>`. Wiped with the account on the device. An unreadable value, or a preset id not in section 5, reads as `Blur` | Section 2.1: the choice holds across calls on this device. Per account because a `photo:` choice names one account's photo (2026-12-01; web stored it per browser and Android per phone until then) |
+| A per-device store of up to twelve photos, sealed under the device key, behind the account's store gate (ADR-0077) and wiped with the account on the device | Section 2.3; a photo of the person's home is personal data. Sealed on every client (2026-12-01; iOS kept plain files until then) |
+| The twelve preset pictures and thumbnails in each client's bundle | Section 5 |
+| Whether this device is a phone, decided on the device by one function per client | Section 2.4: a phone offers no pictures, and a stored picture reads as `Blur` there |
 | A processing stage between the camera and every camera sender, with a state the call screen reads: off, starting, working, failed | Section 3. Sits before the camera copies and before the frame encryption, so the server and the encryption are not touched |
 | Nothing on the wire, nothing on any server | The setting is never sent; the others receive an ordinary camera picture |
 

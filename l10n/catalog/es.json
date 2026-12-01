@@ -409,28 +409,60 @@
       "text": "Encender la cámara sin fondo",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Alba",
+    "call.background.less": {
+      "text": "Menos",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Atardecer",
+    "call.background.more": {
+      "text": "Más",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Puerto",
+    "call.background.name.office": {
+      "text": "Oficina",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Pradera",
+    "call.background.name.library": {
+      "text": "Biblioteca",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Mañana",
+    "call.background.name.kitchen": {
+      "text": "Cocina",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Noche",
+    "call.background.name.white-wall": {
+      "text": "Pared blanca",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Pared azul",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Pared de ladrillo",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Playa",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Lago",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Bosque",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Parque",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Terraza en Santorini",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Patio en Santorini",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "Llamar",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Llamada finalizada: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "El enlace de la llamada caducó",
       "status": "machine"
     },
     "chat.call_invite.title": {

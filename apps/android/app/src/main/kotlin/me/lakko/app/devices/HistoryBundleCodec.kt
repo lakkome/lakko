@@ -529,9 +529,11 @@ public object HistoryBundleCodec {
         m.direction == "system" && m.call == null && m.text.startsWith("[mls ") && m.text.endsWith("]")
 
     /** The rows of a group a history bundle carries: every row but the
-     *  bookkeeping ones. */
+     *  bookkeeping ones and the `call ended` rows (`docs/ux/call-links.md`
+     *  section 3.1), which the bundle has no field for: without the link id
+     *  such a row would arrive as a bare system line. */
     internal fun bundledMessages(messages: List<PersistedMessage>): List<PersistedMessage> =
-        messages.filterNot(::isBookkeepingSystemRow)
+        messages.filterNot { isBookkeepingSystemRow(it) || (it.direction == "system" && it.callEndedLinkId != null) }
 
     // ----------------------------------------------------------------
     // Placeholder codec (G-6 step 2)

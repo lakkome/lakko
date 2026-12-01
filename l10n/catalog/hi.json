@@ -409,28 +409,60 @@
       "text": "बिना पृष्ठभूमि के कैमरा चालू करें",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "भोर",
+    "call.background.less": {
+      "text": "कम",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "सांझ",
+    "call.background.more": {
+      "text": "और",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "बंदरगाह",
+    "call.background.name.office": {
+      "text": "दफ़्तर",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "घास का मैदान",
+    "call.background.name.library": {
+      "text": "पुस्तकालय",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "सुबह",
+    "call.background.name.kitchen": {
+      "text": "रसोई",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "रात",
+    "call.background.name.white-wall": {
+      "text": "सफ़ेद दीवार",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "नीली दीवार",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "ईंट की दीवार",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "समुद्र तट",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "झील",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "जंगल",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "पार्क",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "सैंटोरिनी की छत",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "सैंटोरिनी का आँगन",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "कॉल करें",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "कॉल समाप्त: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "कॉल लिंक की समय-सीमा समाप्त हो गई",
       "status": "machine"
     },
     "chat.call_invite.title": {

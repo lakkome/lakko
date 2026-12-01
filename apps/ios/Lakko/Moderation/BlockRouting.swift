@@ -18,7 +18,7 @@ enum BlockRouting {
         case .op(_, let op, _, _, _, _, _):
             switch op {
             case .typing, .readReceipt: return .incomingSignal
-            case .edit, .delete, .reaction: return .oneToOneMessage
+            case .edit, .delete, .reaction, .callEnded: return .oneToOneMessage
             }
         case .profile, .profileRequest:
             return .incomingSignal

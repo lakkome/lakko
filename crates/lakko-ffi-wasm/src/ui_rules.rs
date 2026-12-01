@@ -2783,6 +2783,67 @@ pub fn photo_max_longest_side_px() -> u32 {
     lakko_ui_rules::attachment_menu::PHOTO_MAX_LONGEST_SIDE_PX
 }
 
+// ============================================================================
+// Call invitation card (docs/ux/call-links.md section 3.1, ADR-0032
+// amendment of 2026-12-01)
+// ============================================================================
+
+/// What a call invitation card in a chat shows.
+#[wasm_bindgen(js_name = CallLinkCard)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CallLinkCard {
+    /// `Call invitation` with `Join`.
+    Live = 0,
+    /// `Call ended at <time>`, the time of the earliest `call_ended` message
+    /// for this link in the chat; no `Join`.
+    Ended = 1,
+    /// `Call link expired`, no time, no `Join`.
+    Expired = 2,
+}
+
+/// What the card of a message sent at `cardSentAtMs` shows at `nowMs`,
+/// given the DS time of the EARLIEST `call_ended` message for the same link
+/// in this chat (`undefined` when none is held). Times are milliseconds
+/// since the epoch as JavaScript numbers; both message times are the DS
+/// rows' server times. An end message wins at any age; without one, a card
+/// at least the link lifetime old is expired.
+#[wasm_bindgen(js_name = callLinkCard)]
+#[must_use]
+pub fn call_link_card(
+    card_sent_at_ms: f64,
+    earliest_end_at_ms: Option<f64>,
+    now_ms: f64,
+) -> CallLinkCard {
+    use lakko_ui_rules::call_link_card::CallLinkCard as R;
+    match lakko_ui_rules::call_link_card::call_link_card(
+        whole_ms(card_sent_at_ms),
+        earliest_end_at_ms.map(whole_ms),
+        whole_ms(now_ms),
+    ) {
+        R::Live => CallLinkCard::Live,
+        R::Ended => CallLinkCard::Ended,
+        R::Expired => CallLinkCard::Expired,
+    }
+}
+
+/// Fold one more `call_ended` row time into the earliest held for a link:
+/// the earliest message decides the time, the rest change nothing.
+#[wasm_bindgen(js_name = earliestCallEnd)]
+#[must_use]
+#[allow(clippy::cast_precision_loss)] // epoch milliseconds fit an f64 exactly
+pub fn earliest_call_end(held: Option<f64>, arrived_at_ms: f64) -> f64 {
+    lakko_ui_rules::call_link_card::earliest_call_end(held.map(whole_ms), whole_ms(arrived_at_ms))
+        as f64
+}
+
+/// How long a call link lives, in milliseconds (the `Expired` threshold).
+#[wasm_bindgen(js_name = callLinkLifetimeMs)]
+#[must_use]
+#[allow(clippy::cast_precision_loss)] // twelve hours fits an f64 exactly
+pub fn call_link_lifetime_ms() -> f64 {
+    lakko_ui_rules::call_link_card::call_link_lifetime_ms() as f64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3359,5 +3420,18 @@ mod tests {
         assert!(suggest_handle("Book Club", "group", false, 0)
             .unwrap()
             .starts_with("book_club"));
+    }
+
+    #[test]
+    fn the_call_link_card_rule_crosses_the_boundary() {
+        let t = 1_800_000_000_000_f64;
+        let life = call_link_lifetime_ms();
+        assert_eq!(call_link_card(t, None, t + 1.0), CallLinkCard::Live);
+        assert_eq!(
+            call_link_card(t, Some(t + 9.0), t + 10.0),
+            CallLinkCard::Ended
+        );
+        assert_eq!(call_link_card(t, None, t + life), CallLinkCard::Expired);
+        assert!((earliest_call_end(Some(5.0), 9.0) - 5.0).abs() < f64::EPSILON);
     }
 }

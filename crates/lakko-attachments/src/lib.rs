@@ -238,6 +238,24 @@ pub const MAX_RESEND_ORIGIN_GROUP_BYTES: usize = MAX_FORWARD_ORIGIN_GROUP_BYTES;
 /// by a test there); a larger value is dropped alone.
 pub const MAX_CHANNEL_INVITE_BYTES: usize = 2048;
 
+/// ADR-0032 amendment of 2026-12-01 — the length of the call link id a
+/// `call_ended` message names: the 8-character base64url (no padding) form
+/// of the link's 6-byte ledger id, exactly the `<id>` of a
+/// `/c/<id>#<secret>` link. Never the secret.
+pub const CALL_LINK_ID_LEN: usize = 8;
+
+/// Whether `id` is a call link id as a `call_ended` message carries it:
+/// exactly [`CALL_LINK_ID_LEN`] characters of the base64url alphabet
+/// (`A-Z a-z 0-9 - _`). Eight such characters are always exactly 6 bytes, so
+/// no decode is needed to accept one.
+#[must_use]
+pub fn is_call_link_id(id: &str) -> bool {
+    id.len() == CALL_LINK_ID_LEN
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 /// ADR-0047 — the wire value of [`AttachmentRef::kind`] for a voice
 /// message.
 pub const MEDIA_KIND_VOICE: &str = "voice";
@@ -1425,6 +1443,14 @@ pub struct Envelope {
     /// when the envelope is classified.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) item_text: Option<serde_json::Value>,
+    /// ADR-0032 amendment of 2026-12-01 — the call link with this id (the
+    /// 8-character ledger id of a `/c/<id>#<secret>` link) has ended. An op:
+    /// it carries no text, and a receiver draws every invitation card of
+    /// that link in this conversation as ended at this row's DS time. Read
+    /// as untyped JSON so presence is known; validated when the envelope is
+    /// classified ([`is_call_link_id`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) call_ended: Option<serde_json::Value>,
 }
 
 impl Envelope {
@@ -1469,6 +1495,7 @@ impl Envelope {
             done: None,
             check_add_of: None,
             item_text: None,
+            call_ended: None,
         }
     }
 
@@ -1814,6 +1841,18 @@ pub enum MessageBody {
         /// The replacement's attachments.
         attachments: Vec<AttachmentRef>,
     },
+    /// ADR-0032 amendment of 2026-12-01 — the call behind the call link
+    /// `link_id` has ended. Posted by the device that left the call last, or
+    /// by the starter's device ending it for everyone, into each chat on that
+    /// device where a message carries the link. Never a bubble of its own
+    /// unless no invitation card of that link is held: the receiver draws
+    /// the matching cards as ended at this row's DS time (the earliest such
+    /// row wins), and otherwise one small "Call ended" row. Any member may
+    /// post one; the core does not authenticate it beyond the MLS sender.
+    CallEnded {
+        /// The link's 8-character ledger id ([`is_call_link_id`]).
+        link_id: String,
+    },
     /// A Lakko service envelope (a plaintext opening with
     /// [`SERVICE_ENVELOPE_PREFIX`]) that the caller did not recognise before
     /// asking this parser: most often a newer version of a profile, group
@@ -1883,7 +1922,8 @@ impl Envelope {
             + u8::from(self.poll_vote_of.is_some())
             + u8::from(self.poll_close_of.is_some())
             + u8::from(self.check_of.is_some())
-            + u8::from(self.check_add_of.is_some());
+            + u8::from(self.check_add_of.is_some())
+            + u8::from(self.call_ended.is_some());
         let content_count = u8::from(self.poll.is_some())
             + u8::from(self.checklist.is_some())
             + u8::from(self.location.is_some())
@@ -1962,7 +2002,7 @@ impl Envelope {
             } else if let Some(v) = self.check_add_of {
                 Some(checklist_add_from_json(&v, self.item_text.as_ref()))
             } else {
-                None
+                self.call_ended.as_ref().map(call_ended_from_json)
             };
             match new_op {
                 Some(Some(body)) => return body,
@@ -2192,6 +2232,16 @@ fn checklist_add_from_json(
     Some(MessageBody::ChecklistAdd {
         target,
         text: text.to_owned(),
+    })
+}
+
+/// The `call_ended` op: a JSON string that is a call link id, else refused
+/// (the envelope then shows its text and attachments if it has any, and is
+/// [`MessageBody::Unsupported`] otherwise).
+fn call_ended_from_json(v: &serde_json::Value) -> Option<MessageBody> {
+    let id = v.as_str()?;
+    is_call_link_id(id).then(|| MessageBody::CallEnded {
+        link_id: id.to_owned(),
     })
 }
 
@@ -2692,6 +2742,29 @@ pub fn compose_read_receipt(up_to: i64) -> Result<Vec<u8>, AttachmentError> {
         .map_err(|e| AttachmentError::WireFormat(format!("compose_read_receipt: {e}")))
 }
 
+/// Encode a CALL ENDED op (ADR-0032 amendment of 2026-12-01): the call
+/// behind the call link whose 8-character ledger id is `link_id` has ended.
+/// The wire is `{"v":1,"call_ended":"<id>"}`: no text, no attachments, and
+/// never the link's secret.
+///
+/// # Errors
+///
+/// [`AttachmentError::WireFormat`] if `link_id` is not a call link id
+/// ([`is_call_link_id`]), or if serialisation fails.
+pub fn compose_call_ended(link_id: &str) -> Result<Vec<u8>, AttachmentError> {
+    if !is_call_link_id(link_id) {
+        return Err(AttachmentError::WireFormat(format!(
+            "compose_call_ended: link id is not {CALL_LINK_ID_LEN} base64url characters"
+        )));
+    }
+    let envelope = Envelope {
+        call_ended: Some(serde_json::Value::String(link_id.to_owned())),
+        ..Envelope::base()
+    };
+    serde_json::to_vec(&envelope)
+        .map_err(|e| AttachmentError::WireFormat(format!("compose_call_ended: {e}")))
+}
+
 /// Decode an MLS Application message body. Returns a tuple of the
 /// extracted `(text, attachments)`.
 ///
@@ -2806,14 +2879,14 @@ pub mod fuzz_api {
     }
 
     use super::{
-        compose, compose_article_edit, compose_channel_invite, compose_chat, compose_checklist_add,
-        compose_checklist_edit, compose_checklist_tick, compose_content, compose_forward,
-        compose_poll_close, compose_poll_vote, compose_reaction, compose_reply, is_reaction_emoji,
-        parse, parse_body, Article, AttachmentRef, Content, MediaKind, MessageBody,
-        MAX_CHANNEL_INVITE_BYTES, MAX_FORWARDED_FROM_BYTES, MAX_FORWARD_ORIGIN_GROUP_BYTES,
-        MAX_MEDIA_DIMENSION, MAX_REPLY_AUTHOR_BYTES, MAX_REPLY_EXCERPT_BYTES,
-        MAX_RESEND_ORIGIN_GROUP_BYTES, MAX_THUMB_BYTES, MAX_VIDEO_NOTE_DURATION_MS,
-        MAX_VOICE_DURATION_MS, MAX_WAVEFORM_BYTES,
+        compose, compose_article_edit, compose_call_ended, compose_channel_invite, compose_chat,
+        compose_checklist_add, compose_checklist_edit, compose_checklist_tick, compose_content,
+        compose_forward, compose_poll_close, compose_poll_vote, compose_reaction, compose_reply,
+        is_call_link_id, is_reaction_emoji, parse, parse_body, Article, AttachmentRef, Content,
+        MediaKind, MessageBody, MAX_CHANNEL_INVITE_BYTES, MAX_FORWARDED_FROM_BYTES,
+        MAX_FORWARD_ORIGIN_GROUP_BYTES, MAX_MEDIA_DIMENSION, MAX_REPLY_AUTHOR_BYTES,
+        MAX_REPLY_EXCERPT_BYTES, MAX_RESEND_ORIGIN_GROUP_BYTES, MAX_THUMB_BYTES,
+        MAX_VIDEO_NOTE_DURATION_MS, MAX_VOICE_DURATION_MS, MAX_WAVEFORM_BYTES,
     };
 
     /// ADR-0052 property oracle over attacker-controlled bytes.
@@ -2973,6 +3046,25 @@ pub mod fuzz_api {
                 action,
                 target_author,
             }
+    }
+
+    /// ADR-0032 (amendment of 2026-12-01) property oracle over
+    /// attacker-controlled bytes: a `call_ended` op that survives
+    /// [`parse_body`] names a call link id ([`is_call_link_id`]), and
+    /// composing it again then parsing yields the same id. Anything else
+    /// passes trivially.
+    #[must_use]
+    pub fn call_ended_within_bounds(bytes: &[u8]) -> bool {
+        let MessageBody::CallEnded { link_id } = parse_body(bytes) else {
+            return true;
+        };
+        if !is_call_link_id(&link_id) {
+            return false;
+        }
+        let Ok(recomposed) = compose_call_ended(&link_id) else {
+            return false;
+        };
+        matches!(parse_body(&recomposed), MessageBody::CallEnded { link_id: again } if again == link_id)
     }
 
     /// ADR-0092 property oracle over attacker-controlled bytes: every new
@@ -3270,6 +3362,8 @@ pub mod fuzz_api {
             MessageBody::ChecklistTick { target, item, done } => {
                 let _ = (target, item, done);
             },
+            // ADR-0032 (2026-12-01): only a call link id survives.
+            MessageBody::CallEnded { link_id } => assert!(super::is_call_link_id(&link_id)),
         }
         !refs.is_empty()
     }
@@ -4957,5 +5051,101 @@ mod resend_tests {
         // An op that also carries a card is that op.
         let json = br#"{"v":1,"delete_of":4,"channel_invite":"AQ=="}"#;
         assert_eq!(parse_body(json), MessageBody::Delete { target: 4 });
+    }
+}
+
+#[cfg(test)]
+mod call_ended_tests {
+    use super::{
+        compose_call_ended, fuzz_api, is_call_link_id, parse_body, MessageBody, WIRE_VERSION,
+    };
+    use proptest::prelude::*;
+
+    #[test]
+    fn a_call_ended_op_round_trips_and_carries_nothing_else() {
+        let wire = compose_call_ended("Ab3_-x9Z").unwrap();
+        assert_eq!(
+            wire,
+            br#"{"v":1,"text":"","call_ended":"Ab3_-x9Z"}"#.to_vec()
+        );
+        assert_eq!(
+            parse_body(&wire),
+            MessageBody::CallEnded {
+                link_id: "Ab3_-x9Z".into()
+            }
+        );
+    }
+
+    #[test]
+    fn compose_refuses_anything_but_a_link_id() {
+        for bad in [
+            "",
+            "Ab3_-x9",
+            "Ab3_-x9Z0",
+            "Ab3+-x9Z",
+            "Ab3/-x9Z",
+            "Ab3=-x9Z",
+            "Ab3 -x9Z",
+            "Ab3_-x9\u{e9}",
+        ] {
+            assert!(!is_call_link_id(bad), "{bad}");
+            assert!(compose_call_ended(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_bad_call_ended_value_is_dropped_whole() {
+        let unsupported = MessageBody::Unsupported {
+            version: WIRE_VERSION,
+        };
+        // (`null` reads as an absent field, as for every ADR-0092 op.)
+        for field in [r#""short""#, "42", r#""Ab3+-x9Z""#, r#"["Ab3_-x9Z"]"#] {
+            let json = format!(r#"{{"v":1,"call_ended":{field}}}"#);
+            assert_eq!(parse_body(json.as_bytes()), unsupported, "{field}");
+            // With text, the message is that text.
+            let json = format!(r#"{{"v":1,"text":"hi","call_ended":{field}}}"#);
+            assert!(
+                matches!(parse_body(json.as_bytes()), MessageBody::Chat { ref text, .. } if text == "hi"),
+                "{field}"
+            );
+        }
+    }
+
+    #[test]
+    fn call_ended_beside_another_op_or_content_is_not_call_ended() {
+        let two_ops = br#"{"v":1,"call_ended":"Ab3_-x9Z","delete_of":3}"#;
+        assert!(!matches!(
+            parse_body(two_ops),
+            MessageBody::CallEnded { .. }
+        ));
+        let with_content = br#"{"v":1,"call_ended":"Ab3_-x9Z","location":{"lat":1,"lon":1}}"#;
+        assert_eq!(
+            parse_body(with_content),
+            MessageBody::Unsupported {
+                version: WIRE_VERSION
+            }
+        );
+    }
+
+    #[test]
+    fn a_link_id_never_carries_the_secret_shape() {
+        // A whole `/c/<id>#<secret>` tail is not an id.
+        assert!(!is_call_link_id("Ab3_-x9Z#0123456789abcdef"));
+    }
+
+    proptest! {
+        #[test]
+        fn every_link_id_round_trips(id in "[A-Za-z0-9_-]{8}") {
+            prop_assert!(is_call_link_id(&id));
+            let wire = compose_call_ended(&id).unwrap();
+            prop_assert_eq!(parse_body(&wire), MessageBody::CallEnded { link_id: id.clone() });
+            prop_assert!(fuzz_api::call_ended_within_bounds(&wire));
+        }
+
+        #[test]
+        fn the_oracle_holds_on_arbitrary_values(v in ".{0,12}") {
+            let json = serde_json::json!({"v": 1, "call_ended": v}).to_string();
+            prop_assert!(fuzz_api::call_ended_within_bounds(json.as_bytes()));
+        }
     }
 }

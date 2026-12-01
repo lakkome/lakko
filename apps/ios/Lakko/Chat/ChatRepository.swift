@@ -11827,6 +11827,14 @@ final class GroupRecord {
         appendLocalRow(text: text, messageId: messageId, createdAt: createdAt)
     }
 
+    /// `docs/ux/call-links.md` section 3.1 — a `call ended` message as its
+    /// system row (``CallLinkEnd/marker(linkId:)``). The same DS row seen
+    /// twice is one row.
+    func putCallEndedRow(linkId: String, messageId: Int64, createdAt: String) {
+        if messages.contains(where: { $0.messageId == messageId }) { return }
+        appendLocalRow(text: CallLinkEnd.marker(linkId: linkId), messageId: messageId, createdAt: createdAt)
+    }
+
     func appendLocalRow(text: String, messageId: Int64, createdAt: String) {
         messages.append(
             ChatMessage(
@@ -11981,6 +11989,13 @@ final class GroupRecord {
                             .readReceipt(sender: senderKey, upTo: target)
                         )
                     }
+                    continue
+                case .callEnded(let linkId):
+                    // `docs/ux/call-links.md` section 3.1 — kept as a system
+                    // row at its journal position, with the DS time the card
+                    // shows. Accepted from any member (decision 8).
+                    if heldFromBundle(opMessageId) { continue }
+                    putCallEndedRow(linkId: linkId, messageId: opMessageId, createdAt: createdAt)
                     continue
                 case .edit, .delete, .reaction:
                     applyIncomingOp(
@@ -12201,7 +12216,7 @@ final class GroupRecord {
         case .reaction(let add, _):
             guard let emoji = emoji, !emoji.isEmpty else { return }
             recordReaction(target: target, reactor: senderKey, emoji: emoji, add: add, at: at)
-        case .typing, .readReceipt:
+        case .typing, .readReceipt, .callEnded:
             // ADR-0024 — typing / read-receipt ops are routed out of
             // the timeline fold in `consumeEvents` (they render no
             // bubble), so they never reach this path. Handled here only

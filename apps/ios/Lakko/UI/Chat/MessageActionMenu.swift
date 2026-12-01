@@ -586,6 +586,15 @@ struct MessageActionMenu: View {
                 width: request.bubbleFrame.width,
                 height: request.bubbleFrame.height
             )
+            // TODO: Modernization - The menu reads safe area insets from this GeometryReader
+            // for a placement decision, inside a reader that ignores the safe area. Two ways
+            // out, to decide and then check on a device: (a) move `.ignoresSafeArea()` from the
+            // reader to `backdrop` only, so `proxy.size` is already the safe region, and drop
+            // `safeTop` / `safeBottom` (pass 0) from `MessageMenuLayout.resolve`; or (b) keep the
+            // reader full-screen and also honour `proxy.safeAreaInsets.leading` / `.trailing`.
+            // Today no horizontal inset is read: on a device with a side inset (a vertical bar
+            // on an iPhone Duo's inner screen, landscape notches) `MessageMenuLayout.rowShift`
+            // keeps the reaction row inside the full width, so it can land under that inset.
             let layout = MessageMenuLayout.resolve(
                 bubbleTop: bubble.minY,
                 bubbleHeight: bubble.height,

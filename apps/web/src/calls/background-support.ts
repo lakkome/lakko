@@ -112,3 +112,71 @@ export function detectBackgroundPath(): BackgroundPath | null {
 export function backgroundSupported(): boolean {
   return detectBackgroundPath() !== null;
 }
+
+// ---------------------------------------------------------------------------
+// Pictures on phones (maintainer decision 2026-12-01).
+// ---------------------------------------------------------------------------
+
+/** A screen whose shorter side is under this many CSS pixels is a phone's
+ *  (chosen, not measured: phones report 320 to 480, the smallest tablets
+ *  600 and up, an iPad mini 744). */
+export const PHONE_SHORT_SIDE_MAX_PX = 600;
+
+/** What tells a phone, injectable for tests. */
+export interface DeviceClassProbe {
+  /** `navigator.userAgentData.mobile` where the browser gives it (Chromium:
+   *  `true` on a phone, `false` on a tablet and a computer); `null` where it
+   *  does not (Safari, Firefox, the desktop app's WKWebView). */
+  readonly uaMobile: boolean | null;
+  /** `matchMedia("(pointer: coarse)")`: the primary pointer is a finger. */
+  readonly coarsePointer: boolean;
+  /** The shorter side of `screen` in CSS pixels, `null` when unknown. */
+  readonly shortSidePx: number | null;
+}
+
+/**
+ * Whether this is a phone: the browser says so (`userAgentData.mobile`), or
+ * its primary pointer is a finger AND its screen's shorter side is under
+ * {@link PHONE_SHORT_SIDE_MAX_PX}. A tablet (a finger on a bigger screen),
+ * a computer (a mouse or trackpad) and the desktop app are not phones.
+ */
+export function isPhone(probe: DeviceClassProbe): boolean {
+  if (probe.uaMobile === true) return true;
+  return probe.coarsePointer && probe.shortSidePx !== null && probe.shortSidePx < PHONE_SHORT_SIDE_MAX_PX;
+}
+
+/** This page's facts. Never throws; an unknown fact reads as "not a phone". */
+export function detectDeviceClass(): DeviceClassProbe {
+  let uaMobile: boolean | null = null;
+  let coarsePointer = false;
+  let shortSidePx: number | null = null;
+  try {
+    const nav = globalThis.navigator as (Navigator & { userAgentData?: { mobile?: unknown } }) | undefined;
+    const mobile = nav?.userAgentData?.mobile;
+    uaMobile = typeof mobile === "boolean" ? mobile : null;
+  } catch {
+    uaMobile = null;
+  }
+  try {
+    coarsePointer = globalThis.matchMedia?.("(pointer: coarse)").matches === true;
+  } catch {
+    coarsePointer = false;
+  }
+  try {
+    const s = globalThis.screen;
+    if (s !== undefined && s.width > 0 && s.height > 0) shortSidePx = Math.min(s.width, s.height);
+  } catch {
+    shortSidePx = null;
+  }
+  return { uaMobile, coarsePointer, shortSidePx };
+}
+
+/**
+ * Whether this device offers picture backgrounds (presets and own photos).
+ * On a phone, Lakko's app or a phone browser, only None, Blur and Strong
+ * blur are offered, and a stored picture reads as Blur (maintainer,
+ * 2026-12-01). The one place this is decided on web and desktop.
+ */
+export function backgroundPicturesAllowed(probe: DeviceClassProbe = detectDeviceClass()): boolean {
+  return !isPhone(probe);
+}

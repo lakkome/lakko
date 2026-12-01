@@ -577,6 +577,13 @@ pub enum MessageBodyKind {
     /// ADR-0092 — an edit of the article `target`, the replacement in
     /// `content` and its images in `attachments`.
     EditArticle,
+    /// ADR-0032 amendment of 2026-12-01 — the call behind the call link
+    /// `call_ended_link_id` has ended. Never a notification, a chat-list
+    /// preview or an unread count: it turns every invitation card of that
+    /// link in the conversation into `Call ended at <this row's DS time>`
+    /// (the earliest such row wins), or is drawn as its own small row when
+    /// no card of that link is held. Appended.
+    CallEnded,
 }
 
 /// Output of [`parse_body_envelope`]: the classified message body
@@ -660,6 +667,10 @@ pub struct ParsedBody {
     /// (the close stands).
     #[uniffi(default = None)]
     pub poll_tally: Option<crate::channel_poll::ChannelPollTally>,
+    /// ADR-0032 amendment of 2026-12-01 — on `CallEnded`, the 8-character
+    /// ledger id of the call link (the `<id>` of `/c/<id>#<secret>`).
+    #[uniffi(default = None)]
+    pub call_ended_link_id: Option<String>,
 }
 
 impl ParsedBody {
@@ -687,6 +698,7 @@ impl ParsedBody {
             checklist_item: None,
             checklist_done: None,
             poll_tally: None,
+            call_ended_link_id: None,
         }
     }
 
@@ -829,6 +841,28 @@ pub fn compose_typing_envelope(is_typing: bool) -> Result<Vec<u8>, FfiError> {
 #[uniffi::export]
 pub fn compose_read_receipt_envelope(up_to: i64) -> Result<Vec<u8>, FfiError> {
     inner::compose_read_receipt(up_to).map_err(Into::into)
+}
+
+/// Build a CALL ENDED envelope (ADR-0032 amendment of 2026-12-01): the call
+/// behind the call link whose 8-character ledger id is `link_id` has ended.
+/// Post it, like any chat message, into each conversation on this device
+/// that holds a message carrying that link.
+///
+/// # Errors
+///
+/// [`FfiError::Attachment`] if `link_id` is not a call link id
+/// ([`is_call_link_id`]) or serialisation fails.
+#[uniffi::export]
+pub fn compose_call_ended_envelope(link_id: String) -> Result<Vec<u8>, FfiError> {
+    inner::compose_call_ended(&link_id).map_err(Into::into)
+}
+
+/// Whether `id` is a call link id: exactly 8 base64url characters, the
+/// `<id>` of a `/c/<id>#<secret>` link (ADR-0032 amendment of 2026-12-01).
+#[uniffi::export]
+#[must_use]
+pub fn is_call_link_id(id: String) -> bool {
+    inner::is_call_link_id(&id)
 }
 
 /// Decode an MLS Application message body into a classified
@@ -980,6 +1014,11 @@ pub fn parse_body_envelope(bytes: Vec<u8>) -> ParsedBody {
                 ParsedBody::empty(K::EditArticle).with_content(inner::Content::Article(article));
             p.target = Some(target);
             p.attachments = refs_to_ffi(attachments);
+            p
+        },
+        B::CallEnded { link_id } => {
+            let mut p = ParsedBody::empty(K::CallEnded);
+            p.call_ended_link_id = Some(link_id);
             p
         },
     }
@@ -1268,6 +1307,12 @@ mod tests {
     fn read_receipt_envelope_round_trips_through_parse_body() {
         let body = parse_body_envelope(compose_read_receipt_envelope(1042).unwrap());
         assert_eq!(body.kind, MessageBodyKind::ReadReceipt);
+        let ended = parse_body_envelope(compose_call_ended_envelope("Ab3_-x9Z".into()).unwrap());
+        assert_eq!(ended.kind, MessageBodyKind::CallEnded);
+        assert_eq!(ended.call_ended_link_id.as_deref(), Some("Ab3_-x9Z"));
+        assert!(ended.text.is_empty() && ended.target.is_none());
+        assert!(compose_call_ended_envelope("Ab3_-x9".into()).is_err());
+        assert!(is_call_link_id("Ab3_-x9Z".into()) && !is_call_link_id("Ab3+-x9Z".into()));
         assert_eq!(body.target, Some(1042));
     }
 

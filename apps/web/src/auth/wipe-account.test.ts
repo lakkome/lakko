@@ -315,6 +315,8 @@ function seedAccount(acct: string, acctUrl: string): void {
   put(`lakko.channels.founded-alone.v1.${acct}`, "1");
   put(`lakko.channels.held-welcomes.v1.${acct}`, "[]");
   put(`lakko.poll-choice.unsent.v1.${acct}`, "1");
+  // ADR-0089: the camera background chosen on this device, per account.
+  put(`lakko.call.background:${acct}`, "builtin:beach");
   put(`lakko.unseen-reactions.v1:${acct}`, "{}");
   put(`lakko.emoji.recent-reactions:${acct}`, "[]");
   put(`lakko.device-cards.v1.${acct}`, "{}");
@@ -894,8 +896,9 @@ const CLASSIFIED: Record<string, "account" | "device" | "retired" | "not-storage
   "lakko.supporters.v1": "device",
   "lakko.push.token.v1": "device",
   "lakko.composer.recordMode": "device",
-  // ADR-0089: the camera background chosen on this device, not synced.
-  "lakko.call.background": "device",
+  // ADR-0089 / UX call-backgrounds.md section 8: the camera background
+  // chosen on this device, filed under the account, not synced.
+  "lakko.call.background:": "account",
   "lakko.media.autoplayVideoNotes": "device",
   "lakko.feed.device-banner-dismissed": "device",
   // A diagnostic switch of this device (`calls/av-align.ts`): `off` makes a

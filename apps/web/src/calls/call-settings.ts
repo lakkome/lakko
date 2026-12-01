@@ -11,9 +11,13 @@
  *
  * A section exists only where choosing does something. The speaker section
  * needs a browser that can move a call's sound (`setSinkId`); without it the
- * section is absent rather than a list whose rows change nothing. A section
- * with no device reported is absent too: before a capture permission is
- * granted the browser lists none, and during a call it has been granted.
+ * section is absent rather than a list whose rows change nothing. Every
+ * section is shown only when it offers at least two entries to choose
+ * between, `System default` counted ({@link MIN_SECTION_ENTRIES}); otherwise
+ * neither its heading nor its list appears (no camera, or no permission to
+ * list the cameras: no `Camera` heading). `docs/ux/calls.md` section 4.1,
+ * stated 2026-12-01 after a Mac in a group call showed a `Camera` heading
+ * with nothing under it.
  *
  * Pure: the route passes the devices in and renders the answer.
  */
@@ -48,6 +52,16 @@ export interface SettingsSection {
   readonly title: string;
   readonly options: readonly SettingsOption[];
 }
+
+/** A section needs at least this many rows, `System default` included. */
+export const MIN_SECTION_ENTRIES = 2;
+
+/**
+ * Ids that are not a device to choose: an empty one (the browser hides the
+ * device until a capture permission is granted) and the browser's own
+ * `default` (the first row already is the system default).
+ */
+const PSEUDO_DEVICE_IDS = new Set(["", "default"]);
 
 const KIND_OF: Record<SettingsSectionKind, SettingsDevice["kind"]> = {
   microphone: "audioinput",
@@ -94,31 +108,29 @@ export function callSettingsSections(
   const out: SettingsSection[] = [];
   for (const kind of ["microphone", "camera", "speaker"] as const) {
     if (kind === "speaker" && !canSelectAudioOutput) continue;
-    const listed = devices.filter(
-      (d) => d.kind === KIND_OF[kind] && d.id !== "" && d.id !== "default",
-    );
-    if (listed.length === 0) continue;
+    const seen = new Set<string>();
+    const listed = devices.filter((d) => {
+      if (d.kind !== KIND_OF[kind] || PSEUDO_DEVICE_IDS.has(d.id) || seen.has(d.id)) return false;
+      seen.add(d.id);
+      return true;
+    });
     const stored = chosenOf(kind, selection);
     const chosen = listed.some((d) => d.id === stored) ? stored : null;
-    out.push({
-      kind,
-      title: titleOf(kind),
-      options: [
-        {
-          id: null,
-          label: t("call.settings.system_default"),
-          selected: chosen === null,
-        },
-        ...listed.map((d, i) => ({
-          id: d.id,
-          label:
-            d.label.trim() !== ""
-              ? d.label.trim()
-              : t("call.settings.unnamed_device", { n: String(i + 1) }),
-          selected: chosen === d.id,
-        })),
-      ],
-    });
+    const options: SettingsOption[] = [
+      {
+        id: null,
+        label: t("call.settings.system_default"),
+        selected: chosen === null,
+      },
+      ...listed.map((d, i) => ({
+        id: d.id,
+        label:
+          d.label.trim() !== "" ? d.label.trim() : t("call.settings.unnamed_device", { n: String(i + 1) }),
+        selected: chosen === d.id,
+      })),
+    ];
+    if (options.length < MIN_SECTION_ENTRIES) continue;
+    out.push({ kind, title: titleOf(kind), options });
   }
   return out;
 }

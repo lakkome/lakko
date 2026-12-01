@@ -41,6 +41,7 @@
  * case.
  */
 import { attachReceiveHook } from "../attach/receive-hook";
+import { recordCallEnd } from "../chat/call-ended-store";
 import { afterOwnCommit } from "../attach/admission-hook";
 import { recordAdmitter } from "../attach/admitters";
 import { loadWasm, wasmIfLoaded } from "../wasm";
@@ -1069,6 +1070,13 @@ function sweepPortsFor(
           } else if (event.kind === "contentOp") {
             // ADR-0092 — filed at receipt, as the poll does.
             await attachReceiveHook().contentOp(group, base64Encode(groupIdBytes), event);
+          } else if (event.kind === "callEnded") {
+            // `docs/ux/call-links.md` section 3.1 — filed at receipt, as the
+            // poll does.
+            await recordCallEnd(base64Encode(groupIdBytes), event.linkId, {
+              messageId: event.messageId,
+              createdAt: event.createdAt,
+            });
           } else if (event.kind === "openItems") {
             for (const adopted of await attachReceiveHook().openItems(group, base64Encode(groupIdBytes), event)) {
               onSweptEvent(adopted);

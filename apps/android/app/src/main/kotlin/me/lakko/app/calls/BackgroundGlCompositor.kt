@@ -137,7 +137,7 @@ internal class BackgroundGlCompositor(
                 background = blur(src, width, height, look.strong)
                 toBackground = Affine.IDENTITY
             }
-            is BackgroundLook.Builtin, is BackgroundLook.Photo -> {
+            is BackgroundLook.Preset, is BackgroundLook.Photo -> {
                 when (val ready = picture(look, upright)) {
                     PictureState.Loading -> return CompositeResult.NotReady
                     PictureState.Unusable -> {
@@ -334,10 +334,10 @@ internal class BackgroundGlCompositor(
 
     /** Step 3 for a picture: uploaded once per picture and orientation. */
     private fun picture(look: BackgroundLook, upright: Pair<Int, Int>): PictureState {
+        // A preset and an own photo are drawn the same way: uploaded once,
+        // sampled through the core's cover rectangle for the frame's shape.
         val key = when (look) {
-            // A built-in is drawn for the frame's shape, so a phone turned
-            // on its side gets a new drawing rather than a crop of the old.
-            is BackgroundLook.Builtin -> "b:${look.id}:${builtinSize(upright)}"
+            is BackgroundLook.Preset -> "s:${look.id}"
             is BackgroundLook.Photo -> "p:${look.id}"
             is BackgroundLook.Blur -> return PictureState.Unusable
         }
@@ -349,10 +349,7 @@ internal class BackgroundGlCompositor(
                 pictureWorker.execute {
                     fresh.picture = try {
                         when (look) {
-                            is BackgroundLook.Builtin -> {
-                                val (w, h) = builtinSize(upright)
-                                pictures.builtin(look.id, w, h)
-                            }
+                            is BackgroundLook.Preset -> pictures.preset(look.id)
                             is BackgroundLook.Photo -> pictures.photo(look.id)
                             is BackgroundLook.Blur -> null
                         }
@@ -381,15 +378,6 @@ internal class BackgroundGlCompositor(
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, pictureTexture)
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
         when (picture) {
-            is BackgroundPicture.Rgba -> {
-                val buffer = ByteBuffer.allocateDirect(picture.pixels.size).put(picture.pixels)
-                buffer.rewind()
-                GLES20.glTexImage2D(
-                    GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, picture.width, picture.height, 0,
-                    GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buffer,
-                )
-                pictureSize = picture.width to picture.height
-            }
             is BackgroundPicture.Image -> {
                 GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, picture.bitmap, 0)
                 pictureSize = picture.bitmap.width to picture.bitmap.height
@@ -398,13 +386,6 @@ internal class BackgroundGlCompositor(
         }
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
         checkGl("picture upload")
-    }
-
-    private fun builtinSize(upright: Pair<Int, Int>): Pair<Int, Int> {
-        val (w, h) = upright
-        val longer = maxOf(w, h).coerceAtLeast(1)
-        val scale = minOf(1f, BUILTIN_MAX_SIDE.toFloat() / longer)
-        return (w * scale).toInt().coerceAtLeast(1) to (h * scale).toInt().coerceAtLeast(1)
     }
 
     private fun acquireOutput(width: Int, height: Int): Output? {
@@ -462,9 +443,6 @@ internal class BackgroundGlCompositor(
         /** Output textures kept in flight at once (frames the encoders and
          *  renderers still hold). Chosen, not measured. */
         const val MAX_OUTPUTS = 8
-
-        /** The longest side a built-in picture is drawn at. */
-        const val BUILTIN_MAX_SIDE = 1280
 
         /** The most taps on each side the blur shader runs. The core's
          *  radius stays under 37 for any frame up to 4096 pixels. */
@@ -550,10 +528,7 @@ void main() {
 
 /** A picture to draw behind the person. */
 internal sealed class BackgroundPicture {
-    /** RGBA rows, top first (a built-in, drawn by the core). */
-    class Rgba(val width: Int, val height: Int, val pixels: ByteArray) : BackgroundPicture()
-
-    /** A decoded own photo. */
+    /** A decoded preset or own photo. */
     class Image(val bitmap: Bitmap) : BackgroundPicture()
 }
 
@@ -562,8 +537,8 @@ internal data class BlurParameters(val divisor: Int, val sigma: Float, val radiu
 
 /** Where the compositor's pictures and numbers come from. */
 internal interface BackgroundPictureSource {
-    /** Built-in [id] drawn at [width] x [height]; `null` when it cannot be. */
-    fun builtin(id: String, width: Int, height: Int): BackgroundPicture?
+    /** Preset [id] decoded from the app's assets; `null` when it cannot be. */
+    fun preset(id: String): BackgroundPicture?
 
     /** Own photo [id] decoded; `null` when missing or unreadable. */
     fun photo(id: String): BackgroundPicture?

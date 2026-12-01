@@ -409,28 +409,60 @@
       "text": "הפעלת המצלמה בלי רקע",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "שחר",
+    "call.background.less": {
+      "text": "פחות",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "דמדומים",
+    "call.background.more": {
+      "text": "עוד",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "נמל",
+    "call.background.name.office": {
+      "text": "משרד",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "אחו",
+    "call.background.name.library": {
+      "text": "ספרייה",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "בוקר",
+    "call.background.name.kitchen": {
+      "text": "מטבח",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "לילה",
+    "call.background.name.white-wall": {
+      "text": "קיר לבן",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "קיר כחול",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "קיר לבנים",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "חוף",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "אגם",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "יער",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "פארק",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "מרפסת בסנטוריני",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "חצר בסנטוריני",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "שיחה",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "השיחה הסתיימה: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "תוקף הקישור לשיחה פג",
       "status": "machine"
     },
     "chat.call_invite.title": {

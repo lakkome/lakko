@@ -297,6 +297,10 @@ enum CallOrientation {
                 }
             }
             // Back to portrait the moment the share leaves the large place.
+            // TODO: Modernization - Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+)
+            // as the modern replacement for forcing an orientation with `requestGeometryUpdate`.
+            // This walks every connected scene from shared state; a lock owned by the call
+            // screen's own view controller would follow the scene the call is shown in.
             if !on {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }
             }

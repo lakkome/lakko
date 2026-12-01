@@ -3,8 +3,11 @@
 
 //! UniFFI surface for the camera background's not-per-frame rules
 //! ([ADR-0089](../../../docs/adr/0089-camera-background.md), UX
-//! `docs/ux/call-backgrounds.md`): the stored choice, the built-in
-//! backgrounds, the blur strengths and how a picture fills the frame.
+//! `docs/ux/call-backgrounds.md`): the stored choice, the picture presets'
+//! ids in strip order, the blur strengths and how a picture fills the frame.
+//! The preset pictures are files each client bundles from
+//! `assets/call-backgrounds/` (`<id>.jpg`, `<id>-thumb.jpg`); nothing here
+//! draws them.
 //!
 //! The per-frame part (segmentation, health watch, frame gate) is the C ABI
 //! `lakko_segment_*` in `lakko-sframe-native`, which the camera pipelines
@@ -13,8 +16,8 @@
 
 use lakko_segment::gate::is_photo_id;
 use lakko_segment::{
-    blur_parameters, builtin_background, cover_source_rect, model_input_rect, BlurStrength, Choice,
-    BUILTIN_IDS,
+    blur_parameters, cover_source_rect, model_input_rect, picker_tiles, preset_id, BlurStrength,
+    Choice, PickerTile, PICKER_ROW_LEN, PRESET_IDS,
 };
 
 /// What a stored choice is.
@@ -26,8 +29,8 @@ pub enum BackgroundKind {
     Blur,
     /// The room blurred so nothing can be told apart.
     StrongBlur,
-    /// A built-in background; the id is in [`BackgroundChoice::id`].
-    Builtin,
+    /// A picture preset; the id is in [`BackgroundChoice::id`].
+    Preset,
     /// One of the person's own photos; the id is in
     /// [`BackgroundChoice::id`].
     Photo,
@@ -38,7 +41,7 @@ pub enum BackgroundKind {
 pub struct BackgroundChoice {
     /// What it is.
     pub kind: BackgroundKind,
-    /// The built-in or photo id; empty for the others.
+    /// The preset or photo id; empty for the others.
     pub id: String,
 }
 
@@ -60,8 +63,8 @@ pub fn background_choice_from_stored(stored: String) -> BackgroundChoice {
             kind: BackgroundKind::StrongBlur,
             id: String::new(),
         },
-        Choice::Builtin(id) => BackgroundChoice {
-            kind: BackgroundKind::Builtin,
+        Choice::Preset(id) => BackgroundChoice {
+            kind: BackgroundKind::Preset,
             id: id.to_owned(),
         },
         Choice::Photo(id) => BackgroundChoice {
@@ -71,7 +74,7 @@ pub fn background_choice_from_stored(stored: String) -> BackgroundChoice {
     }
 }
 
-/// The text to store for `choice`. A built-in or photo id that is not valid
+/// The text to store for `choice`. A preset or photo id that is not valid
 /// stores as `blur` (it would read back as `blur` anyway).
 #[uniffi::export]
 #[must_use]
@@ -80,10 +83,7 @@ pub fn background_choice_to_stored(choice: BackgroundChoice) -> String {
         BackgroundKind::None => Choice::None,
         BackgroundKind::Blur => Choice::Blur,
         BackgroundKind::StrongBlur => Choice::StrongBlur,
-        BackgroundKind::Builtin => BUILTIN_IDS
-            .iter()
-            .find(|b| **b == choice.id)
-            .map_or(Choice::Blur, |b| Choice::Builtin(b)),
+        BackgroundKind::Preset => preset_id(&choice.id).map_or(Choice::Blur, Choice::Preset),
         BackgroundKind::Photo => {
             if is_photo_id(&choice.id) {
                 Choice::Photo(choice.id)
@@ -102,19 +102,77 @@ pub fn background_is_photo_id(id: String) -> bool {
     is_photo_id(&id)
 }
 
-/// The ids of the six built-in backgrounds, in strip order.
+/// The ids of the twelve picture presets, in strip order (after `None`,
+/// `Blur` and `Strong blur`, before the own photos). Picture file
+/// `<id>.jpg`, strip tile `<id>-thumb.jpg`, spoken name the catalog string
+/// `call.background.name.<id>`.
 #[uniffi::export]
 #[must_use]
-pub fn background_builtin_ids() -> Vec<String> {
-    BUILTIN_IDS.iter().map(|s| (*s).to_owned()).collect()
+pub fn background_preset_ids() -> Vec<String> {
+    PRESET_IDS.iter().map(|s| (*s).to_owned()).collect()
 }
 
-/// Draws built-in background `id` at `width` x `height` as RGBA (alpha
-/// 255). `None` for an unknown id or a side of 0 or above 4096.
+/// What a picker tile is.
+#[derive(uniffi::Enum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackgroundTileKind {
+    /// `None`.
+    None,
+    /// `Blur`.
+    Blur,
+    /// `Strong blur`.
+    StrongBlur,
+    /// A picture preset; the id is in [`BackgroundTile::id`].
+    Preset,
+    /// One of the person's own photos; the id is in [`BackgroundTile::id`].
+    Photo,
+    /// `Add photo`, always the last tile.
+    AddPhoto,
+}
+
+/// One tile of the `Background` picker.
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct BackgroundTile {
+    /// What it is.
+    pub kind: BackgroundTileKind,
+    /// The preset or photo id; empty for the others.
+    pub id: String,
+}
+
+/// The picker's tiles in order (UX `call-backgrounds.md` section 2.1) for the
+/// stored choice `selected` and the own photos `own_photo_ids` (newest
+/// first): `None`, `Blur`, `Strong blur`, the presets, the own photos, `Add
+/// photo`, except that a selected preset or photo comes fourth, right after
+/// the three fixed tiles. The collapsed picker shows the first
+/// [`background_picker_row_len`] tiles; the expanded one shows them all, that
+/// many per row. Invalid or repeated photo ids are left out.
 #[uniffi::export]
 #[must_use]
-pub fn background_builtin_render(id: String, width: u32, height: u32) -> Option<Vec<u8>> {
-    builtin_background(&id, width, height)
+pub fn background_picker_tiles(
+    selected: String,
+    own_photo_ids: Vec<String>,
+) -> Vec<BackgroundTile> {
+    picker_tiles(&selected, &own_photo_ids)
+        .into_iter()
+        .map(|t| match t {
+            PickerTile::None => tile(BackgroundTileKind::None, String::new()),
+            PickerTile::Blur => tile(BackgroundTileKind::Blur, String::new()),
+            PickerTile::StrongBlur => tile(BackgroundTileKind::StrongBlur, String::new()),
+            PickerTile::Preset(id) => tile(BackgroundTileKind::Preset, id.to_owned()),
+            PickerTile::Photo(id) => tile(BackgroundTileKind::Photo, id),
+            PickerTile::AddPhoto => tile(BackgroundTileKind::AddPhoto, String::new()),
+        })
+        .collect()
+}
+
+const fn tile(kind: BackgroundTileKind, id: String) -> BackgroundTile {
+    BackgroundTile { kind, id }
+}
+
+/// Tiles per row of the picker, and so how many the collapsed picker shows.
+#[uniffi::export]
+#[must_use]
+pub fn background_picker_row_len() -> u32 {
+    u32::try_from(PICKER_ROW_LEN).unwrap_or(u32::MAX)
 }
 
 /// How the compositor blurs: scale down by `divisor`, Gaussian of `sigma`
@@ -203,7 +261,13 @@ mod tests {
 
     #[test]
     fn choice_round_trip_and_fallbacks() {
-        for s in ["none", "blur", "strong-blur", "builtin:dusk", "photo:abc"] {
+        for s in [
+            "none",
+            "blur",
+            "strong-blur",
+            "builtin:white-wall",
+            "photo:abc",
+        ] {
             assert_eq!(
                 background_choice_to_stored(background_choice_from_stored(s.into())),
                 s
@@ -213,13 +277,26 @@ mod tests {
             background_choice_from_stored("garbage".into()).kind,
             BackgroundKind::Blur
         );
+        assert_eq!(
+            background_choice_from_stored("builtin:dawn".into()).kind,
+            BackgroundKind::Blur
+        );
         let bad = BackgroundChoice {
-            kind: BackgroundKind::Builtin,
+            kind: BackgroundKind::Preset,
             id: "nope".into(),
         };
         assert_eq!(background_choice_to_stored(bad), "blur");
-        assert_eq!(background_builtin_ids().len(), 6);
-        assert!(background_builtin_render("night".into(), 8, 8).is_some());
+        let ids = background_preset_ids();
+        assert_eq!(ids.len(), 12);
+        assert_eq!(ids.first().map(String::as_str), Some("office"));
+        assert_eq!(ids.last().map(String::as_str), Some("santorini-patio"));
+        let tiles = background_picker_tiles("builtin:lake".into(), vec!["p1".into()]);
+        assert_eq!(tiles.len(), 3 + 12 + 1 + 1);
+        assert_eq!(tiles[3].kind, BackgroundTileKind::Preset);
+        assert_eq!(tiles[3].id, "lake");
+        assert_eq!(tiles[15].kind, BackgroundTileKind::Photo);
+        assert_eq!(tiles[16].kind, BackgroundTileKind::AddPhoto);
+        assert_eq!(background_picker_row_len(), 6);
         assert_eq!(background_blur(true, 720).radius, 20);
     }
 }

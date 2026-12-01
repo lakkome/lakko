@@ -112,6 +112,14 @@ targets:
       - path: Lakko/Resources/L10n
         type: folder
         buildPhase: resources
+      # docs/ux/call-backgrounds.md section 5 — the twelve camera-background
+      # presets (`<id>.jpg` + `<id>-thumb.jpg`), referenced from the
+      # repository's `assets/call-backgrounds/` as ONE folder reference, so
+      # they land under `call-backgrounds/` in the bundle
+      # (`BackgroundPresets`) and are not copied into git a second time.
+      - path: ../../assets/call-backgrounds
+        type: folder
+        buildPhase: resources
       # G3-sframe-native N-4 — pull the C++ bridge sub-sprint
       # source into the iOS target as a sibling compile unit.
       # Only the production .cc / .h ship; test_bridge.cc +

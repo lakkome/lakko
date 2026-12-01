@@ -673,7 +673,7 @@
     },
     "call.background.builtin_label": {
       "text": "Background: {name}",
-      "comment": "Spoken name of a built-in background picture for the screen reader. {name} is the picture's name, such as Dawn."
+      "comment": "Spoken name of a background picture that ships with Lakko, for the screen reader. {name} is the picture's name, such as Beach."
     },
     "call.background.failed": {
       "text": "Background stopped working, so your camera was turned off.",
@@ -683,29 +683,61 @@
       "text": "Turn on camera without background",
       "comment": "Button after the background failed: selects no background and turns the camera on."
     },
-    "call.background.name.dawn": {
-      "text": "Dawn",
-      "comment": "Name of a built-in background picture: soft light sand and blue shapes."
+    "call.background.less": {
+      "text": "Less",
+      "comment": "Text button under the background grid that collapses it back to one row of six tiles."
     },
-    "call.background.name.dusk": {
-      "text": "Dusk",
-      "comment": "Name of a built-in background picture: dark indigo with a warm glow."
+    "call.background.more": {
+      "text": "More",
+      "comment": "Text button under the one row of background tiles; it expands the grid with every background and the person's own photos."
     },
-    "call.background.name.harbor": {
-      "text": "Harbor",
-      "comment": "Name of a built-in background picture: soft indigo shapes."
+    "call.background.name.office": {
+      "text": "Office",
+      "comment": "Name of a background picture: an office."
     },
-    "call.background.name.meadow": {
-      "text": "Meadow",
-      "comment": "Name of a built-in background picture: soft teal shapes."
+    "call.background.name.library": {
+      "text": "Library",
+      "comment": "Name of a background picture: a library with book shelves."
     },
-    "call.background.name.morning": {
-      "text": "Morning",
-      "comment": "Name of a built-in background picture: soft light blue and teal shapes."
+    "call.background.name.kitchen": {
+      "text": "Kitchen",
+      "comment": "Name of a background picture: a kitchen."
     },
-    "call.background.name.night": {
-      "text": "Night",
-      "comment": "Name of a built-in background picture: dark navy shapes."
+    "call.background.name.white-wall": {
+      "text": "White wall",
+      "comment": "Name of a background picture: a plain white wall."
+    },
+    "call.background.name.blue-wall": {
+      "text": "Blue wall",
+      "comment": "Name of a background picture: a plain blue wall."
+    },
+    "call.background.name.bricks": {
+      "text": "Brick wall",
+      "comment": "Name of a background picture: a brick wall."
+    },
+    "call.background.name.beach": {
+      "text": "Beach",
+      "comment": "Name of a background picture: a beach by the sea."
+    },
+    "call.background.name.lake": {
+      "text": "Lake",
+      "comment": "Name of a background picture: a lake."
+    },
+    "call.background.name.forest": {
+      "text": "Forest",
+      "comment": "Name of a background picture: a forest."
+    },
+    "call.background.name.park": {
+      "text": "Park",
+      "comment": "Name of a background picture: a park."
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Santorini terrace",
+      "comment": "Name of a background picture: a terrace on the Greek island of Santorini."
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Santorini patio",
+      "comment": "Name of a background picture: a courtyard on the Greek island of Santorini."
     },
     "call.background.none": {
       "text": "None",
@@ -3095,6 +3127,14 @@
     "chat.call.voice": {
       "text": "Call",
       "comment": "Header button that starts a voice call."
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Call ended at {time}",
+      "comment": "Second line of a call invitation in a chat, in place of the Join button, once the call is over; also a small row of its own in the chat when the invitation itself is not shown. {time} is when the call ended, formatted by the device: the time alone (\"14:32\") when it was today, else a short date and the time (\"28 Nov, 14:32\")."
+    },
+    "chat.call_invite.expired": {
+      "text": "Call link expired",
+      "comment": "Second line of a call invitation in a chat, in place of the Join button, when the link is too old to join and nobody reported when the call ended. No time is shown."
     },
     "chat.call_invite.title": {
       "text": "Call invitation",

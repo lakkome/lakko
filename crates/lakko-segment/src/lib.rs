@@ -16,9 +16,14 @@
 //! - [`gate`]: the stored choice, the processor's health and **the frame
 //!   gate**, the one rule for what may leave the device: while a background
 //!   is selected, a frame it was not applied to is never sent;
-//! - [`render`]: the blur strengths, how a picture fills the frame, and the six
-//!   built-in backgrounds, drawn by code so every client shows the same
-//!   pictures without shipping image files.
+//! - [`picker`]: the order of the picker's tiles, with a selected picture
+//!   moved into the first row;
+//! - [`render`]: the blur strengths and how a picture (one of the
+//!   [`PRESET_IDS`] presets or an own photo) fills the frame.
+//!
+//! The preset pictures are JPEG files under `assets/call-backgrounds/`, bundled
+//! by each client; this crate names them and their order, it does not draw
+//! them.
 //!
 //! The compositing itself (the blur and the blend of a 1280x720 frame) stays
 //! on each platform's GPU; this crate hands it its inputs.
@@ -30,15 +35,18 @@ pub mod gate;
 pub mod mask;
 #[cfg(feature = "model")]
 mod model;
+pub mod picker;
 pub mod render;
 
-pub use gate::{frame_action, Choice, FrameAction, HealthWatch, ProcessorState, BUILTIN_IDS};
+pub use gate::{
+    frame_action, preset_id, Choice, FrameAction, HealthWatch, ProcessorState, PRESET_IDS,
+};
 pub use mask::{MaskSmoother, ALPHA_HIGH, ALPHA_LOW, SMOOTHING};
 #[cfg(feature = "model")]
 pub use model::{PixelLayout, SegmentError, Segmenter, MODEL_SHA256};
+pub use picker::{picker_tiles, PickerTile, PICKER_ROW_LEN};
 pub use render::{
-    blur_parameters, builtin_background, cover_source_rect, model_input_rect, BlurParameters,
-    BlurStrength, SourceRect,
+    blur_parameters, cover_source_rect, model_input_rect, BlurParameters, BlurStrength, SourceRect,
 };
 
 /// Width, in pixels, of the picture [`Segmenter::segment`] takes and of the

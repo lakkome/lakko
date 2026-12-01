@@ -1,8 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
+import { fileURLToPath } from "node:url";
+
+import { searchForWorkspaceRoot } from "vite";
 import { defineConfig } from "vitest/config";
 import solid from "vite-plugin-solid";
+
+/**
+ * The preset call backgrounds are imported from the repository's
+ * `assets/call-backgrounds/` (`src/calls/background-presets.ts`), outside
+ * this app; as in `vite.config.ts`, the server may read that directory.
+ */
+const fsAllow = {
+  allow: [
+    searchForWorkspaceRoot(process.cwd()),
+    fileURLToPath(new URL("../../assets/call-backgrounds", import.meta.url)),
+  ],
+};
 
 /**
  * Two projects, deliberately, rather than one config that grew a DOM.
@@ -48,6 +63,7 @@ export default defineConfig({
         // that one reads its own condition list. Setting only the client list
         // looks right and changes nothing.
         ssr: { resolve: { conditions: ["browser"] } },
+        server: { fs: fsAllow },
         test: {
           name: "rules",
           environment: "node",
@@ -69,6 +85,7 @@ export default defineConfig({
       // needs layout, real media decoding or a real user activation is not.
       {
         plugins: [solid()],
+        server: { fs: fsAllow },
         test: {
           name: "ui",
           environment: "jsdom",

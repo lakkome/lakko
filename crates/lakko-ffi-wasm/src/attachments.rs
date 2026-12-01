@@ -809,6 +809,7 @@ pub struct ParsedBody {
     checklist_done: Option<bool>,
     poll_tally: Option<crate::channel_poll::ChannelPollTally>,
     inline_thumb: Option<Vec<u8>>,
+    call_ended_link_id: Option<String>,
 }
 
 impl ParsedBody {
@@ -837,6 +838,7 @@ impl ParsedBody {
             checklist_done: None,
             poll_tally: None,
             inline_thumb: None,
+            call_ended_link_id: None,
         }
     }
 
@@ -997,13 +999,24 @@ impl ParsedBody {
     /// "checklist" | "location" | "contact-card" | "article"` (the value in
     /// `content`), `"poll-vote" | "poll-close" | "checklist-tick" |
     /// "checklist-add"` (ops on `target`, never a bubble) and
-    /// `"edit-checklist" | "edit-article"` (the replacement in `content`). `"service-envelope"` is never
+    /// `"edit-checklist" | "edit-article"` (the replacement in `content`),
+    /// and since the ADR-0032 amendment of 2026-12-01 `"call-ended"` (the
+    /// link id in `callEndedLinkId`; never a notification, preview or unread
+    /// count). `"service-envelope"` is never
     /// rendered; `"unsupported"` (ADR-0061 section 6) is a chat envelope from
     /// a newer wire version, rendered with the client's own catalog sentence
     /// (its `text` is empty — no core prose).
     #[wasm_bindgen(getter)]
     pub fn kind(&self) -> String {
         self.kind.to_string()
+    }
+
+    /// ADR-0032 amendment of 2026-12-01 — on `kind == "call-ended"`, the
+    /// 8-character ledger id of the call link whose call ended (the `<id>`
+    /// of `/c/<id>#<secret>`); `undefined` otherwise.
+    #[wasm_bindgen(getter, js_name = callEndedLinkId)]
+    pub fn call_ended_link_id(&self) -> Option<String> {
+        self.call_ended_link_id.clone()
     }
 
     /// The typing state, or `undefined` unless `kind == "typing"` (ADR-0024).
@@ -1160,6 +1173,28 @@ pub fn compose_read_receipt_envelope(up_to: i64) -> Result<Vec<u8>, JsError> {
     inner::compose_read_receipt(up_to).map_err(attachment_err)
 }
 
+/// Build a CALL ENDED envelope (ADR-0032 amendment of 2026-12-01): the call
+/// behind the call link whose 8-character ledger id is `linkId` has ended.
+/// Post it, like any chat message, into each conversation on this device
+/// that holds a message carrying that link.
+///
+/// # Errors
+///
+/// `Error` if `linkId` is not a call link id ([`is_call_link_id`]) or on
+/// serialisation failure.
+#[wasm_bindgen(js_name = composeCallEndedEnvelope)]
+pub fn compose_call_ended_envelope(link_id: &str) -> Result<Vec<u8>, JsError> {
+    inner::compose_call_ended(link_id).map_err(attachment_err)
+}
+
+/// Whether `id` is a call link id: exactly 8 base64url characters, the
+/// `<id>` of a `/c/<id>#<secret>` link (ADR-0032 amendment of 2026-12-01).
+#[wasm_bindgen(js_name = isCallLinkId)]
+#[must_use]
+pub fn is_call_link_id(id: &str) -> bool {
+    inner::is_call_link_id(id)
+}
+
 /// Decode an MLS Application message body into a classified
 /// [`ParsedBody`] (ADR-0023/0024). Never fails — a malformed /
 /// ambiguous op degrades to `"chat"`.
@@ -1314,6 +1349,11 @@ pub fn parse_body_envelope(bytes: &[u8]) -> ParsedBody {
             p.attachments = refs_to_wasm(attachments);
             p
         },
+        B::CallEnded { link_id } => {
+            let mut p = ParsedBody::empty("call-ended");
+            p.call_ended_link_id = Some(link_id);
+            p
+        },
     }
 }
 
@@ -1464,6 +1504,15 @@ fn bytes_to_nonce(bytes: &[u8]) -> Result<[u8; inner::ATTACHMENT_NONCE_LEN], JsE
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_call_ended_op_crosses_the_boundary() {
+        let parsed = parse_body_envelope(&compose_call_ended_envelope("Ab3_-x9Z").unwrap());
+        assert_eq!(parsed.kind(), "call-ended");
+        assert_eq!(parsed.call_ended_link_id().as_deref(), Some("Ab3_-x9Z"));
+        assert!(parsed.text().is_empty() && parsed.target().is_none());
+        assert!(is_call_link_id("Ab3_-x9Z") && !is_call_link_id("Ab3_-x9"));
+    }
 
     #[test]
     fn encrypt_then_decrypt_round_trip() {

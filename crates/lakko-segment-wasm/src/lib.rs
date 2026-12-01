@@ -27,9 +27,8 @@ use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
 use lakko_segment::{
-    blur_parameters, builtin_background, cover_source_rect, frame_action, model_input_rect,
-    BlurStrength, FrameAction, HealthWatch, PixelLayout, ProcessorState, Segmenter, BUILTIN_IDS,
-    INPUT_HEIGHT, INPUT_PIXELS, INPUT_WIDTH,
+    blur_parameters, cover_source_rect, frame_action, model_input_rect, BlurStrength, FrameAction,
+    HealthWatch, PixelLayout, ProcessorState, Segmenter, INPUT_HEIGHT, INPUT_PIXELS, INPUT_WIDTH,
 };
 
 struct Instance {
@@ -37,7 +36,6 @@ struct Instance {
     health: HealthWatch,
     input: Vec<u8>,
     mask: Vec<u8>,
-    picture: Vec<u8>,
     rect: [f32; 4],
 }
 
@@ -51,7 +49,6 @@ thread_local! {
         health: HealthWatch::new(0),
         input: vec![0; INPUT_PIXELS * 4],
         mask: vec![0; INPUT_PIXELS],
-        picture: Vec::new(),
         rect: [0.0; 4],
     }));
 }
@@ -291,34 +288,6 @@ pub extern "C" fn lakko_seg_rect_ptr() -> u32 {
     INSTANCE.with(|cell| address_of(&cell.borrow().rect))
 }
 
-/// How many built-in backgrounds there are.
-// SAFETY: as for `lakko_seg_init`: a name for the export, no dereference.
-#[allow(unsafe_code)]
-#[no_mangle]
-pub extern "C" fn lakko_seg_builtin_count() -> u32 {
-    u32::try_from(BUILTIN_IDS.len()).unwrap_or(0)
-}
-
-/// Draws built-in background number `index` at `width` x `height` (RGBA,
-/// `width * height * 4` bytes) into the instance's picture buffer and returns
-/// its address, or 0 for a bad index or size.
-// SAFETY: as for `lakko_seg_init`: a name for the export, no dereference.
-#[allow(unsafe_code)]
-#[no_mangle]
-pub extern "C" fn lakko_seg_builtin_render(index: u32, width: u32, height: u32) -> u32 {
-    let Some(id) = usize::try_from(index).ok().and_then(|i| BUILTIN_IDS.get(i)) else {
-        return 0;
-    };
-    let Some(pixels) = builtin_background(id, width, height) else {
-        return 0;
-    };
-    INSTANCE.with(|cell| {
-        let mut inst = cell.borrow_mut();
-        inst.picture = pixels;
-        address_of(&inst.picture)
-    })
-}
-
 /// The segmentation model draws no random numbers; refuse any request, so
 /// the module needs no host import for randomness.
 // SAFETY: the symbol name and signature are the custom-backend contract of
@@ -362,10 +331,7 @@ mod tests {
     }
 
     #[test]
-    fn builtin_render_bounds() {
-        assert_eq!(lakko_seg_builtin_count(), 6);
-        assert_eq!(lakko_seg_builtin_render(6, 10, 10), 0);
-        assert_eq!(lakko_seg_builtin_render(0, 0, 10), 0);
+    fn input_size() {
         assert_eq!(lakko_seg_input_width(), 256);
         assert_eq!(lakko_seg_input_height(), 144);
     }

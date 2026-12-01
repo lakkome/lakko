@@ -764,7 +764,10 @@ export type ParsedBodyResult =
       forward?: ForwardRef;
     }
   // ADR-0092 — an op on a poll or checklist; never a bubble.
-  | { kind: "content-op"; op: ContentOp };
+  | { kind: "content-op"; op: ContentOp }
+  // ADR-0032 amendment 2026-12-01 — the call a `/c/` link named is over;
+  // `linkId` is the link's 8-character ledger id. Never a bubble.
+  | { kind: "call-ended"; linkId: string };
 
 /** ADR-0092 — the ops a poll or checklist message receives, by DS `messageId`
  *  of the target. */
@@ -955,6 +958,15 @@ export function parseBodyEnvelopeWith(
     // version rides `unsupportedVersion` (and `target`).
     if (kind === "unsupported") {
       return { kind: "unsupported", version: unsupportedVersionOf(parsed) };
+    }
+    // ADR-0032 amendment 2026-12-01 — a `call ended` marker. A marker whose
+    // id is missing reads as a service envelope (dropped), never as an empty
+    // chat bubble.
+    if (kind === "call-ended") {
+      const linkId = parsed.callEndedLinkId;
+      return typeof linkId === "string" && linkId.length > 0
+        ? { kind: "call-ended", linkId }
+        : { kind: "service-envelope" };
     }
     // ADR-0092 — the ops on a poll or checklist.
     if (kind === "poll-vote") {

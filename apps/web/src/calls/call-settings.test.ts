@@ -52,6 +52,28 @@ describe("callSettingsSections", () => {
     expect(callSettingsSections([], NONE, true)).toEqual([]);
   });
 
+  it("shows a section only with at least two entries, System default counted (calls.md 4.1)", () => {
+    // A camera the browser hides until a capture permission is granted
+    // (an empty id) is no entry: no `Camera` heading over nothing.
+    const hidden: SettingsDevice[] = [
+      { id: "mic-1", label: "MacBook Microphone", kind: "audioinput" },
+      { id: "", label: "", kind: "videoinput" },
+      { id: "default", label: "Default", kind: "videoinput" },
+    ];
+    expect(callSettingsSections(hidden, NONE, true).map((s) => s.kind)).toEqual(["microphone"]);
+    for (const s of callSettingsSections(DEVICES, NONE, true)) {
+      expect(s.options.length, s.kind).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("lists a device the browser reports twice once", () => {
+    const twice: SettingsDevice[] = [
+      { id: "cam-1", label: "FaceTime HD Camera", kind: "videoinput" },
+      { id: "cam-1", label: "FaceTime HD Camera", kind: "videoinput" },
+    ];
+    expect(callSettingsSections(twice, NONE, true)[0]?.options.map((o) => o.id)).toEqual([null, "cam-1"]);
+  });
+
   it("numbers a device the browser gives no name", () => {
     const speaker = callSettingsSections(DEVICES, NONE, true)[2];
     expect(speaker?.options.map((o) => o.label)).toEqual([

@@ -409,28 +409,60 @@
       "text": "روشن کردن دوربین بدون پس‌زمینه",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "سپیده‌دم",
+    "call.background.less": {
+      "text": "کمتر",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "غروب",
+    "call.background.more": {
+      "text": "بیشتر",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "بندر",
+    "call.background.name.office": {
+      "text": "دفتر کار",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "چمنزار",
+    "call.background.name.library": {
+      "text": "کتابخانه",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "صبح",
+    "call.background.name.kitchen": {
+      "text": "آشپزخانه",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "شب",
+    "call.background.name.white-wall": {
+      "text": "دیوار سفید",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "دیوار آبی",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "دیوار آجری",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "ساحل",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "دریاچه",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "جنگل",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "پارک",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "تراس در سانتورینی",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "حیاط در سانتورینی",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "تماس",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "تماس پایان یافت: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "پیوند تماس منقضی شده است",
       "status": "machine"
     },
     "chat.call_invite.title": {

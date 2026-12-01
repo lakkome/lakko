@@ -101,6 +101,7 @@ import { deleteTranslationRows } from "../translation/result-idb";
 import { deleteReadWatermarkRow } from "../chat/read-watermark-idb";
 import { clearSelectedTab } from "../chat/folders/selected-tab";
 import { deleteCallLogRow } from "../calls/call-log-idb";
+import { clearBackgroundChoice } from "../calls/background-choice";
 import { deleteBackgroundPhotos } from "../calls/background-photos";
 import { clearGroupCallsForAccount } from "../calls/group-call-store";
 import { dropTraysForAccount } from "../chat/tray-store";
@@ -278,6 +279,9 @@ export function accountWipeSteps(accountIdB64: string): WipeStep[] {
     { name: "read-watermarks", run: () => deleteReadWatermarkRow(accountIdB64) },
     { name: "call-log", run: () => deleteCallLogRow(accountIdB64) },
     { name: "call-backgrounds", run: () => deleteBackgroundPhotos(accountIdB64) },
+    // ADR-0089 / UX call-backgrounds.md section 8: the background chosen on
+    // this device, filed under the account.
+    { name: "call-background-choice", run: () => clearBackgroundChoice(accountIdB64, storage ?? null) },
     { name: "device-sync", run: () => deleteSyncState(accountIdB64) },
     { name: "minted-links", run: () => deleteMintedLinksForAccount(accountIdB64) },
     // The intro text of the unanswered contact requests this device sent,

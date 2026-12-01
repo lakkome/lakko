@@ -409,28 +409,60 @@
       "text": "تشغيل الكاميرا دون خلفية",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "فجر",
+    "call.background.less": {
+      "text": "أقل",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "غسق",
+    "call.background.more": {
+      "text": "المزيد",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "مرفأ",
+    "call.background.name.office": {
+      "text": "مكتب",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "مرج",
+    "call.background.name.library": {
+      "text": "مكتبة",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "صباح",
+    "call.background.name.kitchen": {
+      "text": "مطبخ",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "ليل",
+    "call.background.name.white-wall": {
+      "text": "جدار أبيض",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "جدار أزرق",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "جدار من الطوب",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "شاطئ",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "بحيرة",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "غابة",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "حديقة",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "شرفة في سانتوريني",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "فناء في سانتوريني",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "اتصال",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "انتهت المكالمة: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "انتهت صلاحية رابط المكالمة",
       "status": "machine"
     },
     "chat.call_invite.title": {

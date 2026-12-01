@@ -469,6 +469,9 @@ private final class NseRealThrowawayGroup: NseThrowawayGroup {
         case .poll, .checklist, .location, .contactCard, .article: kind = .content
         case .pollVote, .pollClose, .checklistTick, .checklistAdd, .editChecklist, .editArticle:
             kind = .contentOp
+        // `docs/ux/call-links.md` section 3.1 — a call link's call ended:
+        // never a notification, never a preview.
+        case .callEnded: kind = .serviceEnvelope
         }
         let contentKind: NseContentKind?
         switch body.kind {

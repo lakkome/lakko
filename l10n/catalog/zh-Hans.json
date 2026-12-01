@@ -409,28 +409,60 @@
       "text": "不使用背景打开摄像头",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "黎明",
+    "call.background.less": {
+      "text": "收起",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "黄昏",
+    "call.background.more": {
+      "text": "更多",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "港湾",
+    "call.background.name.office": {
+      "text": "办公室",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "草地",
+    "call.background.name.library": {
+      "text": "图书馆",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "清晨",
+    "call.background.name.kitchen": {
+      "text": "厨房",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "夜晚",
+    "call.background.name.white-wall": {
+      "text": "白墙",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "蓝墙",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "砖墙",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "海滩",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "湖泊",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "森林",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "公园",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "圣托里尼露台",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "圣托里尼庭院",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "通话",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "通话已于 {time} 结束",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "通话链接已过期",
       "status": "machine"
     },
     "chat.call_invite.title": {

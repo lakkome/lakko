@@ -5839,10 +5839,21 @@ button.lk-call-chip:focus-visible {
   border-radius: 50%;
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
-.lk-bubble-call-invite-title {
+.lk-bubble-call-invite-text {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lk-bubble-call-invite-title {
+  min-width: 0;
   font-weight: 600;
+}
+/* Section 3.1 — `Call ended at <time>` / `Call link expired` under the
+   title, in place of Join. Secondary text that works on both bubble tones. */
+.lk-bubble-call-invite-status {
+  font-size: 13px;
+  opacity: 0.8;
 }
 
 /* The menu a call control opens (Invite): the app's own, above the bar. */
@@ -10241,23 +10252,28 @@ html[data-pointer-input] .lk-channel-post-bubble:focus-visible {
   font-size: 13px;
   color: var(--surface-fg);
 }
-.lk-call-bg-strip {
-  display: flex;
+/* Six square tiles to a row filling the section, never scrolling sideways,
+   at most 96 px each on a wide sheet, the row starting at the leading edge
+   (docs/ux/call-backgrounds.md section 2.1). */
+.lk-call-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 96px));
+  justify-content: start;
   gap: 8px;
-  overflow-x: auto;
-  padding: 4px 2px 6px;
-  scrollbar-width: thin;
+  padding: 4px 2px 2px;
 }
 .lk-call-bg-item {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 4px;
-  flex: 0 0 auto;
+  min-width: 0;
 }
 .lk-call-bg-thumb {
-  width: 56px;
-  height: 56px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  min-height: 0;
   padding: 0;
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-sm);
@@ -10322,12 +10338,31 @@ html[data-pointer-input] .lk-channel-post-bubble:focus-visible {
   opacity: 0.5;
 }
 .lk-call-bg-thumb-name {
-  max-width: 64px;
   font-size: 12px;
   line-height: 16px;
   color: var(--surface-muted);
   text-align: center;
   font-weight: 400;
+  overflow-wrap: anywhere;
+}
+/* `More` / `Less` under the grid: a text button with a decorative chevron,
+   at the trailing edge (`flex-end` follows the writing direction), pulled up
+   so its text sits no further below the last row of tiles than one row sits
+   below the other (docs/ux/call-backgrounds.md section 2.1). */
+button.lk-call-bg-more {
+  align-self: flex-end;
+  min-height: 32px;
+  margin-top: -12px;
+  padding: 0 6px;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: none;
+}
+button.lk-call-bg-more:hover:not(:disabled) {
+  background: var(--surface-hover);
+  text-decoration: none;
 }
 .lk-call-bg-error {
   font-size: 13px;

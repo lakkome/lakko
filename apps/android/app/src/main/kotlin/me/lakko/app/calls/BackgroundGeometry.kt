@@ -25,7 +25,7 @@ package me.lakko.app.calls
  *    pass draws the picture upside down in GL terms. The mask comes back in
  *    the same layout.
  *
- * A picture background (a built-in or an own photo) is in **picture**
+ * A picture background (a preset or an own photo) is in **picture**
  * space: its pixel rows top to bottom, cropped by the cover rectangle the
  * Rust core computes for the upright frame size.
  *

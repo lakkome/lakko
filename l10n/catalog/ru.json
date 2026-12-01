@@ -449,28 +449,60 @@
       "text": "Включить камеру без фона",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Рассвет",
+    "call.background.less": {
+      "text": "Свернуть",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Сумерки",
+    "call.background.more": {
+      "text": "Ещё",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Гавань",
+    "call.background.name.office": {
+      "text": "Офис",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Луг",
+    "call.background.name.library": {
+      "text": "Библиотека",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Утро",
+    "call.background.name.kitchen": {
+      "text": "Кухня",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Ночь",
+    "call.background.name.white-wall": {
+      "text": "Белая стена",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Синяя стена",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Кирпичная стена",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Пляж",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Озеро",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Лес",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Парк",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Терраса на Санторини",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Дворик на Санторини",
       "status": "machine"
     },
     "call.background.none": {
@@ -2759,6 +2791,14 @@
     },
     "chat.call.voice": {
       "text": "Позвонить",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Звонок завершён: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "Срок действия ссылки на звонок истёк",
       "status": "machine"
     },
     "chat.call_invite.title": {

@@ -2589,6 +2589,61 @@ pub fn photo_max_longest_side_px() -> u32 {
     lakko_ui_rules::attachment_menu::PHOTO_MAX_LONGEST_SIDE_PX
 }
 
+// ============================================================================
+// Call invitation card (docs/ux/call-links.md section 3.1, ADR-0032
+// amendment of 2026-12-01)
+// ============================================================================
+
+/// What a call invitation card in a chat shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CallLinkCard {
+    /// `Call invitation` with `Join`.
+    Live,
+    /// `Call ended at <time>`, the time of the earliest `call_ended` message
+    /// for this link in the chat; no `Join`.
+    Ended,
+    /// `Call link expired`, no time, no `Join`.
+    Expired,
+}
+
+/// What the card of a message sent at `cardSentAtMs` shows at `nowMs`,
+/// given the DS time of the EARLIEST `call_ended` message for the same link
+/// in this chat (`null` when none is held). Both message times are the DS
+/// rows' server times. An end message wins at any age; without one, a card
+/// at least the link lifetime old is expired.
+#[uniffi::export]
+#[must_use]
+pub const fn call_link_card(
+    card_sent_at_ms: u64,
+    earliest_end_at_ms: Option<u64>,
+    now_ms: u64,
+) -> CallLinkCard {
+    match lakko_ui_rules::call_link_card::call_link_card(
+        card_sent_at_ms,
+        earliest_end_at_ms,
+        now_ms,
+    ) {
+        lakko_ui_rules::call_link_card::CallLinkCard::Live => CallLinkCard::Live,
+        lakko_ui_rules::call_link_card::CallLinkCard::Ended => CallLinkCard::Ended,
+        lakko_ui_rules::call_link_card::CallLinkCard::Expired => CallLinkCard::Expired,
+    }
+}
+
+/// Fold one more `call_ended` row time into the earliest held for a link:
+/// the earliest message decides the time, the rest change nothing.
+#[uniffi::export]
+#[must_use]
+pub const fn earliest_call_end(held: Option<u64>, arrived_at_ms: u64) -> u64 {
+    lakko_ui_rules::call_link_card::earliest_call_end(held, arrived_at_ms)
+}
+
+/// How long a call link lives, in milliseconds (the `Expired` threshold).
+#[uniffi::export]
+#[must_use]
+pub const fn call_link_lifetime_ms() -> u64 {
+    lakko_ui_rules::call_link_card::call_link_lifetime_ms()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3262,5 +3317,16 @@ mod tests {
         );
         let handle = suggest_handle("Book Club".into(), HandleKind::Group, false, 0);
         assert!(handle.starts_with("book_club"), "{handle}");
+    }
+
+    #[test]
+    fn the_call_link_card_rule_crosses_the_boundary() {
+        let t = 1_800_000_000_000_u64;
+        let life = call_link_lifetime_ms();
+        assert_eq!(call_link_card(t, None, t + 1), CallLinkCard::Live);
+        assert_eq!(call_link_card(t, Some(t + 9), t + 10), CallLinkCard::Ended);
+        assert_eq!(call_link_card(t, None, t + life), CallLinkCard::Expired);
+        assert_eq!(earliest_call_end(Some(5), 9), 5);
+        assert_eq!(earliest_call_end(None, 9), 9);
     }
 }

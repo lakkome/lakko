@@ -63,6 +63,10 @@ pub enum MessageBodyKind {
     EditChecklist,
     /// ADR-0092 — an edit of the article `target`. Never notify.
     EditArticle,
+    /// ADR-0032 amendment of 2026-12-01 — a call behind a call link ended.
+    /// Never notify: the app turns that link's invitation cards into "Call
+    /// ended". No field is carried. Appended.
+    CallEnded,
 }
 
 /// A decoded attachment reference (ADR-0023).
@@ -392,6 +396,7 @@ pub fn parse_body_envelope(bytes: Vec<u8>) -> ParsedBody {
             target: Some(target),
             ..ParsedBody::of(MessageBodyKind::EditArticle)
         },
+        inner::MessageBody::CallEnded { .. } => ParsedBody::of(MessageBodyKind::CallEnded),
     }
 }
 
@@ -459,6 +464,14 @@ mod attested_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_call_ended_op_is_recognised_and_carries_nothing() {
+        let wire = inner::compose_call_ended("Ab3_-x9Z").unwrap_or_default();
+        let parsed = parse_body_envelope(wire);
+        assert_eq!(parsed.kind, MessageBodyKind::CallEnded);
+        assert!(parsed.text.is_empty() && parsed.target.is_none());
+    }
 
     #[test]
     fn media_metadata_reaches_the_extension_parse_shape() {

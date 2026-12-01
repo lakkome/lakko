@@ -95,6 +95,7 @@ import {
   type MessageContent,
 } from "../../wasm/lakko_ffi_wasm";
 import { attachReceiveHook } from "../attach/receive-hook";
+import { recordCallEnd } from "./call-ended-store";
 import type { IdentitySecrets } from "../auth/AuthContext";
 import type { MembershipChange } from "./membership-rows";
 import { personKeysOrNull } from "./person-key";
@@ -693,6 +694,20 @@ export type IncomingChatEvent =
       /** The whole envelope. */
       plaintext: Uint8Array;
       /** The sender's ACCOUNT key resolved at receipt (C-68). */
+      senderKey: MemberIdentity | undefined;
+      createdAt: string;
+    }
+  | {
+      /** ADR-0032 amendment 2026-12-01 (`docs/ux/call-links.md` section 3.1)
+       *  — the call a `/c/` link in this chat named is over. Filed at receipt
+       *  in `chat/call-ended-store.ts` (the earliest per link decides the
+       *  time, the DS row's `createdAt`); never a notification, a preview or
+       *  an unread count. The timeline draws it only as the standalone
+       *  `Call ended at` row, when the chat shows no card of that link. */
+      kind: "callEnded";
+      messageId: number;
+      /** The link's 8-character ledger id (the `/c/<id>` slug). */
+      linkId: string;
       senderKey: MemberIdentity | undefined;
       createdAt: string;
     }
@@ -1361,7 +1376,7 @@ export class ChatClient {
     group: WasmGroup,
     controlBytes: Uint8Array,
     options: BroadcastControlOptions = {},
-  ): Promise<{ messageId: number }> {
+  ): Promise<{ messageId: number; createdAt: string }> {
     if (controlBytes.length === 0) {
       throw new ChatClientArgError("controlBytes must be non-empty");
     }
@@ -1396,7 +1411,7 @@ export class ChatClient {
         options.attest === true,
       ),
     );
-    return { messageId: result.messageId };
+    return { messageId: result.messageId, createdAt: result.createdAt };
   }
 
   /**
@@ -2039,6 +2054,12 @@ export class ChatClient {
       // chat and a closed one alike.
       if (event.kind === "contentOp") {
         await attachReceiveHook().contentOp(group, groupIdB64, event);
+        continue;
+      }
+      // `docs/ux/call-links.md` section 3.1 — a `call ended` message, filed
+      // at receipt for an open chat and a closed one alike; never a row.
+      if (event.kind === "callEnded") {
+        await recordCallEnd(groupIdB64, event.linkId, { messageId: event.messageId, createdAt: event.createdAt });
         continue;
       }
       if (event.kind === "openItems") {
@@ -2788,6 +2809,9 @@ export async function toEvent(
     }
     if (body.kind === "content-op") {
       return { kind: "contentOp", messageId, op: body.op, senderLeaf, senderKey, createdAt };
+    }
+    if (body.kind === "call-ended") {
+      return { kind: "callEnded", messageId, linkId: body.linkId, senderKey, createdAt };
     }
     if (body.kind === "content") {
       return {

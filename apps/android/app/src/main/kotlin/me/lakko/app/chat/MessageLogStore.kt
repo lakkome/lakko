@@ -413,6 +413,9 @@ public data class PersistedMessage(
     val evidence: PersistedEvidence? = null,
     /** ADR-0092 — a content message's body and the ops it collected. */
     val content: PersistedContent? = null,
+    /** ADR-0032 amendment of 2026-12-01 — [ChatMessage.callEndedLinkId];
+     *  absent on every other row. */
+    val callEndedLinkId: String? = null,
 ) {
     /** Explicit companion so the conversion helpers below can
      *  attach as `PersistedMessage.Companion.from(msg)`. */
@@ -623,6 +626,7 @@ public fun PersistedMessage.Companion.from(msg: ChatMessage): PersistedMessage =
             }
         },
         content = persistContent(msg),
+        callEndedLinkId = msg.callEndedLinkId,
     )
 
 /** Inverse — reconstruct a runtime [ChatMessage] from the JSON
@@ -688,6 +692,9 @@ public fun PersistedMessage.toChatMessage(): ChatMessage? {
                 )
             }
         },
+        // A stored id that is not a ledger id is left out: the row then reads
+        // as a hidden bookkeeping row, never as text.
+        callEndedLinkId = callEndedLinkId?.takeIf(::isCallEndedLinkId),
     ).let { m ->
         val restored = content?.let(::restoreContent) ?: return@let m
         m.copy(content = restored.first, contentExtras = restored.second)

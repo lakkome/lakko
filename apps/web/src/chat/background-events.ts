@@ -294,6 +294,11 @@ export function planBackgroundEvents(
         // ADR-0092 — filed at receipt by the chat client (`attach/`), never
         // handed on; a stray one is dropped here.
         break;
+      case "callEnded":
+        // `docs/ux/call-links.md` section 3.1 — filed at receipt by the chat
+        // client (`chat/call-ended-store.ts`); never a notification, a
+        // preview or an unread count.
+        break;
       default: {
         const unhandled: never = e;
         throw new Error(

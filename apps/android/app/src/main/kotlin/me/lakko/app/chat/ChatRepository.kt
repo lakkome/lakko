@@ -5820,6 +5820,72 @@ public class ChatRepository(
         }
     }
 
+    // ---------------------------------------- ADR-0032 amendment 2026-12-01
+
+    /** `(chat, link)` pairs this device has already said ended in; at most
+     *  once each per process. */
+    private val callEndedSent: MutableSet<Pair<String, String>> =
+        Collections.synchronizedSet(mutableSetOf())
+
+    /**
+     * `docs/ux/call-links.md` section 3.1 — this device left a link call last,
+     * or its starter ended it for everyone: say so in every conversation this
+     * device holds in which a message is an invitation card of one of
+     * [linkIds]. Nothing into a conversation without such a card, or one this
+     * device is no longer in. Each failure is logged and the rest go on.
+     * Never throws.
+     */
+    public suspend fun postCallEnded(linkIds: Set<String>) {
+        val ids = linkIds.filterTo(LinkedHashSet(), ::isCallEndedLinkId)
+        if (ids.isEmpty()) return
+        val threads = synchronized(groups) { groups.mapValues { (_, record) -> record.snapshot() } }
+        val targets = conversationsWithCallLink(threads, ids, me.lakko.app.calls.CALL_INVITE_DEFAULT_ORIGIN)
+        for ((groupIdHex, held) in targets) {
+            val record = groups[groupIdHex] ?: continue
+            if (readIsActive { record.group.isActive() } == false) continue
+            for (linkId in held) {
+                if (!callEndedSent.add(groupIdHex to linkId)) continue
+                try {
+                    sendCallEnded(groupIdHex, linkId)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    callEndedSent.remove(groupIdHex to linkId)
+                    throw cancel
+                } catch (error: Throwable) {
+                    callEndedSent.remove(groupIdHex to linkId)
+                    android.util.Log.w("ChatRepository", "call ended message not sent: ${error.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
+    /** Publish one `call ended` message for [linkId] into [groupIdHex] and
+     *  file it at once (the DS never echoes an own message back). */
+    private suspend fun sendCallEnded(groupIdHex: String, linkId: String): Unit = forSession {
+        val identity = canonicalIdentity.get()
+            ?: throw IllegalStateException("ChatRepository not bootstrapped")
+        val record = groups[groupIdHex]
+            ?: throw ChatError("no live Group handle for $groupIdHex", IllegalStateException("unknown group"))
+        if (deadOneToOne(groupIdHex)) throw deadSessionError()
+        requirePersonActionAllowed(groupIdHex)
+        val envelope = uniffi.lakko_ffi_uniffi.composeCallEndedEnvelope(linkId)
+        groupLock(groupIdHex).sessionLock {
+            val prepared = providerLock.sessionLock {
+                chatClient.prepareSend(
+                    identity = identity,
+                    group = record.group,
+                    plaintext = envelope,
+                    persistRatchet = { persistSnapshotDurableOrThrow() },
+                    // ADR-0099 section 1 — a chat envelope, attested like any.
+                    attest = true,
+                )
+            }
+            val result = withPublishEvidence(groupIdHex) { chatClient.publishPreparedSend(prepared, wake = null) }
+            record.appendCallEndedRow(result.messageId, linkId, result.createdAt)
+            persistMessageLogBestEffort()
+            publishThreadList()
+        }
+    }
+
     /** The current row of [messageId] in [groupIdHex], or `null`. */
     public fun contentRow(groupIdHex: String, messageId: Long): ChatMessage? =
         groups[groupIdHex]?.messageById(messageId)
@@ -20101,6 +20167,15 @@ public data class ChatMessage(
      * `Not sent`). `null` for every other row, and once the message is sent.
      */
     val localMedia: LocalMediaPreview? = null,
+    /**
+     * ADR-0032 amendment of 2026-12-01 (`docs/ux/call-links.md` section 3.1)
+     * — set when this row is a `call ended` message: the ledger id of the call
+     * link whose call ended. Always a [Direction.System] row, so it is never a
+     * preview, never unread and never the target of an op; its DS [createdAt]
+     * is the end time the invitation cards of that link show. `null` for
+     * every other row.
+     */
+    val callEndedLinkId: String? = null,
 ) {
     /** Whether this is a read-only row of an older segment. */
     val isHistory: Boolean get() = historyOf != null
@@ -20680,6 +20755,11 @@ private class GroupRecord(
                     ),
                 )
                 is IncomingChatEvent.ContentOp -> applyContentOp(event)
+                // ADR-0032 amendment of 2026-12-01 — a `call ended` row: a
+                // system row the cards of that link read their end time from.
+                is IncomingChatEvent.CallEnded -> addUnlessFromBundle(
+                    callEndedRow(event.messageId, event.linkId, event.createdAt),
+                )
                 is IncomingChatEvent.OpenItems -> acceptOpenItems(event)
                 is IncomingChatEvent.PollBallotRow -> attachBallot(event.messageId, event.createdAt, event.row)
                 is IncomingChatEvent.Op -> applyOpInternal(
@@ -21501,6 +21581,16 @@ private class GroupRecord(
             messages.add(at, ownCommitRow(messageId, createdAt, change))
             true
         }
+
+    /** ADR-0032 amendment of 2026-12-01 — this device's own `call ended`
+     *  row, after its publish returned the DS id and time (the DS never
+     *  echoes an own application message back). */
+    fun appendCallEndedRow(messageId: Long, linkId: String, createdAt: String) {
+        synchronized(messages) {
+            if (messages.any { it.messageId == messageId }) return
+            messages.add(callEndedRow(messageId, linkId, createdAt))
+        }
+    }
 
     fun appendLocalSystemRow(text: me.lakko.app.l10n.UiText) {
         synchronized(messages) {

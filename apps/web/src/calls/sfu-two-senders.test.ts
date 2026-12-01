@@ -2246,7 +2246,7 @@ describe("the camera background", () => {
     expect(hooks.stages[0]?.disposed).toBe(true);
     expect(raw?.readyState).toBe("live");
 
-    setBackgroundChoice({ kind: "builtin", id: "dawn" }, null);
+    setBackgroundChoice({ kind: "preset", id: "beach" }, null);
     await flush();
     await flush();
     expect(rootOf(pc.main()?.sender.track)?.label).toBe("processed");

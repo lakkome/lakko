@@ -32,7 +32,7 @@ final class CameraBackground: ObservableObject {
     /// A failure whose line the call screen has not shown yet (the call was
     /// collapsed into the bar when it happened).
     @Published private(set) var failureNoticePending = false
-    /// Under the strip: a picked photo could not be used.
+    /// Under the grid: a picked photo could not be used.
     @Published var photoUnusable = false
 
     /// `nil` on a device that cannot run a background at all; the section is
@@ -137,16 +137,19 @@ final class CameraBackground: ObservableObject {
             chosen: true)
     }
 
-    /// The stored choice read by the Rust core (an unreadable one is `blur`).
+    /// The stored choice read by the Rust core (an unreadable one is `blur`),
+    /// as this device applies it (on a phone a picture reads as `blur`,
+    /// ``BackgroundPictures``).
     var choice: BackgroundChoice {
-        backgroundChoiceFromStored(stored: stored)
+        BackgroundPictures.effective(backgroundChoiceFromStored(stored: stored))
     }
 
     /// Add a picked photo and select it. `false` when the data is not a
-    /// usable picture (the strip is left as it was).
+    /// usable picture (the grid is left as it was).
     @discardableResult
     func addPhoto(data: Data) -> Bool {
         photoUnusable = false
+        guard BackgroundPictures.allowed else { return false }
         guard let account = accountIdB64(),
               let image = Self.uprightImage(from: data)
         else {

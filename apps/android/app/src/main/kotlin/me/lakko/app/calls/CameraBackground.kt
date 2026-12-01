@@ -50,7 +50,7 @@ internal object CameraBackground {
     private val previewSinks = CopyOnWriteArrayList<VideoSink>()
     private val liveFans = CopyOnWriteArrayList<CapturerFan>()
 
-    /** One thread for picture decoding and the built-in drawings. */
+    /** One thread for picture decoding (presets and own photos). */
     private val pictureWorker = Executors.newSingleThreadExecutor { r ->
         Thread(r, "lakko-background-pictures").apply { isDaemon = true }
     }
@@ -109,11 +109,9 @@ internal object CameraBackground {
     }
 
     private val pictureSource = object : BackgroundPictureSource {
-        override fun builtin(id: String, width: Int, height: Int): BackgroundPicture? {
-            val pixels = uniffi.lakko_ffi_uniffi.backgroundBuiltinRender(id, width.toUInt(), height.toUInt())
-                ?: return null
-            if (pixels.size != width * height * 4) return null
-            return BackgroundPicture.Rgba(width, height, pixels)
+        override fun preset(id: String): BackgroundPicture? {
+            val context = appContext ?: return null
+            return BackgroundPresets.decodePicture(context, id)?.let { BackgroundPicture.Image(it) }
         }
 
         override fun photo(id: String): BackgroundPicture? {

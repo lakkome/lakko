@@ -5,10 +5,18 @@
  * The camera background the person chose (ADR-0089, UX
  * `docs/ux/call-backgrounds.md` section 2.1, section 8).
  *
- * Stored on this device only, in `localStorage`, as the shared stored text:
- * `none`, `blur`, `strong-blur`, `builtin:<id>` or `photo:<id>`. Never synced
- * to the account's other devices and never sent to anyone: the others see the
- * result, not the setting (the rule of the noise suppressor).
+ * Stored on this device only, in `localStorage`, filed under the signed-in
+ * account (`lakko.call.background:<accountIdB64>`, wiped with the account,
+ * written only while the account's stores are open, ADR-0077), as the shared
+ * stored text: `none`, `blur`, `strong-blur`, `builtin:<id>` (a preset) or
+ * `photo:<id>`. Per account because a `photo:` choice names one account's
+ * photo. Never synced to the account's other devices and never sent to
+ * anyone: the others see the result, not the setting (the rule of the noise
+ * suppressor). With nobody signed in the choice is held in memory only.
+ *
+ * On a phone only None, Blur and Strong blur exist (maintainer, 2026-12-01,
+ * `backgroundPicturesAllowed`): a stored picture reads as Blur there, and the
+ * stored value is left as it is.
  *
  * What a stored value means is decided in Rust (`lakko_segment::Choice`,
  * through `backgroundChoiceNormalize`): empty or `none` is none, anything
@@ -17,22 +25,32 @@
  * {@link onBackgroundChoiceChange}.
  */
 
+import { accountStoresWritable } from "../auth/account-store-gate";
 import { wasmSync } from "../wasm";
+import { backgroundPicturesAllowed } from "./background-support";
 
-/** The `localStorage` key. Holds the stored text of the choice. */
-export const BACKGROUND_STORAGE_KEY = "lakko.call.background";
+/** The `localStorage` key prefix; the account id (standard base64) follows.
+ *  Holds the stored text of the choice. */
+export const BACKGROUND_STORAGE_PREFIX = "lakko.call.background:";
+
+/** The `localStorage` key of `accountId`'s choice. */
+export function backgroundStorageKey(accountId: string): string {
+  return `${BACKGROUND_STORAGE_PREFIX}${accountId}`;
+}
 
 /** A choice, decoded from its stored text. */
 export type BackgroundChoice =
   | { readonly kind: "none" }
   | { readonly kind: "blur"; readonly strong: boolean }
-  | { readonly kind: "builtin"; readonly id: string }
+  /** A preset (section 5); stored as `builtin:<id>`. */
+  | { readonly kind: "preset"; readonly id: string }
   | { readonly kind: "photo"; readonly id: string };
 
 /** The part of `Storage` the setting uses. */
 export interface ChoiceStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
 /** The Rust rule that turns a stored value into canonical stored text. */
@@ -57,7 +75,7 @@ export function decodeChoice(canonical: string): BackgroundChoice {
   if (canonical === "none") return { kind: "none" };
   if (canonical === "blur") return { kind: "blur", strong: false };
   if (canonical === "strong-blur") return { kind: "blur", strong: true };
-  if (canonical.startsWith("builtin:")) return { kind: "builtin", id: canonical.slice(8) };
+  if (canonical.startsWith("builtin:")) return { kind: "preset", id: canonical.slice(8) };
   if (canonical.startsWith("photo:")) return { kind: "photo", id: canonical.slice(6) };
   // The normalizer never gives anything else; read it as blur all the same.
   return { kind: "blur", strong: false };
@@ -70,11 +88,33 @@ export function encodeChoice(choice: BackgroundChoice): string {
       return "none";
     case "blur":
       return choice.strong ? "strong-blur" : "blur";
-    case "builtin":
+    case "preset":
       return `builtin:${choice.id}`;
     case "photo":
       return `photo:${choice.id}`;
   }
+}
+
+/** Whether `choice` shows a picture (a preset or an own photo). */
+export function isPicture(choice: BackgroundChoice): boolean {
+  return choice.kind === "preset" || choice.kind === "photo";
+}
+
+/** `choice` as this device applies it: a picture where pictures are not
+ *  offered (a phone) is Blur, toward hiding the room. */
+export function choiceForDevice(choice: BackgroundChoice, allowed: boolean): BackgroundChoice {
+  return isPicture(choice) && !allowed ? { kind: "blur", strong: false } : choice;
+}
+
+let picturesAllowed: () => boolean = () => backgroundPicturesAllowed();
+
+/** Test seam: whether this "device" offers pictures. */
+export function setPicturesAllowedForTest(rule: (() => boolean) | null): void {
+  picturesAllowed = rule ?? ((): boolean => backgroundPicturesAllowed());
+}
+
+function forDevice(choice: BackgroundChoice): BackgroundChoice {
+  return choiceForDevice(choice, picturesAllowed());
 }
 
 /** Whether `choice` replaces anything (every choice but none). */
@@ -91,8 +131,10 @@ function pageStorage(): ChoiceStorage | null {
   try {
     const storage = (globalThis as { localStorage?: unknown }).localStorage;
     if (typeof storage !== "object" || storage === null) return null;
-    const s = storage as { getItem?: unknown; setItem?: unknown };
-    return typeof s.getItem === "function" && typeof s.setItem === "function"
+    const s = storage as { getItem?: unknown; setItem?: unknown; removeItem?: unknown };
+    return typeof s.getItem === "function" &&
+      typeof s.setItem === "function" &&
+      typeof s.removeItem === "function"
       ? (storage as ChoiceStorage)
       : null;
   } catch {
@@ -101,16 +143,19 @@ function pageStorage(): ChoiceStorage | null {
 }
 
 /**
- * Reads the stored choice. Nothing stored, or a storage that cannot be read,
- * is none (the default); a stored value nobody can read is blur.
+ * Reads `accountId`'s stored choice. No account, nothing stored, or a
+ * storage that cannot be read, is none (the default); a stored value nobody
+ * can read, or a preset that no longer exists, is blur.
  */
 export function readBackgroundChoice(
+  accountId: string | null,
   storage: ChoiceStorage | null = pageStorage(),
   normalize: ChoiceNormalizer = rustNormalizer,
 ): BackgroundChoice {
+  if (accountId === null) return { kind: "none" };
   let raw: string | null = null;
   try {
-    raw = storage?.getItem(BACKGROUND_STORAGE_KEY) ?? null;
+    raw = storage?.getItem(backgroundStorageKey(accountId)) ?? null;
   } catch {
     raw = null;
   }
@@ -132,28 +177,9 @@ type Listener = (choice: BackgroundChoice) => void;
 
 const listeners = new Set<Listener>();
 let current: BackgroundChoice | null = null;
+let boundAccount: string | null = null;
 
-/** The choice as it stands now (read from storage once per page). */
-export function backgroundChoice(): BackgroundChoice {
-  if (current === null) current = readBackgroundChoice();
-  return current;
-}
-
-/**
- * Sets the choice: remembered for this page at once, stored when the storage
- * allows, and every subscriber told, also when the same choice is picked
- * again (picking a background again restarts one that failed, UX section 3).
- */
-export function setBackgroundChoice(
-  choice: BackgroundChoice,
-  storage: ChoiceStorage | null = pageStorage(),
-): void {
-  current = choice;
-  try {
-    storage?.setItem(BACKGROUND_STORAGE_KEY, encodeChoice(choice));
-  } catch {
-    // Private window or full quota: the choice still holds for this page.
-  }
+function tell(choice: BackgroundChoice): void {
   for (const listener of [...listeners]) {
     try {
       listener(choice);
@@ -161,6 +187,60 @@ export function setBackgroundChoice(
       // One subscriber's failure must not stop the others.
     }
   }
+}
+
+/**
+ * Binds the choice to the signed-in account (`null`: nobody signed in). A
+ * different account reads its own choice, and every subscriber hears it when
+ * it differs from the one in force.
+ */
+export function bindBackgroundChoiceAccount(
+  accountId: string | null,
+  storage: ChoiceStorage | null = pageStorage(),
+): void {
+  if (accountId === boundAccount) return;
+  const before = current ?? forDevice(readBackgroundChoice(boundAccount, storage));
+  boundAccount = accountId;
+  current = forDevice(readBackgroundChoice(accountId, storage));
+  if (!sameChoice(before, current)) tell(current);
+}
+
+/** The choice as it stands now (read from storage once per account). */
+export function backgroundChoice(): BackgroundChoice {
+  if (current === null) current = forDevice(readBackgroundChoice(boundAccount));
+  return current;
+}
+
+/**
+ * Sets the choice: remembered at once, stored under the bound account when
+ * the storage and the account's store gate allow, and every subscriber told,
+ * also when the same choice is picked again (picking a background again
+ * restarts one that failed, UX section 3).
+ */
+export function setBackgroundChoice(
+  requested: BackgroundChoice,
+  storage: ChoiceStorage | null = pageStorage(),
+): void {
+  const choice = forDevice(requested);
+  current = choice;
+  const account = boundAccount;
+  if (account !== null && accountStoresWritable(account)) {
+    try {
+      storage?.setItem(backgroundStorageKey(account), encodeChoice(choice));
+    } catch {
+      // Private window or full quota: the choice still holds for this page.
+    }
+  }
+  tell(choice);
+}
+
+/** Forget device: removes `accountId`'s stored choice. */
+export function clearBackgroundChoice(
+  accountId: string,
+  storage: ChoiceStorage | null = pageStorage(),
+): void {
+  storage?.removeItem(backgroundStorageKey(accountId));
+  if (boundAccount === accountId) current = null;
 }
 
 /** Subscribes to changes; returns the unsubscribe function. */
@@ -171,8 +251,11 @@ export function onBackgroundChoiceChange(listener: Listener): () => void {
   };
 }
 
-/** Test seam: forget the page's remembered value and every subscriber. */
+/** Test seam: forget the page's remembered value, the bound account and
+ *  every subscriber. */
 export function resetBackgroundChoiceForTest(): void {
   current = null;
+  boundAccount = null;
   listeners.clear();
+  picturesAllowed = (): boolean => backgroundPicturesAllowed();
 }

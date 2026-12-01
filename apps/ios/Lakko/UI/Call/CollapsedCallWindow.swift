@@ -45,6 +45,15 @@ struct FloatingCallWindow: View {
     var body: some View {
         GeometryReader { proxy in
             let area = CGRect(origin: .zero, size: proxy.size)
+            // TODO: Modernization - The window rebuilds the whole scene size by adding this
+            // reader's safe area insets back to `proxy.size`, then decides phone vs tablet
+            // from it (`CallWindowGeometry.isPhone`, min side < 600). Both edges of each axis are
+            // read, so the sum stays correct for asymmetric insets and it re-evaluates on every
+            // resize; the open question is the product rule, not the read. On an iPhone Duo the
+            // inner screen's shorter side decides whether the collapsed call window is the 3:4
+            // phone window or the 16:9 tablet one. Choosing by the region actually available
+            // (`proxy.size`, or `@Environment(\.horizontalSizeClass) == .regular`) instead
+            // would drop the inset arithmetic, but changes the threshold the shared rule pins.
             let screen = CGSize(
                 width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
                 height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)

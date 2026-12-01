@@ -409,28 +409,60 @@
       "text": "Увімкнути камеру без фону",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Світанок",
+    "call.background.less": {
+      "text": "Згорнути",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Сутінки",
+    "call.background.more": {
+      "text": "Ще",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Гавань",
+    "call.background.name.office": {
+      "text": "Офіс",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Луг",
+    "call.background.name.library": {
+      "text": "Бібліотека",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Ранок",
+    "call.background.name.kitchen": {
+      "text": "Кухня",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Ніч",
+    "call.background.name.white-wall": {
+      "text": "Біла стіна",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Синя стіна",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Цегляна стіна",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Пляж",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Озеро",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Ліс",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Парк",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Тераса на Санторині",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Дворик на Санторині",
       "status": "machine"
     },
     "call.background.none": {
@@ -2611,6 +2643,14 @@
     },
     "chat.call.voice": {
       "text": "Подзвонити",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Дзвінок завершено: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "Термін дії посилання на дзвінок минув",
       "status": "machine"
     },
     "chat.call_invite.title": {

@@ -293,6 +293,69 @@ first random name in every later call, because that name had become the guest
 account's profile name. `docs/ux/call-links.md` section 9.1. Built on web;
 iOS and Android not yet.
 
+**Amended 2026-12-01 (maintainer), the invitation card shows that the call
+ended.** A chat message that is exactly one `/c/<id>#<secret>` link of the
+deployment is drawn as a `Call invitation` card with `Join`
+(`docs/ux/call-links.md` section 3). Until now nothing told a chat that the
+call was over: the card offered `Join` for the link's whole life and the
+person learned the call had ended only on the link page. Decision:
+
+- **Wire.** One optional op field of the JSON chat `Envelope`
+  (`crates/lakko-attachments`, the ADR-0023 op pattern):
+  `{"v":1,"text":"","call_ended":"<id>"}`, where `<id>` is the link's
+  8-character base64url ledger id (`CALL_LINK_ID_LEN`, `is_call_link_id`),
+  never the secret. Parsed to `MessageBody::CallEnded { link_id }`, composed by
+  `compose_call_ended`. It counts as an op, so it is exclusive with every other
+  op and with content; a value that is not an id is dropped whole (the
+  message is its text if it has any, else `Unsupported`, as for every
+  ADR-0092 op). On UniFFI `composeCallEndedEnvelope(linkId)`,
+  `isCallLinkId(id)`, `MessageBodyKind.callEnded` (appended) with
+  `ParsedBody.callEndedLinkId`; on wasm `composeCallEndedEnvelope`,
+  `isCallLinkId`, kind `"call-ended"` with the `callEndedLinkId` getter; the
+  NSE surface recognises `MessageBodyKind.callEnded` (appended, no field) so
+  it never notifies. The `message_body_parse` fuzz oracle asserts a surviving
+  op names an id and re-composes to it.
+- **Why a chat-envelope op and not a `lakko-contacts` service envelope.** It
+  is a message of the conversation like a deletion or a poll close: it goes
+  out through the send path every client already has (the ADR-0099
+  attestation included), is kept in the message log so a device that opens
+  the chat later still finds it, and its time is its own DS row time. A
+  service envelope is applied and dropped, which would lose the time for a
+  device that opens the chat after the end. The cost: a client built before
+  this change reads it as a chat message with no text (no deployment exists,
+  so this is a flag day).
+- **Who posts, and where.** The device that leaves a link call last (when it
+  leaves, the call has no other participant), or the starter's device when
+  it ends the call for everyone (`EndReason::EndedForAll`), posts one
+  `call_ended` into EVERY chat on this device in which a message carries a
+  `/c/` link with that id. It posts nothing where it is not a member and
+  nothing when no such chat exists. Several devices may post for one call
+  (both believed they were last); the earliest row decides.
+- **What receivers show.** Every card of that link in the chat shows `Call
+  ended at <time>` with no `Join`, the time being the DS `created_at` of the
+  earliest `call_ended` row for the link in that chat (never a time inside
+  the payload, which carries none). When the chat holds no card of the link
+  (deleted, not loaded), the earliest such row is drawn as a small row
+  `Call ended at <time>`. Without any `call_ended` row, a card whose message
+  is at least `CALL_INVITE_LIFETIME_MS` (12 hours) old shows `Call link
+  expired`, decided offline: the link was minted before it was sent, so its
+  expiry is at most the message time plus the lifetime. One shared rule,
+  `lakko_ui_rules::call_link_card` (`callLinkCard`, `earliestCallEnd`,
+  `callLinkLifetimeMs` on both surfaces). A `call_ended` row is never a
+  notification, a chat-list preview or an unread count.
+- **Residuals.** (1) Authority: any member of the chat may post one, and the
+  core does not check it beyond the MLS sender; a member can mark a live
+  call ended, which takes `Join` off the card. The message keeps its text,
+  so the link can still be copied from the message and opened, and the link
+  page asks the call server for the room's real state. (2) A last device that
+  dies, or loses its network, as it leaves posts nothing; that chat falls
+  back to the 12-hour `Call link expired`, and a card younger than that
+  keeps `Join` until then. (3) The DS sees, at the moment a call ends, rows
+  written into the chats that carried its link; an operator who also runs
+  the call server can line the two up in time (ADR-0078 class (c)). (4) A
+  device that joined by a link it did not get in a chat (pasted into a
+  browser) holds no such chat and posts nothing.
+
 ## References
 
 - [ADR-0009](0009-link-based-call-invitations.md) — the link-based call-invite

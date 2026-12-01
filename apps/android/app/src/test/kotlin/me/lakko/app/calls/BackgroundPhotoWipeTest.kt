@@ -68,4 +68,38 @@ class BackgroundPhotoWipeTest {
         assertFalse(mine.parentFile!!.exists())
         assertTrue(theirs.exists())
     }
+
+    // ---- the stored choice, per account (UX section 8) ----------------------
+
+    private fun prefs() = context.getSharedPreferences(PrefsBackgroundChoiceStorage.PREFS, Context.MODE_PRIVATE)
+
+    @Test
+    fun `each account's choice has its own key and a signed-out account's is not written`() {
+        val mine = PrefsBackgroundChoiceStorage(prefs(), account)
+        val theirs = PrefsBackgroundChoiceStorage(prefs(), other)
+        mine.write("blur")
+        theirs.write("builtin:lake")
+        assertEquals("blur", mine.read())
+        assertEquals("builtin:lake", theirs.read())
+
+        AccountStoreGate.seal(account)
+        mine.write("strong-blur")
+        assertEquals("blur", mine.read())
+    }
+
+    @Test
+    fun `the wipe forgets the account's stored choice and keeps the other account's`() {
+        val holder = BackgroundChoiceHolder(
+            codec = NativeBackgroundChoiceCodec,
+            account = { account },
+            storage = { PrefsBackgroundChoiceStorage(prefs(), it) },
+        )
+        PrefsBackgroundChoiceStorage(prefs(), account).write("blur")
+        PrefsBackgroundChoiceStorage(prefs(), other).write("strong-blur")
+
+        wipeBackgroundPhotosIn(BackgroundPhotoStore.onDevice(context), holder, account)
+
+        assertFalse(prefs().contains(PrefsBackgroundChoiceStorage.keyFor(account)))
+        assertEquals("strong-blur", PrefsBackgroundChoiceStorage(prefs(), other).read())
+    }
 }

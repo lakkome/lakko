@@ -242,6 +242,15 @@ microphone, the camera, and the speaker where the platform lets the app move a
 call's sound. A list with nothing to choose is absent. A choice applies at once
 and holds for the call. Never a system picker or a system route sheet.
 
+What each list shows (stated 2026-12-01 after a Mac in a group call showed a
+`Camera` heading with nothing under it): the heading, `System default`, then
+each device of that kind the platform reports, by the name the platform gives
+it. A section (`Microphone`, `Camera`, the speaker) is shown only when it
+offers **at least two entries to choose between**, counting `System default`
+as an entry where the platform has one; otherwise neither the heading nor the
+list appears. **A heading never appears without its list**: with no camera,
+or no permission to list the cameras, the `Camera` heading is absent too.
+
 **Settings is also where a person changes the name others see in this call**
 (2026-11-07, maintainer). At the top of the sheet, above the device lists:
 
@@ -681,7 +690,9 @@ bar shows `Anna: Picture`).
 
 Decided by the maintainer on 2026-11-07: blur, built-in backgrounds and the
 person's own photo behind them, chosen in a `Background` section of the Settings
-sheet under `Sound`, stored on this device until changed. Specified in
+sheet under `Sound`, stored on this device until changed. Since 2026-12-01 the
+built-ins are twelve picture presets and the picker is a grid of six per row
+with `More` / `Less`. Specified in
 [`call-backgrounds.md`](call-backgrounds.md). Its one rule that touches the rest
 of the call: while a background is selected, a camera frame without it is never
 sent; if the background fails, the camera is turned off.
@@ -737,8 +748,13 @@ by rules the clients share:
   to learn it — on a refused join, or by asking the server every 10 seconds
   while it shows a call as joinable — closes the record for the whole chat.
   The same applies to a link call from the moment its first participant
-  connected; before that, the link's own expiry (an hour by default, a week at
-  most) bounds how long it can be joined.
+  connected; before that, the link's own expiry (12 hours from when the link
+  was made, `CALL_INVITE_LIFETIME_MS`; corrected 2026-12-01, this line used
+  to say an hour by default and a week at most) bounds how long it can be
+  joined. A link call's end also reaches the chats that carry its link: the
+  device that leaves it last, or the starter ending it for everyone, posts a
+  `call ended` message there and the invitation card shows `Call ended at
+  <time>` ([`call-links.md`](call-links.md) section 3.1).
 
 - **A link is one call.** Once the call it names has ended, the link is spent
   for everyone, the starter included: opening it says the call has ended, and
