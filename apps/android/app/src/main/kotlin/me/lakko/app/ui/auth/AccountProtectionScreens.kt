@@ -767,9 +767,10 @@ public fun ProtectAccountStep(
                 enabled = !done.totp,
             )
             me.lakko.app.auth.ProtectMethod.PASSKEY -> {
-                // Named by what unlocks this phone (19.1a, 2026-11-30); each
-                // row runs the same passkey creation, and once the account
-                // has a passkey every one of them is done.
+                // The biometric rows this phone reports, then always
+                // `Passkey` (19.1a, 2026-11-30); each row runs the same
+                // passkey creation, and once the account has a passkey every
+                // one of them is done.
                 for (kind in passkeyKinds) {
                     MethodRow(
                         icon = passkeyRowIcon(kind),
@@ -894,12 +895,12 @@ private fun PasskeyRowPasswordScreen(
     }
 }
 
-/** The face, fingerprint or lock of a passkey row (19.1a). */
+/** The face, fingerprint or key of a passkey row (19.1a). */
 @androidx.annotation.DrawableRes
 private fun passkeyRowIcon(kind: me.lakko.app.auth.PasskeyRowKind): Int = when (kind) {
     me.lakko.app.auth.PasskeyRowKind.FINGERPRINT -> R.drawable.ic_lk_fingerprint
     me.lakko.app.auth.PasskeyRowKind.FACE_UNLOCK -> R.drawable.ic_lk_face_id
-    me.lakko.app.auth.PasskeyRowKind.SCREEN_LOCK -> R.drawable.ic_lk_lock
+    me.lakko.app.auth.PasskeyRowKind.PASSKEY -> R.drawable.ic_lk_key
 }
 
 /**

@@ -3,34 +3,40 @@
 
 /**
  * Which passkey rows the "Protect your account" step shows in a browser
- * (docs/ux/identity-recovery.md 19.1a, "The passkey row is named by what
- * unlocks this device", 2026-11-30). Every row runs the same passkey
- * creation; only its title, line and icon say how this device will confirm
- * the person. Pure: the facts are read by {@link readPasskeyDeviceFacts}.
+ * (docs/ux/identity-recovery.md 19.1a, "Rows replaced the same day",
+ * 2026-11-30, maintainer): the biometric row this computer has, then always
+ * `Passkey` ("Keep a key in your password manager."). Every row opens the
+ * same system sheet, where the person picks the password manager and
+ * confirms; only the title, line and icon differ. Pure: the facts are read
+ * by {@link readPasskeyDeviceFacts}.
  *
- *   - A browser never names the sensor: on a Mac, an iPhone or Android it
- *     cannot tell Face ID from Touch ID or a fingerprint from a face, so a
- *     device that can make a passkey itself gets `Screen lock`, and Windows
- *     gets `Windows Hello`.
- *   - A browser that can use passkeys but cannot make one on this device
- *     gets `Your phone` (the browser offers a code to scan with a phone).
+ *   - A Mac that can make a passkey on the computer: `Touch ID`, `Passkey`.
+ *   - Windows that can: `Windows Hello`, `Passkey`.
+ *   - Any other browser (an iPhone, iPad, Android or Linux browser, or one
+ *     that cannot or does not say): `Passkey` alone. A browser never names a
+ *     sensor it cannot see.
  *   - No WebAuthn at all: no row.
  *   - The desktop app: no row. Its page is served from the app's own scheme
  *     (`lakkoapp://localhost`, `http://lakkoapp.localhost`), and WebAuthn
  *     refuses a relying-party id (`lakko.me`) that is not the page's own
- *     domain, so every row would fail.
+ *     domain, so every row would fail (docs/ux/desktop.md 9.1).
+ *
+ * `Screen lock` and `Your phone` (the first version of the same day) are
+ * gone.
  */
 import type { IconName } from "../../ui/icons";
 
-/** One passkey row of the step, named by what confirms the person. */
+/** One passkey row of the step. `manager` is the `Passkey` row. */
 export type PasskeyRowKind =
   | "face_id"
   | "touch_id"
   | "fingerprint"
   | "face_unlock"
   | "windows_hello"
-  | "screen_lock"
-  | "phone";
+  | "manager";
+
+/** The operating system a browser runs on, as far as the step cares. */
+export type PasskeyOs = "mac" | "windows" | "other";
 
 /** What a browser can tell about making a passkey here. */
 export interface PasskeyDeviceFacts {
@@ -39,91 +45,69 @@ export interface PasskeyDeviceFacts {
   /** `PublicKeyCredential` and `navigator.credentials` exist. */
   readonly webauthn: boolean;
   /**
-   * `isUserVerifyingPlatformAuthenticatorAvailable()`: `true` this device
+   * `isUserVerifyingPlatformAuthenticatorAvailable()`: `true` this computer
    * makes a passkey itself, `false` it cannot, `null` the browser did not
    * answer (rejected, or not within {@link PLATFORM_ANSWER_WAIT_MS}).
    */
   readonly platformAuthenticator: boolean | null;
-  /** The browser runs on Windows. */
-  readonly windows: boolean;
+  readonly os: PasskeyOs;
 }
 
-/**
- * The passkey rows, in the spec's order. A browser that did not answer is
- * one that "does not say which": `Screen lock`, since a passkey can still be
- * made through the browser's own sheet.
- */
+/** The passkey rows, in the spec's order. */
 export function browserPasskeyRows(f: PasskeyDeviceFacts): PasskeyRowKind[] {
   if (f.desktopApp || !f.webauthn) return [];
-  if (f.platformAuthenticator === false) return ["phone"];
-  if (f.platformAuthenticator === true && f.windows) return ["windows_hello"];
-  return ["screen_lock"];
+  if (f.platformAuthenticator === true && f.os === "mac") return ["touch_id", "manager"];
+  if (f.platformAuthenticator === true && f.os === "windows") return ["windows_hello", "manager"];
+  return ["manager"];
+}
+
+type RowLook = { icon: IconName; titleKey: string; bodyKey: string; passwordKey: string };
+
+function look(kind: string, icon: IconName): RowLook {
+  return {
+    icon,
+    titleKey: `protect.passkey.${kind}.title`,
+    bodyKey: `protect.passkey.${kind}.body`,
+    passwordKey: `protect.passkey.${kind}.password`,
+  };
 }
 
 /** Title, line, icon and password-screen line of each row (catalog keys of
  *  2026-11-30). */
-export const PASSKEY_ROW: Record<
-  PasskeyRowKind,
-  { icon: IconName; titleKey: string; bodyKey: string; passwordKey: string }
-> = {
-  face_id: {
-    icon: "face-id",
-    titleKey: "protect.passkey.face_id.title",
-    bodyKey: "protect.passkey.face_id.body",
-    passwordKey: "protect.passkey.face_id.password",
-  },
-  touch_id: {
-    icon: "fingerprint",
-    titleKey: "protect.passkey.touch_id.title",
-    bodyKey: "protect.passkey.touch_id.body",
-    passwordKey: "protect.passkey.touch_id.password",
-  },
-  fingerprint: {
-    icon: "fingerprint",
-    titleKey: "protect.passkey.fingerprint.title",
-    bodyKey: "protect.passkey.fingerprint.body",
-    passwordKey: "protect.passkey.fingerprint.password",
-  },
-  face_unlock: {
-    icon: "face-id",
-    titleKey: "protect.passkey.face_unlock.title",
-    bodyKey: "protect.passkey.face_unlock.body",
-    passwordKey: "protect.passkey.face_unlock.password",
-  },
-  windows_hello: {
-    icon: "lock",
-    titleKey: "protect.passkey.windows_hello.title",
-    bodyKey: "protect.passkey.windows_hello.body",
-    passwordKey: "protect.passkey.windows_hello.password",
-  },
-  screen_lock: {
-    icon: "lock",
-    titleKey: "protect.passkey.screen_lock.title",
-    bodyKey: "protect.passkey.screen_lock.body",
-    passwordKey: "protect.passkey.screen_lock.password",
-  },
-  phone: {
-    icon: "smartphone-arrow",
-    titleKey: "protect.passkey.phone.title",
-    bodyKey: "protect.passkey.phone.body",
-    passwordKey: "protect.passkey.phone.password",
-  },
+export const PASSKEY_ROW: Record<PasskeyRowKind, RowLook> = {
+  face_id: look("face_id", "face-id"),
+  touch_id: look("touch_id", "fingerprint"),
+  fingerprint: look("fingerprint", "fingerprint"),
+  face_unlock: look("face_unlock", "face-id"),
+  windows_hello: look("windows_hello", "lock"),
+  manager: look("manager", "key"),
 };
 
-/** Whether a platform string or user agent names Windows. */
-export function isWindowsPlatform(
+/**
+ * The operating system from the client hint, else the user agent. An iPad
+ * whose Safari reports a Mac user agent has touch points; a Mac has none,
+ * so it is `other` (a browser never guesses an iPad's sensor).
+ */
+export function passkeyOs(
   uaDataPlatform: string | undefined,
   userAgent: string | undefined,
-): boolean {
-  if (typeof uaDataPlatform === "string" && uaDataPlatform.length > 0)
-    return uaDataPlatform === "Windows";
-  return typeof userAgent === "string" && /\bWindows\b/.test(userAgent);
+  maxTouchPoints: number | undefined,
+): PasskeyOs {
+  if (typeof uaDataPlatform === "string" && uaDataPlatform.length > 0) {
+    if (uaDataPlatform === "Windows") return "windows";
+    if (uaDataPlatform === "macOS") return "mac";
+    return "other";
+  }
+  if (typeof userAgent !== "string") return "other";
+  if (/\bWindows\b/.test(userAgent)) return "windows";
+  if (/\bMacintosh\b/.test(userAgent) && (maxTouchPoints ?? 0) <= 1) return "mac";
+  return "other";
 }
 
 /**
  * How long the step waits for the browser to say whether it can make a
  * passkey itself. Chosen, not measured: the call answers at once in the
- * browsers tried; an embedding that never answers gets `Screen lock`.
+ * browsers tried; an embedding that never answers gets `Passkey` alone.
  */
 export const PLATFORM_ANSWER_WAIT_MS = 3_000;
 
@@ -138,8 +122,7 @@ export async function askPlatformAuthenticator(
     timer = setTimeout(() => resolve(null), waitMs);
   });
   try {
-    const answer = await Promise.race([ask().then((v) => v === true), timeout]);
-    return answer;
+    return await Promise.race([ask().then((v) => v === true), timeout]);
   } catch {
     return null;
   } finally {
@@ -152,25 +135,18 @@ export async function readPasskeyDeviceFacts(
   desktopApp: boolean,
   webauthn: boolean,
 ): Promise<PasskeyDeviceFacts> {
-  const nav:
-    (Navigator & { userAgentData?: { platform?: string } }) | undefined =
+  const nav: (Navigator & { userAgentData?: { platform?: string } }) | undefined =
     typeof navigator === "undefined" ? undefined : navigator;
-  const windows = isWindowsPlatform(
-    nav?.userAgentData?.platform,
-    nav?.userAgent,
-  );
-  if (desktopApp || !webauthn)
-    return { desktopApp, webauthn, platformAuthenticator: null, windows };
+  const os = passkeyOs(nav?.userAgentData?.platform, nav?.userAgent, nav?.maxTouchPoints);
+  if (desktopApp || !webauthn) return { desktopApp, webauthn, platformAuthenticator: null, os };
   const pkc = (
     globalThis as {
-      PublicKeyCredential?: {
-        isUserVerifyingPlatformAuthenticatorAvailable?: () => Promise<boolean>;
-      };
+      PublicKeyCredential?: { isUserVerifyingPlatformAuthenticatorAvailable?: () => Promise<boolean> };
     }
   ).PublicKeyCredential;
   const fn = pkc?.isUserVerifyingPlatformAuthenticatorAvailable;
   const platformAuthenticator = await askPlatformAuthenticator(
     typeof fn === "function" ? () => fn.call(pkc) : undefined,
   );
-  return { desktopApp, webauthn, platformAuthenticator, windows };
+  return { desktopApp, webauthn, platformAuthenticator, os };
 }

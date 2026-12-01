@@ -300,13 +300,12 @@ final class ProtectPasskeyFlow: ObservableObject {
         self.proof = FreshAuthProofModel(surface: .addPasskey, repository: authRepository)
     }
 
-    /// The row the person tapped, named by what unlocks this device.
-    var kind: PasskeyRowKind {
-        DeviceUnlockProbe.live.passkeyRowKind(passkeysUsable: true) ?? .screenLock
-    }
+    /// The row the person tapped last: it names the password screen.
+    @Published private(set) var kind: PasskeyRowKind = .manager
 
-    func rowTapped() {
+    func rowTapped(_ kind: PasskeyRowKind) {
         guard !busy else { return }
+        self.kind = kind
         note = nil
         proof.refresh()
         switch SignupPasskeyStep.onTap(proofLive: proof.proofLive) {

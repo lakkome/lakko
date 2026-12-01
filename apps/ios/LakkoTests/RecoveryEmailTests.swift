@@ -1188,7 +1188,7 @@ final class RecoveryEmailTests: XCTestCase {
             "protect.email.body", "protect.totp.title", "protect.totp.body",
             "protect.passkey.face_id.title", "protect.passkey.face_id.body",
             "protect.passkey.touch_id.title", "protect.passkey.touch_id.body",
-            "protect.passkey.screen_lock.title", "protect.passkey.screen_lock.body",
+            "protect.passkey.manager.title", "protect.passkey.manager.body",
             "protect.passkey.cancelled",
             "protect.phrase.title", "protect.phrase.body", "protect.continue",
             "protect.continue_needs", "protect.totp_only.warning", "protect.totp_only.warning_phrase",

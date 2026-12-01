@@ -92,7 +92,9 @@ struct ProtectAccountScreen: View {
     let hasUsername: Bool
     let onAddEmail: () -> Void
     let onAddAuthenticator: () -> Void
-    let onAddPasskey: () -> Void
+    /// A passkey row was tapped (every row runs the same creation; the
+    /// kind names the password screen).
+    let onAddPasskey: (PasskeyRowKind) -> Void
     /// Leave the step (`Continue`); `nil` for the Settings entry.
     var onLeave: (() -> Void)?
     /// The landing rule put the step here: its heading says so.
@@ -103,17 +105,17 @@ struct ProtectAccountScreen: View {
 
     @ObservedObject private var l10n = Localization.shared
 
-    /// The passkey row's kind on this device (`nil`: no row).
-    private var passkeyKind: PasskeyRowKind? {
+    /// The passkey rows on this device (empty: none).
+    private var passkeyRows: [PasskeyRowKind] {
         // Every iOS version this app runs on can use passkeys.
-        DeviceUnlockProbe.live.passkeyRowKind(passkeysUsable: hasUsername)
+        DeviceUnlockProbe.live.passkeyRows(passkeysUsable: hasUsername)
     }
 
     private var layout: ProtectStep {
         ProtectStep.decide(
             offersEmail: ProtectStep.offersEmail(
                 available: center.status?.available ?? false, hasUsername: hasUsername),
-            passkeysSupported: passkeyKind != nil,
+            passkeysSupported: !passkeyRows.isEmpty,
             done: ProtectStep.done(factors: Self.knownFactors(center)),
             phraseSaved: center.phraseSaved,
             leavable: onLeave != nil,
@@ -161,11 +163,29 @@ struct ProtectAccountScreen: View {
         .task { await center.refresh() }
     }
 
+    /// One drawn row: a factor row, or one of the passkey rows.
+    private struct DrawnRow {
+        let item: ProtectStep.Item
+        let passkey: PasskeyRowKind?
+    }
+
+    /// The step's items with the passkey factor expanded into its rows. A
+    /// passkey row kept only because it is done reads `Passkey` if the
+    /// device offers none now.
+    private func drawnRows(_ items: [ProtectStep.Item]) -> [DrawnRow] {
+        items.flatMap { item -> [DrawnRow] in
+            guard item.row == .passkey else { return [DrawnRow(item: item, passkey: nil)] }
+            let kinds = passkeyRows.isEmpty ? [PasskeyRowKind.manager] : passkeyRows
+            return kinds.map { DrawnRow(item: item, passkey: $0) }
+        }
+    }
+
     private func card(_ items: [ProtectStep.Item]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                row(item)
-                if index < items.count - 1 {
+        let rows = drawnRows(items)
+        return VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, drawn in
+                row(drawn)
+                if index < rows.count - 1 {
                     Divider().padding(.leading, 56)
                 }
             }
@@ -179,7 +199,8 @@ struct ProtectAccountScreen: View {
     }
 
     @ViewBuilder
-    private func row(_ item: ProtectStep.Item) -> some View {
+    private func row(_ drawn: DrawnRow) -> some View {
+        let item = drawn.item
         switch item.row {
         case .email:
             option(
@@ -192,14 +213,13 @@ struct ProtectAccountScreen: View {
                 detail: l10n.t("protect.totp.body"),
                 done: item.done, action: onAddAuthenticator)
         case .passkey:
-            // Named by what unlocks this device (19.1a, 2026-11-30). A row
-            // kept only because it is done reads `Screen lock` if the device
-            // offers none now.
-            let kind = passkeyKind ?? .screenLock
+            // One of the passkey rows (19.1a, 2026-11-30): every one is
+            // `Done` once the account has a passkey.
+            let kind = drawn.passkey ?? .manager
             option(
                 icon: kind.icon, title: l10n.t(kind.titleKey),
                 detail: l10n.t(kind.bodyKey),
-                done: item.done, action: onAddPasskey)
+                done: item.done, action: { onAddPasskey(kind) })
         }
     }
 
@@ -243,45 +263,38 @@ struct ProtectAccountScreen: View {
     }
 }
 
-/// How this device is unlocked, as `LAContext` reports it (UX 19.1a, the
-/// passkey row's name). A seam: the rule itself is
-/// ``PasskeyRowKind/decide(biometry:hasPasscode:passkeysUsable:)``.
+/// The biometry this device reports, as `LAContext` says it (UX 19.1a,
+/// the passkey rows). A seam: the rule itself is
+/// ``PasskeyRowKind/rows(biometry:passkeysUsable:)``.
 struct DeviceUnlockProbe {
     var biometry: () -> PasskeyRowKind.Biometry
-    var hasPasscode: () -> Bool
 
-    func passkeyRowKind(passkeysUsable: Bool) -> PasskeyRowKind? {
-        PasskeyRowKind.decide(
-            biometry: biometry(), hasPasscode: hasPasscode(), passkeysUsable: passkeysUsable)
+    func passkeyRows(passkeysUsable: Bool) -> [PasskeyRowKind] {
+        PasskeyRowKind.rows(biometry: biometry(), passkeysUsable: passkeysUsable)
     }
 
-    static let live = DeviceUnlockProbe(
-        biometry: {
-            let context = LAContext()
-            var error: NSError?
-            // A sensor that is fitted but has nothing enrolled cannot be
-            // evaluated: the device unlocks with its passcode.
-            guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
-            else { return .none }
-            switch context.biometryType {
-            case .faceID: return .faceID
-            case .touchID: return .touchID
-            default: return .none
-            }
-        },
-        hasPasscode: {
-            var error: NSError?
-            return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
-        })
+    static let live = DeviceUnlockProbe(biometry: {
+        let context = LAContext()
+        var error: NSError?
+        // A sensor that is fitted but has nothing enrolled cannot be
+        // evaluated: no biometric row.
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+        else { return .none }
+        switch context.biometryType {
+        case .faceID: return .faceID
+        case .touchID: return .touchID
+        default: return .none
+        }
+    })
 }
 
 extension PasskeyRowKind {
-    /// The row's icon (design system): the face, the fingerprint or the lock.
+    /// The row's icon (design system): the face, the fingerprint or the key.
     var icon: LkIcon {
         switch self {
         case .faceID: return .faceId
         case .touchID: return .fingerprint
-        case .screenLock: return .lock
+        case .manager: return .key
         }
     }
 }

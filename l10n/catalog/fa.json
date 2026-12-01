@@ -7981,12 +7981,16 @@
       "text": "برای روشن کردن Windows Hello رمز عبورتان را وارد کنید.",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "برای روشن کردن قفل صفحه رمز عبورتان را وارد کنید.",
+    "protect.passkey.manager.title": {
+      "text": "کلید عبور",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "برای ادامه رمز عبورتان را وارد کنید.",
+    "protect.passkey.manager.body": {
+      "text": "یک کلید را در مدیر رمز عبورتان نگه دارید.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "برای افزودن یک کلید عبور به مدیر رمز عبورتان، رمز عبورتان را وارد کنید.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "با چهره، اثر انگشت یا PIN خود دوباره وارد شوید.",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "قفل صفحه",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "به همان روشی که قفل این دستگاه را باز می‌کنید دوباره وارد شوید.",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "تلفن شما",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "با تلفنتان یک کد را اسکن کنید و کلید را روی آن نگه دارید.",
       "status": "machine"
     },
     "protect.phrase.body": {

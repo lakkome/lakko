@@ -110,6 +110,7 @@ beforeEach(() => {
   ceremony.result = { kind: "added", keysFailed: false };
   ceremony.run.mockReset();
   platform.desktop = false;
+  vi.unstubAllGlobals();
   delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential;
   auth.finishProtectStep.mockClear();
   dropProtectionStatus();
@@ -121,7 +122,7 @@ describe("the rows", () => {
   it("offers an authenticator app, a passkey and the email, in one list, and no recovery phrase", async () => {
     known();
     await show();
-    expect(rows()).toEqual(["Use an authenticator app", "Screen lock", "Add an email"]);
+    expect(rows()).toEqual(["Use an authenticator app", "Passkey", "Add an email"]);
     expect(all(".lk-method-list")).toHaveLength(1);
     // Maintainer, 2026-11-29: the step is about the second way in only.
     const text = document.body.textContent ?? "";
@@ -130,24 +131,28 @@ describe("the rows", () => {
     expect(text.includes("Optional")).toBe(false);
   });
 
-  it("names the passkey row by what the browser says: Your phone where it cannot make one itself", async () => {
+  it("shows Touch ID then Passkey on a Mac that makes a passkey on the computer", async () => {
+    (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential = {
+      isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(true),
+    };
+    vi.stubGlobal("navigator", {
+      ...globalThis.navigator,
+      userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+      maxTouchPoints: 0,
+    });
+    known();
+    await show();
+    expect(rows()).toEqual(["Use an authenticator app", "Touch ID", "Passkey", "Add an email"]);
+    expect(document.body.textContent).toContain("Keep a key in your password manager.");
+  });
+
+  it("shows Passkey alone where the browser does not say what the device has", async () => {
     (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential = {
       isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(false),
     };
     known();
     await show();
-    expect(rows()).toEqual(["Use an authenticator app", "Your phone", "Add an email"]);
-    expect(document.body.textContent).toContain("Scan a code with your phone and keep the key there.");
-  });
-
-  it("shows Screen lock where the browser makes the passkey itself, never a sensor name", async () => {
-    (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential = {
-      isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(true),
-    };
-    known();
-    await show();
-    expect(rows()).toEqual(["Use an authenticator app", "Screen lock", "Add an email"]);
-    expect(document.body.textContent).toContain("Get back in the same way you unlock this device.");
+    expect(rows()).toEqual(["Use an authenticator app", "Passkey", "Add an email"]);
   });
 
   it("shows no passkey row in the desktop app, where WebAuthn cannot reach the relying party", async () => {
@@ -160,7 +165,7 @@ describe("the rows", () => {
   it("has no email row when mail is not set up on this server", async () => {
     known({ available: false });
     await show();
-    expect(rows()).toEqual(["Use an authenticator app", "Screen lock"]);
+    expect(rows()).toEqual(["Use an authenticator app", "Passkey"]);
   });
 
   it("is headed 'Protect your account' after sign-up and by the landing title otherwise", async () => {
@@ -208,7 +213,7 @@ describe("Continue", () => {
     known();
     adoptOwnSealFacts("acct", { password: true, phrase: true, passkeyTagsHex: [], seq: "2" });
     await show();
-    expect(rows()).toEqual(["Use an authenticator app", "Screen lock", "Add an email"]);
+    expect(rows()).toEqual(["Use an authenticator app", "Passkey", "Add an email"]);
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -239,7 +244,7 @@ describe("Continue", () => {
     // Email is done: two buttons are left (authenticator, passkey).
     expect(rowButtons().length).toBe(2);
     expect(rowButtons()[0]?.textContent).toContain("Use an authenticator app");
-    expect(rowButtons()[1]?.textContent).toContain("Screen lock");
+    expect(rowButtons()[1]?.textContent).toContain("Passkey");
   });
 
   it("tapping a passkey row with a live proof opens the system sheet at once, no screen in between", async () => {
@@ -252,10 +257,9 @@ describe("Continue", () => {
     expect(one("h1").textContent).toBe(heading);
     await settle();
     expect(ceremony.run).toHaveBeenCalledTimes(1);
-    expect(rows()[1]).toBe("Screen lock Done");
+    expect(rows()[1]).toBe("Passkey Done");
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(false);
     expect(auth.finishProtectStep).not.toHaveBeenCalled();
-    expect((document.body.textContent ?? "").toLowerCase().includes("passkey")).toBe(false);
   });
 
   it("asks for the password first only without a live proof, titled with the row", async () => {
@@ -263,8 +267,8 @@ describe("Continue", () => {
     known();
     await show();
     rowButtons()[1]?.click();
-    expect(one("h1").textContent).toBe("Screen lock");
-    expect(document.body.textContent).toContain("Enter your password to turn on screen lock.");
+    expect(one("h1").textContent).toBe("Passkey");
+    expect(document.body.textContent).toContain("Enter your password to add a passkey to your password manager.");
     expect(present('[data-testid="proof-block"]')).toBe(true);
     expect(ceremony.run).not.toHaveBeenCalled();
     button("Continue")?.click();
@@ -284,19 +288,16 @@ describe("Continue", () => {
     button("Continue")?.click();
     await settle();
     expect(ceremony.run).not.toHaveBeenCalled();
-    expect(one("h1").textContent).toBe("Screen lock");
+    expect(one("h1").textContent).toBe("Passkey");
   });
 
-  it("the Your phone row's password line says continue", async () => {
-    (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential = {
-      isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(false),
-    };
+  it("the Passkey row's password line names the password manager", async () => {
     proof.live = false;
     known();
     await show();
     rowButtons()[1]?.click();
-    expect(one("h1").textContent).toBe("Your phone");
-    expect(document.body.textContent).toContain("Enter your password to continue.");
+    expect(one("h1").textContent).toBe("Passkey");
+    expect(document.body.textContent).toContain("Enter your password to add a passkey to your password manager.");
   });
 
   it("a closed system sheet returns to the step with one plain line under the row and nothing done", async () => {
@@ -316,20 +317,21 @@ describe("Continue", () => {
     await show();
     rowButtons()[1]?.click();
     await settle();
-    expect(rows()[1]).toBe("Screen lock Done");
+    expect(rows()[1]).toBe("Passkey Done");
     expect(document.body.textContent).toContain(
       "Turned on for signing in, but it cannot bring back your chats yet. Fix it in Settings, Passkeys.",
     );
   });
 
-  it("a failed turn-on says so under the row without the word passkey", async () => {
+  it("a failed turn-on says so under the row, and the line does not say passkey", async () => {
     ceremony.result = { kind: "failed", key: "protect.passkey.failed" };
     known();
     await show();
     rowButtons()[1]?.click();
     await settle();
-    expect(document.body.textContent).toContain("Could not turn it on. Try again, or choose another way.");
-    expect((document.body.textContent ?? "").toLowerCase().includes("passkey")).toBe(false);
+    const line = all("p").find((p) => p.textContent === "Could not turn it on. Try again, or choose another way.");
+    expect(line).toBeDefined();
+    expect((line?.textContent ?? "").toLowerCase().includes("passkey")).toBe(false);
   });
 
   it("pressing it leaves the 'Your chats depend on your password' dialog due on this device", async () => {

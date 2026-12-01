@@ -546,13 +546,18 @@ final class FreshAuthBlockTests: XCTestCase {
     func testThePasswordScreenNamesTheRow() {
         XCTAssertEqual(PasskeyRowKind.faceID.passwordKey, "protect.passkey.face_id.password")
         XCTAssertEqual(PasskeyRowKind.touchID.passwordKey, "protect.passkey.touch_id.password")
-        XCTAssertEqual(PasskeyRowKind.screenLock.passwordKey, "protect.passkey.screen_lock.password")
-        for kind in [PasskeyRowKind.faceID, .touchID, .screenLock] {
+        XCTAssertEqual(PasskeyRowKind.manager.passwordKey, "protect.passkey.manager.password")
+        for kind in [PasskeyRowKind.faceID, .touchID] {
             for key in [kind.titleKey, kind.bodyKey, kind.passwordKey] {
                 let text = Localization.text(key)
                 XCTAssertNotEqual(text, key, "\(key) is missing from the catalog")
                 XCTAssertFalse(text.lowercased().contains("passkey"), "\(key) says passkey")
             }
+        }
+        // The `Passkey` row names passkeys by design (title and password line).
+        for key in [PasskeyRowKind.manager.titleKey, PasskeyRowKind.manager.bodyKey,
+                    PasskeyRowKind.manager.passwordKey] {
+            XCTAssertNotEqual(Localization.text(key), key, "\(key) is missing from the catalog")
         }
         let cancelled = Localization.text(SignupPasskeyStep.cancelledKey)
         XCTAssertFalse(cancelled.lowercased().contains("passkey"))

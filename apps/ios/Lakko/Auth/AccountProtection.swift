@@ -177,17 +177,20 @@ public struct ProtectStep: Equatable {
     }
 }
 
-/// UX 19.1a, "The passkey row is named by what unlocks this device"
-/// (2026-11-30): the passkey row of the step is titled after the way this
-/// iPhone or iPad is unlocked. Every kind runs the same passkey creation;
-/// only the title, the line under it and the icon differ. On iOS exactly one
-/// of them is shown.
+/// UX 19.1a, "Rows replaced the same day" (2026-11-30, maintainer): the
+/// passkey factor of the step is one or more rows, from the ways this
+/// device has: the biometric row it reports (`Face ID` or `Touch ID`), then
+/// always `Passkey` ("Keep a key in your password manager."). Every row
+/// runs the same passkey creation; the system sheet lets the person pick
+/// the password manager and confirm. Only the title, the line under it,
+/// the password-screen line and the icon differ.
 public enum PasskeyRowKind: Equatable, Sendable {
     case faceID
     case touchID
-    case screenLock
+    /// `Passkey`: a key in the person's password manager.
+    case manager
 
-    /// What the device reports about how it is unlocked.
+    /// What the device reports about its biometry.
     public enum Biometry: Equatable, Sendable {
         case faceID
         case touchID
@@ -196,26 +199,19 @@ public enum PasskeyRowKind: Equatable, Sendable {
         case none
     }
 
-    /// The row's kind, or `nil` where no passkey row is shown at all.
+    /// The rows, in order; empty where no passkey can be used at all.
     ///
     /// - Parameters:
     ///   - biometry: what `LAContext` reports for
     ///     `deviceOwnerAuthenticationWithBiometrics`.
-    ///   - hasPasscode: `deviceOwnerAuthentication` can be evaluated.
     ///   - passkeysUsable: this device can use passkeys and the account has
-    ///     a username (the step's own condition for the row).
-    ///
-    /// A device with no passcode keeps the row as before this rule (iOS
-    /// refuses the creation itself and the step says so); it is titled
-    /// `Screen lock`, the generic row.
-    public static func decide(
-        biometry: Biometry, hasPasscode: Bool, passkeysUsable: Bool
-    ) -> PasskeyRowKind? {
-        guard passkeysUsable else { return nil }
+    ///     a username (the step's own condition for the factor).
+    public static func rows(biometry: Biometry, passkeysUsable: Bool) -> [PasskeyRowKind] {
+        guard passkeysUsable else { return [] }
         switch biometry {
-        case .faceID: return .faceID
-        case .touchID: return .touchID
-        case .none: return .screenLock
+        case .faceID: return [.faceID, .manager]
+        case .touchID: return [.touchID, .manager]
+        case .none: return [.manager]
         }
     }
 
@@ -224,7 +220,16 @@ public enum PasskeyRowKind: Equatable, Sendable {
         switch self {
         case .faceID: return "protect.passkey.face_id.title"
         case .touchID: return "protect.passkey.touch_id.title"
-        case .screenLock: return "protect.passkey.screen_lock.title"
+        case .manager: return "protect.passkey.manager.title"
+        }
+    }
+
+    /// The catalog key of the line under the title.
+    public var bodyKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.body"
+        case .touchID: return "protect.passkey.touch_id.body"
+        case .manager: return "protect.passkey.manager.body"
         }
     }
 
@@ -235,16 +240,7 @@ public enum PasskeyRowKind: Equatable, Sendable {
         switch self {
         case .faceID: return "protect.passkey.face_id.password"
         case .touchID: return "protect.passkey.touch_id.password"
-        case .screenLock: return "protect.passkey.screen_lock.password"
-        }
-    }
-
-    /// The catalog key of the line under the title.
-    public var bodyKey: String {
-        switch self {
-        case .faceID: return "protect.passkey.face_id.body"
-        case .touchID: return "protect.passkey.touch_id.body"
-        case .screenLock: return "protect.passkey.screen_lock.body"
+        case .manager: return "protect.passkey.manager.password"
         }
     }
 }

@@ -7981,12 +7981,16 @@
       "text": "Windows Hello'yu açmak için şifrenizi girin.",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "Ekran kilidini açmak için şifrenizi girin.",
+    "protect.passkey.manager.title": {
+      "text": "Geçiş anahtarı",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "Devam etmek için şifrenizi girin.",
+    "protect.passkey.manager.body": {
+      "text": "Anahtarı şifre yöneticinizde saklayın.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "Şifre yöneticinize bir geçiş anahtarı eklemek için şifrenizi girin.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "Yüzünüz, parmak iziniz veya PIN'inizle tekrar girin.",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "Ekran kilidi",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "Bu cihazın kilidini nasıl açıyorsanız öyle tekrar girin.",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "Telefonunuz",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "Telefonunuzla bir kod tarayın, anahtar orada kalsın.",
       "status": "machine"
     },
     "protect.phrase.body": {

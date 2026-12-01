@@ -7981,12 +7981,16 @@
       "text": "Escribe tu contraseña para activar Windows Hello.",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "Escribe tu contraseña para activar el bloqueo de pantalla.",
+    "protect.passkey.manager.title": {
+      "text": "Llave de acceso",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "Escribe tu contraseña para continuar.",
+    "protect.passkey.manager.body": {
+      "text": "Guarda una llave en tu gestor de contraseñas.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "Escribe tu contraseña para añadir una llave de acceso a tu gestor de contraseñas.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "Vuelve a entrar con tu rostro, tu huella o tu PIN.",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "Bloqueo de pantalla",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "Vuelve a entrar igual que desbloqueas este dispositivo.",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "Tu teléfono",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "Escanea un código con tu teléfono y guarda la llave allí.",
       "status": "machine"
     },
     "protect.phrase.body": {

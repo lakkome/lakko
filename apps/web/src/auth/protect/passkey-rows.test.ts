@@ -7,9 +7,10 @@ import { t } from "../../l10n";
 import {
   askPlatformAuthenticator,
   browserPasskeyRows,
-  isWindowsPlatform,
   PASSKEY_ROW,
+  passkeyOs,
   type PasskeyDeviceFacts,
+  type PasskeyOs,
   type PasskeyRowKind,
 } from "./passkey-rows";
 
@@ -17,79 +18,94 @@ const facts = (over: Partial<PasskeyDeviceFacts> = {}): PasskeyDeviceFacts => ({
   desktopApp: false,
   webauthn: true,
   platformAuthenticator: true,
-  windows: false,
+  os: "other",
   ...over,
 });
 
-describe("the passkey rows a browser shows (UX 19.1a, 2026-11-30)", () => {
-  it("is Screen lock where this device makes the passkey itself and is not Windows", () => {
-    expect(browserPasskeyRows(facts())).toEqual(["screen_lock"]);
+describe("the passkey rows a browser shows (UX 19.1a, rows replaced 2026-11-30)", () => {
+  it("is Touch ID then Passkey on a Mac that makes a passkey on the computer", () => {
+    expect(browserPasskeyRows(facts({ os: "mac" }))).toEqual(["touch_id", "manager"]);
   });
 
-  it("is Windows Hello on Windows when this computer makes the passkey itself", () => {
-    expect(browserPasskeyRows(facts({ windows: true }))).toEqual(["windows_hello"]);
+  it("is Windows Hello then Passkey on Windows that makes a passkey on the computer", () => {
+    expect(browserPasskeyRows(facts({ os: "windows" }))).toEqual(["windows_hello", "manager"]);
   });
 
-  it("is Your phone where WebAuthn exists but this device cannot make a passkey, on Windows too", () => {
-    expect(browserPasskeyRows(facts({ platformAuthenticator: false }))).toEqual(["phone"]);
-    expect(browserPasskeyRows(facts({ platformAuthenticator: false, windows: true }))).toEqual(["phone"]);
+  it("is Passkey alone where the browser does not say what the device has", () => {
+    expect(browserPasskeyRows(facts({ os: "other" }))).toEqual(["manager"]);
+    for (const os of ["mac", "windows", "other"] as PasskeyOs[]) {
+      expect(browserPasskeyRows(facts({ os, platformAuthenticator: false }))).toEqual(["manager"]);
+      expect(browserPasskeyRows(facts({ os, platformAuthenticator: null }))).toEqual(["manager"]);
+    }
   });
 
-  it("is Screen lock when the browser did not answer, never a guessed sensor", () => {
-    expect(browserPasskeyRows(facts({ platformAuthenticator: null }))).toEqual(["screen_lock"]);
-    expect(browserPasskeyRows(facts({ platformAuthenticator: null, windows: true }))).toEqual(["screen_lock"]);
-  });
-
-  it("has no row without WebAuthn", () => {
-    expect(browserPasskeyRows(facts({ webauthn: false }))).toEqual([]);
-    expect(browserPasskeyRows(facts({ webauthn: false, platformAuthenticator: false }))).toEqual([]);
-  });
-
-  it("has no row in the desktop app, whatever the webview says", () => {
-    for (const platformAuthenticator of [true, false, null]) {
-      for (const windows of [true, false]) {
-        expect(browserPasskeyRows(facts({ desktopApp: true, platformAuthenticator, windows }))).toEqual([]);
+  it("has no row without WebAuthn, nor in the desktop app", () => {
+    for (const os of ["mac", "windows", "other"] as PasskeyOs[]) {
+      for (const platformAuthenticator of [true, false, null]) {
+        expect(browserPasskeyRows(facts({ os, platformAuthenticator, webauthn: false }))).toEqual([]);
+        expect(browserPasskeyRows(facts({ os, platformAuthenticator, desktopApp: true }))).toEqual([]);
       }
     }
   });
 
-  it("never names a sensor in a browser", () => {
-    const sensors: PasskeyRowKind[] = ["face_id", "touch_id", "fingerprint", "face_unlock"];
-    for (const desktopApp of [true, false])
-      for (const webauthn of [true, false])
-        for (const platformAuthenticator of [true, false, null])
-          for (const windows of [true, false]) {
-            const rows = browserPasskeyRows({ desktopApp, webauthn, platformAuthenticator, windows });
-            expect(rows.some((r) => sensors.includes(r))).toBe(false);
-            expect(rows.length).toBeLessThanOrEqual(1);
-          }
+  it("always ends with Passkey when it shows anything, and never shows the removed rows", () => {
+    for (const os of ["mac", "windows", "other"] as PasskeyOs[])
+      for (const platformAuthenticator of [true, false, null]) {
+        const rows = browserPasskeyRows(facts({ os, platformAuthenticator }));
+        expect(rows[rows.length - 1]).toBe("manager");
+        expect(rows.some((r) => ["face_id", "fingerprint", "face_unlock"].includes(r))).toBe(false);
+      }
   });
 
-  it("has a catalog title and line for every row, with the spec's English text", () => {
-    const want: Record<PasskeyRowKind, [string, string]> = {
-      face_id: ["Face ID", "Get back in by looking at the screen."],
-      touch_id: ["Touch ID", "Get back in with your fingerprint."],
-      fingerprint: ["Fingerprint", "Get back in with your fingerprint."],
-      face_unlock: ["Face unlock", "Get back in by looking at the screen."],
-      windows_hello: ["Windows Hello", "Get back in with your face, fingerprint or PIN."],
-      screen_lock: ["Screen lock", "Get back in the same way you unlock this device."],
-      phone: ["Your phone", "Scan a code with your phone and keep the key there."],
+  it("has a catalog title, line and password line for every row, with the spec's English text", () => {
+    const want: Record<PasskeyRowKind, [string, string, string]> = {
+      face_id: ["Face ID", "Get back in by looking at the screen.", "Enter your password to turn on Face ID."],
+      touch_id: ["Touch ID", "Get back in with your fingerprint.", "Enter your password to turn on Touch ID."],
+      fingerprint: [
+        "Fingerprint",
+        "Get back in with your fingerprint.",
+        "Enter your password to turn on fingerprint.",
+      ],
+      face_unlock: [
+        "Face unlock",
+        "Get back in by looking at the screen.",
+        "Enter your password to turn on face unlock.",
+      ],
+      windows_hello: [
+        "Windows Hello",
+        "Get back in with your face, fingerprint or PIN.",
+        "Enter your password to turn on Windows Hello.",
+      ],
+      manager: [
+        "Passkey",
+        "Keep a key in your password manager.",
+        "Enter your password to add a passkey to your password manager.",
+      ],
     };
     for (const kind of Object.keys(want) as PasskeyRowKind[]) {
       expect(t(PASSKEY_ROW[kind].titleKey)).toBe(want[kind][0]);
       expect(t(PASSKEY_ROW[kind].bodyKey)).toBe(want[kind][1]);
+      expect(t(PASSKEY_ROW[kind].passwordKey)).toBe(want[kind][2]);
     }
+    expect(PASSKEY_ROW.manager.icon).toBe("key");
   });
 });
 
-describe("Windows", () => {
-  it("is read from the client hint first, then the user agent", () => {
-    expect(isWindowsPlatform("Windows", undefined)).toBe(true);
-    expect(isWindowsPlatform("macOS", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe(false);
-    expect(isWindowsPlatform(undefined, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe(true);
-    expect(isWindowsPlatform("", "Mozilla/5.0 (Windows NT 10.0)")).toBe(true);
-    expect(isWindowsPlatform(undefined, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe(false);
-    expect(isWindowsPlatform(undefined, undefined)).toBe(false);
+describe("the operating system", () => {
+  it("is read from the client hint first", () => {
+    expect(passkeyOs("Windows", "Macintosh", 0)).toBe("windows");
+    expect(passkeyOs("macOS", undefined, 0)).toBe("mac");
+    expect(passkeyOs("Linux", "Windows", 0)).toBe("other");
+    expect(passkeyOs("Android", undefined, 5)).toBe("other");
+  });
+
+  it("then from the user agent, and an iPad posing as a Mac is not a Mac", () => {
+    expect(passkeyOs(undefined, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 0)).toBe("windows");
+    expect(passkeyOs("", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe("mac");
+    expect(passkeyOs(undefined, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("other");
+    expect(passkeyOs(undefined, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", 5)).toBe("other");
+    expect(passkeyOs(undefined, "Mozilla/5.0 (X11; Linux x86_64)", 0)).toBe("other");
+    expect(passkeyOs(undefined, undefined, undefined)).toBe("other");
   });
 });
 

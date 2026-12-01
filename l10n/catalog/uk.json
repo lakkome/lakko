@@ -7981,12 +7981,16 @@
       "text": "Введіть пароль, щоб увімкнути Windows Hello.",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "Введіть пароль, щоб увімкнути вхід через блокування екрана.",
+    "protect.passkey.manager.title": {
+      "text": "Ключ доступу",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "Введіть пароль, щоб продовжити.",
+    "protect.passkey.manager.body": {
+      "text": "Зберігайте ключ у менеджері паролів.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "Введіть пароль, щоб додати ключ доступу до менеджера паролів.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "Вхід за обличчям, відбитком пальця або PIN-кодом.",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "Блокування екрана",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "Вхід тим самим способом, яким ви розблоковуєте цей пристрій.",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "Ваш телефон",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "Відскануйте код телефоном, і ключ залишиться на ньому.",
       "status": "machine"
     },
     "protect.phrase.body": {

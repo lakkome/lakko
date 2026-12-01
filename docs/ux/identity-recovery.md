@@ -2824,8 +2824,24 @@ step. The authenticator-only warning stays, since it is about the factors.
   fingerprint or lock of the row. The same rows replace `Create a passkey`
   wherever this step is shown again (Settings, the landing rule of 19.1c).
   Settings > Passkeys keeps the word passkey.
-  **Tapping a row (2026-11-30, maintainer's review on the devices).** No
-  screen in this flow says "passkey". Tapping a row opens the system sheet
+  **Rows replaced the same day (maintainer, after seeing `Screen lock` in a
+  browser on a laptop): the person chooses how, from the ways this device
+  has.** `Screen lock` and `Your phone` are removed. The rows are: the
+  biometric rows the device reports (iOS: `Face ID` or `Touch ID`;
+  Android: `Fingerprint`, `Face unlock`; a browser on a Mac where a passkey
+  can be made on the computer: `Touch ID`; Windows: `Windows Hello`), then
+  always `Passkey` with the line "Keep a key in your password manager."
+  (`protect.passkey.manager.*`). A browser that does not say what the
+  device has (an iPhone, Android or Linux browser) shows `Passkey` alone.
+  Every row opens the same system sheet, where the person picks the
+  password manager (iCloud Keychain, Google, Bitwarden and others) and
+  confirms; Lakko cannot choose the manager or the sensor for them. The
+  desktop app shows none of these rows (no passkeys there). A Lakko PIN
+  is not a row (maintainer: an example, not now). The table above is
+  replaced by this paragraph where they differ.
+  **Tapping a row (2026-11-30, maintainer's review on the devices).** Apart
+  from the `Passkey` row and its own password line, no screen in this
+  flow says "passkey". Tapping a row opens the system sheet
   at once; there is no intermediate screen with an `Add a passkey` button.
   A password is asked for first only when the session holds no live
   fresh-auth grant (a sign-up or a password sign-in in the last ten

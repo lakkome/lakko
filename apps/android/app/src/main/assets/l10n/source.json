@@ -9295,13 +9295,17 @@
       "text": "Enter your password to turn on Windows Hello.",
       "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "Enter your password to turn on screen lock.",
-      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    "protect.passkey.manager.title": {
+      "text": "Passkey",
+      "comment": "Row title on the protect-your-account step, always shown last among the ways this device can confirm the person: a passkey kept in the person's password manager (iCloud Keychain, Google Password Manager, Bitwarden and others), which the system sheet lets them pick. Use the platform's usual word for passkey."
     },
-    "protect.passkey.phone.password": {
-      "text": "Enter your password to continue.",
-      "comment": "Line on the password screen before the browser shows a code to scan with the person's phone (row 'Your phone' of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes."
+    "protect.passkey.manager.body": {
+      "text": "Keep a key in your password manager.",
+      "comment": "Under 'Passkey' on the protect-your-account step."
+    },
+    "protect.passkey.manager.password": {
+      "text": "Enter your password to add a passkey to your password manager.",
+      "comment": "Line on the password screen before the system sheet that adds a passkey to the person's password manager (row 'Passkey' of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes."
     },
     "protect.passkey.face_id.title": {
       "text": "Face ID",
@@ -9342,22 +9346,6 @@
     "protect.passkey.windows_hello.body": {
       "text": "Get back in with your face, fingerprint or PIN.",
       "comment": "Under 'Windows Hello' on the protect-your-account step. 'Get back in' means signing in to this account again later."
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "Screen lock",
-      "comment": "Row title on the protect-your-account step, shown where the device can make a passkey but does not say which sensor it has. Use the name the system settings give the screen lock."
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "Get back in the same way you unlock this device.",
-      "comment": "Under 'Screen lock' on the protect-your-account step: the passkey is confirmed with whatever unlocks this device (face, fingerprint, PIN or pattern)."
-    },
-    "protect.passkey.phone.title": {
-      "text": "Your phone",
-      "comment": "Row title on the protect-your-account step, shown in a browser or the desktop app on a computer that cannot make a passkey itself: the key is made and kept on the person's phone."
-    },
-    "protect.passkey.phone.body": {
-      "text": "Scan a code with your phone and keep the key there.",
-      "comment": "Under 'Your phone' on the protect-your-account step: the browser shows a QR code, the person scans it with their phone and the passkey is kept on the phone."
     },
     "protect.phrase.body": {
       "text": "12 words only you keep. The strongest way back.",

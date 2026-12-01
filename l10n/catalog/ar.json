@@ -7981,12 +7981,16 @@
       "text": "أدخل كلمة المرور لتفعيل Windows Hello.",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "أدخل كلمة المرور لتفعيل قفل الشاشة.",
+    "protect.passkey.manager.title": {
+      "text": "مفتاح المرور",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "أدخل كلمة المرور للمتابعة.",
+    "protect.passkey.manager.body": {
+      "text": "احتفظ بمفتاح في مدير كلمات المرور.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "أدخل كلمة المرور لإضافة مفتاح مرور إلى مدير كلمات المرور.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "عُد إلى حسابك بوجهك أو بصمة إصبعك أو رمز PIN.",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "قفل الشاشة",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "عُد إلى حسابك بالطريقة نفسها التي تفتح بها قفل هذا الجهاز.",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "هاتفك",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "امسح رمزًا بهاتفك واحتفظ بالمفتاح عليه.",
       "status": "machine"
     },
     "protect.phrase.body": {

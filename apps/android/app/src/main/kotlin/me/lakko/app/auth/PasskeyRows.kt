@@ -7,11 +7,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 
 /**
- * `docs/ux/identity-recovery.md` section 19.1a, "The passkey row is named by
- * what unlocks this device" (2026-11-30): on the protect step the single
- * `Create a passkey` row becomes one row per way this phone is unlocked.
- * Every row runs the same passkey creation; the system decides how it
- * confirms the person.
+ * `docs/ux/identity-recovery.md` section 19.1a, "Rows replaced the same day"
+ * (2026-11-30): on the protect step the single `Create a passkey` row
+ * becomes the biometric rows this phone reports, then always `Passkey`
+ * ("Keep a key in your password manager."). Every row runs the same passkey
+ * creation; in the system sheet the person picks the password manager and
+ * the system decides how it confirms them.
  */
 public enum class PasskeyRowKind(
     /** Catalog key of the row title. */
@@ -32,18 +33,18 @@ public enum class PasskeyRowKind(
         "protect.passkey.face_unlock.body",
         "protect.passkey.face_unlock.password",
     ),
-    SCREEN_LOCK(
-        "protect.passkey.screen_lock.title",
-        "protect.passkey.screen_lock.body",
-        "protect.passkey.screen_lock.password",
+    PASSKEY(
+        "protect.passkey.manager.title",
+        "protect.passkey.manager.body",
+        "protect.passkey.manager.password",
     ),
 }
 
 /**
  * The passkey rows of the step, in the order drawn. None where no passkey
  * can be made on this device ([passkeysSupported] false, as `Create a
- * passkey` before); `Fingerprint` then `Face unlock` where the phone has
- * them (both when it has both); `Screen lock` where it has neither.
+ * passkey` before); otherwise `Fingerprint` then `Face unlock` where the
+ * phone has them, then always `Passkey` (alone when it has neither).
  */
 public fun passkeyRows(
     passkeysSupported: Boolean,
@@ -51,11 +52,11 @@ public fun passkeyRows(
     hasFace: Boolean,
 ): List<PasskeyRowKind> {
     if (!passkeysSupported) return emptyList()
-    val sensors = listOfNotNull(
+    return listOfNotNull(
         PasskeyRowKind.FINGERPRINT.takeIf { hasFingerprint },
         PasskeyRowKind.FACE_UNLOCK.takeIf { hasFace },
+        PasskeyRowKind.PASSKEY,
     )
-    return sensors.ifEmpty { listOf(PasskeyRowKind.SCREEN_LOCK) }
 }
 
 /** What unlocks this phone, as the device declares its hardware. */

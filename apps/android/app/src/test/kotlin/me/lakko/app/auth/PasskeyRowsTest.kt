@@ -13,34 +13,42 @@ import org.junit.Test
 class PasskeyRowsTest {
 
     @Test
-    fun `a phone with a fingerprint sensor shows Fingerprint`() {
+    fun `a phone with a fingerprint sensor shows Fingerprint, then Passkey`() {
         assertEquals(
-            listOf(PasskeyRowKind.FINGERPRINT),
+            listOf(PasskeyRowKind.FINGERPRINT, PasskeyRowKind.PASSKEY),
             passkeyRows(passkeysSupported = true, hasFingerprint = true, hasFace = false),
         )
     }
 
     @Test
-    fun `a phone with face unlock shows Face unlock`() {
+    fun `a phone with face unlock shows Face unlock, then Passkey`() {
         assertEquals(
-            listOf(PasskeyRowKind.FACE_UNLOCK),
+            listOf(PasskeyRowKind.FACE_UNLOCK, PasskeyRowKind.PASSKEY),
             passkeyRows(passkeysSupported = true, hasFingerprint = false, hasFace = true),
         )
     }
 
     @Test
-    fun `a phone with both shows both, Fingerprint first`() {
+    fun `a phone with both shows both, Fingerprint first, then Passkey`() {
         assertEquals(
-            listOf(PasskeyRowKind.FINGERPRINT, PasskeyRowKind.FACE_UNLOCK),
+            listOf(PasskeyRowKind.FINGERPRINT, PasskeyRowKind.FACE_UNLOCK, PasskeyRowKind.PASSKEY),
             passkeyRows(passkeysSupported = true, hasFingerprint = true, hasFace = true),
         )
     }
 
     @Test
-    fun `a phone with neither shows Screen lock`() {
+    fun `a phone with neither shows Passkey alone`() {
         assertEquals(
-            listOf(PasskeyRowKind.SCREEN_LOCK),
+            listOf(PasskeyRowKind.PASSKEY),
             passkeyRows(passkeysSupported = true, hasFingerprint = false, hasFace = false),
+        )
+    }
+
+    @Test
+    fun `there is no Screen lock or Your phone row any more`() {
+        assertEquals(
+            listOf("FINGERPRINT", "FACE_UNLOCK", "PASSKEY"),
+            PasskeyRowKind.entries.map { it.name },
         )
     }
 
@@ -62,11 +70,11 @@ class PasskeyRowsTest {
         assertEquals("protect.passkey.fingerprint.body", PasskeyRowKind.FINGERPRINT.bodyKey)
         assertEquals("protect.passkey.face_unlock.title", PasskeyRowKind.FACE_UNLOCK.titleKey)
         assertEquals("protect.passkey.face_unlock.body", PasskeyRowKind.FACE_UNLOCK.bodyKey)
-        assertEquals("protect.passkey.screen_lock.title", PasskeyRowKind.SCREEN_LOCK.titleKey)
-        assertEquals("protect.passkey.screen_lock.body", PasskeyRowKind.SCREEN_LOCK.bodyKey)
+        assertEquals("protect.passkey.manager.title", PasskeyRowKind.PASSKEY.titleKey)
+        assertEquals("protect.passkey.manager.body", PasskeyRowKind.PASSKEY.bodyKey)
         assertEquals("protect.passkey.fingerprint.password", PasskeyRowKind.FINGERPRINT.passwordKey)
         assertEquals("protect.passkey.face_unlock.password", PasskeyRowKind.FACE_UNLOCK.passwordKey)
-        assertEquals("protect.passkey.screen_lock.password", PasskeyRowKind.SCREEN_LOCK.passwordKey)
+        assertEquals("protect.passkey.manager.password", PasskeyRowKind.PASSKEY.passwordKey)
     }
 
     @Test

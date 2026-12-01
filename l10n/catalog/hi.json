@@ -7981,12 +7981,16 @@
       "text": "Windows Hello चालू करने के लिए अपना पासवर्ड डालें।",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "स्क्रीन लॉक चालू करने के लिए अपना पासवर्ड डालें।",
+    "protect.passkey.manager.title": {
+      "text": "पासकी",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "जारी रखने के लिए अपना पासवर्ड डालें।",
+    "protect.passkey.manager.body": {
+      "text": "अपने पासवर्ड मैनेजर में एक कुंजी रखें।",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "अपने पासवर्ड मैनेजर में पासकी जोड़ने के लिए अपना पासवर्ड डालें।",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "अपने चेहरे, फ़िंगरप्रिंट या PIN से फिर से अंदर आएँ।",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "स्क्रीन लॉक",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "उसी तरह फिर से अंदर आएँ जैसे आप यह डिवाइस अनलॉक करते हैं।",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "आपका फ़ोन",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "अपने फ़ोन से एक कोड स्कैन करें और कुंजी वहीं रखें।",
       "status": "machine"
     },
     "protect.phrase.body": {

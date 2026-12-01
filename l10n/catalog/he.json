@@ -7981,12 +7981,16 @@
       "text": "יש להזין את הסיסמה כדי להפעיל את Windows Hello.",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "יש להזין את הסיסמה כדי להפעיל נעילת מסך.",
+    "protect.passkey.manager.title": {
+      "text": "מפתח גישה",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "יש להזין את הסיסמה כדי להמשיך.",
+    "protect.passkey.manager.body": {
+      "text": "שומרים מפתח במנהל הסיסמאות שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "יש להזין את הסיסמה כדי להוסיף מפתח גישה למנהל הסיסמאות.",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "חזרה לחשבון עם הפנים, טביעת האצבע או קוד ה-PIN שלך.",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "נעילת מסך",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "חזרה לחשבון באותה דרך שבה פותחים את נעילת המכשיר הזה.",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "הטלפון שלך",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "סורקים קוד בטלפון והמפתח נשמר בו.",
       "status": "machine"
     },
     "protect.phrase.body": {

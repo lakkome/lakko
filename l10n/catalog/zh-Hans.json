@@ -7981,12 +7981,16 @@
       "text": "输入密码以开启 Windows Hello。",
       "status": "machine"
     },
-    "protect.passkey.screen_lock.password": {
-      "text": "输入密码以开启屏幕锁。",
+    "protect.passkey.manager.title": {
+      "text": "通行密钥",
       "status": "machine"
     },
-    "protect.passkey.phone.password": {
-      "text": "输入密码以继续。",
+    "protect.passkey.manager.body": {
+      "text": "在你的密码管理器中保存一个密钥。",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "输入密码，将通行密钥添加到你的密码管理器。",
       "status": "machine"
     },
     "protect.passkey.face_id.title": {
@@ -8027,22 +8031,6 @@
     },
     "protect.passkey.windows_hello.body": {
       "text": "用面容、指纹或 PIN 重新登录。",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.title": {
-      "text": "屏幕锁",
-      "status": "machine"
-    },
-    "protect.passkey.screen_lock.body": {
-      "text": "用解锁这台设备的方式重新登录。",
-      "status": "machine"
-    },
-    "protect.passkey.phone.title": {
-      "text": "你的手机",
-      "status": "machine"
-    },
-    "protect.passkey.phone.body": {
-      "text": "用手机扫描二维码，把密钥保存在手机上。",
       "status": "machine"
     },
     "protect.phrase.body": {
