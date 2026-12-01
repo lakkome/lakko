@@ -35,27 +35,22 @@ internal sealed class BackgroundSelection {
 }
 
 /**
- * THE phone / tablet switch of the camera background (maintainer decision
- * 2026-12-01): picture backgrounds (presets and own photos) are offered on
- * a tablet only. On a phone the `Background` section is the one row
- * `None`, `Blur`, `Strong blur`, and a stored picture choice reads as
- * `Blur`. A device counts as a tablet when its smallest width is at least
- * [TABLET_MIN_SMALLEST_WIDTH_DP]. Every phone / tablet decision of the
- * background goes through [backgroundPicturesAllowed]; nothing else asks.
+ * THE narrow / wide switch of the camera background
+ * (`docs/ux/call-backgrounds.md` section 2.4, amended 2026-12-01): picture
+ * backgrounds (presets and own photos) are offered only while the window is
+ * wide by the one rule of `docs/ux/navigation.md` section 9.1
+ * ([me.lakko.app.ui.shell.WindowLayout]): width class `MEDIUM` or
+ * `EXPANDED` and height class not `COMPACT`. In a narrow window (a phone, a
+ * folded foldable, a narrow multi-window pane) the `Background` section is
+ * the one row `None`, `Blur`, `Strong blur`, and a stored picture choice
+ * reads as `Blur`; the stored value is kept. Every narrow / wide decision of
+ * the background goes through [backgroundPicturesAllowed]; nothing else asks.
  */
-internal fun backgroundPicturesAllowed(smallestScreenWidthDp: Int): Boolean =
-    smallestScreenWidthDp >= TABLET_MIN_SMALLEST_WIDTH_DP
+internal fun backgroundPicturesAllowed(wideWindow: Boolean): Boolean = wideWindow
 
-/** [backgroundPicturesAllowed] for this device's current configuration;
- *  `false` (a phone) when it cannot be read. */
-internal fun backgroundPicturesAllowed(context: Context): Boolean = try {
-    backgroundPicturesAllowed(context.resources.configuration.smallestScreenWidthDp)
-} catch (_: Throwable) {
-    false
-}
-
-/** The smallest width, in dp, from which a device is a tablet. */
-internal const val TABLET_MIN_SMALLEST_WIDTH_DP = 600
+/** [backgroundPicturesAllowed] for the activity's window now. */
+internal fun backgroundPicturesAllowed(): Boolean =
+    backgroundPicturesAllowed(me.lakko.app.ui.shell.WindowLayout.wide.value)
 
 /** [selection] as this device may use it: a picture on a device that
  *  offers no pictures is the blur. */
@@ -195,10 +190,15 @@ internal class BackgroundChoiceHolder(
     private val codec: BackgroundChoiceCodec,
     private val account: () -> String?,
     private val storage: (accountIdB64: String) -> BackgroundChoiceStorage?,
-    /** [backgroundPicturesAllowed] on this device: on a phone a stored
-     *  picture reads as the blur and a picture is never chosen. */
+    /** [backgroundPicturesAllowed] now: in a narrow window a stored picture
+     *  reads as the blur (the stored choice is kept). Asked again on every
+     *  read, so a fold or a resize switches the camera at once. */
     private val picturesAllowed: () -> Boolean = { true },
 ) {
+    /** The choice as the person made it (and as stored). */
+    @Volatile private var chosen: BackgroundSelection = BackgroundSelection.None
+
+    /** The choice as this window may use it ([allowedOn]). */
     private val state = MutableStateFlow<BackgroundSelection>(BackgroundSelection.None)
     @Volatile private var loaded = false
     @Volatile private var loadedFor: String? = null
@@ -212,11 +212,19 @@ internal class BackgroundChoiceHolder(
 
     val selection: StateFlow<BackgroundSelection> = state.asStateFlow()
 
-    /** The current choice, read from storage on first use and again when
-     *  the signed-in account changed. */
+    /** The current choice as this window may use it, read from storage on
+     *  first use and again when the signed-in account changed. */
     fun current(): BackgroundSelection {
         if (!loaded || loadedFor != account()) load()
+        refresh()
         return state.value
+    }
+
+    /** The window became wide or narrow: a stored picture shows again, or
+     *  reads as the blur. Changes nothing that is stored. */
+    fun refresh() {
+        val effective = chosen.allowedOn(picturesAllowed())
+        if (state.value != effective) state.value = effective
     }
 
     @Synchronized
@@ -225,6 +233,7 @@ internal class BackgroundChoiceHolder(
         if (loaded && loadedFor == acct) return
         if (acct == null) {
             // Nobody signed in: no choice to read.
+            chosen = BackgroundSelection.None
             state.value = BackgroundSelection.None
             loadedFor = null
             loaded = true
@@ -238,22 +247,26 @@ internal class BackgroundChoiceHolder(
         } catch (_: Throwable) {
             UNREADABLE
         }
-        state.value = codec.read(text ?: "").allowedOn(picturesAllowed())
+        chosen = codec.read(text ?: "")
+        state.value = chosen.allowedOn(picturesAllowed())
         loadedFor = acct
         loaded = true
     }
 
+    /** The person chose [choice]. It is stored as chosen; in a narrow
+     *  window a picture (a photo picked before the window narrowed) reads
+     *  as the blur until the window is wide again (UX section 2.4). */
     @Synchronized
-    fun select(chosen: BackgroundSelection) {
-        val selection = chosen.allowedOn(picturesAllowed())
+    fun select(choice: BackgroundSelection) {
         val acct = account()
         loaded = true
         loadedFor = acct
-        state.value = selection
+        chosen = choice
+        state.value = choice.allowedOn(picturesAllowed())
         generation += 1
         if (acct == null) return
         try {
-            storage(acct)?.write(codec.write(selection))
+            storage(acct)?.write(codec.write(choice))
         } catch (_: Throwable) {
             // The choice still holds for this process.
         }
@@ -269,6 +282,7 @@ internal class BackgroundChoiceHolder(
             // Nothing more to do: the wipe goes on.
         }
         if (loadedFor == accountIdB64) {
+            chosen = BackgroundSelection.None
             state.value = BackgroundSelection.None
             loaded = false
             loadedFor = null
@@ -285,20 +299,18 @@ internal class BackgroundChoiceHolder(
 /** The process-wide stored choice. */
 internal object CameraBackgroundSetting {
     @Volatile private var prefs: SharedPreferences? = null
-    @Volatile private var appContext: Context? = null
 
     val holder: BackgroundChoiceHolder = BackgroundChoiceHolder(
         codec = NativeBackgroundChoiceCodec,
         account = { me.lakko.app.contacts.AcceptedContactsStore.boundAccountB64 },
         storage = { account -> prefs?.let { PrefsBackgroundChoiceStorage(it, account) } },
-        picturesAllowed = { appContext?.let(::backgroundPicturesAllowed) ?: false },
+        picturesAllowed = { backgroundPicturesAllowed() },
     )
 
     /** Opens the preferences file once; later calls are no-ops. */
     fun attach(context: Context) {
         if (prefs != null) return
         synchronized(this) {
-            appContext = context.applicationContext
             if (prefs != null) return
             prefs = try {
                 context.applicationContext

@@ -49,7 +49,7 @@ import me.lakko.app.ui.devices.QrTextImageComposable
 @Composable
 internal fun InviteQrSheet(url: String, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -100,7 +100,7 @@ internal fun ScanLinkSheet(onLink: (LakkoLink) -> Unit, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {
         if (!granted) launcher.launch(Manifest.permission.CAMERA)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

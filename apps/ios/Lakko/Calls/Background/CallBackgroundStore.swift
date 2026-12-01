@@ -49,9 +49,9 @@ enum BackgroundResolution {
     /// The effect for `stored`. The Rust reader decides (an unreadable value,
     /// or a preset id the core does not know, is `blur`); a preset or an own
     /// photo whose picture cannot be loaded is `blur` too, so a missing file
-    /// hides the room rather than showing it (UX section 3). On a device
-    /// without pictures (``BackgroundPictures``, a phone) a preset or an own
-    /// photo is `blur`.
+    /// hides the room rather than showing it (UX section 3). In a window
+    /// without pictures (``BackgroundPictures``, a narrow window) a preset or
+    /// an own photo is `blur`.
     static func effect(
         stored: String,
         picturesAllowed: Bool = BackgroundPictures.allowed,

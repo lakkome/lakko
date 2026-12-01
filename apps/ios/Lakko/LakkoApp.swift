@@ -731,7 +731,9 @@ struct LakkoApp: App {
             // for everything below, switched live (no restart).
             LocalizedRoot {
                 // `docs/ux/text-size.md` — the chat text size, live.
-                windowContent.chatTextScaleRoot()
+                // `docs/ux/navigation.md` section 9.1 — wide or narrow, read
+                // once here for the whole window.
+                windowContent.chatTextScaleRoot().lakkoWindowLayout()
             }
         }
         // G-29 — `BGAppRefreshTask` handler. iOS launches this opportunistically;
@@ -934,8 +936,11 @@ struct LakkoApp: App {
                 get: { deviceLinkResponder.modal != nil },
                 set: { if !$0 { deviceLinkResponder.dismiss() } }
             )) {
-                DeviceLinkRequestModal(flow: deviceLinkResponder, proof: deviceLinkProof)
-                    .presentationDetents([.medium, .large])
+                Group {
+                    DeviceLinkRequestModal(flow: deviceLinkResponder, proof: deviceLinkProof)
+                        .presentationDetents([.medium, .large])
+                }
+                .lakkoSheetWidth()
             }
     }
 }
@@ -1329,8 +1334,11 @@ struct AppRoot: View, Equatable {
                 get: { authRepository.usernamePromptAccountIdB64 == account.accountIdB64 },
                 set: { if !$0 { authRepository.dismissUsernamePrompt() } }
             )) {
-                UsernamePromptSheet(authRepository: authRepository)
-                    .presentationDetents([.medium, .large])
+                Group {
+                    UsernamePromptSheet(authRepository: authRepository)
+                        .presentationDetents([.medium, .large])
+                }
+                .lakkoSheetWidth()
             }
 
         case .needsRecoveryPhrase(let account):
@@ -1568,6 +1576,11 @@ private final class SessionModels: ObservableObject {
     let peopleSearchSession: PeopleSearchSession
     let chatsPeopleSearch: PeopleSearchModel
     let contactsPeopleSearch: PeopleSearchModel
+    /// `docs/ux/navigation.md` section 9.4 — what the conversation list keeps
+    /// across a change of window width, which moves it between the Chats
+    /// stack and the list column (its search text, the open archive).
+    let chatListMemory = ChatListMemory()
+    let contactsListMemory = ContactsListMemory()
     private var chatModels: [String: ChatViewModel] = [:]
     private var sharedChannelsWatch: AnyCancellable?
     private var contactsWatch: AnyCancellable?
@@ -1858,6 +1871,33 @@ private final class SessionModels: ObservableObject {
         return made
     }
 
+    /// The Profile screen's edit session, shared by the wide filler and the
+    /// pushed screen (`docs/ux/navigation.md` section 9.4), and released
+    /// once Profile is shown nowhere and nothing waits to be saved.
+    private var profileModels: (edit: ProfileEditModel, proof: FreshAuthProofModel)?
+
+    func profile(
+        make: () -> (ProfileEditModel, FreshAuthProofModel)
+    ) -> (edit: ProfileEditModel, proof: FreshAuthProofModel) {
+        if let profileModels { return profileModels }
+        let made = make()
+        profileModels = (made.0, made.1)
+        return (made.0, made.1)
+    }
+
+    /// Whether the Profile edit session holds something not saved yet.
+    var profileHasPending: Bool {
+        guard let edit = profileModels?.edit else { return false }
+        return edit.hasPending || edit.saving
+    }
+
+    /// Profile is shown nowhere: a session with nothing pending is dropped,
+    /// so the next opening starts from the saved profile.
+    func releaseProfile() {
+        guard !profileHasPending else { return }
+        profileModels = nil
+    }
+
     /// Drop the models of chats no stack shows any more.
     func retainChats(only open: Set<String>) {
         chatModels = chatModels.filter { open.contains($0.key) }
@@ -1922,6 +1962,11 @@ private struct SessionRoot: View, Equatable {
     @ObservedObject private var l10n = Localization.shared
 
     @State private var selectedTab: SessionTab = .chats
+    /// `docs/ux/navigation.md` section 9.1 — the window's one wide value,
+    /// computed at the window root (``LakkoWindowLayoutReader``).
+    @Environment(\.lakkoWideWindow) private var wide
+    /// The shell's width, for the list column (section 9.2).
+    @State private var windowWidth: CGFloat = 0
     @State private var chatsPath: [TabRoute] = []
     @State private var feedPath: [TabRoute] = []
     @State private var contactsPath: [TabRoute] = []
@@ -1946,121 +1991,62 @@ private struct SessionRoot: View, Equatable {
 #if DEBUG
         let _ = BodyEvaluationCounter.tick("SessionRoot")
 #endif
-        TabView(selection: guardedTab) {
-            NavigationStack(path: $chatsPath) {
-                ChatListScreen(
-                    viewModel: chatListVM,
-                    channels: channelsState,
-                    feedReading: models.feedReading,
-                    onOpen: { openConversation($0) },
-                    onCreate: { create($0) },
-                    onFoundChannel: { channelId, handle in
-                        push(.channelFound(channelId: channelId, handle: handle), on: .chats)
-                    },
-                    onSubscribeFoundChannel: { channelId, handle, name in
-                        push(.channelSubscribe(channelId: channelId, handle: handle, name: name), on: .chats)
-                    },
-                    onOpenPerson: { openFoundPerson($0, on: .chats) },
-                    onOpenFolderSettings: { reorder in
-                        push(.chatFolders(reorder: reorder), on: .chats)
-                    },
-                    accountNotice: AccountNoticeBanner(center: services.accountProtection),
-                    recalledNotice: RecalledNoticeBanner(
-                        authRepository: authRepository,
-                        // UX 18.3 — `Show new phrase` opens Settings >
-                        // Security > Recovery, which asks for the proof as it
-                        // always does.
-                        onShowNewPhrase: {
-                            selectedTab = .settings
-                            setSettingsPath([.recoveryFactors])
-                        }),
-                    keysUpdatingLabel: KeysUpdatingLabel(authRepository: authRepository),
-                    peopleSearch: models.chatsPeopleSearch,
-                    accountIdB64: account.accountIdB64,
-                    onOpenContacts: { selectedTab = .contacts }
-                )
-                .navigationDestination(for: TabRoute.self) { routeView($0, tab: .chats) }
+        // `docs/ux/navigation.md` section 9: one TabView in both layouts, so
+        // every destination's NavigationStack (and the conversation pushed on
+        // it) keeps its identity when the window changes width. A narrow
+        // window shows the tab bar; a wide one hides it and draws Lakko's own
+        // rail beside the same TabView.
+        HStack(spacing: 0) {
+            if wide {
+                NavRail(
+                    selection: guardedTab,
+                    contactRequestsWaiting: contactRequestsWaiting,
+                    account: account,
+                    onOpenProfile: openProfileFromRail)
             }
-            .tabItem { Label { Text(l10n.t("nav.chats")) } icon: { (selectedTab == .chats ? LkIcon.chatFill : LkIcon.chat).fixedImage } }
-            .tag(SessionTab.chats)
-
-            NavigationStack(path: $feedPath) {
-                FeedScreen(
-                    model: models.feedVM,
-                    onOpenGroup: { groupIdHex, messageId in
-                        chatViewModel(for: groupIdHex).requestJump(to: messageId)
-                        push(.chat(groupIdHex: groupIdHex), on: .feed)
-                    },
-                    onReplyGroup: { groupIdHex, messageId in
-                        let chat = chatViewModel(for: groupIdHex)
-                        chat.requestJump(to: messageId)
-                        chat.requestReply(to: messageId)
-                        push(.chat(groupIdHex: groupIdHex), on: .feed)
-                    },
-                    onOpenConversation: { push(.chat(groupIdHex: $0), on: .feed) },
-                    onOpenChannel: { push(.channel(channelId: $0), on: .feed) },
-                    onGoToChats: { selectedTab = .chats },
-                    onSubscribeFoundChannel: { channelId, handle, name in
-                        push(.channelSubscribe(channelId: channelId, handle: handle, name: name), on: .feed)
-                    }
-                )
-                .navigationDestination(for: TabRoute.self) { routeView($0, tab: .feed) }
+            // Section 9.2 — the selected destination's list, in its own
+            // column between the rail and the content. Outside the TabView:
+            // inside it the column's stack was handed the window's side
+            // inset (the iPhone Duo's sensor side, seen on the simulator).
+            if ShellNavigation.hasListColumn(selectedTab, wide: wide) {
+                listColumnForSelectedTab
             }
-            .tabItem { Label { Text(l10n.t("nav.feed")) } icon: { (selectedTab == .feed ? LkIcon.feedFill : LkIcon.feed).fixedImage } }
-            .tag(SessionTab.feed)
+            TabView(selection: guardedTab) {
+                chatsTab
+                    .tabItem { Label { Text(l10n.t("nav.chats")) } icon: { (selectedTab == .chats ? LkIcon.chatFill : LkIcon.chat).fixedImage } }
+                    .tag(SessionTab.chats)
 
-            NavigationStack(path: $contactsPath) {
-                ContactsScreen(
-                    viewModel: contactsVM,
-                    peopleSearch: models.contactsPeopleSearch,
-                    onOpenPerson: { openFoundPerson($0, on: .contacts) },
-                    onOpenLink: { inviteIntake.handle($0) })
-                    .navigationDestination(for: TabRoute.self) { routeView($0, tab: .contacts) }
-            }
-            .tabItem { Label { Text(l10n.t("nav.contacts")) } icon: { (selectedTab == .contacts ? LkIcon.personSquareFill : LkIcon.personSquare).fixedImage } }
-            .badge(ContactsViewModel.requestsBadge(waiting: contactRequestsWaiting).map { Text($0) })
-            .tag(SessionTab.contacts)
+                feedTab
+                    .tabItem { Label { Text(l10n.t("nav.feed")) } icon: { (selectedTab == .feed ? LkIcon.feedFill : LkIcon.feed).fixedImage } }
+                    .tag(SessionTab.feed)
 
-            NavigationStack(path: $callsPath) {
-                CallsScreen(
-                    history: CallHistoryStore.shared,
-                    conversations: chatListVM,
-                    onNewCall: { await startNewCall() },
-                    onOpenConversation: { groupIdHex, _ in
-                        push(.chat(groupIdHex: groupIdHex), on: .calls)
-                    },
-                    onCallBack: { groupIdHex, kind, video in
-                        callBack(groupIdHex: groupIdHex, kind: kind, video: video)
-                    }
-                )
-                // Calls placed before the index existed live only in their
-                // conversations. Filled once per account, so this screen never
-                // opens empty while the conversation list next to it is
-                // visibly showing calls.
-                .task { services.chatRepository.backfillCallHistory() }
-                .navigationDestination(for: TabRoute.self) { routeView($0, tab: .calls) }
-            }
-            .tabItem { Label { Text(l10n.t("nav.calls")) } icon: { (selectedTab == .calls ? LkIcon.phoneFill : LkIcon.phone).fixedImage } }
-            .tag(SessionTab.calls)
+                contactsTab
+                    .tabItem { Label { Text(l10n.t("nav.contacts")) } icon: { (selectedTab == .contacts ? LkIcon.personSquareFill : LkIcon.personSquare).fixedImage } }
+                    .badge(ContactsViewModel.requestsBadge(waiting: contactRequestsWaiting).map { Text($0) })
+                    .tag(SessionTab.contacts)
 
-            SettingsTabAttention(selected: selectedTab == .settings) {
-                NavigationStack(path: guardedSettingsPath) {
-                    SettingsScreen(
-                        account: account,
-                        authRepository: authRepository,
-                        accountProtection: services.accountProtection,
-                        onOpen: { settingsPath.append($0) },
-                        onLogout: authRepository.logout,
-                        onForgetDevice: forgetDevice,
-                        onAccountDeleted: { services.wipeAccountLocalData(accountIdB64: $0) },
-                        announceDeletion: { [chat = services.chatRepository] in
-                            try await chat.announceAccountDeleted()
-                        }
-                    )
-                    .navigationDestination(for: TabRoute.self) { routeView($0, tab: .settings) }
+                callsTab
+                    .tabItem { Label { Text(l10n.t("nav.calls")) } icon: { (selectedTab == .calls ? LkIcon.phoneFill : LkIcon.phone).fixedImage } }
+                    .tag(SessionTab.calls)
+
+                SettingsTabAttention(selected: selectedTab == .settings) {
+                    settingsTab
                 }
+                .tag(SessionTab.settings)
             }
-            .tag(SessionTab.settings)
+        }
+        // Section 9.2: the list column's width follows the window's.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
+        // Section 9.4 — Profile shown as the wide filler with an edit not
+        // saved yet: turning narrow keeps it on screen (pushed), rather than
+        // hiding an edit the person is in the middle of.
+        .onChange(of: wide) { _, nowWide in
+            if !nowWide, settingsPath.isEmpty, models.profileHasPending {
+                settingsPath = [.profile]
+            }
+        }
+        .onChange(of: ShellNavigation.settingsShowsProfile(settingsPath, wide: wide)) { _, shown in
+            if !shown { models.releaseProfile() }
         }
         // UX group-and-channel-privacy 9.1 — "You are no longer in {name}."
         // at the bottom of whatever screen is up, for 4 seconds.
@@ -2461,6 +2447,301 @@ private struct SessionRoot: View, Equatable {
         }
     }
 
+    // MARK: - The five destinations, narrow and wide
+
+    /// The conversation list. The same list is the root of the Chats stack
+    /// in a narrow window and the list column in a wide one (section 9.2);
+    /// a row opens through ``openFromList(_:from:)``, which pushes or fills
+    /// the content column.
+    private var chatList: some View {
+        ChatListScreen(
+            viewModel: chatListVM,
+            channels: channelsState,
+            feedReading: models.feedReading,
+            onOpen: { openConversation($0) },
+            onCreate: { create($0) },
+            onFoundChannel: { channelId, handle in
+                openFromList(.channelFound(channelId: channelId, handle: handle), from: .chats)
+            },
+            onSubscribeFoundChannel: { channelId, handle, name in
+                openFromList(.channelSubscribe(channelId: channelId, handle: handle, name: name), from: .chats)
+            },
+            onOpenPerson: { openFoundPerson($0, on: .chats) },
+            onOpenFolderSettings: { reorder in
+                openFromList(.chatFolders(reorder: reorder), from: .chats)
+            },
+            accountNotice: AccountNoticeBanner(center: services.accountProtection),
+            recalledNotice: RecalledNoticeBanner(
+                authRepository: authRepository,
+                // UX 18.3 — `Show new phrase` opens Settings >
+                // Security > Recovery, which asks for the proof as it
+                // always does.
+                onShowNewPhrase: {
+                    selectedTab = .settings
+                    setSettingsPath([.recoveryFactors])
+                }),
+            keysUpdatingLabel: KeysUpdatingLabel(authRepository: authRepository),
+            peopleSearch: models.chatsPeopleSearch,
+            accountIdB64: account.accountIdB64,
+            onOpenContacts: { selectedTab = .contacts },
+            memory: models.chatListMemory
+        )
+    }
+
+    private var chatsTab: some View {
+        NavigationStack(path: $chatsPath) {
+            stackRoot(.chats) { chatList }
+                .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .chats) }
+        }
+        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+    }
+
+    /// The list column of a wide window for the selected destination (one
+    /// stack per destination, so each keeps its own title and search).
+    @ViewBuilder
+    private var listColumnForSelectedTab: some View {
+        switch selectedTab {
+        case .chats:
+            listColumn(.chats) {
+                chatList
+                    .environment(
+                        \.lakkoSelectedConversationId,
+                        ShellNavigation.selectedConversationId(chatsPath: chatsPath, wide: wide))
+            }
+            .id(SessionTab.chats)
+        case .contacts:
+            listColumn(.contacts) { contactsList }
+                .id(SessionTab.contacts)
+        case .settings:
+            listColumn(.settings) {
+                settingsList
+                    .environment(\.lakkoSelectedSettingsRoute, settingsPath.first)
+            }
+            .id(SessionTab.settings)
+        case .feed, .calls:
+            EmptyView()
+        }
+    }
+
+    private var feedTab: some View {
+        NavigationStack(path: $feedPath) {
+            FeedScreen(
+                model: models.feedVM,
+                onOpenGroup: { groupIdHex, messageId in
+                    chatViewModel(for: groupIdHex).requestJump(to: messageId)
+                    openItem(.chat(groupIdHex: groupIdHex), from: .feed)
+                },
+                onReplyGroup: { groupIdHex, messageId in
+                    let chat = chatViewModel(for: groupIdHex)
+                    chat.requestJump(to: messageId)
+                    chat.requestReply(to: messageId)
+                    openItem(.chat(groupIdHex: groupIdHex), from: .feed)
+                },
+                onOpenConversation: { openItem(.chat(groupIdHex: $0), from: .feed) },
+                onOpenChannel: { openItem(.channel(channelId: $0), from: .feed) },
+                onGoToChats: { selectedTab = .chats },
+                onSubscribeFoundChannel: { channelId, handle, name in
+                    openItem(.channelSubscribe(channelId: channelId, handle: handle, name: name), from: .feed)
+                }
+            )
+            // Section 9.2 — one column at most 720 wide, centred between the
+            // rail and the end edge, in a wide window.
+            .frame(maxWidth: wide ? 720 : .infinity)
+            .frame(maxWidth: .infinity)
+            .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+            .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .feed) }
+        }
+        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+    }
+
+    private var contactsTab: some View {
+        NavigationStack(path: $contactsPath) {
+            stackRoot(.contacts) { contactsList }
+                .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .contacts) }
+        }
+        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+    }
+
+    private var contactsList: some View {
+        ContactsScreen(
+            viewModel: contactsVM,
+            peopleSearch: models.contactsPeopleSearch,
+            onOpenPerson: { openFoundPerson($0, on: .contacts) },
+            onOpenLink: { inviteIntake.handle($0) },
+            memory: models.contactsListMemory)
+    }
+
+    private var callsTab: some View {
+        NavigationStack(path: $callsPath) {
+            CallsScreen(
+                history: CallHistoryStore.shared,
+                conversations: chatListVM,
+                onNewCall: { await startNewCall() },
+                onOpenConversation: { groupIdHex, _ in
+                    openItem(.chat(groupIdHex: groupIdHex), from: .calls)
+                },
+                onCallBack: { groupIdHex, kind, video in
+                    callBack(groupIdHex: groupIdHex, kind: kind, video: video)
+                }
+            )
+            // Calls placed before the index existed live only in their
+            // conversations. Filled once per account, so this screen never
+            // opens empty while the conversation list next to it is
+            // visibly showing calls.
+            .task { services.chatRepository.backfillCallHistory() }
+            .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+            .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .calls) }
+        }
+        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+    }
+
+    private var settingsList: some View {
+        SettingsScreen(
+            account: account,
+            authRepository: authRepository,
+            accountProtection: services.accountProtection,
+            onOpen: { openFromList($0, from: .settings) },
+            onLogout: authRepository.logout,
+            onForgetDevice: forgetDevice,
+            onAccountDeleted: { services.wipeAccountLocalData(accountIdB64: $0) },
+            announceDeletion: { [chat = services.chatRepository] in
+                try await chat.announceAccountDeleted()
+            }
+        )
+    }
+
+    private var settingsTab: some View {
+        NavigationStack(path: guardedSettingsPath) {
+            stackRoot(.settings) { settingsList }
+                .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .settings) }
+        }
+        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+    }
+
+    /// Section 9.2 — a destination's list in its own column of a wide
+    /// window. It has a stack of its own only so that its title, search
+    /// field and toolbar draw; nothing is ever pushed on it: whatever it
+    /// asks to open (a row's callback, or a `NavigationLink(value:)` in the
+    /// list) goes through ``openFromList(_:from:)`` into the content column.
+    private func listColumn<List: View>(
+        _ tab: SessionTab, @ViewBuilder list: () -> List
+    ) -> some View {
+        NavigationStack(path: Binding<[TabRoute]>(
+            get: { [] },
+            set: { asked in asked.forEach { openFromList($0, from: tab) } })
+        ) {
+            list()
+                .toolbar(.hidden, for: .tabBar)
+                .navigationDestination(for: TabRoute.self) { _ in Color.clear }
+        }
+        // The column is phone-width: its lists lay out as on a phone (an
+        // inset list in a regular class would take the readable-width
+        // margins of a whole iPad window). The wide value of the window is
+        // read once at its root and is not changed by this.
+        .environment(\.horizontalSizeClass, .compact)
+        .frame(width: ShellNavigation.listWidth(tab, windowWidth: windowWidth))
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Color.lakkoBorder).frame(width: 0.5)
+        }
+    }
+
+    /// The bottom of a destination's stack: its own list or screen, or in a
+    /// wide window what the content column shows with nothing open
+    /// (section 9.2).
+    @ViewBuilder
+    private func stackRoot<Destination: View>(
+        _ tab: SessionTab, @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        switch ShellNavigation.stackRoot(tab, wide: wide) {
+        case .destination:
+            destination()
+                .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+        case .chatsHint:
+            ChatsSelectHint()
+                .toolbar(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .tabBar)
+        case .blank:
+            Color.lakkoBackground
+                .ignoresSafeArea()
+                .toolbar(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .tabBar)
+        case .profile:
+            routeView(.profile, tab: .settings)
+                .environment(\.lakkoIsContentRoot, true)
+                .toolbar(.hidden, for: .tabBar)
+        }
+    }
+
+    /// A pushed screen. In a wide window the first one of a destination with
+    /// a list column sits beside the list and has no back icon (sections
+    /// 9.2 and 9.4); everything is drawn from the same path in both layouts.
+    @ViewBuilder
+    private func routeDestination(_ route: TabRoute, tab: SessionTab) -> some View {
+        let index = path(for: tab).wrappedValue.firstIndex(of: route) ?? -1
+        let contentRoot = ShellNavigation.hidesBack(tab: tab, index: index, wide: wide)
+        switch route {
+        case .chat, .profile, .authenticator, .groupInfoSubscreen:
+            // These decide their own back icon (selection mode, an unsaved
+            // edit, a step with its own Close); the chat and Profile read
+            // `lakkoIsContentRoot`. An outer `navigationBarBackButtonHidden`
+            // would override theirs (seen on the simulator: Profile showed
+            // the system back beside its own).
+            routeView(route, tab: tab)
+                .environment(\.lakkoIsContentRoot, contentRoot)
+                .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+        default:
+            routeView(route, tab: tab)
+                .environment(\.lakkoIsContentRoot, contentRoot)
+                .navigationBarBackButtonHidden(contentRoot)
+                .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+        }
+    }
+
+    /// A list (Chats, Contacts, Settings) asks to open `route`
+    /// (``ShellNavigation/openFromList(_:from:wide:current:chatsPath:)``).
+    private func openFromList(_ route: TabRoute, from tab: SessionTab) {
+        let opening = ShellNavigation.openFromList(
+            route, from: tab, wide: wide,
+            current: path(for: tab).wrappedValue, chatsPath: chatsPath)
+        apply(opening)
+    }
+
+    /// An item opened from Feed or Calls: pushed on that stack in a narrow
+    /// window, in Chats' content column in a wide one (section 9.2).
+    private func openItem(_ route: TabRoute, from tab: SessionTab) {
+        if wide, ShellNavigation.opensInChats(route) {
+            apply(ShellNavigation.Opening(tab: .chats, path: [route], replaces: true))
+        } else {
+            push(route, on: tab)
+        }
+    }
+
+    private func apply(_ opening: ShellNavigation.Opening) {
+        if opening.tab != selectedTab { guardedTab.wrappedValue = opening.tab }
+        guard selectedTab == opening.tab else { return }
+        let write = {
+            if opening.tab == .settings {
+                setSettingsPath(opening.path)
+            } else {
+                path(for: opening.tab).wrappedValue = opening.path
+            }
+        }
+        if opening.replaces {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction, write)
+        } else {
+            write()
+        }
+    }
+
+    /// The rail's avatar: Settings > Profile, chosen.
+    private func openProfileFromRail() {
+        guardedTab.wrappedValue = .settings
+        guard selectedTab == .settings else { return }
+        setSettingsPath([.profile])
+    }
+
     // MARK: - The conversation list's four actions
 
     /// Open a row, routed by the ROW's own kind rather than by which list it
@@ -2469,19 +2750,19 @@ private struct SessionRoot: View, Equatable {
     private func openConversation(_ row: ConversationListRow) {
         switch row.kind {
         case .channel:
-            push(.channel(channelId: row.id), on: .chats)
+            openFromList(.channel(channelId: row.id), from: .chats)
         case .chat, .group:
-            push(.chat(groupIdHex: row.id), on: .chats)
+            openFromList(.chat(groupIdHex: row.id), from: .chats)
         }
     }
 
     /// The three create-menu items (`docs/ux/navigation.md` section 3).
     private func create(_ choice: ChatListScreen.CreateChoice) {
         switch choice {
-        case .chat: push(.newChat, on: .chats)
-        case .group: push(.newGroup, on: .chats)
-        case .channel: push(.newChannel, on: .chats)
-        case .saved: push(.saved, on: .chats)
+        case .chat: openFromList(.newChat, from: .chats)
+        case .group: openFromList(.newGroup, from: .chats)
+        case .channel: openFromList(.newChannel, from: .chats)
+        case .saved: openFromList(.saved, from: .chats)
         }
     }
 
@@ -2495,9 +2776,9 @@ private struct SessionRoot: View, Equatable {
                 || resolver.currentAccountKey(of: $0.request.fromPubkey) == person.accountKey
         }) else { return }
         if let groupIdHex = contactsVM.chatGroupIdHex(for: contact) {
-            push(.chat(groupIdHex: groupIdHex), on: tab)
+            openFromList(.chat(groupIdHex: groupIdHex), from: tab)
         } else {
-            push(.contactDetail(messageId: contact.request.messageId), on: tab)
+            openFromList(.contactDetail(messageId: contact.request.messageId), from: tab)
         }
     }
 
@@ -2743,6 +3024,12 @@ private struct SessionRoot: View, Equatable {
                     let model = chatViewModel(for: groupIdHex)
                     if let notice { model.noteSetupNotice(notice) }
                     replaceTop(route, with: .chat(groupIdHex: groupIdHex), in: tab)
+                },
+                // `Go to Contacts` with nobody to pick: the form closes and
+                // Contacts opens (with its list beside it in a wide window).
+                onOpenContacts: {
+                    pop(route, from: tab)
+                    guardedTab.wrappedValue = .contacts
                 }
             )
         case .channel(let channelId):
@@ -2833,8 +3120,11 @@ private struct SessionRoot: View, Equatable {
             // published into every group this device is in.
             // ADR-0084 + UX `profile-screen.md` — the avatar, the name and
             // the username edited in place; Save publishes into every group.
-            ProfileScreen(
-                model: ProfileEditModel.live(
+            // `docs/ux/navigation.md` section 9.4 — one edit session for the
+            // wide filler and the pushed screen, so an edit not saved yet
+            // outlives a change of window width (``SessionModels/profile``).
+            let profile = models.profile {
+                (ProfileEditModel.live(
                     authRepository: authRepository,
                     account: account,
                     protection: services.accountProtection,
@@ -2845,7 +3135,11 @@ private struct SessionRoot: View, Equatable {
                         ReachCenter.shared.sync()
                         await chatRepository.sendIntroductions()
                     }),
-                proof: FreshAuthProofModel(surface: .changeUsername, repository: authRepository),
+                 FreshAuthProofModel(surface: .changeUsername, repository: authRepository))
+            }
+            ProfileScreen(
+                model: profile.edit,
+                proof: profile.proof,
                 tintIdentity: account.accountIdB64
             )
         case .passkeys:
@@ -3125,6 +3419,12 @@ private struct SessionRoot: View, Equatable {
     /// card was opened from: reached from the chat it goes back; reached from
     /// the list it goes forward.
     private func returnToOrPush(_ route: TabRoute, on tab: SessionTab) {
+        // `docs/ux/navigation.md` section 9.2 — in a wide window a contact
+        // screen's `Message` switches to Chats with the conversation open.
+        if wide, tab == .contacts, ShellNavigation.opensInChats(route) {
+            apply(ShellNavigation.Opening(tab: .chats, path: [route], replaces: true))
+            return
+        }
         let binding = path(for: tab)
         if let index = binding.wrappedValue.lastIndex(of: route) {
             binding.wrappedValue = Array(binding.wrappedValue.prefix(index + 1))
@@ -3140,7 +3440,7 @@ private struct SessionRoot: View, Equatable {
             get: { selectedTab },
             set: { next in
                 guard next != selectedTab, selectedTab == .settings,
-                      settingsPath.contains(.profile) else {
+                      ShellNavigation.settingsShowsProfile(settingsPath, wide: wide) else {
                     selectedTab = next
                     return
                 }
@@ -3157,7 +3457,8 @@ private struct SessionRoot: View, Equatable {
     }
 
     private func setSettingsPath(_ next: [TabRoute]) {
-        guard settingsPath.contains(.profile), !next.contains(.profile) else {
+        guard ShellNavigation.settingsShowsProfile(settingsPath, wide: wide),
+              !ShellNavigation.settingsShowsProfile(next, wide: wide) else {
             settingsPath = next
             return
         }
@@ -3280,6 +3581,7 @@ private struct AnonRoot: View {
     @StateObject private var recoverVM: RecoverViewModel
 
     @State private var path: [AnonRoute]
+    @Environment(\.lakkoWideWindow) private var wide
 
     init(
         repository: AuthRepository,
@@ -3353,6 +3655,12 @@ private struct AnonRoot: View {
             }
         }
         .tint(Color.lakkoAccent)
+        // `docs/ux/navigation.md` section 9.2 — on a wide window the
+        // signed-out screens keep their phone layout, centred, at most 480
+        // wide (chosen).
+        .frame(maxWidth: wide ? 480 : .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.lakkoBackground.ignoresSafeArea())
     }
 }
 

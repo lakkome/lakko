@@ -240,9 +240,16 @@ names; iOS / Android use the same names.
   title and a body, no action and no close button, and is not focusable.
 - **Empty state**: centred, one line of muted text and one primary
   action. No illustration needed.
-- **Nav rail (desktop web)**: 72px, icons with 11px labels, selected =
-  accent icon on accent-soft pill. Tablet / phone collapses to a bottom
-  tab bar (native) or a drawer (web narrow).
+- **Nav rail (desktop web, desktop app, native apps in a wide window)**:
+  72px, icons with 11px labels, selected = accent icon on accent-soft pill,
+  the logo at the top and the own avatar (opens Settings > Profile) at the
+  bottom. A narrow window collapses it to a bottom tab bar: on web below
+  720 px; on iOS and Android whenever the window is not wide by the platform
+  size classes (iOS regular width and regular height; Android width class
+  medium or expanded and height not compact). So an iPad, an unfolded
+  iPhone Duo or foldable and an Android tablet get the rail and two columns;
+  a phone, a folded Duo and a narrow Split View pane get the tab bar
+  (`docs/ux/navigation.md` section 9, 2026-12-01).
 
 ## 4. Information architecture
 
@@ -340,7 +347,7 @@ either, maintainer decision 2026-10-28.
 | Concept | Web | iOS | Android |
 |---|---|---|---|
 | tokens | `styles.css` CSS variables | `Assets.xcassets` colour sets + `LakkoTheme` | `ui/theme/Color.kt` + `LakkoTheme` (Material 3 scheme built from tokens) |
-| top-level nav | nav rail / drawer | `TabView` | `NavigationBar` |
+| top-level nav | nav rail; bottom tab bar below 720 px | Lakko rail when wide, `TabView` bar when narrow | `NavigationRail` when wide, `NavigationBar` when narrow |
 | list row | `ListRow` | `List` row with `.listRowInsets` | `ListItem` |
 | dialog | `ConfirmDialog` / `LakkoDialog` | `LakkoDialog` (`.lakkoDialog`) | `LakkoDialog` |
 | action sheet / long-press menu | `LakkoMenu` popover / sheet | `LakkoMenuSheet` (`.lakkoLongPressMenu`, `.lakkoActionSheet`) | `LakkoMenu` bottom sheet |

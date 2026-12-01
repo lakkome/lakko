@@ -336,6 +336,8 @@ public fun CallScreen(
     /** The shared call rules; replaced only by a test. */
     rules: GroupCallRules = SharedGroupCallRules,
 ) {
+    // docs/ux/navigation.md 9.5 — a phone turns while a call screen is up.
+    me.lakko.app.ui.shell.CallScreenOrientationMarker()
     // Captured once: whether this composition created the state, and may
     // therefore reset it. Reading the parameter later would be wrong — the
     // question is who made it, which cannot change.
@@ -1707,7 +1709,7 @@ private fun CallEncryptionSheet(
     val spoken = remember(safetyNumber, strings) { safetyNumberSpokenLabel(safetyNumber, strings) }
     var copied by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), 
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = LakkoDark.surface,

@@ -1009,66 +1009,75 @@ private struct DevicesListView: View {
         }
         // UX section 3 — Remove all other devices: one proof covers all.
         .sheet(isPresented: $showingRemoveAll) {
-            RemoveAllDevicesSheet(
-                authRepository: authRepository,
-                blocked: removal.canStart(deviceId: Data()) == .blockedPublishOwed,
-                onConfirmed: {
-                    showingRemoveAll = false
-                    removeAllOthers()
-                },
-                onClose: { showingRemoveAll = false }
-            )
-            .presentationDetents([.medium, .large])
+            Group {
+                RemoveAllDevicesSheet(
+                    authRepository: authRepository,
+                    blocked: removal.canStart(deviceId: Data()) == .blockedPublishOwed,
+                    onConfirmed: {
+                        showingRemoveAll = false
+                        removeAllOthers()
+                    },
+                    onClose: { showingRemoveAll = false }
+                )
+                .presentationDetents([.medium, .large])
+            }
+            .lakkoSheetWidth()
         }
         // The new words of a rotation whose sheet was closed before they
         // could be shown (UX 18.1, "Keys changed, publishing still owed").
         .sheet(item: $rotatedWords) { words in
-            RecoveryPhraseGuide(
-                phrase: words.phrase,
-                title: l10n.t(RotateDeviceCopy.phraseTitle),
-                intro: l10n.t(RotateDeviceCopy.effectPhrase),
-                extra: { EmptyView() },
-                onDone: {
-                    rotation?.acknowledgePhrase()
-                    rotatedWords = nil
-                    refreshRotation()
-                }
-            )
+            Group {
+                RecoveryPhraseGuide(
+                    phrase: words.phrase,
+                    title: l10n.t(RotateDeviceCopy.phraseTitle),
+                    intro: l10n.t(RotateDeviceCopy.effectPhrase),
+                    extra: { EmptyView() },
+                    onDone: {
+                        rotation?.acknowledgePhrase()
+                        rotatedWords = nil
+                        refreshRotation()
+                    }
+                )
+            }
+            .lakkoSheetWidth()
         }
         // UX 18.1 — the app's own sheet: it carries the proof block.
         .sheet(item: $removing) { target in
-            RemoveDeviceSheet(
-                deviceTitle: target.title,
-                deviceKey: target.key,
-                sessionToken: authRepository.identitySecrets?.sessionToken ?? sessionToken,
-                authRepository: authRepository,
-                runner: removal,
-                rotation: rotation,
-                startsWithStolen: target.stolen,
-                onRemoved: { result in
-                    removing = nil
-                    note = DeviceRemovalNote.afterRemove(result)
-                    onDeviceRemoved(target.key)
-                    refresh()
-                },
-                onRotationClosed: { rotated in
-                    // The device is out either way; the keys were changed
-                    // (`devices.rotate.done`) or were not (the footer says
-                    // so, with `Try again`).
-                    removing = nil
-                    note = rotated ? RotateSheetRules.doneNote : nil
-                    onDeviceRemoved(target.key)
-                    refreshRotation()
-                    if rotation?.resume == .showWords { note = nil }
-                    refresh()
-                },
-                onClose: {
-                    removing = nil
-                    refreshRotation()
-                    refresh()
-                }
-            )
-            .presentationDetents([.medium, .large])
+            Group {
+                RemoveDeviceSheet(
+                    deviceTitle: target.title,
+                    deviceKey: target.key,
+                    sessionToken: authRepository.identitySecrets?.sessionToken ?? sessionToken,
+                    authRepository: authRepository,
+                    runner: removal,
+                    rotation: rotation,
+                    startsWithStolen: target.stolen,
+                    onRemoved: { result in
+                        removing = nil
+                        note = DeviceRemovalNote.afterRemove(result)
+                        onDeviceRemoved(target.key)
+                        refresh()
+                    },
+                    onRotationClosed: { rotated in
+                        // The device is out either way; the keys were changed
+                        // (`devices.rotate.done`) or were not (the footer says
+                        // so, with `Try again`).
+                        removing = nil
+                        note = rotated ? RotateSheetRules.doneNote : nil
+                        onDeviceRemoved(target.key)
+                        refreshRotation()
+                        if rotation?.resume == .showWords { note = nil }
+                        refresh()
+                    },
+                    onClose: {
+                        removing = nil
+                        refreshRotation()
+                        refresh()
+                    }
+                )
+                .presentationDetents([.medium, .large])
+            }
+            .lakkoSheetWidth()
         }
     }
 

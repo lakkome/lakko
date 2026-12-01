@@ -402,9 +402,12 @@ private struct AttachmentMenuFixture: View {
         Color.lakkoBackground
             .ignoresSafeArea()
             .sheet(isPresented: $open) {
-                AttachmentMenuSheet(rows: attachmentMenu(
-                    kind: .group, role: .member, hasCamera: true, hasLocation: true, callHoldsCamera: false)
-                ) { _ in }
+                Group {
+                    AttachmentMenuSheet(rows: attachmentMenu(
+                        kind: .group, role: .member, hasCamera: true, hasLocation: true, callHoldsCamera: false)
+                    ) { _ in }
+                }
+                .lakkoSheetWidth()
             }
     }
 }
@@ -492,13 +495,16 @@ private struct MessageActionsFixture: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .sheet(isPresented: $editing) {
-            EditMessageSheet(
-                text: $editText,
-                onCancel: { editing = false },
-                onSave: {
-                    savedEdit = editText
-                    editing = false
-                })
+            Group {
+                EditMessageSheet(
+                    text: $editText,
+                    onCancel: { editing = false },
+                    onSave: {
+                        savedEdit = editText
+                        editing = false
+                    })
+            }
+            .lakkoSheetWidth()
         }
     }
 

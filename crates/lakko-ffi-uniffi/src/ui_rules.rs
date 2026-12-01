@@ -332,6 +332,57 @@ pub fn avatar_initials(name: String) -> String {
     lakko_ui_rules::initials::avatar_initials(&name)
 }
 
+/// The list column's width in the wide layout of `windowWidth` (whole points
+/// or dp), at most `max`: `clamp(240, window - 72 - 380, max)`, never below
+/// 240 even when the window is too narrow for both columns or `max` is below
+/// 240 (`docs/ux/navigation.md` 9.2). See
+/// [`lakko_ui_rules::split_layout::split_list_width`].
+#[uniffi::export]
+#[must_use]
+pub fn split_list_width(window_width: u32, max: u32) -> u32 {
+    lakko_ui_rules::split_layout::split_list_width(window_width, max)
+}
+
+/// Width of the navigation rail in the wide layout
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_rail_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_RAIL_WIDTH
+}
+
+/// The width the content column keeps while the list column can still give
+/// way (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_content_min_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_CONTENT_MIN_WIDTH
+}
+
+/// The narrowest the list column ever is (`docs/ux/navigation.md` 9.2).
+/// Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_list_min_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_LIST_MIN_WIDTH
+}
+
+/// The list column's width when there is room, for Chats and Contacts
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_list_max_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_LIST_MAX_WIDTH
+}
+
+/// The list column's width when there is room, for the Settings section list
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_settings_max_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_SETTINGS_MAX_WIDTH
+}
+
 /// The two flags of one ordered conversation row the archived split reads
 /// (`docs/ux/navigation.md` 2.2 step 3). See
 /// [`lakko_ui_rules::archived_section`].
@@ -3237,6 +3288,16 @@ mod tests {
         assert_eq!(avatar_initials("QA Phase A".to_owned()), "QP");
         assert_eq!(avatar_initials("VG3".to_owned()), "VG");
         assert_eq!(avatar_initials("   ".to_owned()), "");
+    }
+
+    #[test]
+    fn the_split_list_width_crosses_the_boundary_intact() {
+        assert_eq!(split_list_width(1024, split_list_max_width()), 340);
+        assert_eq!(split_list_width(744, split_list_max_width()), 292);
+        assert_eq!(split_list_width(744, split_settings_max_width()), 280);
+        assert_eq!(split_list_width(600, split_list_max_width()), 240);
+        assert_eq!(split_list_width(2000, 0), split_list_min_width());
+        assert_eq!((split_rail_width(), split_content_min_width()), (72, 380));
     }
 
     #[test]

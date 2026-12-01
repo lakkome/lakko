@@ -243,7 +243,8 @@ public fun ChatListScreen(
     val flagsMap: Map<String, FlagsState> = flagsState?.value ?: emptyMap()
     var refreshing by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var createMenuOpen by remember { mutableStateOf(false) }
+    // navigation.md 9.4 — kept across a width change (the list may move).
+    var createMenuOpen by rememberSaveable { mutableStateOf(false) }
     // docs/ux/who-can-find-me.md section 6.1 — the field asks the network on
     // its own (3 characters, 500 ms after the last keystroke).
     val peopleSession = remember(peopleSearch, scope) { peopleSearch?.session(scope) }
@@ -367,7 +368,9 @@ public fun ChatListScreen(
         }
     }
 
-    var deletingFolder by remember { mutableStateOf<ChatFolder?>(null) }
+    // Kept across a width change by the folder's id (navigation.md 9.4).
+    var deletingFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val deletingFolder = deletingFolderId?.let { id -> folders.firstOrNull { it.idHex == id } }
 
     // Chat folders section 2.3 — a folder's own pin list as this device just
     // wrote it, per folder, drawn at once until the fold reads it back.
@@ -613,7 +616,7 @@ public fun ChatListScreen(
                             }
                         },
                         onReorder = onOpenFolderSettings,
-                        onDelete = { deletingFolder = it },
+                        onDelete = { deletingFolderId = it.idHex },
                         onEditFolders = onOpenFolderSettings,
                     )
                 }
@@ -777,9 +780,9 @@ public fun ChatListScreen(
     deletingFolder?.let { folder ->
         DeleteFolderDialog(
             folder = folder,
-            onDismiss = { deletingFolder = null },
+            onDismiss = { deletingFolderId = null },
             onConfirm = {
-                deletingFolder = null
+                deletingFolderId = null
                 scope.launch { actions?.delete(folder) }
             },
         )
@@ -1087,6 +1090,18 @@ private fun ConversationList(
         ?: section.chatRows.firstOrNull()?.let { "${it.kind}:${it.id}" }
     androidx.compose.runtime.LaunchedEffect(firstKey) {
         if (leftAtTop && firstKey != null) listState.scrollToItem(0)
+    }
+    // docs/ux/navigation.md 9.4 — in a wide window the open conversation's
+    // row is drawn selected and kept in view, also when the window has just
+    // widened with that conversation open.
+    val selectedConversation = me.lakko.app.ui.shell.LocalSelectedConversationId.current
+    androidx.compose.runtime.LaunchedEffect(selectedConversation, section.archiveShown) {
+        val id = selectedConversation ?: return@LaunchedEffect
+        if (section.archiveShown) return@LaunchedEffect
+        val at = section.chatRows.indexOfFirst { it.id.equals(id, ignoreCase = true) }
+        if (at < 0) return@LaunchedEffect
+        val index = chatInvited.size + at
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
     }
     Column(modifier = Modifier.fillMaxSize()) {
         if (section.archiveShown && searching && section.archivedRows.isEmpty()) {
@@ -1760,7 +1775,14 @@ private fun SwipeableThreadRow(
             }
         },
     ) {
-        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+        // navigation.md 9.2 — the open conversation's row, in a wide window.
+        val selected = me.lakko.app.ui.shell.LocalSelectedConversationId.current
+            ?.equals(row.id, ignoreCase = true) == true
+        Box(
+            modifier = Modifier.background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background,
+            ),
+        ) {
             ThreadRow(
                 row = row,
                 menu = menu,
@@ -1787,7 +1809,7 @@ private fun ThreadRow(
     markArchived: Boolean = true,
     reorder: RowReorder? = null,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     Box {
         Column {
             ConversationRowBody(
@@ -1886,7 +1908,7 @@ internal class RowMenuModel(
  */
 @Composable
 private fun RowMenu(expanded: Boolean, onDismiss: () -> Unit, model: RowMenuModel) {
-    var folderStep by remember { mutableStateOf(false) }
+    var folderStep by rememberSaveable { mutableStateOf(false) }
     val close = {
         folderStep = false
         onDismiss()

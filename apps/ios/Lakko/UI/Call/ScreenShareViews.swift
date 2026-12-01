@@ -273,15 +273,40 @@ enum ScreenShareAnnouncer {
 
 // MARK: - Landscape while a share is on the large place
 
-/// The app is portrait; the call screen allows landscape while a share is on
-/// the large place (`screen-share.md` section 5.3), so turning the phone gives
-/// the share the whole width. The app delegate asks ``mask``.
+/// On a phone screen the app is portrait; the call screen allows landscape
+/// while a share is on the large place (`screen-share.md` section 5.3), so
+/// turning the phone gives the share the whole width. Any other screen turns
+/// freely (`docs/ux/navigation.md` section 9.5). The app delegate asks
+/// ``mask(phoneScreen:)``.
 @MainActor
 enum CallOrientation {
     private(set) static var allowsLandscape = false
 
-    static var mask: UIInterfaceOrientationMask {
-        allowsLandscape ? .allButUpsideDown : .portrait
+    /// The orientations of a window on a phone screen or not
+    /// (``WindowLayout/isPhoneScreen(_:)``).
+    static func mask(phoneScreen: Bool) -> UIInterfaceOrientationMask {
+        guard phoneScreen else { return .all }
+        return allowsLandscape ? .allButUpsideDown : .portrait
+    }
+
+    /// The window may have moved to another screen (an iPhone Duo folded or
+    /// unfolded): its orientations are asked again, so the phone lock comes
+    /// and goes with the screen.
+    static func screenMayHaveChanged() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let scene = scene as? UIWindowScene else { continue }
+            askAgain(scene)
+        }
+    }
+
+    private static func askAgain(_ scene: UIWindowScene) {
+        for window in scene.windows {
+            var controller = window.rootViewController
+            while let current = controller {
+                current.setNeedsUpdateOfSupportedInterfaceOrientations()
+                controller = current.presentedViewController
+            }
+        }
     }
 
     static func setAllowsLandscape(_ on: Bool) {
@@ -289,19 +314,11 @@ enum CallOrientation {
         allowsLandscape = on
         for scene in UIApplication.shared.connectedScenes {
             guard let scene = scene as? UIWindowScene else { continue }
-            for window in scene.windows {
-                var controller = window.rootViewController
-                while let current = controller {
-                    current.setNeedsUpdateOfSupportedInterfaceOrientations()
-                    controller = current.presentedViewController
-                }
-            }
-            // Back to portrait the moment the share leaves the large place.
-            // TODO: Modernization - Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+)
-            // as the modern replacement for forcing an orientation with `requestGeometryUpdate`.
-            // This walks every connected scene from shared state; a lock owned by the call
-            // screen's own view controller would follow the scene the call is shown in.
-            if !on {
+            askAgain(scene)
+            // Back to portrait the moment the share leaves the large place,
+            // on a phone screen only: elsewhere nothing was ever locked
+            // (`docs/ux/navigation.md` section 9.5).
+            if !on, WindowLayout.isPhoneScreen(scene) {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }
             }
         }

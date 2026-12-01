@@ -312,6 +312,7 @@ private fun CallInvitePickerDialog(
             dismissOnClickOutside = false,
         ),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         InviteContactsPicker(
             rows = rows,
             busyKey = busyKey,
@@ -344,6 +345,7 @@ private fun CallInvitePickerDialog(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        }
     }
 }
 

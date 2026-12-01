@@ -1814,8 +1814,10 @@ private fun Header(
 ) {
     TopAppBar(
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("chat.header.back"))
+            if (me.lakko.app.ui.shell.showsBackIcon()) {
+                IconButton(onClick = onNavigateBack) {
+                    LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("chat.header.back"))
+                }
             }
         },
         title = {
@@ -3996,7 +3998,7 @@ internal fun ReactorsSheet(
             .map { it.key }
     }
     var tab by remember { mutableStateOf(initialEmoji?.takeIf { it in kinds }) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(
                 text = strings["chat.reaction.list_title"],

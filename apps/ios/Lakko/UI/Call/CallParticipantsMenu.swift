@@ -124,18 +124,21 @@ struct CallInvitePicker: ViewModifier {
                     get: { offer.pickerOpen },
                     set: { if !$0 { offer.closePicker() } })
             ) {
-                CallInviteContactsScreen(
-                    rows: offer.targets(),
-                    notice: offer.pickerError,
-                    invited: offer.invited,
-                    requestSent: offer.requestSent,
-                    onPick: { row in
-                        Task {
-                            await offer.sendInvite(
-                                to: CallInviteTarget(id: row.id, title: row.name))
-                        }
-                    },
-                    onClose: { offer.closePicker() })
+                Group {
+                    CallInviteContactsScreen(
+                        rows: offer.targets(),
+                        notice: offer.pickerError,
+                        invited: offer.invited,
+                        requestSent: offer.requestSent,
+                        onPick: { row in
+                            Task {
+                                await offer.sendInvite(
+                                    to: CallInviteTarget(id: row.id, title: row.name))
+                            }
+                        },
+                        onClose: { offer.closePicker() })
+                }
+                .lakkoSheetWidth()
             }
         }
     }

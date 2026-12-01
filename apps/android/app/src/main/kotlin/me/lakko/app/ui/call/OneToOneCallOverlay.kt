@@ -130,6 +130,7 @@ public fun BoxScope.OneToOneCallOverlay(
             ),
         ) {
             EdgeToEdgeDialogWindow()
+            me.lakko.app.ui.shell.CallScreenOrientationMarker()
             IncomingCallContent(
                 callerName = name,
                 video = call.remoteOffersVideo,

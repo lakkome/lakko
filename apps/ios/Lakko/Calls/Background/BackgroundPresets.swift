@@ -75,30 +75,47 @@ enum BackgroundPresets {
     }
 }
 
-/// Whether this device offers a picture behind the person at all: the one
-/// phone / tablet switch (maintainer, 2026-12-01).
+/// Whether a picture behind the person is offered at all (maintainer,
+/// 2026-12-01; `docs/ux/call-backgrounds.md` section 2.4).
 ///
-/// On a phone the `Background` section is the one row `None`, `Blur`,
-/// `Strong blur`: no presets, no own photos, no `Add photo`, no `More`, and
-/// a stored picture choice (a preset or an own photo) reads as `Blur`, so
-/// it still hides the room. Elsewhere (iPad) the full grid of UX section
-/// 2.1. Everything that depends on it reads ``allowed``.
+/// The rule is the window's, not the device's: the wide rule of
+/// `docs/ux/navigation.md` section 9.1 (``WindowLayout``), read in the one
+/// place that computes it (``LakkoWindowLayoutReader``) and handed here by
+/// ``CameraBackground/windowWidthChanged(wide:)``. An iPad and the iPhone
+/// Duo's inner screen offer pictures; a phone, a folded Duo and a narrow
+/// Split View pane offer the one row `None`, `Blur`, `Strong blur`: no
+/// presets, no own photos, no `Add photo`, no `More`, and a stored picture
+/// choice (a preset or an own photo) reads as `Blur`, so it still hides the
+/// room. The stored value itself is never rewritten.
+///
+/// Held behind a lock: the camera stage reads it off the main actor when a
+/// capture starts (``CameraBackground/applyStoredChoice()``).
 enum BackgroundPictures {
-    // TODO: Modernization - This product rule reads the device idiom once per process from
-    // `UIDevice.current`. It has no local trait collection to read instead: SwiftUI exposes no
-    // idiom in the environment, and the readers that are not views (`CameraBackground.addPhoto`,
-    // `BackgroundResolution.effect`) reach no view. Moving it to a local trait means passing
-    // `picturesAllowed` down from the call screen's view into the store and the camera stage.
-    // On an iPhone Duo the idiom is `.phone` on both screens (simulator profile: iPhone product
-    // family), so the inner screen offers no pictures. If the inner screen should get them,
-    // the rule becomes a space rule (`@Environment(\.horizontalSizeClass) == .regular` in the
-    // Settings sheet, passed down), which is a product decision for the maintainer.
-    /// This device's answer; the idiom never changes during a run.
-    static let allowed: Bool = allowed(idiom: UIDevice.current.userInterfaceIdiom)
+    private static let lock = NSLock()
+    /// Narrow until the window reader has run: the blur-only answer is the
+    /// one that never shows a picture the window would not offer.
+    private static var windowWide = false
 
-    /// The rule: everything but a phone.
-    static func allowed(idiom: UIUserInterfaceIdiom) -> Bool {
-        idiom != .phone
+    /// The window's answer now.
+    static var allowed: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return allowed(wide: windowWide)
+    }
+
+    /// Record the window's wide value; `true` when it changed.
+    @discardableResult
+    static func setWindowWide(_ wide: Bool) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard windowWide != wide else { return false }
+        windowWide = wide
+        return true
+    }
+
+    /// The rule: pictures in a wide window only.
+    static func allowed(wide: Bool) -> Bool {
+        wide
     }
 
     /// The tiles a device shows, from the core's order

@@ -853,6 +853,22 @@ struct AccountProtectionSection: View {
     let onOpen: (TabRoute) -> Void
     @ObservedObject private var l10n = Localization.shared
 
+    @ViewBuilder
+    private var statusActions: some View {
+        Button(l10n.t(PasswordOnlyNotice.savePhraseKey)) { onOpen(.savePhrase) }
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minHeight: 44)
+        if hasUsername {
+            Button(l10n.t(PasswordOnlyNotice.addPasskeyKey)) { onOpen(.passkeys) }
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minHeight: 44)
+        }
+    }
+
     var body: some View {
         if let rows = center.rows {
             HStack {
@@ -863,15 +879,12 @@ struct AccountProtectionSection: View {
             if rows.statusIsWarning {
                 // UX 19.1c — the status line of an account kept by its
                 // password only carries the 19.1d actions.
-                HStack(spacing: 16) {
-                    Button(l10n.t(PasswordOnlyNotice.savePhraseKey)) { onOpen(.savePhrase) }
-                        .font(.footnote.weight(.semibold))
-                        .frame(minHeight: 44)
-                    if hasUsername {
-                        Button(l10n.t(PasswordOnlyNotice.addPasskeyKey)) { onOpen(.passkeys) }
-                            .font(.footnote.weight(.semibold))
-                            .frame(minHeight: 44)
-                    }
+                // Side by side when they fit; one under the other in a
+                // narrow column (the Settings list column of a wide window
+                // is 240 to 280 wide), never a label broken letter by letter.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) { statusActions }
+                    VStack(alignment: .leading, spacing: 0) { statusActions }
                 }
                 .buttonStyle(.borderless)
             }
@@ -883,6 +896,7 @@ struct AccountProtectionSection: View {
                     title: l10n.t("recovery_email.title"), icon: .envelope,
                     value: l10n.t("recovery_email.status.off")
                 ) { onOpen(.recoveryEmail(remove: false)) }
+                .modifier(SettingsRowSelection(route: .recoveryEmail(remove: false)))
             case .on:
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -917,6 +931,7 @@ struct AccountProtectionSection: View {
                 valueRow(
                     title: l10n.t("protect.phrase.title"), icon: .key, value: nil
                 ) { onOpen(.savePhrase) }
+                .modifier(SettingsRowSelection(route: .savePhrase))
             case .show:
                 valueRow(
                     title: l10n.t("recovery_phrase.label"), icon: .key, value: nil

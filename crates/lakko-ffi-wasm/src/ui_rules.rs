@@ -420,6 +420,57 @@ pub fn avatar_initials(name: &str) -> String {
     lakko_ui_rules::initials::avatar_initials(name)
 }
 
+/// The list column's width in the wide layout of `windowWidth` (whole points
+/// or dp), at most `max`: `clamp(240, window - 72 - 380, max)`, never below
+/// 240 even when the window is too narrow for both columns or `max` is below
+/// 240 (`docs/ux/navigation.md` 9.2). See
+/// [`lakko_ui_rules::split_layout::split_list_width`].
+#[wasm_bindgen(js_name = splitListWidth)]
+#[must_use]
+pub fn split_list_width(window_width: u32, max: u32) -> u32 {
+    lakko_ui_rules::split_layout::split_list_width(window_width, max)
+}
+
+/// Width of the navigation rail in the wide layout
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[wasm_bindgen(js_name = splitRailWidth)]
+#[must_use]
+pub fn split_rail_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_RAIL_WIDTH
+}
+
+/// The width the content column keeps while the list column can still give
+/// way (`docs/ux/navigation.md` 9.2). Chosen.
+#[wasm_bindgen(js_name = splitContentMinWidth)]
+#[must_use]
+pub fn split_content_min_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_CONTENT_MIN_WIDTH
+}
+
+/// The narrowest the list column ever is (`docs/ux/navigation.md` 9.2).
+/// Chosen.
+#[wasm_bindgen(js_name = splitListMinWidth)]
+#[must_use]
+pub fn split_list_min_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_LIST_MIN_WIDTH
+}
+
+/// The list column's width when there is room, for Chats and Contacts
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[wasm_bindgen(js_name = splitListMaxWidth)]
+#[must_use]
+pub fn split_list_max_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_LIST_MAX_WIDTH
+}
+
+/// The list column's width when there is room, for the Settings section list
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[wasm_bindgen(js_name = splitSettingsMaxWidth)]
+#[must_use]
+pub fn split_settings_max_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_SETTINGS_MAX_WIDTH
+}
+
 /// What the conversation panel draws around its archived conversations
 /// (`docs/ux/navigation.md` 2.2 step 3), as counts over the ordered rows:
 /// rows `0..topCount` are not archived, rows `topCount..` are archived.
@@ -2975,6 +3026,16 @@ mod tests {
         assert_eq!(avatar_initials("QA Phase A"), "QP");
         assert_eq!(avatar_initials("VG3"), "VG");
         assert_eq!(avatar_initials(""), "");
+    }
+
+    #[test]
+    fn the_split_list_width_crosses_the_boundary_intact() {
+        assert_eq!(split_list_width(1024, split_list_max_width()), 340);
+        assert_eq!(split_list_width(744, split_list_max_width()), 292);
+        assert_eq!(split_list_width(744, split_settings_max_width()), 280);
+        assert_eq!(split_list_width(600, split_list_max_width()), 240);
+        assert_eq!(split_list_width(2000, 0), split_list_min_width());
+        assert_eq!((split_rail_width(), split_content_min_width()), (72, 380));
     }
 
     #[test]

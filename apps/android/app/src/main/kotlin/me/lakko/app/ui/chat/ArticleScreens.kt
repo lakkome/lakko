@@ -3,6 +3,7 @@
 
 package me.lakko.app.ui.chat
 
+import me.lakko.app.ui.shell.phoneFormWidth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -592,7 +593,7 @@ internal fun ArticleEditor(
             url.startsWith("https://") && url.length > 8
         }
         Dialog(onDismissRequest = { linkDialog = false }) {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, modifier = Modifier.phoneFormWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(t("article.link.insert"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(t("article.link.url")) }, singleLine = true)
@@ -671,6 +672,7 @@ internal fun ArticleReader(
     onClose: () -> Unit,
 ) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
@@ -723,6 +725,7 @@ internal fun ArticleReader(
                     }
                 }
             }
+        }
         }
     }
 }

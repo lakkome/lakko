@@ -148,12 +148,14 @@ struct CallBackgroundSection: View {
 
     /// Every tile in order, from the one core rule: the picture selected when
     /// the sheet opened comes fourth (`backgroundPickerTiles`); a pick inside
-    /// the open sheet moves only the selection ring. On a phone only `None`,
-    /// `Blur` and `Strong blur` (``BackgroundPictures``), so no `More` either.
+    /// the open sheet moves only the selection ring. In a narrow window only
+    /// `None`, `Blur` and `Strong blur` (``BackgroundPictures``), so no `More`
+    /// either; the grid is laid out again when the window changes width.
     private var tiles: [BackgroundTile] {
         BackgroundPictures.openSheetTiles(
             openedWith: openedWith ?? background.stored,
-            ownPhotoIds: background.photos.map(\.id))
+            ownPhotoIds: background.photos.map(\.id),
+            allowed: background.picturesAllowed)
     }
 
     private var grid: some View {

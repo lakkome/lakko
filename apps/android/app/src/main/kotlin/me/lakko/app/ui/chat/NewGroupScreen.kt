@@ -3,6 +3,8 @@
 
 package me.lakko.app.ui.chat
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -155,6 +157,16 @@ public fun NewGroupScreen(
                 .padding(padding)
                 .imePadding(),
         ) {
+            // The form and, with no contacts yet, the empty state scroll
+            // together: in a short window (an unfolded phone held sideways)
+            // the empty state was squeezed to nothing under the form.
+            val noContacts = state.accepted.isEmpty()
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(if (noContacts) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            ) {
             NewGroupPhotoSlot(
                 name = name,
                 chosen = photo,
@@ -248,10 +260,9 @@ public fun NewGroupScreen(
                     }
                 }
             }
-            if (state.accepted.isEmpty()) {
+            if (noContacts) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
                         .fillMaxWidth()
                         .padding(24.dp),
                     contentAlignment = Alignment.Center,
@@ -322,6 +333,7 @@ public fun NewGroupScreen(
                         }
                     }
                 }
+            }
             }
             error?.let {
                 Text(

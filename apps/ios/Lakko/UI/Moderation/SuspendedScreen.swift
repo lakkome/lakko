@@ -95,7 +95,10 @@ struct SuspendedScreen: View {
             }
         }
         .sheet(isPresented: $appealOpen) {
-            AppealSheet(center: center, onClose: { appealOpen = false })
+            Group {
+                AppealSheet(center: center, onClose: { appealOpen = false })
+            }
+            .lakkoSheetWidth()
         }
     }
 
@@ -295,8 +298,11 @@ struct SuspendedDeleteAccountButton: View {
         .buttonStyle(.plain)
         .disabled(deletion.isBusy)
         .sheet(isPresented: $confirming) {
-            DeleteAccountDialog(viewModel: deletion, onClose: { confirming = false })
-                .presentationDetents([.medium, .large])
+            Group {
+                DeleteAccountDialog(viewModel: deletion, onClose: { confirming = false })
+                    .presentationDetents([.medium, .large])
+            }
+            .lakkoSheetWidth()
         }
     }
 }

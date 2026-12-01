@@ -148,9 +148,7 @@ public fun DevicesScreen(
             TopAppBar(
                 title = { Text(t("settings.devices.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },
@@ -1794,6 +1792,7 @@ internal fun RotatedPhraseScreen(
             dismissOnClickOutside = false,
         ),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
             val words = phrase
             if (withheld) {
@@ -1849,6 +1848,7 @@ internal fun RotatedPhraseScreen(
                     Text(t("common.loading"))
                 }
             }
+        }
         }
     }
 }

@@ -270,7 +270,14 @@ public fun RecoveryEmailScreen(
 
     AuthScaffold(
         title = t("recovery_email.title"),
-        onBack = if (busy) null else ({ if (started != null) started = null else onBack() }),
+        // navigation.md 9.2 — opened from the wide Settings list it covers
+        // nothing, so its first step has no back icon (system back works).
+        onBack = when {
+            busy -> null
+            started != null -> ({ started = null })
+            !me.lakko.app.ui.shell.showsBackIcon() -> null
+            else -> onBack
+        },
         modifier = modifier,
     ) {
         if (username.isBlank()) {
@@ -491,7 +498,8 @@ public fun SaveRecoveryPhraseScreen(
     }
 
     BackHandler(enabled = !working) { onBack() }
-    AuthScaffold(title = t("protect.phrase.title"), onBack = if (working) null else onBack, modifier = modifier) {
+    val showBack = me.lakko.app.ui.shell.showsBackIcon()
+    AuthScaffold(title = t("protect.phrase.title"), onBack = if (working || !showBack) null else onBack, modifier = modifier) {
         Lead(t("protect.phrase.save.body"))
         Spacer(Modifier.height(16.dp))
         ProofBlock(
@@ -561,12 +569,14 @@ public fun PasswordOnlyDialogHost(repository: AuthRepository) {
             onDismissRequest = { saving = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
+            me.lakko.app.ui.shell.PhoneFormDialogContent {
             Surface(modifier = Modifier.fillMaxSize()) {
                 SaveRecoveryPhraseScreen(
                     repository = repository,
                     onDone = { saving = false },
                     onBack = { saving = false },
                 )
+            }
             }
         }
         return
@@ -967,7 +977,11 @@ public fun AccountProtectionSection(
         )
         if (warn) {
             // The 19.1d actions under the one-line status.
-            Row(modifier = Modifier.padding(horizontal = 16.dp)) {
+            // Wraps by whole buttons: in a narrow list column the second goes
+            // below the first instead of breaking letter by letter
+            // (navigation.md 9.2).
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(modifier = Modifier.padding(horizontal = 16.dp)) {
                 TextButton(onClick = onOpenSavePhrase) { Text(t("protect.password_only.save_phrase")) }
                 if (ProofController.PASSKEYS_SUPPORTED) {
                     TextButton(onClick = onOpenPasskeys) { Text(t("protect.password_only.add_passkey")) }
@@ -995,7 +1009,7 @@ public fun AccountProtectionSection(
             leadingContent = {
                 LkIcon(R.drawable.ic_lk_envelope, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
             },
-            colors = background,
+            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY_EMAIL),
             modifier = if (on) Modifier else Modifier.clickable(onClick = onOpenRecoveryEmail),
         )
         if (on) {
@@ -1028,7 +1042,7 @@ public fun AccountProtectionSection(
             leadingContent = {
                 LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
             },
-            colors = background,
+            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.SAVE_PHRASE),
             modifier = Modifier.clickable(onClick = onOpenSavePhrase),
         )
         RecoveryPhraseRow.Show -> ListItem(
@@ -1037,7 +1051,7 @@ public fun AccountProtectionSection(
             leadingContent = {
                 LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
             },
-            colors = background,
+            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY),
             modifier = Modifier.clickable(onClick = onOpenShowPhrase),
         )
         RecoveryPhraseRow.SavedElsewhere -> ListItem(
@@ -1152,11 +1166,13 @@ public fun AccountNoticeHost(repository: AuthRepository) {
             onDismissRequest = { destination = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
+            me.lakko.app.ui.shell.PhoneFormDialogContent {
             Surface(modifier = Modifier.fillMaxSize()) {
                 SecureAccountScreen(
                     repository = repository,
                     onClose = { destination = null },
                 )
+            }
             }
         }
         return

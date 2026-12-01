@@ -348,8 +348,10 @@ public fun ContactDetailScreen(
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                    if (me.lakko.app.ui.shell.showsBackIcon()) {
+                        IconButton(onClick = onBack) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                        }
                     }
                 },
             )

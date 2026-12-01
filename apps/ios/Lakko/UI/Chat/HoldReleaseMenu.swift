@@ -49,7 +49,10 @@ private struct HoldReleaseMenu: ViewModifier {
             }
             .onDisappear { HoldReleaseObserver.shared.unregister(token) }
             .sheet(isPresented: Binding(get: { shown != nil }, set: { if !$0 { shown = nil } })) {
-                LakkoMenuSheet(items: shown ?? []) { shown = nil }
+                Group {
+                    LakkoMenuSheet(items: shown ?? []) { shown = nil }
+                }
+                .lakkoSheetWidth()
             }
     }
 

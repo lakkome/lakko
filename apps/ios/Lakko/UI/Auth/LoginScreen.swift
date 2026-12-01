@@ -82,7 +82,10 @@ public struct LoginScreen: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingExplainer) {
-            PasswordExplainerSheet()
+            Group {
+                PasswordExplainerSheet()
+            }
+            .lakkoSheetWidth()
         }
     }
 }

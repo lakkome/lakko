@@ -3,6 +3,7 @@
 
 package me.lakko.app.ui.settings
 
+import me.lakko.app.ui.shell.phoneFormWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,9 +78,7 @@ public fun LanguageScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             TopAppBar(
                 title = { Text(t("settings.language.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },
@@ -107,6 +106,7 @@ public fun LanguagePickerDialog(onDismiss: () -> Unit) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier
+                    .phoneFormWidth()
                     .fillMaxWidth(0.92f)
                     .heightIn(max = 600.dp),
             ) {
@@ -257,7 +257,7 @@ internal fun LanguageSettingsRow(onClick: () -> Unit) {
                 )
             }
         },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = settingsRowColors(SettingsSectionRoutes.LANGUAGE),
         modifier = Modifier.clickable(onClick = onClick),
     )
 }

@@ -265,7 +265,7 @@ public fun FooterLink(prompt: String, action: String, onClick: () -> Unit, enabl
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun PasswordExplainerSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(t("auth.explainer.title"), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))

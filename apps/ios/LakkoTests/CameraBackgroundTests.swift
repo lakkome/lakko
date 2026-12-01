@@ -530,10 +530,39 @@ final class CameraBackgroundStoreTests: XCTestCase {
         XCTAssertEqual(added.filter { $0 != newTile }, before)
     }
 
-    /// Maintainer, 2026-12-01: a phone offers no picture behind the person.
-    func testOnlyAPhoneGoesWithoutPictures() {
-        XCTAssertFalse(BackgroundPictures.allowed(idiom: .phone))
-        XCTAssertTrue(BackgroundPictures.allowed(idiom: .pad))
+    /// `call-backgrounds.md` section 2.4 (amended 2026-12-01): pictures
+    /// follow the window's wide rule, not the device. A large phone held
+    /// sideways is regular wide but compact tall, so it stays without
+    /// pictures; an iPad (and the iPhone Duo's inner screen) offers them.
+    func testOnlyAWideWindowOffersPictures() {
+        XCTAssertTrue(BackgroundPictures.allowed(wide: true))
+        XCTAssertFalse(BackgroundPictures.allowed(wide: false))
+        XCTAssertTrue(BackgroundPictures.allowed(
+            wide: WindowLayout.isWide(horizontal: .regular, vertical: .regular)))
+        XCTAssertFalse(BackgroundPictures.allowed(
+            wide: WindowLayout.isWide(horizontal: .regular, vertical: .compact)))
+        XCTAssertFalse(BackgroundPictures.allowed(
+            wide: WindowLayout.isWide(horizontal: .compact, vertical: .regular)))
+    }
+
+    /// The window turning narrow during a call reads a stored picture as
+    /// `Blur` at once; widening brings the picture back. The stored choice is
+    /// never rewritten.
+    @MainActor
+    func testTheWindowWidthDecidesWhatAStoredPictureReadsAs() {
+        let before = BackgroundPictures.allowed
+        defer { CameraBackground.shared.windowWidthChanged(wide: before) }
+        CameraBackground.shared.windowWidthChanged(wide: true)
+        XCTAssertTrue(CameraBackground.shared.picturesAllowed)
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "builtin:beach") { _ in nil }.key, "builtin:beach")
+        CameraBackground.shared.windowWidthChanged(wide: false)
+        XCTAssertFalse(CameraBackground.shared.picturesAllowed)
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "builtin:beach") { _ in nil }.key, "blur")
+        CameraBackground.shared.windowWidthChanged(wide: true)
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "builtin:beach") { _ in nil }.key, "builtin:beach")
     }
 
     func testWithoutPicturesTheGridIsTheThreeFixedTiles() {

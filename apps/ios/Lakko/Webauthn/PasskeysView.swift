@@ -205,8 +205,11 @@ public struct PasskeysView: View {
                 ])
         }
         .sheet(isPresented: $confirmingDelete) {
-            DeleteAccountDialog(viewModel: viewModel, onClose: { confirmingDelete = false })
-                .presentationDetents([.medium, .large])
+            Group {
+                DeleteAccountDialog(viewModel: viewModel, onClose: { confirmingDelete = false })
+                    .presentationDetents([.medium, .large])
+            }
+            .lakkoSheetWidth()
         }
         .task {
             await viewModel.refresh()

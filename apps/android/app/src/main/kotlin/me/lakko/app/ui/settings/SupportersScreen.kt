@@ -54,9 +54,7 @@ public fun SupportersScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             TopAppBar(
                 title = { Text(t("supporters.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        me.lakko.app.ui.components.LkIcon(me.lakko.app.R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },

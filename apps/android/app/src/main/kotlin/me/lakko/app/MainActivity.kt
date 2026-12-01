@@ -16,7 +16,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -161,6 +166,15 @@ class MainActivity : ComponentActivity() {
         // Client redesign Phase A — edge-to-edge with transparent system bars;
         // every screen pads by its own Scaffold / safe-drawing insets.
         enableEdgeToEdge()
+        lastSmallestWidthDp = resources.configuration.smallestScreenWidthDp
+        // docs/ux/navigation.md 9.1 / 9.5 — whether the window is wide, and
+        // the phone portrait lock (set at run time: the manifest cannot say
+        // "a phone screen"), kept current on every configuration change and
+        // whenever a call screen comes or goes.
+        applyWindowLayout()
+        lifecycleScope.launch {
+            me.lakko.app.ui.shell.WindowLayout.callScreensShown.collect { applyOrientationRule() }
+        }
         ThemePreference.init(applicationContext)
         me.lakko.app.ui.theme.TextSizePreference.init(applicationContext)
         // ADR-0061 — the interface language: stored choice, else the system
@@ -469,6 +483,55 @@ class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         me.lakko.app.l10n.Localization.refresh()
+        // A fold, a resize, a rotation: the activity handles these itself
+        // (manifest `configChanges`), so nothing is recreated and the one
+        // navigation state is drawn again at the new width (navigation.md 9.4).
+        applyWindowLayout()
+        reapplyImeAfterResize()
+    }
+
+    /** The smallest width of the last configuration: it changes when a
+     *  foldable folds or unfolds, not when a window rotates. */
+    private var lastSmallestWidthDp: Int = 0
+
+    /**
+     * A fold or an unfold with the keyboard up. Seen on a Pixel Fold
+     * emulator 2026-12-01: after the move the system went on drawing the
+     * keyboard but told the app its height was zero, so the composer sat
+     * behind the keyboard and a tap on Send hit Enter. Asking for the
+     * insets again, or putting the keyboard down and up again, did not
+     * repair it every time. So on a fold or an unfold the keyboard is put
+     * down: the composer, the draft and its focus stay, and a tap on the
+     * field brings the keyboard back with its real height. A rotation or a
+     * resize that keeps the smallest width leaves the keyboard alone.
+     */
+    private fun reapplyImeAfterResize() {
+        val smallest = resources.configuration.smallestScreenWidthDp
+        val folded = lastSmallestWidthDp != 0 && smallest != lastSmallestWidthDp
+        lastSmallestWidthDp = smallest
+        if (!folded) return
+        val decor = window?.decorView ?: return
+        androidx.core.view.WindowCompat.getInsetsController(window, decor)
+            .hide(androidx.core.view.WindowInsetsCompat.Type.ime())
+    }
+
+    /** Publishes the window's wide value and applies the orientation rule. */
+    private fun applyWindowLayout() {
+        me.lakko.app.ui.shell.WindowLayout.update(this)
+        // call-backgrounds.md 2.4 — a stored picture reads as `Blur` in a
+        // narrow window and shows again in a wide one, at once.
+        me.lakko.app.calls.CameraBackgroundSetting.holder.refresh()
+        applyOrientationRule()
+    }
+
+    /** Section 9.5 — a phone screen is portrait only outside a call screen;
+     *  a tablet or an unfolded foldable turns freely. */
+    private fun applyOrientationRule() {
+        val wanted = me.lakko.app.ui.shell.requestedOrientationFor(
+            phoneScreen = me.lakko.app.ui.shell.WindowLayout.phoneScreen(this),
+            callScreenShown = me.lakko.app.ui.shell.WindowLayout.callScreensShown.value > 0,
+        )
+        if (requestedOrientation != wanted) requestedOrientation = wanted
     }
 
     /**
@@ -2650,7 +2713,6 @@ private fun SessionRoot(
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showTabs = currentRoute in Routes.TOP_LEVEL
 
     val logout = {
         // ADR-0042, amended 2026-09-30 — the push wake binding and the
@@ -2752,13 +2814,361 @@ private fun SessionRoot(
     val contactsForBadge by contactsRepository.state.collectAsState()
     val requestsWaiting = me.lakko.app.contacts.waitingRequestCount(contactsForBadge.pending)
 
+    // docs/ux/navigation.md section 9 — wide or narrow (9.1, the one value
+    // per client, also read by the call backgrounds), and the one navigation
+    // state drawn either way (9.3): the back stack decides what is open, the
+    // width only how it is drawn.
+    val wide = me.lakko.app.ui.shell.rememberWideWindow()
+    val backStack by navController.currentBackStack.collectAsState()
+    val shellState = remember(backStack) {
+        me.lakko.app.ui.shell.shellState(
+            stack = backStack.map { e ->
+                me.lakko.app.ui.shell.ShellEntry(
+                    id = e.id,
+                    route = e.destination.route,
+                    concreteRoute = me.lakko.app.ui.shell.concreteRoute(e.destination.route) { name ->
+                        e.arguments?.getString(name)
+                    },
+                )
+            },
+            topLevel = Routes.TOP_LEVEL,
+            fullWindowRoutes = Routes.FULL_WINDOW,
+        )
+    }
+    val drawing = me.lakko.app.ui.shell.shellDrawing(shellState, wide, ShellListTabs)
+    val drawingNow = rememberUpdatedState(drawing)
+    val shellNow = rememberUpdatedState(shellState)
+    // Section 9.4 — a list keeps its search text and scroll across a width
+    // change. Its saved state lives in [listStates], under one key per list,
+    // wherever it is drawn; on a change of width the list is drawn nowhere
+    // for one frame, so the old drawing saves before the new one reads.
+    val listStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    var listPlacedWide by remember { mutableStateOf(wide) }
+    LaunchedEffect(wide) {
+        if (listPlacedWide != wide) {
+            androidx.compose.runtime.withFrameNanos { }
+            listPlacedWide = wide
+        }
+    }
+    val listSettled = listPlacedWide == wide
+    val listSettledNow = rememberUpdatedState(listSettled)
+    // A list opens its item in place of the open one: in a wide window the
+    // content column shows one item; in a narrow one the list is only on
+    // screen when nothing is open, so this is a plain push there.
+    val listOpen: (String, String) -> Unit = { root, route ->
+        if (shellNow.value.openItemRoute == route) {
+            navController.popBackStack(route, inclusive = false)
+        } else {
+            navController.navigate(route) {
+                popUpTo(root) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
+    // Section 9.2 — in a wide window a conversation opened from Feed, Calls
+    // or a contact switches to Chats with it open in the content column; a
+    // narrow window pushes it where it is, as before.
+    val openInChats: (String) -> Unit = { route ->
+        if (drawingNow.value.rail) {
+            navController.navigateClearingTo(Routes.CHATS)
+            navController.navigate(route) {
+                popUpTo(Routes.CHATS) { inclusive = false }
+                launchSingleTop = true
+            }
+        } else {
+            navController.navigate(route)
+        }
+    }
+    // ADR-0087 sections 5.1 and 6 — Subscribe pressed on a public
+    // channel found by its record (a search result, a Discover card):
+    // one path, so both open the channel subscribed, under the
+    // record's name, reading at once under its read key.
+    val openPressedChannelSubscribe: (String, String, String) -> Unit = { id, handle, name ->
+        val held = channelsState.channels.value.any { it.id == id }
+        navController.navigate(
+            if (held) Routes.channel(id) else Routes.channelSubscribe(id, handle, pressed = true, name = name),
+        )
+    }
+    // docs/ux/navigation.md section 9.2 — the three lists that sit in the
+    // list column of a wide window and inside the navigation host of a
+    // narrow one. Written once, drawn in one place at a time.
+    val chatsListBody: @Composable () -> Unit = {
+            // docs/ux/identity-recovery.md 17.5 (amended 2026-10-29) -
+            // "A device was added to your account" is no longer a card
+            // here: it is a notification, the badge on Settings and
+            // the highlighted rows in Settings > Devices.
+            androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
+            // UX 18.4 - the session that took the account back.
+            me.lakko.app.ui.devices.RecallDoneLine(repository = authRepository)
+            // UX 18.3 - a kept device after the account keys were
+            // changed on another one: `Updating keys...`, then the
+            // dismissible notice. Never a full-screen state.
+            me.lakko.app.ui.devices.KeysRotatedNotice(
+                repository = authRepository,
+                onShowPhrase = { navController.navigate(Routes.RECOVERY) { launchSingleTop = true } },
+            )
+            val invitedAll by contactsRepository.invited.collectAsStateWithLifecycle()
+            val contactsNow by contactsRepository.state.collectAsStateWithLifecycle()
+            val invitedShown = remember(invitedAll, contactsNow.accepted) {
+                me.lakko.app.contacts.PendingContacts.shown(
+                    invitedAll,
+                    contactsNow.accepted.mapTo(HashSet()) { me.lakko.app.auth.base64Encode(it.request.fromPubkey) },
+                )
+            }
+            ChatListScreen(
+                modifier = Modifier.weight(1f),
+                repository = chatRepository,
+                onOpenThread = { hex -> listOpen(Routes.CHATS, Routes.chat(hex)) },
+                onOpenChannel = { id -> listOpen(Routes.CHATS, Routes.channel(id)) },
+                onNewChat = { listOpen(Routes.CHATS, Routes.NEW_CHAT) },
+                onCreateGroup = { listOpen(Routes.CHATS, Routes.NEW_GROUP) },
+                onCreateChannel = { listOpen(Routes.CHATS, Routes.CHANNEL_NEW) },
+                onShowSuspension = { authRepository.suspensionShowScreen() },
+                // A tap on a search result opens the channel's page;
+                // it subscribes nobody.
+                onSubscribeToChannel = { id, handle ->
+                    val held = channelsState.channels.value.any { it.id == id }
+                    listOpen(Routes.CHATS, 
+                        if (held) Routes.channel(id) else Routes.channelSubscribe(id, handle, pressed = false),
+                    )
+                },
+                // ADR-0087 section 5.1 — the card's Subscribe: a
+                // press, so the channel opens subscribed, under the
+                // name the card read.
+                onSubscribeChannelPressed = openPressedChannelSubscribe,
+                // Only the plain lookup row (no people search wired)
+                // reaches this; the people search sends the request
+                // from its own row (who-can-find-me.md section 6.1).
+                channels = channelsState,
+                deviceGroupSync = deviceGroupSync,
+                // ADR-0079 — the people added through their invite
+                // link, listed at once.
+                invited = invitedShown,
+                onOpenPendingChat = { hex -> listOpen(Routes.CHATS, Routes.pendingChat(hex)) },
+                // docs/ux/identity-recovery.md 7.2.
+                restoredChats = restoredChatsHint(chatRepository),
+                onOpenContacts = { navController.navigateToTab(Routes.CONTACTS) },
+                // docs/ux/chat-folders.md — the editor and Settings >
+                // Chat folders are pushed destinations.
+                onEditFolder = { id -> listOpen(Routes.CHATS, Routes.folderEdit(id, null)) },
+                onNewFolder = { row ->
+                    listOpen(Routes.CHATS, 
+                        Routes.folderEdit(null, row?.let { me.lakko.app.chat.refOf(it) }),
+                    )
+                },
+                onOpenFolderSettings = { listOpen(Routes.CHATS, Routes.FOLDERS) },
+                // docs/ux/saved-messages-and-file-lifetime.md section 3.
+                onOpenSaved = { listOpen(Routes.CHATS, Routes.SAVED) },
+                // docs/ux/calls.md section 2.1.1 — a muted
+                // conversation's call never takes the screen over, so
+                // the list offers it on that chat's own row instead.
+                callHost = me.lakko.app.calls.AppCallHost.instance,
+                // docs/ux/who-can-find-me.md section 6.1 — people in
+                // the search field, local and network.
+                peopleSearch = peopleSearch,
+                onOpenContact = { keyB64 ->
+                    val key = runCatching { java.util.Base64.getDecoder().decode(keyB64) }.getOrNull()
+                    val chat = key?.let { k ->
+                        contactsRepository.state.value.accepted
+                            .firstOrNull { it.request.fromPubkey.contentEquals(k) }?.groupIdHex
+                    }
+                    if (chat != null) {
+                        listOpen(Routes.CHATS, Routes.chat(chat))
+                    } else {
+                        navController.navigateToTab(Routes.CONTACTS)
+                    }
+                },
+            )
+            }
+    }
+    val contactsListBody: @Composable () -> Unit = {
+            val contactsVm: ContactsViewModel = viewModel(
+                factory = singletonViewModelFactory {
+                    ContactsViewModel(
+                        repo = contactsRepository,
+                        chatRepo = chatRepository,
+                    )
+                },
+            )
+            ContactsScreen(
+                viewModel = contactsVm,
+                onOpenContact = { key -> listOpen(Routes.CONTACTS, Routes.contact(key)) },
+                onOpenChat = { hex -> openInChats(Routes.chat(hex)) },
+                onOpenPendingChat = { hex -> openInChats(Routes.pendingChat(hex)) },
+                // docs/ux/who-can-find-me.md section 6.1 — the same
+                // people search as the Chats field, people only.
+                peopleSearch = peopleSearch,
+                // A scanned /i/, /g/ or /c/ link takes the route an
+                // opened app link takes.
+                onScannedLink = { link -> inviteIntake.publishLink(link) },
+                channelsState = channelsState,
+                channelsClient = channelsClient,
+                // navigation.md 9.2 — the invite links panel goes to the
+                // content column in a wide window; a sheet in a narrow one.
+                onOpenInviteLinks = if (drawingNow.value.rail) {
+                    { listOpen(Routes.CONTACTS, Routes.INVITE_LINKS) }
+                } else {
+                    null
+                },
+            )
+    }
+    val settingsListBody: @Composable () -> Unit = {
+            val secrets = identitySecrets
+            // ADR-0048 section 4a — the name may change on another of
+            // the account's devices: re-read on every store write.
+            val ownProfileRevision by me.lakko.app.profile.OwnProfileStore.revision
+                .collectAsStateWithLifecycle()
+            val ownProfile = remember(secrets?.accountId, ownProfileRevision) {
+                secrets?.let { me.lakko.app.profile.OwnProfileStore.load(chatRepository.context, it.accountId) }
+            }
+            val quickReactionScope = androidx.compose.runtime.rememberCoroutineScope()
+            SettingsScreen(
+                displayName = ownProfile?.displayName,
+                ownAvatar = ownProfile?.avatar,
+                username = account.username.takeIf { it.isNotBlank() },
+                onOpenProfile = { listOpen(Routes.SETTINGS, Routes.PROFILE) },
+                onOpenPasskeys = { listOpen(Routes.SETTINGS, Routes.PASSKEYS) },
+                onDeleteAccount = { listOpen(Routes.SETTINGS, Routes.DELETE_ACCOUNT) },
+                onOpenPassword = { listOpen(Routes.SETTINGS, Routes.PASSWORD) },
+                onOpenDevices = { listOpen(Routes.SETTINGS, Routes.DEVICES) },
+                onOpenRecovery = { listOpen(Routes.SETTINGS, Routes.RECOVERY) },
+                onOpenAntiCensorship = { listOpen(Routes.SETTINGS, Routes.ANTI_CENSORSHIP) },
+                onOpenChannelsIShare = { listOpen(Routes.SETTINGS, Routes.CHANNELS_I_SHARE) },
+                onOpenLanguage = { listOpen(Routes.SETTINGS, Routes.LANGUAGE) },
+                onOpenTextSize = { listOpen(Routes.SETTINGS, Routes.TEXT_SIZE) },
+                onOpenSupport = { listOpen(Routes.SETTINGS, Routes.DONATIONS) },
+                onOpenSupporters = { listOpen(Routes.SETTINGS, Routes.SUPPORTERS) },
+                onOpenChatFolders = { listOpen(Routes.SETTINGS, Routes.FOLDERS) },
+                onLogout = logout,
+                onForgetDevice = forgetDevice,
+                onOpenWhoCanFindMe = { listOpen(Routes.SETTINGS, Routes.WHO_CAN_FIND_ME) },
+                onOpenBlockedPeople = { listOpen(Routes.SETTINGS, Routes.BLOCKED_PEOPLE) },
+                onOpenYourReports = { listOpen(Routes.SETTINGS, Routes.YOUR_REPORTS) },
+                onSetQuickReaction = { emoji ->
+                    quickReactionScope.launch { runCatching { deviceGroupSync.setQuickReaction(emoji) } }
+                },
+                accountProtection = {
+                    me.lakko.app.ui.auth.AccountProtectionSection(
+                        repository = authRepository,
+                        onOpenRecoveryEmail = { listOpen(Routes.SETTINGS, Routes.RECOVERY_EMAIL) },
+                        onOpenSavePhrase = { listOpen(Routes.SETTINGS, Routes.SAVE_PHRASE) },
+                        onOpenShowPhrase = { listOpen(Routes.SETTINGS, Routes.RECOVERY) },
+                        onOpenPasskeys = { listOpen(Routes.SETTINGS, Routes.PASSKEYS) },
+                    )
+                },
+            )
+    }
+    // Settings > Profile; [onBack] `null` draws it with no back icon (the
+    // filler of the wide Settings, navigation.md 9.2).
+    val profileBody: @Composable (onBack: (() -> Unit)?) -> Unit = { onBack ->
+            // ADR-0048 UX §4 — Settings -> Profile. Keyed on the raw account
+            // id from the live session secrets; a save persists the own
+            // profile and republishes it into every group.
+            val secrets = identitySecrets
+            if (secrets != null) {
+                val ctx = chatRepository.context
+                val accountId = secrets.accountId
+                val ownProfileRevision by me.lakko.app.profile.OwnProfileStore.revision
+                    .collectAsStateWithLifecycle()
+                me.lakko.app.ui.profile.ProfileSettingsScreen(
+                    current = remember(accountId, ownProfileRevision) {
+                        me.lakko.app.profile.OwnProfileStore.load(ctx, accountId)
+                    },
+                    username = account.username.takeIf { it.isNotBlank() },
+                    repository = authRepository,
+                    deps = remember(accountId) {
+                        // docs/ux/profile-screen.md §5 — the three steps of Save.
+                        object : me.lakko.app.ui.profile.ProfileSaveDeps {
+                            override suspend fun upload(
+                                bytes: ByteArray,
+                                mime: String,
+                                side: Int,
+                            ): me.lakko.app.profile.AvatarBlob {
+                                val ref = me.lakko.app.chat.AttachmentBridge.encryptAndUpload(
+                                    bytes = bytes,
+                                    mime = mime,
+                                    name = null,
+                                )
+                                val blob = me.lakko.app.profile.avatarBlobOf(
+                                    ref.blobId,
+                                    ref.key,
+                                    ref.nonce,
+                                    bytes.size.toLong(),
+                                    side,
+                                )
+                                // The owner's own photo is never downloaded again.
+                                me.lakko.app.avatar.AvatarImages.putOwn(ctx, blob, bytes)
+                                return blob
+                            }
+
+                            override fun proofLive(): Boolean = authRepository.freshProofLive()
+
+                            override suspend fun changeUsername(
+                                newUsername: String,
+                                recoveryAddress: String?,
+                            ): me.lakko.app.auth.RenameResult =
+                                authRepository.changeUsername(newUsername, recoveryAddress)
+
+                            override fun publish(
+                                name: String?,
+                                avatar: me.lakko.app.profile.AvatarRefs?,
+                            ) {
+                                val session = (authRepository.state.value as? me.lakko.app.auth.AuthState.Session)
+                                    ?.account?.username?.takeIf { it.isNotBlank() }
+                                val previous = me.lakko.app.profile.OwnProfileStore.load(ctx, accountId)?.avatar
+                                val stored = me.lakko.app.profile.OwnProfileStore.update(ctx, accountId) { held ->
+                                    me.lakko.app.profile.applyOwnProfileChange(
+                                        current = held,
+                                        newName = name,
+                                        newAvatar = avatar,
+                                        username = held?.username ?: session,
+                                        nowMs = System.currentTimeMillis(),
+                                    )
+                                }
+                                if (stored) {
+                                    chatRepository.publishOwnProfileToAllGroups()
+                                    // ADR-0048 section 4a — and to the account's
+                                    // other devices, with the name's stored stamp.
+                                    me.lakko.app.reach.ReachManager.get(ctx).publishOwnProfileToDevices()
+                                    // ADR-0065 section 6 — a replaced or removed photo's
+                                    // blobs go from the server (retried when it fails).
+                                    val gone = me.lakko.app.profile.replacedAvatarBlobs(previous, avatar)
+                                    if (gone.isNotEmpty()) me.lakko.app.storage.BlobLifetime.delete(ctx, gone)
+                                }
+                            }
+                        }
+                    },
+                    onBack = onBack,
+                )
+            } else {
+                LoadingScreen()
+            }
+    }
+    // What a destination's own screen draws inside the navigation host: its
+    // list in a narrow window; in a wide one the filler of the empty content
+    // column (the list is in the list column then).
+    val rootContent: @Composable (String, @Composable () -> Unit) -> Unit = { tab, list ->
+        val d = drawingNow.value
+        val filler = d.filler.takeIf { shellNow.value.tab == tab }
+        when {
+            filler == me.lakko.app.ui.shell.RootFiller.SELECT_CHAT ->
+                me.lakko.app.ui.shell.SelectChatHint(me.lakko.app.l10n.t("chats.empty.select"))
+            filler == me.lakko.app.ui.shell.RootFiller.PROFILE -> profileBody(null)
+            filler == me.lakko.app.ui.shell.RootFiller.EMPTY ->
+                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            d.listInHost && listSettledNow.value ->
+                listStates.SaveableStateProvider("list:$tab") { list() }
+            else -> Box(modifier = Modifier.fillMaxSize())
+        }
+    }
+
     Scaffold(
         // Each screen pads by its own Scaffold; the shell contributes only the
         // tab bar (whose height is consumed below so a screen's Scaffold does
         // not add the navigation-bar inset a second time).
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (showTabs) {
+            if (drawing.bottomBar) {
                 // docs/ux/identity-recovery.md 17.5 - while a new device of
                 // the account is pending, the Settings destination carries
                 // the attention badge.
@@ -2803,11 +3213,83 @@ private fun SessionRoot(
             }
         },
     ) { padding ->
-        Column(
+        androidx.compose.foundation.layout.BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding),
+        ) {
+        val shellWidthDp = maxWidth.value.toInt()
+        androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxSize()) {
+            // Section 9.2 — the rail replaces the tab bar in a wide window and
+            // stays while a conversation is open.
+            if (drawing.rail) {
+                val railDeviceNotice by me.lakko.app.devices.NewDeviceNotices.view.collectAsStateWithLifecycle()
+                val railProfileRevision by me.lakko.app.profile.OwnProfileStore.revision
+                    .collectAsStateWithLifecycle()
+                val railSecrets = identitySecrets
+                val railOwnProfile = remember(railSecrets?.accountId, railProfileRevision) {
+                    railSecrets?.let { me.lakko.app.profile.OwnProfileStore.load(chatRepository.context, it.accountId) }
+                }
+                val railUsername = account.username.takeIf { it.isNotBlank() }
+                val settingsLabel = me.lakko.app.l10n.t("nav.settings")
+                me.lakko.app.ui.shell.LakkoNavRail(
+                    destinations = Tabs.map { tab ->
+                        val label = me.lakko.app.l10n.t(tab.labelKey)
+                        val attention = tab.route == Routes.SETTINGS && railDeviceNotice.attention
+                        val waiting = if (tab.route == Routes.CONTACTS) requestsWaiting else 0
+                        me.lakko.app.ui.shell.RailDestination(
+                            route = tab.route,
+                            label = label,
+                            spokenName = if (attention) {
+                                "$label, ${me.lakko.app.l10n.t("nav.settings.attention_a11y")}"
+                            } else {
+                                label
+                            },
+                            icon = tab.icon,
+                            selectedIcon = tab.selectedIcon,
+                            badge = when {
+                                attention -> { { me.lakko.app.ui.devices.AttentionBadge() } }
+                                waiting > 0 -> { { me.lakko.app.ui.chat.UnreadBadge(count = waiting, muted = false) } }
+                                else -> null
+                            },
+                        )
+                    },
+                    selectedRoute = shellState.tab,
+                    onSelect = { route -> navController.navigateToTab(route) },
+                    ownAvatar = {
+                        val name = railOwnProfile?.displayName ?: railUsername.orEmpty()
+                        me.lakko.app.ui.components.LakkoAvatar(
+                            name = name,
+                            seed = railUsername ?: name,
+                            size = 40.dp,
+                            avatar = railOwnProfile?.avatar,
+                        )
+                    },
+                    ownAvatarLabel = if (railUsername != null) "@$railUsername · $settingsLabel" else settingsLabel,
+                    onOwnAvatar = {
+                        navController.navigateClearingTo(Routes.SETTINGS)
+                        navController.navigate(Routes.PROFILE) {
+                            popUpTo(Routes.SETTINGS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    railA11yLabel = me.lakko.app.l10n.t("nav.rail_a11y"),
+                )
+            }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .then(
+                    if (drawing.rail) {
+                        Modifier.consumeWindowInsets(
+                            WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Start),
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             // The notices at the top of the app. The strip carries the
             // status-bar inset and the NavHost consumes it, so nothing here
@@ -2820,121 +3302,87 @@ private fun SessionRoot(
                     banners?.invoke()
                 }
             }
-            // ADR-0087 sections 5.1 and 6 — Subscribe pressed on a public
-            // channel found by its record (a search result, a Discover card):
-            // one path, so both open the channel subscribed, under the
-            // record's name, reading at once under its read key.
-            val openPressedChannelSubscribe: (String, String, String) -> Unit = { id, handle, name ->
-                val held = channelsState.channels.value.any { it.id == id }
-                navController.navigate(
-                    if (held) Routes.channel(id) else Routes.channelSubscribe(id, handle, pressed = true, name = name),
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (topStrip) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
+            ) {
+            // Section 9.2 — the list column of Chats, Contacts and Settings in
+            // a wide window, beside the content column.
+            val listTab = drawing.listColumn
+            if (listTab != null) {
+                val listWidthDp = me.lakko.app.ui.shell.splitListWidthDp(
+                    windowWidthDp = shellWidthDp,
+                    settings = listTab == Routes.SETTINGS,
                 )
+                // The destination's own entry owns the list's view models in
+                // both drawings, so a width change keeps them.
+                val listOwner = backStack.lastOrNull { it.destination.route == listTab }
+                Box(
+                    modifier = Modifier
+                        .width(listWidthDp.dp)
+                        .fillMaxHeight(),
+                ) {
+                    if (listSettled && listOwner != null) {
+                        androidx.compose.runtime.key(listTab) {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides listOwner,
+                                me.lakko.app.ui.shell.LocalSelectedConversationId provides
+                                    me.lakko.app.ui.shell.selectedConversationId(shellState.openItemRoute),
+                                // navigation.md 9.2 — the chosen Settings section drawn
+                                // selected in the list (as on iOS).
+                                me.lakko.app.ui.settings.LocalSelectedSettingsSection provides
+                                    shellState.openItemRoute.takeIf { listTab == Routes.SETTINGS },
+                            ) {
+                                listStates.SaveableStateProvider("list:$listTab") {
+                                    when (listTab) {
+                                        Routes.CHATS -> chatsListBody()
+                                        Routes.CONTACTS -> contactsListBody()
+                                        Routes.SETTINGS -> settingsListBody()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                androidx.compose.material3.VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                me.lakko.app.ui.shell.LocalContentColumnRootEntryId provides drawing.contentColumnRootEntryId,
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.CHATS,
-                modifier = if (topStrip) {
-                    Modifier.consumeWindowInsets(WindowInsets.statusBars)
-                } else {
-                    Modifier
-                },
             ) {
                 // docs/ux/navigation.md section 2 — ONE list: one-to-one
                 // chats, groups and channels, ordered by the shared rule in
                 // `crates/lakko-ui-rules`. A tap is routed by the ROW's kind,
                 // which is the only thing that kind is carried for.
                 composable(Routes.CHATS) {
-                    // docs/ux/identity-recovery.md 17.5 (amended 2026-10-29) -
-                    // "A device was added to your account" is no longer a card
-                    // here: it is a notification, the badge on Settings and
-                    // the highlighted rows in Settings > Devices.
-                    androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxSize()) {
-                    // UX 18.4 - the session that took the account back.
-                    me.lakko.app.ui.devices.RecallDoneLine(repository = authRepository)
-                    // UX 18.3 - a kept device after the account keys were
-                    // changed on another one: `Updating keys...`, then the
-                    // dismissible notice. Never a full-screen state.
-                    me.lakko.app.ui.devices.KeysRotatedNotice(
-                        repository = authRepository,
-                        onShowPhrase = { navController.navigate(Routes.RECOVERY) { launchSingleTop = true } },
-                    )
-                    val invitedAll by contactsRepository.invited.collectAsStateWithLifecycle()
-                    val contactsNow by contactsRepository.state.collectAsStateWithLifecycle()
-                    val invitedShown = remember(invitedAll, contactsNow.accepted) {
-                        me.lakko.app.contacts.PendingContacts.shown(
-                            invitedAll,
-                            contactsNow.accepted.mapTo(HashSet()) { me.lakko.app.auth.base64Encode(it.request.fromPubkey) },
-                        )
-                    }
-                    ChatListScreen(
-                        modifier = Modifier.weight(1f),
-                        repository = chatRepository,
-                        onOpenThread = { hex -> navController.navigate(Routes.chat(hex)) },
-                        onOpenChannel = { id -> navController.navigate(Routes.channel(id)) },
-                        onNewChat = { navController.navigate(Routes.NEW_CHAT) },
-                        onCreateGroup = { navController.navigate(Routes.NEW_GROUP) },
-                        onCreateChannel = { navController.navigate(Routes.CHANNEL_NEW) },
-                        onShowSuspension = { authRepository.suspensionShowScreen() },
-                        // A tap on a search result opens the channel's page;
-                        // it subscribes nobody.
-                        onSubscribeToChannel = { id, handle ->
-                            val held = channelsState.channels.value.any { it.id == id }
-                            navController.navigate(
-                                if (held) Routes.channel(id) else Routes.channelSubscribe(id, handle, pressed = false),
-                            )
-                        },
-                        // ADR-0087 section 5.1 — the card's Subscribe: a
-                        // press, so the channel opens subscribed, under the
-                        // name the card read.
-                        onSubscribeChannelPressed = openPressedChannelSubscribe,
-                        // Only the plain lookup row (no people search wired)
-                        // reaches this; the people search sends the request
-                        // from its own row (who-can-find-me.md section 6.1).
-                        channels = channelsState,
-                        deviceGroupSync = deviceGroupSync,
-                        // ADR-0079 — the people added through their invite
-                        // link, listed at once.
-                        invited = invitedShown,
-                        onOpenPendingChat = { hex -> navController.navigate(Routes.pendingChat(hex)) },
-                        // docs/ux/identity-recovery.md 7.2.
-                        restoredChats = restoredChatsHint(chatRepository),
-                        onOpenContacts = { navController.navigateToTab(Routes.CONTACTS) },
-                        // docs/ux/chat-folders.md — the editor and Settings >
-                        // Chat folders are pushed destinations.
-                        onEditFolder = { id -> navController.navigate(Routes.folderEdit(id, null)) },
-                        onNewFolder = { row ->
-                            navController.navigate(
-                                Routes.folderEdit(null, row?.let { me.lakko.app.chat.refOf(it) }),
-                            )
-                        },
-                        onOpenFolderSettings = { navController.navigate(Routes.FOLDERS) },
-                        // docs/ux/saved-messages-and-file-lifetime.md section 3.
-                        onOpenSaved = { navController.navigate(Routes.SAVED) },
-                        // docs/ux/calls.md section 2.1.1 — a muted
-                        // conversation's call never takes the screen over, so
-                        // the list offers it on that chat's own row instead.
-                        callHost = me.lakko.app.calls.AppCallHost.instance,
-                        // docs/ux/who-can-find-me.md section 6.1 — people in
-                        // the search field, local and network.
-                        peopleSearch = peopleSearch,
-                        onOpenContact = { keyB64 ->
-                            val key = runCatching { java.util.Base64.getDecoder().decode(keyB64) }.getOrNull()
-                            val chat = key?.let { k ->
-                                contactsRepository.state.value.accepted
-                                    .firstOrNull { it.request.fromPubkey.contentEquals(k) }?.groupIdHex
-                            }
-                            if (chat != null) {
-                                navController.navigate(Routes.chat(chat))
-                            } else {
-                                navController.navigateToTab(Routes.CONTACTS)
-                            }
-                        },
-                    )
-                    }
+                    rootContent(Routes.CHATS) { chatsListBody() }
                 }
                 // `docs/ux/feed.md` — the ranked feed of group messages and
                 // channel posts (ADR-0063).
                 composable(Routes.FEED) {
+                    // docs/ux/navigation.md 9.2 — in a wide window one column
+                    // at most 720 wide, centred between the rail and the end
+                    // edge (web `--content-w`).
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+                    ) {
+                    Box(
+                        modifier = if (drawingNow.value.rail) {
+                            Modifier.widthIn(max = FEED_MAX_WIDTH_DP.dp).fillMaxHeight()
+                        } else {
+                            Modifier.fillMaxSize()
+                        },
+                    ) {
                     me.lakko.app.ui.feed.FeedScreen(
                         chatRepository = chatRepository,
                         channels = channelsState,
@@ -2948,9 +3396,9 @@ private fun SessionRoot(
                             },
                         onOpenGroupMessage = { hex, messageId ->
                             me.lakko.app.chat.PendingMessageJump.publish(hex, messageId)
-                            navController.navigate(Routes.chat(hex))
+                            openInChats(Routes.chat(hex))
                         },
-                        onOpenChannel = { id -> navController.navigate(Routes.channel(id)) },
+                        onOpenChannel = { id -> openInChats(Routes.channel(id)) },
                         onGoToChats = { navController.navigateToTab(Routes.CHATS) },
                         channelsClient = channelsClient,
                         // ADR-0059 — a card whose handle was verified: the same
@@ -2970,6 +3418,8 @@ private fun SessionRoot(
                         // chat's own picker.
                         onForward = { navController.navigate(Routes.FORWARD) },
                     )
+                    }
+                    }
                 }
                 composable(Routes.FEED_IMPORT) {
                     val fragment = remember {
@@ -3123,28 +3573,7 @@ private fun SessionRoot(
                     )
                 }
                 composable(Routes.CONTACTS) {
-                    val contactsVm: ContactsViewModel = viewModel(
-                        factory = singletonViewModelFactory {
-                            ContactsViewModel(
-                                repo = contactsRepository,
-                                chatRepo = chatRepository,
-                            )
-                        },
-                    )
-                    ContactsScreen(
-                        viewModel = contactsVm,
-                        onOpenContact = { key -> navController.navigate(Routes.contact(key)) },
-                        onOpenChat = { hex -> navController.navigate(Routes.chat(hex)) },
-                        onOpenPendingChat = { hex -> navController.navigate(Routes.pendingChat(hex)) },
-                        // docs/ux/who-can-find-me.md section 6.1 — the same
-                        // people search as the Chats field, people only.
-                        peopleSearch = peopleSearch,
-                        // A scanned /i/, /g/ or /c/ link takes the route an
-                        // opened app link takes.
-                        onScannedLink = { link -> inviteIntake.publishLink(link) },
-                        channelsState = channelsState,
-                        channelsClient = channelsClient,
-                    )
+                    rootContent(Routes.CONTACTS) { contactsListBody() }
                 }
                 // docs/ux/navigation.md section 5 — Calls: recent calls across
                 // every conversation, newest first, read off the index written
@@ -3157,7 +3586,7 @@ private fun SessionRoot(
                     me.lakko.app.ui.calls.CallsHost(
                         repository = chatRepository,
                         onOpenConversation = { hex ->
-                            navController.navigate(Routes.chat(hex))
+                            openInChats(Routes.chat(hex))
                         },
                         onCallBack = { hex, video ->
                             // The same just-in-time permission gate every call
@@ -3173,6 +3602,26 @@ private fun SessionRoot(
                             }
                         },
                         identitySecrets = { authRepository.identitySecrets.value },
+                    )
+                }
+                // navigation.md 9.2 — the Contacts invite links panel as a page
+                // of the wide content column, on the Contacts list's own view
+                // model so both show one state.
+                composable(Routes.INVITE_LINKS) { entry ->
+                    val contactsEntry = remember(entry) {
+                        runCatching { navController.getBackStackEntry(Routes.CONTACTS) }.getOrNull()
+                    }
+                    val contactsVm: ContactsViewModel = viewModel(
+                        viewModelStoreOwner = contactsEntry ?: entry,
+                        factory = singletonViewModelFactory {
+                            ContactsViewModel(repo = contactsRepository, chatRepo = chatRepository)
+                        },
+                    )
+                    me.lakko.app.ui.contacts.ContactsInviteLinksPage(
+                        viewModel = contactsVm,
+                        onBack = { navController.popBackStackIfCurrent(entry) },
+                        channelsState = channelsState,
+                        channelsClient = channelsClient,
                     )
                 }
                 composable(Routes.CONTACT_DETAIL) { entry ->
@@ -3204,7 +3653,9 @@ private fun SessionRoot(
                         // from the list there is nothing to pop to, so push.
                         onOpenChat = { hex ->
                             if (!navController.popBackStack(Routes.chat(hex), inclusive = false)) {
-                                navController.navigate(Routes.chat(hex))
+                                // navigation.md 9.2 — wide: `Message` switches
+                                // to Chats with the conversation open.
+                                openInChats(Routes.chat(hex))
                             }
                         },
                         // ADR-0045 UX 6.2 — the core's own predicate, read the
@@ -3247,50 +3698,7 @@ private fun SessionRoot(
                     )
                 }
                 composable(Routes.SETTINGS) {
-                    val secrets = identitySecrets
-                    // ADR-0048 section 4a — the name may change on another of
-                    // the account's devices: re-read on every store write.
-                    val ownProfileRevision by me.lakko.app.profile.OwnProfileStore.revision
-                        .collectAsStateWithLifecycle()
-                    val ownProfile = remember(secrets?.accountId, ownProfileRevision) {
-                        secrets?.let { me.lakko.app.profile.OwnProfileStore.load(chatRepository.context, it.accountId) }
-                    }
-                    val quickReactionScope = androidx.compose.runtime.rememberCoroutineScope()
-                    SettingsScreen(
-                        displayName = ownProfile?.displayName,
-                        ownAvatar = ownProfile?.avatar,
-                        username = account.username.takeIf { it.isNotBlank() },
-                        onOpenProfile = { navController.navigate(Routes.PROFILE) },
-                        onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
-                        onDeleteAccount = { navController.navigate(Routes.DELETE_ACCOUNT) },
-                        onOpenPassword = { navController.navigate(Routes.PASSWORD) },
-                        onOpenDevices = { navController.navigate(Routes.DEVICES) },
-                        onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
-                        onOpenAntiCensorship = { navController.navigate(Routes.ANTI_CENSORSHIP) },
-                        onOpenChannelsIShare = { navController.navigate(Routes.CHANNELS_I_SHARE) },
-                        onOpenLanguage = { navController.navigate(Routes.LANGUAGE) },
-                        onOpenTextSize = { navController.navigate(Routes.TEXT_SIZE) },
-                        onOpenSupport = { navController.navigate(Routes.DONATIONS) },
-                        onOpenSupporters = { navController.navigate(Routes.SUPPORTERS) },
-                        onOpenChatFolders = { navController.navigate(Routes.FOLDERS) },
-                        onLogout = logout,
-                        onForgetDevice = forgetDevice,
-                        onOpenWhoCanFindMe = { navController.navigate(Routes.WHO_CAN_FIND_ME) },
-                        onOpenBlockedPeople = { navController.navigate(Routes.BLOCKED_PEOPLE) },
-                        onOpenYourReports = { navController.navigate(Routes.YOUR_REPORTS) },
-                        onSetQuickReaction = { emoji ->
-                            quickReactionScope.launch { runCatching { deviceGroupSync.setQuickReaction(emoji) } }
-                        },
-                        accountProtection = {
-                            me.lakko.app.ui.auth.AccountProtectionSection(
-                                repository = authRepository,
-                                onOpenRecoveryEmail = { navController.navigate(Routes.RECOVERY_EMAIL) },
-                                onOpenSavePhrase = { navController.navigate(Routes.SAVE_PHRASE) },
-                                onOpenShowPhrase = { navController.navigate(Routes.RECOVERY) },
-                                onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
-                            )
-                        },
-                    )
+                    rootContent(Routes.SETTINGS) { settingsListBody() }
                 }
                 // ADR-0075 / UX 19.2 - Settings > Account > Recovery email.
                 composable(Routes.RECOVERY_EMAIL) {
@@ -3580,88 +3988,7 @@ private fun SessionRoot(
                 }
 
                 composable(Routes.PROFILE) {
-                    // ADR-0048 UX §4 — Settings -> Profile. Keyed on the raw account
-                    // id from the live session secrets; a save persists the own
-                    // profile and republishes it into every group.
-                    val secrets = identitySecrets
-                    if (secrets != null) {
-                        val ctx = chatRepository.context
-                        val accountId = secrets.accountId
-                        val ownProfileRevision by me.lakko.app.profile.OwnProfileStore.revision
-                            .collectAsStateWithLifecycle()
-                        me.lakko.app.ui.profile.ProfileSettingsScreen(
-                            current = remember(accountId, ownProfileRevision) {
-                                me.lakko.app.profile.OwnProfileStore.load(ctx, accountId)
-                            },
-                            username = account.username.takeIf { it.isNotBlank() },
-                            repository = authRepository,
-                            deps = remember(accountId) {
-                                // docs/ux/profile-screen.md §5 — the three steps of Save.
-                                object : me.lakko.app.ui.profile.ProfileSaveDeps {
-                                    override suspend fun upload(
-                                        bytes: ByteArray,
-                                        mime: String,
-                                        side: Int,
-                                    ): me.lakko.app.profile.AvatarBlob {
-                                        val ref = me.lakko.app.chat.AttachmentBridge.encryptAndUpload(
-                                            bytes = bytes,
-                                            mime = mime,
-                                            name = null,
-                                        )
-                                        val blob = me.lakko.app.profile.avatarBlobOf(
-                                            ref.blobId,
-                                            ref.key,
-                                            ref.nonce,
-                                            bytes.size.toLong(),
-                                            side,
-                                        )
-                                        // The owner's own photo is never downloaded again.
-                                        me.lakko.app.avatar.AvatarImages.putOwn(ctx, blob, bytes)
-                                        return blob
-                                    }
-
-                                    override fun proofLive(): Boolean = authRepository.freshProofLive()
-
-                                    override suspend fun changeUsername(
-                                        newUsername: String,
-                                        recoveryAddress: String?,
-                                    ): me.lakko.app.auth.RenameResult =
-                                        authRepository.changeUsername(newUsername, recoveryAddress)
-
-                                    override fun publish(
-                                        name: String?,
-                                        avatar: me.lakko.app.profile.AvatarRefs?,
-                                    ) {
-                                        val session = (authRepository.state.value as? me.lakko.app.auth.AuthState.Session)
-                                            ?.account?.username?.takeIf { it.isNotBlank() }
-                                        val previous = me.lakko.app.profile.OwnProfileStore.load(ctx, accountId)?.avatar
-                                        val stored = me.lakko.app.profile.OwnProfileStore.update(ctx, accountId) { held ->
-                                            me.lakko.app.profile.applyOwnProfileChange(
-                                                current = held,
-                                                newName = name,
-                                                newAvatar = avatar,
-                                                username = held?.username ?: session,
-                                                nowMs = System.currentTimeMillis(),
-                                            )
-                                        }
-                                        if (stored) {
-                                            chatRepository.publishOwnProfileToAllGroups()
-                                            // ADR-0048 section 4a — and to the account's
-                                            // other devices, with the name's stored stamp.
-                                            me.lakko.app.reach.ReachManager.get(ctx).publishOwnProfileToDevices()
-                                            // ADR-0065 section 6 — a replaced or removed photo's
-                                            // blobs go from the server (retried when it fails).
-                                            val gone = me.lakko.app.profile.replacedAvatarBlobs(previous, avatar)
-                                            if (gone.isNotEmpty()) me.lakko.app.storage.BlobLifetime.delete(ctx, gone)
-                                        }
-                                    }
-                                }
-                            },
-                            onBack = { navController.popBackStack() },
-                        )
-                    } else {
-                        LoadingScreen()
-                    }
+                    profileBody { navController.popBackStack() }
                 }
                 for (route in listOf(Routes.PASSKEYS, Routes.DELETE_ACCOUNT)) {
                     composable(route) {
@@ -3965,9 +4292,22 @@ private fun SessionRoot(
                     )
                 }
             }
+            }
+            }
+            }
+        }
+        }
         }
     }
 }
+
+/** `docs/ux/navigation.md` 9.2 — the Feed column's width in a wide window
+ *  (web `--content-w`). */
+private const val FEED_MAX_WIDTH_DP: Int = 720
+
+/** `docs/ux/navigation.md` 9.2 — the signed-out screens' width in a wide
+ *  window (chosen). */
+private const val SIGNED_OUT_MAX_WIDTH_DP: Int = 480
 
 /** App-level receive loop: DS long-poll budget per pass. */
 private const val APP_LONG_POLL_SECS: Int = 30
@@ -3998,6 +4338,10 @@ private object Routes {
     const val SETTINGS = "settings"
     val TOP_LEVEL: Set<String> = setOf(CHATS, FEED, CONTACTS, CALLS, SETTINGS)
 
+    /** `docs/ux/navigation.md` section 9.2 — the invitation landing pages
+     *  stay full window in both layouts (no rail, no list column). */
+    val FULL_WINDOW: Set<String> by lazy { setOf(INVITE, GROUP_JOIN) }
+
     /** `docs/ux/feed.md` section 4.1 — a shared feed; the rule rides the
      *  [me.lakko.app.ui.feed.FeedImportIntake] slot, not the route. */
     const val FEED_IMPORT = "feed_import"
@@ -4026,27 +4370,27 @@ private object Routes {
     /** ADR-0087 section 12.1 — a channel's info screen (the Manage page is gone). */
     const val CHANNEL_INFO = "channel/{channelId}/info"
     fun channelInfo(channelId: String): String = "channel/$channelId/info"
-    const val PROFILE = "settings/profile"
-    const val WHO_CAN_FIND_ME = "settings/privacy/who-can-find-me"
-    const val BLOCKED_PEOPLE = "settings/privacy/blocked"
-    const val YOUR_REPORTS = "settings/privacy/reports"
-    const val PASSKEYS = "settings/passkeys"
-    const val DELETE_ACCOUNT = "settings/delete-account"
-    const val PASSWORD = "settings/password"
-    const val DEVICES = "settings/devices"
+    const val PROFILE = me.lakko.app.ui.settings.SettingsSectionRoutes.PROFILE
+    const val WHO_CAN_FIND_ME = me.lakko.app.ui.settings.SettingsSectionRoutes.WHO_CAN_FIND_ME
+    const val BLOCKED_PEOPLE = me.lakko.app.ui.settings.SettingsSectionRoutes.BLOCKED_PEOPLE
+    const val YOUR_REPORTS = me.lakko.app.ui.settings.SettingsSectionRoutes.YOUR_REPORTS
+    const val PASSKEYS = me.lakko.app.ui.settings.SettingsSectionRoutes.PASSKEYS
+    const val DELETE_ACCOUNT = me.lakko.app.ui.settings.SettingsSectionRoutes.DELETE_ACCOUNT
+    const val PASSWORD = me.lakko.app.ui.settings.SettingsSectionRoutes.PASSWORD
+    const val DEVICES = me.lakko.app.ui.settings.SettingsSectionRoutes.DEVICES
     const val DEVICES_ADD = "settings/devices/add"
-    const val RECOVERY = "settings/recovery"
-    const val RECOVERY_EMAIL = "settings/recovery_email"
-    const val SAVE_PHRASE = "settings/save_phrase"
-    const val ANTI_CENSORSHIP = "settings/anti_censorship"
-    const val CHANNELS_I_SHARE = "settings/channels_i_share"
-    const val LANGUAGE = "settings/language"
-    const val TEXT_SIZE = "settings/text-size"
+    const val RECOVERY = me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY
+    const val RECOVERY_EMAIL = me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY_EMAIL
+    const val SAVE_PHRASE = me.lakko.app.ui.settings.SettingsSectionRoutes.SAVE_PHRASE
+    const val ANTI_CENSORSHIP = me.lakko.app.ui.settings.SettingsSectionRoutes.ANTI_CENSORSHIP
+    const val CHANNELS_I_SHARE = me.lakko.app.ui.settings.SettingsSectionRoutes.CHANNELS_I_SHARE
+    const val LANGUAGE = me.lakko.app.ui.settings.SettingsSectionRoutes.LANGUAGE
+    const val TEXT_SIZE = me.lakko.app.ui.settings.SettingsSectionRoutes.TEXT_SIZE
     /** `docs/ux/supporters.md` section 2.2. */
-    const val SUPPORTERS = "settings/supporters"
-    const val DONATIONS = "settings/donations"
+    const val SUPPORTERS = me.lakko.app.ui.settings.SettingsSectionRoutes.SUPPORTERS
+    const val DONATIONS = me.lakko.app.ui.settings.SettingsSectionRoutes.DONATIONS
     /** docs/ux/chat-folders.md section 4. */
-    const val FOLDERS = "settings/folders"
+    const val FOLDERS = me.lakko.app.ui.settings.SettingsSectionRoutes.FOLDERS
     const val SAVED = "chats/saved"
     /** The folder editor; both arguments are hex (URL-safe by construction). */
     const val FOLDER_EDIT = "folder_edit?folder={folder}&prefill={prefill}"
@@ -4074,6 +4418,9 @@ private object Routes {
     }
     /** The contact detail; `key` is the base64url signature key (URL-safe by construction). */
     const val CONTACT_DETAIL = "contact/{key}"
+    /** `docs/ux/navigation.md` 9.2 — the invite links panel in the wide
+     *  Contacts content column. */
+    const val INVITE_LINKS = "contacts/invite_links"
     fun contact(key: String): String = "contact/$key"
     const val SAFETY_NUMBER = "contact/{key}/safety"
     fun safetyNumber(key: String): String = "contact/$key/safety"
@@ -4087,6 +4434,15 @@ private object Routes {
     fun groupJoin(link: me.lakko.app.chat.GroupJoinLink): String =
         "group_join/${android.net.Uri.encode(me.lakko.app.chat.composeGroupJoinArgument(link))}"
 }
+
+/** `docs/ux/navigation.md` section 9.2 — the destinations with a list
+ *  column in a wide window, and what their content column shows when
+ *  nothing is open. Feed and Calls are one pane in both layouts. */
+private val ShellListTabs: Map<String, me.lakko.app.ui.shell.RootFiller> = mapOf(
+    Routes.CHATS to me.lakko.app.ui.shell.RootFiller.SELECT_CHAT,
+    Routes.CONTACTS to me.lakko.app.ui.shell.RootFiller.EMPTY,
+    Routes.SETTINGS to me.lakko.app.ui.shell.RootFiller.PROFILE,
+)
 
 private data class TabSpec(
     val route: String,
@@ -4224,6 +4580,17 @@ private fun AnonRoot(
         }
     }
 
+    // docs/ux/navigation.md 9.2 — the signed-out screens stay full window;
+    // in a wide one their phone layout is centred at most 480 wide.
+    val wideAnon = me.lakko.app.ui.shell.rememberWideWindow()
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+    Box(
+        modifier = if (wideAnon) {
+            Modifier.widthIn(max = SIGNED_OUT_MAX_WIDTH_DP.dp).fillMaxHeight()
+        } else {
+            Modifier.fillMaxSize()
+        },
+    ) {
     NavHost(navController = nav, startDestination = AnonRoutes.WELCOME) {
         composable(AnonRoutes.WELCOME) {
             me.lakko.app.ui.auth.WelcomeScreen(
@@ -4282,6 +4649,8 @@ private fun AnonRoot(
                 onBack = { nav.popBackStack() },
             )
         }
+    }
+    }
     }
 }
 

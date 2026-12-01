@@ -94,7 +94,7 @@ public fun <T> LakkoPicker(
     }
     if (open) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { open = false }, sheetState = sheetState) {
+        ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = { open = false }, sheetState = sheetState) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -52,6 +52,7 @@ pub mod pin_order;
 pub mod reaction;
 pub mod ring;
 pub mod speaking;
+pub mod split_layout;
 pub mod subscribers;
 pub mod translation;
 pub mod visibility;

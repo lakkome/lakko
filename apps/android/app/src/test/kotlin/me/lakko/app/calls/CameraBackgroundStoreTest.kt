@@ -187,15 +187,13 @@ class CameraBackgroundStoreTest {
     }
 
     @Test
-    fun `a tablet is a smallest width of 600 dp or more`() {
-        assertFalse(backgroundPicturesAllowed(320))
-        assertFalse(backgroundPicturesAllowed(599))
-        assertTrue(backgroundPicturesAllowed(600))
-        assertTrue(backgroundPicturesAllowed(840))
+    fun `pictures follow the wide window, not the device`() {
+        assertFalse(backgroundPicturesAllowed(false))
+        assertTrue(backgroundPicturesAllowed(true))
     }
 
     @Test
-    fun `on a phone a stored picture reads as blur and a picture is never chosen`() {
+    fun `in a narrow window a stored picture reads as blur and the stored choice is kept`() {
         val accounts = Accounts()
         accounts.of(account).text = "builtin:beach"
         val phone = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { accounts.of(it) }, picturesAllowed = { false })
@@ -203,9 +201,11 @@ class CameraBackgroundStoreTest {
         // Reading does not rewrite what is stored.
         assertEquals("builtin:beach", accounts.of(account).text)
 
+        // A photo picked before the window narrowed is saved as picked and
+        // reads as the blur while narrow.
         phone.select(BackgroundSelection.Photo("t1_aa"))
         assertEquals(BackgroundSelection.Blur(false), phone.current())
-        assertEquals("blur", accounts.of(account).text)
+        assertEquals("photo:t1_aa", accounts.of(account).text)
 
         phone.select(BackgroundSelection.Blur(strong = true))
         assertEquals(BackgroundSelection.Blur(true), phone.current())
@@ -213,6 +213,28 @@ class CameraBackgroundStoreTest {
         accounts.of(account).text = "photo:t1_aa"
         val tablet = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { accounts.of(it) }, picturesAllowed = { true })
         assertEquals(BackgroundSelection.Photo("t1_aa"), tablet.current())
+    }
+
+    @Test
+    fun `a width change switches picture and blur without touching the stored choice`() {
+        val accounts = Accounts()
+        accounts.of(account).text = "builtin:lake"
+        var wide = true
+        val holder = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { accounts.of(it) }, picturesAllowed = { wide })
+        assertEquals(BackgroundSelection.Preset("lake"), holder.current())
+        val generation = holder.generation
+
+        wide = false
+        holder.refresh()
+        assertEquals(BackgroundSelection.Blur(false), holder.selection.value)
+        assertEquals(BackgroundSelection.Blur(false), holder.current())
+
+        wide = true
+        holder.refresh()
+        assertEquals(BackgroundSelection.Preset("lake"), holder.selection.value)
+        // Not a choice: the processing is not restarted, nothing is written.
+        assertEquals(generation, holder.generation)
+        assertEquals("builtin:lake", accounts.of(account).text)
     }
 
     @Test

@@ -79,7 +79,7 @@ public fun LakkoMenu(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scheme = MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismissRequest, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

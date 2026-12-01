@@ -121,7 +121,7 @@ internal fun EmojiPickerSheet(
     var tab by remember { mutableStateOf(0) }
     if (!gifAvailable && tab == 1) tab = 0
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss, sheetState = sheetState) {
         val sheetLabel = t(
             when {
                 mode == PickerMode.REACTION -> "chat.emoji.choose_reaction"

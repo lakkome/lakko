@@ -447,6 +447,7 @@ internal fun AllowedReactionsScreen(
     }
     val leave: () -> Unit = { if (changed) askLeave = true else onClose() }
     Dialog(onDismissRequest = leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         BackHandler(onBack = leave)
         Scaffold(
             topBar = {
@@ -536,6 +537,7 @@ internal fun AllowedReactionsScreen(
                     )
                 }
             }
+        }
         }
     }
     if (picking) {
@@ -637,6 +639,7 @@ private fun GroupTypeScreen(
         }
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         BackHandler(onBack = onClose)
         Scaffold(
             topBar = {
@@ -691,6 +694,7 @@ private fun GroupTypeScreen(
                     Text(t(if (saving) "profile.save.saving" else "common.save"))
                 }
             }
+        }
         }
     }
     if (confirm) {

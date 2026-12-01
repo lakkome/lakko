@@ -106,29 +106,41 @@ struct FeedScreen: View {
             }
         }
         .sheet(item: $model.sharing) { saved in
-            FeedShareSheet(saved: saved)
+            Group {
+                FeedShareSheet(saved: saved)
+            }
+            .lakkoSheetWidth()
         }
         .sheet(item: $model.importing) { request in
-            FeedImportScreen(model: model, request: request)
+            Group {
+                FeedImportScreen(model: model, request: request)
+            }
+            .lakkoSheetWidth()
         }
         .sheet(isPresented: $showingHidden) {
-            HiddenFromFeedsSheet(model: model, reading: model.reading)
+            Group {
+                HiddenFromFeedsSheet(model: model, reading: model.reading)
+            }
+            .lakkoSheetWidth()
         }
         .sheet(
             isPresented: Binding(
                 get: { model.forwarding != nil },
                 set: { open in if !open { model.forwarding = nil } })
         ) {
-            if let ref = model.forwarding {
-                ForwardPickerScreen(
-                    rows: model.forwardTargets(),
-                    onPick: { row in
-                        Task { @MainActor in
-                            if await model.forward(ref, to: row.id) { onOpenConversation(row.id) }
-                        }
-                    },
-                    onCancel: { model.forwarding = nil })
+            Group {
+                if let ref = model.forwarding {
+                    ForwardPickerScreen(
+                        rows: model.forwardTargets(),
+                        onPick: { row in
+                            Task { @MainActor in
+                                if await model.forward(ref, to: row.id) { onOpenConversation(row.id) }
+                            }
+                        },
+                        onCancel: { model.forwarding = nil })
+                }
             }
+            .lakkoSheetWidth()
         }
         .overlay(alignment: .bottom) { toast }
         .onAppear {

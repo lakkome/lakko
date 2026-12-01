@@ -74,7 +74,10 @@ struct InviteLinksSheet: View {
             }
         }
         .sheet(item: $qrLink) { link in
-            LinkQrSheet(url: link.url, onDismiss: { qrLink = nil })
+            Group {
+                LinkQrSheet(url: link.url, onDismiss: { qrLink = nil })
+            }
+            .lakkoSheetWidth()
         }
         .task {
             now = Date()

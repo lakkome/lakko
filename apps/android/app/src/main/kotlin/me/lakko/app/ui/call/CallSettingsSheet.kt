@@ -103,7 +103,7 @@ internal fun CallSettingsSheet(
     onTurnCameraOnWithoutBackground: (() -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), 
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = LakkoDark.surface,

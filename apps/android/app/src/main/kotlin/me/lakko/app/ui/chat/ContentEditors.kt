@@ -96,6 +96,7 @@ internal fun ContentEditorScaffold(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                 Row(
@@ -124,6 +125,7 @@ internal fun ContentEditorScaffold(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) { content() }
             }
+        }
         }
     }
 }
@@ -169,6 +171,7 @@ private fun CompactEditorScaffold(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         // Edge to edge, so the footer button clears the navigation bar
         // through the safe-drawing padding below (see EdgeToEdgeDialogWindow).
         me.lakko.app.ui.call.EdgeToEdgeDialogWindow()
@@ -208,6 +211,7 @@ private fun CompactEditorScaffold(
                     Text(actionLabel, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
         }
     }
 }

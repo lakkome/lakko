@@ -29,8 +29,10 @@ The maintainer's decisions, 2026-12-01:
   nobody saw that the strip scrolled.
 - **A selected picture comes fourth**, right after `None`, `Blur` and `Strong
   blur`, so it is always in the row the collapsed picker shows.
-- **On a phone there are no picture backgrounds** (section 2.4): only `None`,
-  `Blur` and `Strong blur`. Tablets and computers keep the full picker.
+- **In a narrow window there are no picture backgrounds** (section 2.4): only
+  `None`, `Blur` and `Strong blur`. On iOS and Android the rule is the window
+  width (an iPad and the iPhone Duo's inner screen keep pictures, a phone and
+  a folded Duo do not); computers keep the full picker.
 - **The choice is filed under the signed-in account on this device** on every
   client (it was per browser on web and per phone on Android), and own photos
   are sealed under the device key on every client (they were plain files on
@@ -175,25 +177,42 @@ a photo from the library. After a pick:
 A picked file that cannot be read as a picture leaves the grid unchanged and
 shows under it: `This photo can't be used. Try another one.`
 
-### 2.4 On a phone (added 2026-12-01)
+### 2.4 In a narrow window (added 2026-12-01, amended the same day)
 
-The maintainer's decision of 2026-12-01: **on a phone the `Background` section
-offers only `None`, `Blur` and `Strong blur`**, one row of three tiles. No
-presets, no own photos, no `Add photo` tile and no `More` button. A stored
-picture choice (a preset or an own photo, stored before this rule)
-**reads as `Blur`**, so it
-still hides the room; the stored value itself is kept, not rewritten. Tablets
-and computers keep the full picker of section 2.1 and the own photos of
+The maintainer's decision of 2026-12-01: **in a narrow window the `Background`
+section offers only `None`, `Blur` and `Strong blur`**, one row of three
+tiles. No presets, no own photos, no `Add photo` tile and no `More` button. A
+stored picture choice (a preset or an own photo) **reads as `Blur`** there, so
+it still hides the room; the stored value itself is kept, not rewritten. A
+wide window keeps the full picker of section 2.1 and the own photos of
 section 2.3.
 
-How each client decides it is a phone (one place per client, nothing else
-asks):
+Amended the same day (maintainer): on iOS and Android the rule is the
+window, not the device. It is the wide rule of
+[`navigation.md`](navigation.md) section 9.1, read from the same one place
+per client: an iPad and the iPhone Duo's inner screen offer pictures; a phone,
+a folded Duo and a narrow Split View or multi-window pane offer blur only. An
+iPad was already allowed; what changes is the Duo's inner screen (it is an
+iPhone by device idiom) and a narrow pane on a tablet (it now offers blur
+only).
 
-| Client | Phone when |
+| Client | Pictures when |
 |---|---|
-| Web and desktop (`backgroundPicturesAllowed()`, `apps/web/src/calls/background-support.ts`) | The browser says it is mobile (`navigator.userAgentData.mobile`); otherwise when the main pointer is coarse (a finger) and the screen's shorter side is under 600 CSS px (`PHONE_SHORT_SIDE_MAX_PX`, chosen, not measured). An unknown fact reads as not a phone. A computer with a mouse or trackpad, the desktop app included, is not a phone |
-| iOS (`BackgroundPictures.allowed`) | `UIDevice.current.userInterfaceIdiom == .phone`; an iPad is not a phone |
-| Android (`backgroundPicturesAllowed`) | `smallestScreenWidthDp < 600` (`TABLET_MIN_SMALLEST_WIDTH_DP`); when it cannot be read, a phone |
+| Web and desktop (`backgroundPicturesAllowed()`, `apps/web/src/calls/background-support.ts`) | Unchanged: not when the browser says it is mobile (`navigator.userAgentData.mobile`), nor when the main pointer is coarse (a finger) and the screen's shorter side is under 600 CSS px (`PHONE_SHORT_SIDE_MAX_PX`, chosen, not measured). An unknown fact reads as allowed. A computer with a mouse or trackpad, the desktop app included, always offers them |
+| iOS (`BackgroundPictures.allowed`) | The window is wide: horizontal and vertical size class both `regular` (`navigation.md` 9.1). No longer the device idiom |
+| Android (`backgroundPicturesAllowed`) | The window is wide: width size class `MEDIUM` or `EXPANDED` and height size class not `COMPACT` (`navigation.md` 9.1). No longer `smallestScreenWidthDp` |
+
+Both axes count because a phone in a landscape call is `regular` (a large
+iPhone) or `MEDIUM` (Android) wide but compact in height; width alone would
+offer pictures on a phone turned sideways.
+
+**The width changes during a call** (a Duo folds or unfolds, a pane is
+resized): with a picture chosen, narrowing switches the camera to `Blur`
+and widening back to the picture, at once and without stopping the camera;
+the stored choice is untouched. An open Settings sheet is laid out again: the
+picture tiles leave or come back, and while narrow the ring is on `Blur`. A
+system photo picker opened from `Add photo` before the change still saves the
+chosen photo; while the window is narrow it reads as `Blur`.
 
 ## 3. States
 
@@ -296,7 +315,7 @@ preview carries the spoken label `Your camera as the others see it`.
 | A stored choice, filed under the signed-in account on this device: `none`, `blur`, `strong-blur`, `builtin:<id>` (a preset), or `photo:<local id>`. Wiped with the account on the device. An unreadable value, or a preset id not in section 5, reads as `Blur` | Section 2.1: the choice holds across calls on this device. Per account because a `photo:` choice names one account's photo (2026-12-01; web stored it per browser and Android per phone until then) |
 | A per-device store of up to twelve photos, sealed under the device key, behind the account's store gate (ADR-0077) and wiped with the account on the device | Section 2.3; a photo of the person's home is personal data. Sealed on every client (2026-12-01; iOS kept plain files until then) |
 | The twelve preset pictures and thumbnails in each client's bundle | Section 5 |
-| Whether this device is a phone, decided on the device by one function per client | Section 2.4: a phone offers no pictures, and a stored picture reads as `Blur` there |
+| Whether the window is wide (iOS, Android: the one value of `navigation.md` 9.1) or the device a phone (web), decided on the device by one function per client and read again when the window changes | Section 2.4: a narrow window offers no pictures, and a stored picture reads as `Blur` there |
 | A processing stage between the camera and every camera sender, with a state the call screen reads: off, starting, working, failed | Section 3. Sits before the camera copies and before the frame encryption, so the server and the encryption are not touched |
 | Nothing on the wire, nothing on any server | The setting is never sent; the others receive an ordinary camera picture |
 

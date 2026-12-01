@@ -103,9 +103,9 @@ import uniffi.lakko_ffi_uniffi.BackgroundTileKind
  * `Background` in the call's Settings sheet (`docs/ux/call-backgrounds.md`
  * section 2): a 16:9 preview of the camera as the others see it (not
  * mirrored), a grid of choices six to a row that opens collapsed to its
- * first row with `More` / `Less` under it, and the hint. On a phone the
- * grid is the one row `None`, `Blur`, `Strong blur` (no pictures, maintainer
- * decision 2026-12-01; the switch is [backgroundPicturesAllowed]).
+ * first row with `More` / `Less` under it, and the hint. In a narrow window
+ * the grid is the one row `None`, `Blur`, `Strong blur` (no pictures,
+ * maintainer decision 2026-12-01; the switch is [backgroundPicturesAllowed]).
  *
  * A tap applies at once; there is no Save. With the camera off the camera
  * runs for the preview only while the section is on screen (nothing is
@@ -125,6 +125,13 @@ internal fun CallBackgroundSection(
     val context = LocalContext.current
     remember(context) { CameraBackgroundSetting.attach(context) }
     val selection by CameraBackgroundSetting.holder.selection.collectAsState()
+    // docs/ux/call-backgrounds.md 2.4 — the window's one wide value
+    // (navigation.md 9.1). A fold or a resize lays the section out again: the
+    // picture tiles leave or come back, and a stored picture reads as `Blur`
+    // while narrow (the ring follows), without touching what is stored.
+    val wideWindow by me.lakko.app.ui.shell.WindowLayout.wide.collectAsState()
+    val picturesAllowed = backgroundPicturesAllowed(wideWindow)
+    LaunchedEffect(picturesAllowed) { CameraBackgroundSetting.holder.refresh() }
     if (!CameraBackground.available) {
         // This device cannot run a background: no picker (UX section 3).
         // A choice stored anyway (an older build) keeps the camera from
@@ -148,8 +155,8 @@ internal fun CallBackgroundSection(
     val account = me.lakko.app.contacts.AcceptedContactsStore.boundAccountB64
     val store = remember(context) { BackgroundPhotoStore.onDevice(context) }
     var photosVersion by remember { mutableIntStateOf(0) }
-    val photos by produceState(emptyList<String>(), account, photosVersion) {
-        value = if (account == null || !backgroundPicturesAllowed(context)) {
+    val photos by produceState(emptyList<String>(), account, photosVersion, picturesAllowed) {
+        value = if (account == null || !picturesAllowed) {
             emptyList()
         } else {
             withContext(Dispatchers.IO) { store.list(account) }
@@ -204,9 +211,8 @@ internal fun CallBackgroundSection(
     // choice stored when the sheet opened: that picture comes fourth, and a
     // pick inside the open sheet moves only the selection ring
     // ([openSheetTiles]). Always opens collapsed to its first row. On a
-    // phone ([backgroundPicturesAllowed]) only `None`, `Blur` and `Strong
+    // narrow window ([backgroundPicturesAllowed]) only `None`, `Blur` and `Strong
     // blur`: no pictures, no `+`, no `More`.
-    val picturesAllowed = remember(context) { backgroundPicturesAllowed(context) }
     val openedWith = remember { selection }
     val tiles = remember(openedWith, photos, picturesAllowed) {
         openSheetTiles(openedWith, photos, picturesAllowed)

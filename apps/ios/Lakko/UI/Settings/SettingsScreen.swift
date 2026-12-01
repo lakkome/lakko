@@ -115,27 +115,26 @@ struct SettingsScreen: View {
         List {
             Section {
                 Button { onOpen(.profile) } label: {
-                    HStack(spacing: 12) {
-                        InitialsAvatar(
-                            name: displayName,
-                            // Hashed for the tint only; the id itself is never shown.
-                            identity: account.accountIdB64,
-                            size: 56,
-                            photo: .own
-                        )
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(displayName)
-                                .font(.headline)
-                                .foregroundStyle(Color.lakkoText)
-                            if !account.username.isEmpty {
-                                Text("@\(account.username)")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Color.lakkoTextMuted)
-                            }
+                    // The name and the username on one line each, never
+                    // broken mid-word: beside the avatar when they fit, under
+                    // it in the narrow list column of a wide window (240 to
+                    // 280 wide), shrunk a little and then shortened only if
+                    // even that is too narrow.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            headerAvatar
+                            headerNames.fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 8)
+                            headerChevron
                         }
-                        Spacer()
-                        LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                headerAvatar
+                                Spacer(minLength: 8)
+                                headerChevron
+                            }
+                            headerNames
+                        }
                     }
                     .padding(.vertical, 4)
                     .contentShape(Rectangle())
@@ -144,7 +143,7 @@ struct SettingsScreen: View {
             }
 
             Section(l10n.t("settings.section.account")) {
-                row(l10n.t("settings.section.profile"), icon: .personSquare) { onOpen(.profile) }
+                row(l10n.t("settings.section.profile"), icon: .personSquare, route: .profile) { onOpen(.profile) }
                 // UX 19.1 / 19.2 / 19.5 — its own view observes the centre,
                 // so this screen is not re-evaluated by it.
                 if let accountProtection {
@@ -157,12 +156,12 @@ struct SettingsScreen: View {
 
             // `docs/ux/who-can-find-me.md` section 2 — Privacy, after Profile.
             Section {
-                row(l10n.t("who_can_find_me.title"), icon: .person2Gear) {
+                row(l10n.t("who_can_find_me.title"), icon: .person2Gear, route: .whoCanFindMe) {
                     onOpen(.whoCanFindMe)
                 }
                 // ADR-0099 / UX 1.1, 2.3.
-                row(l10n.t("block.list.title"), icon: .personCircleXmark) { onOpen(.blockedPeople) }
-                row(l10n.t("report.list.title"), icon: .flag) { onOpen(.yourReports) }
+                row(l10n.t("block.list.title"), icon: .personCircleXmark, route: .blockedPeople) { onOpen(.blockedPeople) }
+                row(l10n.t("report.list.title"), icon: .flag, route: .yourReports) { onOpen(.yourReports) }
                 // ADR-0080 — per device, on by default.
                 Toggle(isOn: Binding(
                     get: { deviceCards.showCity },
@@ -181,16 +180,17 @@ struct SettingsScreen: View {
                 // Choosing a new password needs the login handle of a
                 // username, so a guest account has no row.
                 if !account.username.isEmpty {
-                    row(l10n.t("settings.password.title"), icon: .lock) { onOpen(.password) }
+                    row(l10n.t("settings.password.title"), icon: .lock, route: .password) { onOpen(.password) }
                 }
-                row(l10n.t("settings.passkeys.title"), icon: .passkey) { onOpen(.passkeys) }
+                row(l10n.t("settings.passkeys.title"), icon: .passkey, route: .passkeys) { onOpen(.passkeys) }
                 // UX 17.5 — carries the exclamation-mark badge while a device
                 // added to the account is pending here.
                 DevicesSettingsRow { onOpen(.devices) }
-                row(l10n.t("settings.recovery.title"), icon: .lifepreserver) { onOpen(.recoveryFactors) }
+                    .modifier(SettingsRowSelection(route: .devices))
+                row(l10n.t("settings.recovery.title"), icon: .lifepreserver, route: .recoveryFactors) { onOpen(.recoveryFactors) }
                 // ADR-0059 section 6 — every group the "Share my channels"
                 // switch is on in (docs/ux/feed.md 6.3).
-                row(l10n.t("discover.shared.title"), icon: .radiowaves) {
+                row(l10n.t("discover.shared.title"), icon: .radiowaves, route: .channelsIShare) {
                     onOpen(.channelsIShare)
                 }
             }
@@ -221,7 +221,7 @@ struct SettingsScreen: View {
             // `docs/ux/chat-folders.md` section 4 — between Notifications
             // (not a section on this client) and Appearance.
             Section {
-                row(l10n.t("settings.section.folders"), icon: .folder) { onOpen(.chatFolders(reorder: false)) }
+                row(l10n.t("settings.section.folders"), icon: .folder, route: .chatFolders(reorder: false)) { onOpen(.chatFolders(reorder: false)) }
             }
 
             Section {
@@ -267,33 +267,39 @@ struct SettingsScreen: View {
                 Text(l10n.t("settings.appearance.quick_reaction_sub"))
             }
             .sheet(isPresented: $choosingTextSize) {
-                NavigationStack {
-                    TextSizeScreen(raw: $chatTextSizeRaw)
-                        .navigationTitle(l10n.t("settings.text_size.title"))
+                Group {
+                    NavigationStack {
+                        TextSizeScreen(raw: $chatTextSizeRaw)
+                            .navigationTitle(l10n.t("settings.text_size.title"))
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button(l10n.t("common.done")) { choosingTextSize = false }
+                                }
+                            }
+                    }
+                    .presentationDetents([.medium, .large])
+                }
+                .lakkoSheetWidth()
+            }
+            .sheet(isPresented: $choosingQuickReaction) {
+                Group {
+                    NavigationStack {
+                        EmojiTab(onPick: { emoji in
+                            quickReaction.choose(emoji)
+                            choosingQuickReaction = false
+                        })
+                        .navigationTitle(l10n.t("settings.appearance.quick_reaction"))
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button(l10n.t("common.done")) { choosingTextSize = false }
+                                Button(l10n.t("common.done")) { choosingQuickReaction = false }
                             }
                         }
-                }
-                .presentationDetents([.medium, .large])
-            }
-            .sheet(isPresented: $choosingQuickReaction) {
-                NavigationStack {
-                    EmojiTab(onPick: { emoji in
-                        quickReaction.choose(emoji)
-                        choosingQuickReaction = false
-                    })
-                    .navigationTitle(l10n.t("settings.appearance.quick_reaction"))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(l10n.t("common.done")) { choosingQuickReaction = false }
-                        }
                     }
+                    .presentationDetents([.medium, .large])
                 }
-                .presentationDetents([.medium, .large])
+                .lakkoSheetWidth()
             }
 
             // UX spec `docs/ux/localization.md` section 1: a top-level row
@@ -313,6 +319,7 @@ struct SettingsScreen: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .modifier(SettingsRowSelection(route: .language))
             }
 
             Section {
@@ -326,7 +333,7 @@ struct SettingsScreen: View {
             }
 
             Section(l10n.t("settings.section.network")) {
-                row(l10n.t("settings.anti_censorship.title"), icon: .networkShield) {
+                row(l10n.t("settings.anti_censorship.title"), icon: .networkShield, route: .antiCensorship) {
                     onOpen(.antiCensorship)
                 }
             }
@@ -366,7 +373,7 @@ struct SettingsScreen: View {
                 }
                 // docs/ux/donations.md section 4 — the app's own donations
                 // screen (maintainer decision, 2026-11-16).
-                row(l10n.t("settings.about.support"), icon: .heart) {
+                row(l10n.t("settings.about.support"), icon: .heart, route: .donations) {
                     onOpen(.donations)
                 }
                 // The same row as web and Android, after the licence: static
@@ -390,7 +397,7 @@ struct SettingsScreen: View {
                 // ADR-0097 / `docs/ux/supporters.md` section 2.1 — only while
                 // a checked list with at least one name is held.
                 if supporters.showsRow {
-                    row(l10n.t("settings.about.supporters"), icon: .star) {
+                    row(l10n.t("settings.about.supporters"), icon: .star, route: .supporters) {
                         onOpen(.supporters)
                     }
                 }
@@ -477,12 +484,50 @@ struct SettingsScreen: View {
         }
         // UX 17.3 — the app's own dialog: it carries the proof block.
         .sheet(isPresented: $confirmingDelete) {
-            DeleteAccountDialog(viewModel: accountDeletion, onClose: { confirmingDelete = false })
-                .presentationDetents([.medium, .large])
+            Group {
+                DeleteAccountDialog(viewModel: accountDeletion, onClose: { confirmingDelete = false })
+                    .presentationDetents([.medium, .large])
+            }
+            .lakkoSheetWidth()
         }
     }
 
-    private func row(_ title: String, icon: LkIcon, action: @escaping () -> Void) -> some View {
+    private var headerAvatar: some View {
+        InitialsAvatar(
+            name: displayName,
+            // Hashed for the tint only; the id itself is never shown.
+            identity: account.accountIdB64,
+            size: 56,
+            photo: .own
+        )
+    }
+
+    private var headerNames: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(displayName)
+                .font(.headline)
+                .foregroundStyle(Color.lakkoText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if !account.username.isEmpty {
+                Text("@\(account.username)")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.lakkoTextMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .truncationMode(.middle)
+            }
+        }
+    }
+
+    private var headerChevron: some View {
+        LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
+            .foregroundStyle(Color.lakkoTextMuted)
+    }
+
+    private func row(
+        _ title: String, icon: LkIcon, route: TabRoute? = nil, action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             HStack {
                 Label(title, icon: icon)
@@ -494,6 +539,22 @@ struct SettingsScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(SettingsRowSelection(route: route))
+    }
+}
+
+/// `docs/ux/navigation.md` section 9.2 — in a wide window the section shown
+/// in the content column is drawn selected in the section list. Nothing is
+/// selected while Profile is only the filler, or in a narrow window.
+struct SettingsRowSelection: ViewModifier {
+    let route: TabRoute?
+    @Environment(\.lakkoSelectedSettingsRoute) private var selected
+
+    func body(content: Content) -> some View {
+        let isSelected = route != nil && route == selected
+        content
+            .listRowBackground(isSelected ? Color.lakkoSurfaceSelected : nil)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

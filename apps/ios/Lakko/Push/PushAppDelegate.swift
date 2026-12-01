@@ -70,20 +70,17 @@ public final class PushAppDelegate: NSObject, UIApplicationDelegate,
 
     // MARK: - Orientation
 
-    // TODO: Modernization - Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+)
-    // as the modern replacement for orientation locking via `supportedInterfaceOrientations`.
-    // This mask locks every scene to portrait unless `CallOrientation.allowsLandscape`, also
-    // on an iPhone Duo's inner screen and an iPad. The deployment target is iOS 17, so the
-    // lock would need an `@available(iOS 26, *)` override on a hosting view controller
-    // (the app has none of its own today) and this delegate method kept for iOS 17-25.
-    /// Portrait everywhere, except the call screen while a shared screen is on
-    /// the large place (ADR-0083, ``CallOrientation``). Info.plist lists the
-    /// landscape orientations so that one exception is possible at all.
+    /// `docs/ux/navigation.md` section 9.5: on a phone screen, portrait
+    /// everywhere except the call screen while a shared screen is on the
+    /// large place (ADR-0083, ``CallOrientation``); on any other screen (an
+    /// iPad, the iPhone Duo's inner screen) every orientation, Lakko locks
+    /// none. Phone or not is the screen this window is on
+    /// (``WindowLayout/isPhoneScreen(_:)``), never the device idiom.
     public func application(
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
-        CallOrientation.mask
+        CallOrientation.mask(phoneScreen: WindowLayout.isPhoneScreen(window?.windowScene))
     }
 
     // MARK: - APNs registration callbacks

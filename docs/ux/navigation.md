@@ -5,7 +5,7 @@
 
 Date: 2026-09-23. Scope: web, iOS, Android. Supersedes the destination list in
 [`client-redesign.md`](client-redesign.md) section "Navigation" and updates
-section 4 of the design system.
+section 4 of the design system. Section 9 (large windows on iOS and Android) added 2026-12-01.
 
 **How to read this.** Everything below is a requirement for all three
 clients. Where a platform genuinely has to differ, the difference is stated
@@ -588,3 +588,216 @@ the list it already holds.
 function the discovery blinder calls. A gate that merely agrees with a rule
 today is a gate that disagrees with it later, silently, in the direction that
 costs a person a proof of work to be told no.
+
+## 9. Large windows on iOS and Android (2026-12-01, maintainer decision)
+
+Scope: iOS (iPhone, iPad, iPhone Duo) and Android (phones, tablets,
+foldables). The web client and the desktop app already lay out this way
+(`apps/web/src/ui/AppShell.tsx`, `apps/web/src/routes/ChatsLayout.tsx`, the
+`.lk-split` rules in `apps/web/src/styles.css`); this section makes the native
+apps match them and changes nothing on web.
+
+### 9.1 Narrow and wide
+
+One fact decides the layout: is the **window** wide. It is a property of the
+window, not of the device: an iPad in a narrow Split View pane is narrow, an
+iPhone Duo folded is narrow, the same Duo unfolded is wide.
+
+| Platform | Wide when | Read from |
+|---|---|---|
+| iOS | horizontal size class `regular` **and** vertical size class `regular` | the window scene's trait collection (SwiftUI `horizontalSizeClass` and `verticalSizeClass`) |
+| Android | window width size class `MEDIUM` or `EXPANDED` (600 dp and wider) **and** window height size class not `COMPACT` (480 dp and taller) | the window size class computed from the current window metrics (Jetpack WindowManager / `currentWindowAdaptiveInfo()`), never from the screen or the device |
+
+Why both axes: a large iPhone held sideways reports horizontal `regular`,
+and an Android phone held sideways is `MEDIUM` wide; both are `COMPACT` /
+`compact` in height. Outside calls a phone does not turn sideways (9.5), but
+the call screen does, and the call background rule reads the same fact (9.6),
+so width alone would make a phone in a landscape call "wide". Regular in both
+directions is what an iPad reports full screen in either orientation; a
+compact height is what every phone reports sideways.
+
+Why `MEDIUM` counts on Android, not only `EXPANDED`: an unfolded foldable
+held upright and a tablet in portrait are `MEDIUM`; requiring `EXPANDED` would
+keep both on one column, against the decision.
+
+Why the platform classes and not web's 720 px: the class is what the system's
+own apps switch on, it changes at the moment the system relayouts (a Split
+View drag, a fold), and it is reported for the window. Its thresholds are the
+system's, not chosen here, so a native window can be wide at a smaller width
+than a browser window (9.2 makes the columns fit).
+
+Each client computes wide or narrow in one place, and the navigation and the
+call backgrounds (9.6) both read that one value; nothing else asks.
+
+**Narrow** is today's phone layout, unchanged: a bottom tab bar, a list, and
+an open item pushed over the list with the tab bar hidden.
+
+### 9.2 The wide layout
+
+Three parts from the start edge to the end edge (mirrored in a right-to-left
+language): the rail, the list column, the content column.
+
+**The rail** replaces the bottom tab bar and is the desktop rail of the
+design system ("Nav rail"): 72 wide, the Lakko logo at the top, the five
+destinations of section 1 in their order as an icon with an 11-point label,
+the same badges the tab bar carries today, the selected one an accent icon on
+an accent-soft pill, the person's own avatar at the bottom opening Settings >
+Profile. It runs the full height inside the safe area and stays visible while
+a conversation is open (unlike narrow, where an open conversation hides the
+tab bar). Its accessibility label is `nav.rail_a11y` ("Primary"), as on web.
+
+**The list column** is 340 wide when there is room. When the window is
+narrower than 72 + 340 + 380, the list gives up width first, down to 240, so
+the content column keeps 380 as long as it can; below that the content column
+narrows too:
+
+```
+list = clamp(240, window - 72 - 380, 340)      // Chats, Contacts
+settings = clamp(240, window - 72 - 380, 280)  // Settings section list
+content = window - 72 - list
+```
+
+Below 72 + 240 + 380 the list stays at 240 and the content column takes
+what remains; the window classes of 9.1 never report a wide window narrow
+enough to leave it nothing. Widths are whole points (iOS) or dp (Android).
+The rule is `split_list_width` in `crates/lakko-ui-rules` (`split_layout`),
+which also never answers below 240 when given a maximum under 240.
+
+All five numbers are chosen, not measured. Web keeps its fixed 340 (and 280
+for Settings) above its 720 px breakpoint; the native rule differs from web
+only between the smallest native wide window and 792 wide, where web would
+leave the conversation narrower.
+
+**The content column** shows the destination's open item, or the empty state
+of the table below. Everything that opens from an open item (a conversation's
+info, a contact screen reached from it, Add members, a search result, a
+pending chat, New group, New channel) opens in the content column, with the
+back icon of [`conversation-info.md`](conversation-info.md) section 3.1; the
+list column never changes because of it.
+
+| Destination | List column | Content column | Nothing open |
+|---|---|---|---|
+| Chats | the conversation list, the folder bar, search, the create button | the open conversation; the list row of it is drawn selected | the hint `chats.empty.select` ("Select a chat to start messaging") as a pill centred on the page surface, as on web |
+| Feed | none | one column at most 720 wide (web `--content-w`), centred between the rail and the end edge. Opening an item switches to Chats with that conversation open in the content column at that message, as on web | not applicable |
+| Contacts | requests, contacts, add | the selected contact's screen, without a back icon (section 3.1 of `conversation-info.md`: nothing is covered); the invite links panel from the add menu. `Message` switches to Chats with the conversation open | the empty page surface with no text, as on web |
+| Calls | none | the calls list across the whole area right of the rail, as web's single pane. A row opens its conversation in Chats; the call button places the call | not applicable |
+| Settings | the section list (the profile header and the sections), at most 280 wide | the chosen section; a page reached from a section (Devices, a Privacy page) opens here with a back icon to the section | Profile is shown and no section row is drawn selected, as on web |
+
+Full-window screens stay full window in both layouts: the call screen, the
+signed-out screens (sign-in, sign-up, recovery; on a wide window their phone
+layout is centred at most 480 wide, chosen), the invitation landing pages,
+the removed-device screen. The collapsed call window floats above both
+layouts as today ([`calls.md`](calls.md) section 4.5). Lakko's sheets, menus
+and dialogs keep their phone form, centred on the window at most 560 wide
+(chosen).
+
+### 9.3 One navigation state, two drawings
+
+The state is the same in both layouts: the selected destination and, per
+destination, the open item with what was opened from it (a conversation, its
+info, a member's contact screen). Narrow draws that stack pushed over the
+list; wide draws the list and the top of the stack in the content column. A
+change of width redraws the same state. It opens nothing, closes nothing and
+reloads nothing.
+
+### 9.4 When the width changes while the app runs
+
+Causes: an iPhone Duo or an Android foldable unfolds or folds, an iPad
+rotates, Split View or Stage Manager resizes the window, Android
+multi-window resizes it.
+
+| Before | After | What the person sees |
+|---|---|---|
+| Narrow, a conversation pushed | Wide | The list appears in the list column with that conversation's row selected and scrolled into view; the conversation is in the content column; the rail appears |
+| Narrow, a conversation's info pushed over it | Wide | The info in the content column, its back icon returning to the conversation |
+| Wide, a conversation open | Narrow | The conversation pushed over the list, the tab bar hidden; back returns to the list with that row in view |
+| Nothing open | Either | Wide: the list and the empty state; narrow: the list |
+| Wide Settings showing Profile because nothing was chosen | Narrow | The section list, not Profile: Profile was only the wide filler. A section the person chose stays pushed |
+| Feed or Calls | Either | The same screen at the new width |
+
+Kept across the change, with nothing re-read from storage and nothing fetched
+because of it, and no loading state:
+
+- the conversation itself: the same view and model;
+- the scroll position, anchored to a message rather than a pixel offset
+  (lines reflow at a new width): the message at the bottom of the view stays
+  at the bottom, and a view that was at the newest message stays there;
+- the draft: text, cursor and selection, attached files, the reply, forward
+  or edit strip; a voice or video-note recording in progress continues;
+- keyboard focus in the composer;
+- an open sheet, menu, dialog or picker stays open, laid out again for the
+  new size; a system picker Lakko opened (photos, camera, files) belongs to
+  the system and delivers its result to the same conversation;
+- selection mode, the list's search text and the list's scroll position;
+- media that is playing, and a call.
+
+**Per platform** - iOS: the change of size class must not move the
+conversation view between two containers that rebuild it (for example
+swapping a stack for a split view); the conversation keeps one identity in
+both layouts. Android: a fold or a resize is a configuration change and the
+activity may be recreated, so everything above lives in state that outlives
+it (the view model and saved state); a recreation that drops a draft or
+re-reads the message log is a defect.
+
+### 9.5 Rotation
+
+| Screen | Orientations |
+|---|---|
+| A phone: iPhone, the iPhone Duo's outer screen, an Android phone | Portrait only, except the call screen, which keeps its own rule ([`calls.md`](calls.md), [`screen-share.md`](screen-share.md)); unchanged |
+| iPad | All four |
+| The iPhone Duo's inner screen | Every orientation the system offers there; Lakko locks none |
+| An Android tablet, an unfolded foldable | All four the device offers: the same class as the iPad |
+
+In landscape a non-phone window is wide by 9.1, so it shows the two columns.
+
+Phone or not is decided by the **screen**, not the window: orientation is
+about the device in the hand, and a narrow Split View pane on an iPad still
+turns with the iPad. A screen is a phone screen when its shorter side is
+under 600 pt / dp:
+
+| Platform | Read from |
+|---|---|
+| iOS | the window scene's own screen (`windowScene.screen.bounds`, the shorter side); never `UIScreen.main`, and never the device idiom, which calls the iPhone Duo an iPhone on both screens |
+| Android | the shorter side of the display the window is on (the maximum window metrics), which changes when a foldable unfolds |
+
+Open: this repository does not record the size of the iPhone Duo's inner
+screen. The walk on the Duo simulator has to confirm that the inner screen
+reads as not a phone and the outer screen as a phone; if it does not, the
+rule is replaced, not bent.
+
+**Per platform** - iOS: the iPad declares all four orientations
+(`UISupportedInterfaceOrientations~ipad`, including upside down; iPad
+multitasking requires all four), and the app delegate's portrait mask applies
+only on a phone screen. Android: the manifest locks nothing today, so a
+phone's portrait lock outside calls is set at run time from the phone-screen
+rule, which the manifest cannot express.
+
+### 9.6 Call backgrounds
+
+The picture backgrounds (presets and own photos) follow the wide rule of
+9.1, not the device: an iPad and the iPhone Duo's inner screen offer them; a
+folded Duo, a phone and a narrow window offer `None`, `Blur` and `Strong blur`
+only, and a stored picture reads as `Blur` there.
+[`call-backgrounds.md`](call-backgrounds.md) section 2.4 carries the detail.
+
+### 9.7 What the clients need
+
+- **Wide or narrow** (9.1), one function per client, read by the navigation
+  and the call backgrounds.
+- **Phone screen or not** (9.5), one function per client, read by the
+  orientation lock.
+- **The column widths** (9.2): one function
+  `split_list_width(window_width, max)` in `crates/lakko-ui-rules`, on UniFFI
+  for iOS and Android, so the two native clients cannot round differently.
+  Web does not call it (its columns are fixed CSS above 720 px). Built
+  2026-12-01 in the core and on UniFFI and wasm (`splitListWidth` and the
+  five numbers as `splitRailWidth`, `splitContentMinWidth`,
+  `splitListMinWidth`, `splitListMaxWidth`, `splitSettingsMaxWidth`); no
+  client calls it yet.
+- **No server, wire or core change.** Copy reuses `chats.empty.select`, the
+  `nav.*` destination labels and `nav.rail_a11y`; nothing new to translate.
+
+**Per platform** - the rail is Lakko's own on iOS (not `TabView`'s iPad tab
+bar or sidebar, which looks like neither the desktop rail nor Android) and the
+Material 3 `NavigationRail` on Android, themed from the tokens, as its
+`NavigationBar` already is.

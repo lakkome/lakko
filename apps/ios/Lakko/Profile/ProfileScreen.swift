@@ -23,6 +23,8 @@ struct ProfileScreen: View {
     @State private var cameraOpen = false
     @State private var pickError: UiText?
     @FocusState private var focus: Field?
+    /// Section 9.2 — the bottom of the Settings content column (wide).
+    @Environment(\.lakkoIsContentRoot) private var isContentRoot
 
     enum Field: Hashable { case name, username }
 
@@ -54,9 +56,11 @@ struct ProfileScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         // Section 6: while something is pending the system back (and its
         // swipe) gives way to one that asks first.
-        .navigationBarBackButtonHidden(model.hasPending || model.saving)
+        // `docs/ux/navigation.md` section 9.2 — beside the Settings list in a
+        // wide window Profile covers nothing and carries no back icon.
+        .navigationBarBackButtonHidden(model.hasPending || model.saving || isContentRoot)
         .toolbar {
-            if model.hasPending || model.saving {
+            if (model.hasPending || model.saving) && !isContentRoot {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
                         if model.requestLeave({ dismiss() }) { dismiss() }
@@ -83,7 +87,12 @@ struct ProfileScreen: View {
             if old == .name { model.closeName() }
             if old == .username { model.closeUsername() }
         }
-        .sheet(isPresented: $menuOpen) { photoMenu }
+        .sheet(isPresented: $menuOpen) {
+            Group {
+                photoMenu
+            }
+            .lakkoSheetWidth()
+        }
         .photosPicker(
             isPresented: $libraryOpen, selection: $pickedItem,
             matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)

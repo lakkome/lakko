@@ -349,7 +349,10 @@ private struct LakkoActionSheetPresenter: ViewModifier {
                 if picked { run?() } else { onCancel?() }
                 picked = false
             }) {
-                LakkoMenuSheet(items: heading + deferring(items())) {}
+                Group {
+                    LakkoMenuSheet(items: heading + deferring(items())) {}
+                }
+                .lakkoSheetWidth()
             }
     }
 

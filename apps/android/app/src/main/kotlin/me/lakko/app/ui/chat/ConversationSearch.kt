@@ -177,6 +177,7 @@ private fun ConversationCard(f: FoundConversation, port: ConversationSearchPort,
     var line by remember { mutableStateOf<UiText?>(if (sent) UiText("search.conversation.request_sent") else null) }
     val isGroup = f.kind == uniffi.lakko_ffi_uniffi.FfiHandleRecordKind.GROUP
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         BackHandler(onBack = onClose)
         Scaffold(
             topBar = {
@@ -227,6 +228,7 @@ private fun ConversationCard(f: FoundConversation, port: ConversationSearchPort,
                 }
                 line?.let { Text(it.text(), style = MaterialTheme.typography.bodySmall) }
             }
+        }
         }
     }
 }
@@ -286,6 +288,7 @@ private fun RequestsSentScreen(
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<UiText?>(null) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         BackHandler(onBack = onClose)
         Scaffold(
             topBar = {
@@ -339,6 +342,7 @@ private fun RequestsSentScreen(
                     }
                 }
             }
+        }
         }
     }
 }

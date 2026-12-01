@@ -826,18 +826,21 @@ struct GifBubble: View {
         // download fills in the name and type), so that change reloads too.
         .task(id: "\(mediaKey)-\(upload == nil)-\(localReady)") { await load() }
         .sheet(isPresented: $fullScreen) {
-            if let fileURL {
-                NavigationStack {
-                    animation(fileURL, fit: true)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.black)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button(Localization.text("common.done")) { fullScreen = false }
+            Group {
+                if let fileURL {
+                    NavigationStack {
+                        animation(fileURL, fit: true)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.black)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button(Localization.text("common.done")) { fullScreen = false }
+                                }
                             }
-                        }
+                    }
                 }
             }
+            .lakkoSheetWidth()
         }
     }
 

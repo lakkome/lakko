@@ -89,6 +89,7 @@ internal fun ChannelInviteContactsDialog(
         onDismissRequest = { if (busyKey == null) onClose() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         InviteContactsPicker(
             rows = rows,
             busyKey = busyKey,
@@ -140,6 +141,7 @@ internal fun ChannelInviteContactsDialog(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        }
     }
 }
 

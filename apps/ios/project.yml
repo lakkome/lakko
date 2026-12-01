@@ -167,12 +167,22 @@ targets:
           - CFBundleURLName: me.lakko.links
             CFBundleURLSchemes:
               - lakko
-        # Portrait in practice: the app delegate answers portrait everywhere
+        # `docs/ux/navigation.md` section 9.5. On a phone screen (shorter
+        # side under 600 pt) the app delegate answers portrait everywhere
         # except the call screen while a shared screen is on the large place
-        # (ADR-0083, `CallOrientation`). The landscape entries make that one
-        # exception possible.
+        # (ADR-0083, `CallOrientation`); on any other screen (the iPhone
+        # Duo's inner screen, which reads this iPhone key) it locks nothing,
+        # so every orientation is listed here.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # An iPad turns all four ways (section 9.5; iPad multitasking needs
+        # all four).
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         # KT-log S3d — transparency-log integration config (mirror of

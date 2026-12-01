@@ -128,8 +128,13 @@ public struct ChatListScreen: View {
         keysUpdatingLabel: KeysUpdatingLabel? = nil,
         peopleSearch: PeopleSearchModel? = nil,
         accountIdB64: String? = nil,
-        onOpenContacts: @escaping () -> Void = {}
+        onOpenContacts: @escaping () -> Void = {},
+        memory: ChatListMemory? = nil
     ) {
+        self.memory = memory
+        self.restoreTopRowId = memory?.topRowId
+        _searchText = State(initialValue: memory?.searchText ?? "")
+        _archiveTag = State(initialValue: memory?.archiveTag)
         self.accountIdB64 = accountIdB64
         self.onOpenContacts = onOpenContacts
         self.viewModel = viewModel
@@ -151,6 +156,16 @@ public struct ChatListScreen: View {
     /// half filters what this device holds; the network half asks by itself
     /// (`docs/ux/who-can-find-me.md` section 6.1, ``PeopleSearchModel``).
     @State private var searchText: String = ""
+    /// `docs/ux/navigation.md` section 9.4 — the search text and the open
+    /// archive outlive this view when a change of window width moves the
+    /// list between the Chats stack and the list column.
+    private let memory: ChatListMemory?
+    /// The row that was at the top when this list was last built (section
+    /// 9.4), read once, before this list's own rows report in.
+    private let restoreTopRowId: String?
+    /// Section 9.2 — the conversation open beside the list in a wide window,
+    /// drawn selected and scrolled into view.
+    @Environment(\.lakkoSelectedConversationId) private var selectedConversationId
     /// UX 6.2 — the `Requests sent` list.
     @State private var requestsSentOpen = false
     /// UX 5.1 — the card of a public group or channel opened from search.
@@ -220,11 +235,14 @@ public struct ChatListScreen: View {
               }
             }
             .sheet(item: $editor) { request in
-                FolderEditorScreen(
-                    request: request,
-                    listedFolderIds: deviceGroupSync.folders.map(\.folderId),
-                    onSave: { changes in try await deviceGroupSync.applyFolderChanges(changes) },
-                    onDelete: { folder in deleteFolder(folder) })
+                Group {
+                    FolderEditorScreen(
+                        request: request,
+                        listedFolderIds: deviceGroupSync.folders.map(\.folderId),
+                        onSave: { changes in try await deviceGroupSync.applyFolderChanges(changes) },
+                        onDelete: { folder in deleteFolder(folder) })
+                }
+                .lakkoSheetWidth()
             }
             .lakkoDialog(item: $deleting) { folder in
                 LakkoDialogContent(
@@ -251,7 +269,11 @@ public struct ChatListScreen: View {
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: Text(l10n.t("chats.search.placeholder")))
-            .onChange(of: searchText) { _, text in peopleSearch?.update(query: text) }
+            .onChange(of: searchText) { _, text in
+                peopleSearch?.update(query: text)
+                memory?.searchText = text
+            }
+            .onChange(of: archiveTag) { _, tag in memory?.archiveTag = tag }
             // Receiving is automatic; the pull gesture runs the same poll
             // once more, on demand (UX spec section 2, principle 3).
             .refreshable { await viewModel.pollNow() }
@@ -572,7 +594,10 @@ public struct ChatListScreen: View {
                 }
                 .buttonStyle(.plain)
                 .sheet(isPresented: $requestsSentOpen) {
-                    RequestsSentList(viewModel: viewModel)
+                    Group {
+                        RequestsSentList(viewModel: viewModel)
+                    }
+                    .lakkoSheetWidth()
                 }
             }
         }
@@ -654,7 +679,12 @@ public struct ChatListScreen: View {
                                 onOpenConversation: { foundCard = $0 },
                                 isHeld: { idHex in allRows.contains { $0.id == idHex } },
                                 onOpenHeld: { _ = openHeldConversation($0) })
-                            .sheet(item: $foundCard) { found in foundCardScreen(found) }
+                            .sheet(item: $foundCard) { found in
+                                Group {
+                                    foundCardScreen(found)
+                                }
+                                .lakkoSheetWidth()
+                            }
                         } else {
                             Text(l10n.t("search.nothing_found"))
                                 .foregroundStyle(Color.lakkoTextMuted)
@@ -677,6 +707,7 @@ public struct ChatListScreen: View {
                 isPinned: { row in folder.map { ChatFolders.isPinned(row, in: $0) } ?? row.pinned },
                 searching: !query.isEmpty,
                 archiveOpen: false)
+            ScrollViewReader { proxy in
             List {
                 listNotices
                 ForEach(invited) { contact in
@@ -692,11 +723,17 @@ public struct ChatListScreen: View {
                 // the shared helper.
                 let pinIds = PinnedRun.split(section.top, isPinned: { $0.pinned }).pinned.map(\.id)
                 let moveHandler = pinMoveHandler(pins: pinIds, folder: folder)
+                let places = Dictionary(
+                    section.top.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
                 ForEach(section.top) { row in
                     conversationListRow(
                         row, folder: folder, quietCall: quietCall, pinIds: pinIds,
                         draggable: moveHandler != nil && row.pinned)
                         .moveDisabled(!row.pinned)
+                        // Section 9.4 — which row is at the top, for the list
+                        // built again after a change of width.
+                        .onAppear { memory?.rowAppeared(row.id, index: places[row.id] ?? 0) }
+                        .onDisappear { memory?.rowDisappeared(row.id) }
                 }
                 .onMove(perform: moveHandler)
                 if section.divider {
@@ -732,11 +769,28 @@ public struct ChatListScreen: View {
                         channelName: foundChannelName, onOpenConversation: { foundCard = $0 },
                         isHeld: { idHex in allRows.contains { $0.id == idHex } },
                         onOpenHeld: { _ = openHeldConversation($0) })
-                        .sheet(item: $foundCard) { found in foundCardScreen(found) }
+                        .sheet(item: $foundCard) { found in
+                            Group {
+                                foundCardScreen(found)
+                            }
+                            .lakkoSheetWidth()
+                        }
                         .listRowSeparator(.hidden)
                 }
             }
             .listStyle(.plain)
+            // `docs/ux/navigation.md` section 9.4 — the list appearing beside a
+            // conversation (a window turned wide) or another conversation
+            // opened from elsewhere: its row is scrolled into view.
+            .onAppear {
+                // Back where it was before the width changed (the row at the
+                // top, never a pixel offset), then the conversation open
+                // beside it brought into view if it is not.
+                if let top = restoreTopRowId { proxy.scrollTo(top, anchor: .top) }
+                scrollToSelected(proxy)
+            }
+            .onChange(of: selectedConversationId) { _, _ in scrollToSelected(proxy) }
+            }
             // The archive divider row is 13 pt tall; every other row is taller
             // than the default minimum on its own.
             .environment(\.defaultMinListRowHeight, 1)
@@ -751,6 +805,13 @@ public struct ChatListScreen: View {
                 }
             }
         }
+    }
+
+    /// Scroll the selected row into view, unless it is already on screen
+    /// (an anchor of `nil` scrolls only as far as needed).
+    private func scrollToSelected(_ proxy: ScrollViewProxy) {
+        guard let id = selectedConversationId else { return }
+        proxy.scrollTo(id)
     }
 
     // MARK: - Archive (navigation 2.2 step 3)
@@ -918,6 +979,15 @@ public struct ChatListScreen: View {
                 }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                // `docs/ux/navigation.md` section 9.2 — the row of the
+                // conversation open beside the list is drawn selected.
+                .listRowBackground(
+                    row.id == selectedConversationId
+                        ? RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.lakkoSurfaceSelected)
+                            .padding(.horizontal, 6)
+                        : nil)
+                .accessibilityAddTraits(row.id == selectedConversationId ? .isSelected : [])
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     rowActions(row: row, folder: folder)
                 }

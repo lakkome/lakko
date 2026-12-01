@@ -2314,16 +2314,22 @@ private struct CallSheetsModifier: ViewModifier {
                     get: { state.encryptionSheetOpen },
                     set: { state.setEncryptionSheetOpen($0) })
             ) {
-                EncryptionSheet(
-                    peerName: state.peerName,
-                    groupCall: groupCall,
-                    othersInCall: state.participants.filter { !$0.isLocal }.count,
-                    safetyNumber: state.e2ee.shortFingerprint,
-                    onDone: { state.setEncryptionSheetOpen(false) })
+                Group {
+                    EncryptionSheet(
+                        peerName: state.peerName,
+                        groupCall: groupCall,
+                        othersInCall: state.participants.filter { !$0.isLocal }.count,
+                        safetyNumber: state.e2ee.shortFingerprint,
+                        onDone: { state.setEncryptionSheetOpen(false) })
+                }
+                .lakkoSheetWidth()
             }
             .sheet(isPresented: $settingsOpen) {
-                CallSettingsSheet(
-                    state: state, onCameraOn: onCameraOn, onDone: { settingsOpen = false })
+                Group {
+                    CallSettingsSheet(
+                        state: state, onCameraOn: onCameraOn, onDone: { settingsOpen = false })
+                }
+                .lakkoSheetWidth()
             }
     }
 }
