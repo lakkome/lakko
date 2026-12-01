@@ -10366,11 +10366,11 @@
       "status": "machine"
     },
     "desktop.passkey.needed": {
-      "text": "Bunun için geçiş anahtarınız gerekiyor ve geçiş anahtarları masaüstü uygulamasında çalışmıyor. Bunu telefonunuzdaki Lakko'da veya Lakko web sitesinde yapın.",
+      "text": "Bunun için geçiş anahtarınız gerekiyor ve geçiş anahtarları bu bilgisayardaki Lakko uygulamasında çalışmıyor. Bunu telefonunuzdaki Lakko'da veya Lakko web sitesinde yapın.",
       "status": "machine"
     },
     "settings.passkeys.desktop": {
-      "text": "Geçiş anahtarları masaüstü uygulamasında çalışmaz. Onları telefonunuzdaki Lakko'da veya Lakko web sitesinde ekleyin, kullanın ya da kaldırın.",
+      "text": "Geçiş anahtarları bu bilgisayardaki Lakko uygulamasında çalışmaz. Onları telefonunuzdaki Lakko'da veya Lakko web sitesinde ekleyin, kullanın ya da kaldırın.",
       "status": "machine"
     }
   },

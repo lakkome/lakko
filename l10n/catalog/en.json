@@ -12238,12 +12238,12 @@
       "comment": "In place of the time under the reader's message, with a clock, while it waits to be sent until the network returns (docs/ux/connection-state.md section 7)."
     },
     "desktop.passkey.needed": {
-      "text": "This needs your passkey, and passkeys don't work in the desktop app. Do it in Lakko on your phone or on the Lakko website.",
-      "comment": "Desktop app only: shown where an action (reset the account keys, remove a device, delete the account) needs the person's passkey. The desktop app cannot use passkeys at all."
+      "text": "This needs your passkey, and passkeys don't work in the Lakko app on this computer. Do it in Lakko on your phone or on the Lakko website.",
+      "comment": "Desktop app only, where the app on this computer cannot make or use passkeys (Linux, or a Mac build without passkey support; Windows and a signed Mac build can): shown where an action (reset the account keys, remove a device, delete the account) needs the person's passkey."
     },
     "settings.passkeys.desktop": {
-      "text": "Passkeys don't work in the desktop app. Add, use or remove them in Lakko on your phone or on the Lakko website.",
-      "comment": "Desktop app only: Settings > Passkeys, above the list of the account's passkeys, which are shown but cannot be changed here."
+      "text": "Passkeys don't work in the Lakko app on this computer. Add, use or remove them in Lakko on your phone or on the Lakko website.",
+      "comment": "Desktop app only, where the app on this computer cannot make or use passkeys (Linux, or a Mac build without passkey support): Settings > Passkeys, above the list of the account's passkeys, which are shown but cannot be changed here."
     }
   }
 }

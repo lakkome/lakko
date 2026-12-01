@@ -56,6 +56,7 @@ import { DeviceRecover } from "../auth/recover/DeviceRecover";
 import { TotpRecover } from "../auth/recover/TotpRecover";
 import { EmailRecover } from "../auth/recover/EmailRecover";
 import { isDesktop } from "../platform";
+import { WebauthnClient } from "../auth/webauthn-client";
 
 export default function Recover(): JSX.Element {
   const auth = useAuth();
@@ -78,8 +79,9 @@ export default function Recover(): JSX.Element {
   const [wordsAccount, { refetch: refetchWordsAccount }] = createResource(() => auth.threeWordsAccount());
   const device = (): { threeWords: boolean; passkeys: boolean } => ({
     threeWords: (wordsAccount() ?? null) !== null,
-    // The desktop app makes and uses no passkeys (docs/ux/desktop.md).
-    passkeys: !isDesktop(),
+    // A desktop app has passkeys only where its host makes them through the
+    // operating system (docs/ux/desktop.md 9.1).
+    passkeys: !isDesktop() || WebauthnClient.isWebauthnAvailable(),
   });
   const backToList = (): void => {
     setMethod(null);

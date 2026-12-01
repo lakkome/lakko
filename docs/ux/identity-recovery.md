@@ -2836,7 +2836,15 @@ step. The authenticator-only warning stays, since it is about the factors.
   Every row opens the same system sheet, where the person picks the
   password manager (iCloud Keychain, Google, Bitwarden and others) and
   confirms; Lakko cannot choose the manager or the sensor for them. The
-  desktop app shows none of these rows (no passkeys there). A Lakko PIN
+  desktop app, per OS (2026-12-01, [`desktop.md`](desktop.md) 9.1,
+  ADR-0085 section 17; walked on a Mac with Touch ID 2026-12-01, not on
+  Windows): on macOS 13 or later, in a build
+  signed for passkeys, `Touch ID` when the Mac has Touch ID, then `Passkey`
+  (`Passkey` alone without Touch ID); on Windows `Windows Hello` when the
+  computer can make a passkey with it, then `Passkey` (`Passkey` alone
+  otherwise); on Linux, and in a Mac build not signed for passkeys, none of
+  these rows (on 2026-11-30 this sentence said the desktop app shows
+  none anywhere). A Lakko PIN
   is not a row (maintainer: an example, not now). The table above is
   replaced by this paragraph where they differ.
   **Tapping a row (2026-11-30, maintainer's review on the devices).** Apart

@@ -86,10 +86,11 @@ import { displayLocale } from "../l10n/display-locale";
 import { isDesktop } from "../platform";
 
 const SUPPORTED = WebauthnClient.isWebauthnAvailable();
-// The desktop app makes and uses no passkeys (docs/ux/desktop.md,
-// 2026-11-30): the list is shown so the person sees what the account has,
-// with nothing that would need a passkey ceremony (add, remove, turn on
-// keys). Those are done in a browser or on a phone.
+// A desktop app whose host cannot make passkeys (Linux, a Mac build without
+// the associated-domains entitlement; docs/ux/desktop.md 9.1, ADR-0085
+// amendment of 2026-12-01): the list is shown so the person sees what the
+// account has, with nothing that would need a passkey ceremony (add, remove,
+// turn on keys). Those are done on a phone or on the website.
 const READ_ONLY = !SUPPORTED && isDesktop();
 
 export default function PasskeysSection(): JSX.Element {

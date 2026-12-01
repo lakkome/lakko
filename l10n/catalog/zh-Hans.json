@@ -10366,11 +10366,11 @@
       "status": "machine"
     },
     "desktop.passkey.needed": {
-      "text": "此操作需要你的通行密钥，而通行密钥在桌面应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上进行。",
+      "text": "此操作需要你的通行密钥，而通行密钥在这台电脑上的 Lakko 应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上进行。",
       "status": "machine"
     },
     "settings.passkeys.desktop": {
-      "text": "通行密钥在桌面应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上添加、使用或移除通行密钥。",
+      "text": "通行密钥在这台电脑上的 Lakko 应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上添加、使用或移除通行密钥。",
       "status": "machine"
     }
   },

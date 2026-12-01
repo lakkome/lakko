@@ -10366,11 +10366,11 @@
       "status": "machine"
     },
     "desktop.passkey.needed": {
-      "text": "Isso precisa da sua chave de acesso, e chaves de acesso não funcionam no app para computador. Faça isso no Lakko no seu celular ou no site do Lakko.",
+      "text": "Isso precisa da sua chave de acesso, e chaves de acesso não funcionam no app do Lakko neste computador. Faça isso no Lakko no seu celular ou no site do Lakko.",
       "status": "machine"
     },
     "settings.passkeys.desktop": {
-      "text": "Chaves de acesso não funcionam no app para computador. Adicione, use ou remova-as no Lakko no seu celular ou no site do Lakko.",
+      "text": "Chaves de acesso não funcionam no app do Lakko neste computador. Adicione, use ou remova-as no Lakko no seu celular ou no site do Lakko.",
       "status": "machine"
     }
   },

@@ -11,6 +11,8 @@
 //! - `/__probe...`: the S1 measurement page (`probe.rs`);
 //! - `/__host/engines/...`: the system's translation and transcription
 //!   (`engines.rs`);
+//! - `/__host/passkeys/...`: passkeys through the operating system, main
+//!   window only (`passkeys.rs`);
 //! - anything else: the bundled web build, with `index.html` for a path that
 //!   names no file (the web client's routes).
 //!
@@ -31,7 +33,7 @@ use tauri::Manager;
 
 use crate::save_file;
 use crate::tunnel::{self, Route, Tunnel};
-use crate::{app_shell, call_window, device_key, engines, probe};
+use crate::{app_shell, call_window, device_key, engines, passkeys, probe};
 
 /// The services the web client addresses as `/api/<service>/` (the dev
 /// proxy list in `apps/web/vite.config.ts`).
@@ -88,6 +90,8 @@ pub struct ProxyConfig {
     pub tunnel: Arc<Tunnel>,
     /// The system's translation and transcription (`engines.rs`).
     pub engines: Arc<engines::SystemEngines>,
+    /// Passkeys through the operating system (`passkeys.rs`).
+    pub passkeys: Arc<passkeys::HostPasskeys>,
 }
 
 impl ProxyConfig {
@@ -118,12 +122,14 @@ impl ProxyConfig {
             std::env::var("LAKKO_DESKTOP_SFU_URL").unwrap_or_else(|_| format!("wss://{host}/sfu"));
         let sfu = reqwest::Url::parse(&sfu).map_err(|e| format!("bad sfu url: {e}"))?;
         let tunnel = Tunnel::new(tunnel::Origin { host, port }, &sfu)?;
+        let passkeys = Arc::new(passkeys::HostPasskeys::new(&api_origin));
         Ok(Self {
             api_origin,
             client,
             handles: Arc::new(device_key::Handles::default()),
             tunnel: Arc::new(tunnel),
             engines: Arc::new(engines::SystemEngines::new()),
+            passkeys,
         })
     }
 }
@@ -181,6 +187,9 @@ pub async fn handle<R: Runtime>(
             None => plain(StatusCode::SERVICE_UNAVAILABLE, "starting"),
         };
     }
+    if path.starts_with(passkeys::PATH) {
+        return passkey_route(app, config, label, request).await;
+    }
     if path.starts_with(device_key::PATH) {
         // Keychain and Secure Enclave calls block, and may wait on a system
         // prompt; keep them off the async workers.
@@ -192,6 +201,37 @@ pub async fn handle<R: Runtime>(
     let response = asset(app, &path);
     debug!(path = %path, status = response.status().as_u16(), "asset");
     response
+}
+
+/// The passkey routes: the main window only, the ceremony on a blocking
+/// thread (it waits for the person), the sheet attached to the main window.
+async fn passkey_route<R: Runtime>(
+    app: &AppHandle<R>,
+    config: &ProxyConfig,
+    label: &str,
+    request: Request<Vec<u8>>,
+) -> Response<Vec<u8>> {
+    use raw_window_handle::HasWindowHandle as _;
+
+    if label != app_shell::MAIN {
+        return plain(StatusCode::FORBIDDEN, "not for this window");
+    }
+    let state = Arc::clone(&config.passkeys);
+    let app = app.clone();
+    tokio::task::spawn_blocking(move || {
+        // Read on this thread: the runtime answers it from the event loop.
+        let window = app
+            .get_webview_window(app_shell::MAIN)
+            .and_then(|w| {
+                w.window_handle()
+                    .ok()
+                    .map(|h| passkeys::window_ref(h.as_raw()))
+            })
+            .unwrap_or(lakko_desktop_passkeys::WindowRef::Unavailable);
+        passkeys::handle(&state, window, &request)
+    })
+    .await
+    .unwrap_or_else(|_| plain(StatusCode::INTERNAL_SERVER_ERROR, "passkeys"))
 }
 
 /// The service a path addresses, when it is one of [`SERVICES`].

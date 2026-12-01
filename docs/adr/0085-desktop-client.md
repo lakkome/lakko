@@ -15,7 +15,12 @@
   `lakko://` links, not yet walked by hand; the TUF repository, install and
   packaging are not started. Translation and transcription on macOS through
   a host helper, `lakko-engines`, built 2026-11-18 (section 16), not walked
-  on screen.
+  on screen. Passkeys through the operating system (macOS
+  AuthenticationServices, Windows `webauthn.dll`; Linux none) decided by the
+  maintainer 2026-12-01 and built the same day (section 17); on macOS a
+  passkey was created with Touch ID and used to sign in against the test
+  stack the same day (macOS 27.2, a dev build with a macOS Development
+  profile); keys (PRF), action ceremonies and Windows not walked.
 - **Date:** 2026-10-16
 - **Amends:** [ADR-0002](0002-rust-core.md) (the desktop row of the
   per-platform UI table, and its open question "is Tauri 2.x mature enough").
@@ -688,6 +693,277 @@ transcribed word for word); the running app logged both engines present. Not
 seen on screen: the walk through the app's settings and a message menu
 needed full-screen control, which was not approved during the session.
 
+### 17. Passkeys through the operating system (2026-12-01)
+
+**Status of this section:** decided by the maintainer on 2026-12-01 and
+built the same day: the crate `apps/desktop/passkeys`, the host route
+`src-tauri/src/passkeys.rs`, the `just dev-desktop` signing path, the AASA
+in `infra/test-stack/deploy.sh` and the web client
+(`apps/web/src/platform/host-passkeys.ts`, `auth/webauthn-client.ts`).
+**Walked on 2026-12-01 on macOS** (this Mac, macOS 27.2, with Touch ID; the
+dev build of `just dev-desktop` with the maintainer's macOS Development
+profile and the Associated Domains entitlement, against `test.lakko.me`,
+whose AASA had been deployed with both app ids and fetched the same day; no
+`swcutil` developer mode): the app launched with the embedded profile and
+the entitlement and without the hardened runtime; the "Protect your
+account" step showed `Touch ID` and `Passkey`; `Touch ID`, after the
+password screen, opened the system sheet, the passkey was created and the
+server accepted it; after signing out, signing in with that passkey by
+Touch ID worked (host log: create ok, get ok). **Not walked:** whether the
+passkey stored keys (PRF), the action ceremonies (deleting a passkey or the
+account), anything on Windows (the module has never run there); Linux is
+unchanged. Every statement about Apple's or Microsoft's
+behaviour below is taken from their documentation or forum answers read during
+the reconnaissance, not measured here, unless it says otherwise.
+
+**Why.** On 2026-11-30 the desktop app was given no passkeys at all
+(`docs/ux/desktop.md` 9.1 as it read that day): the page runs from the app's
+own scheme (`lakkoapp://localhost` on macOS, `http://lakkoapp.localhost` on
+Windows and Linux), so the webview's WebAuthn refuses the relying-party id
+of the deployment (for example `test.lakko.me`), and `services/auth` checks
+the origin in `clientDataJSON` against `LAKKO_WEBAUTHN_RP_ORIGIN` plus
+`LAKKO_WEBAUTHN_EXTRA_ORIGINS` (`services/auth/src/webauthn.rs`,
+`load_webauthn`). The operating systems' own passkey APIs do not go through
+the page's origin, so the host can run the ceremony for the deployment's
+relying party, as the iOS and Android apps do. That rule of 2026-11-30 is
+replaced by this section on macOS and Windows; on Linux it stays.
+
+**Decisions (maintainer, 2026-12-01):**
+
+1. The desktop app creates and uses passkeys for the deployment's relying
+   party (rp id = the host of the configured API base) through the operating
+   system: macOS AuthenticationServices, Windows `webauthn.dll`. Linux: none,
+   unchanged (no passkey controls there).
+2. The `unsafe` FFI lives in one new small crate, `lakko-desktop-passkeys`
+   at `apps/desktop/passkeys/`, a path dependency of the host. The host
+   crate keeps `unsafe_code = "forbid"`. The new crate is
+   `#![deny(unsafe_code)]` with `#[allow(unsafe_code)]` only on the platform
+   modules or items that call the OS, each `unsafe` block with a
+   `// SAFETY:` comment: the pattern of `lakko-noise-wasm`, and CLAUDE.md's
+   code-style exception list names it. Running the macOS ceremony in a Swift
+   helper like `lakko-engines` (section 16) was set aside: the system sheet
+   needs a presentation window of the calling process, and the app id Apple
+   checks against `apple-app-site-association` is the calling process's, so
+   a helper would need its own app bundle, its own App ID and profile and its
+   own window.
+3. The system sheet is attached to the main Lakko window (macOS: the
+   `NSWindow` of the main webview window; Windows: its `HWND`), as a browser
+   attaches it to its own window.
+
+**Layout.**
+
+- **`lakko-desktop-passkeys`** (pure Rust API, raw bytes, no base64;
+  `lib.rs`, `common.rs`, `macos.rs`, `windows.rs`, `other.rs`):
+  `availability()` reports `supported` (ceremonies can run on this OS
+  version: macOS 13 and later; Windows when `webauthn.dll` reports API
+  version 1 or later; it says nothing about the app's signing, so a Mac
+  build without the entitlement reports `true` and fails every ceremony),
+  the platform method (`TouchId` on macOS when an `LAContext` can evaluate
+  the biometrics policy and reports `biometryType` Touch ID;
+  `WindowsHello` on Windows through
+  `WebAuthNIsUserVerifyingPlatformAuthenticatorAvailable`; none otherwise)
+  and `prf` (macOS 15 and later; Windows API version 6 and later).
+  `create` and `get` take the window and a request (rp id and name, user
+  id, name and display name, challenge, the COSE algorithms of
+  `pubKeyCredParams` in the server's order, excluded or allowed credential
+  ids, attachment, user verification, resident key, timeout, the two PRF
+  salts), validate it, and return the client data JSON, the credential id,
+  the attestation object (create), the authenticator data, signature and
+  user handle (get), transports, whether PRF was enabled (create) and the
+  PRF outputs. Errors are `Cancelled`, `Excluded`, `NotSupported` and
+  `Failed` with a short code that carries no user data.
+  - macOS: `ASAuthorizationController` with
+    `ASAuthorizationPlatformPublicKeyCredentialProvider` (third-party
+    password managers such as Bitwarden are expected in the same sheet from
+    macOS 14; not verified here), a delegate defined with `objc2`, run on
+    the main thread and anchored to the main window's `NSWindow`, the result
+    handed back over a channel; the system writes `clientDataJSON`. One
+    ceremony at a time (a second answers `Failed("busy")`). The caller waits
+    the request's timeout plus 60 s (chosen), then cancels the controller
+    and answers `Cancelled`. `ASAuthorizationError` 1001 is `Cancelled`,
+    1006 `Excluded`, 1010 `NotSupported`, any other `Failed("as-<code>")`
+    (an app without the entitlement is expected to see 1004).
+    `excludedCredentials` is set through `msg_send!` (the
+    `objc2-authentication-services` 0.3 binding lacks it) and only when the
+    request answers to the selector (macOS 14.4 and later); on an older Mac a
+    registration does not exclude the account's existing passkeys. PRF is
+    set only on macOS 15 and later.
+  - Windows: `WebAuthNAuthenticatorMakeCredential` / `GetAssertion` from
+    the `windows` crate the host already uses (0.62), run off the UI thread
+    with the main window's `HWND`. The version of each options struct passed
+    follows the API version `webauthn.dll` reports, by the version table in
+    Microsoft's `webauthn.h`; newer fields are left zero and fields newer
+    than an answer's version are not read. PRF (`bEnablePrf` at
+    registration, the hmac-secret salts as PRF inputs at assertion) needs
+    API version 6. HRESULTs map by the DOM-error table of `webauthn.h`
+    (cancel, timeout or not found = `Cancelled`; `NTE_EXISTS` = `Excluded`;
+    not supported = `NotSupported`). The crate writes `clientDataJSON`
+    itself (below).
+  - Linux and any other OS: the crate compiles to "nothing supported" and
+    every ceremony answers `NotSupported`.
+- **Host route** `src-tauri/src/passkeys.rs`, `POST /__host/passkeys/create`
+  and `POST /__host/passkeys/get` on the app scheme, dispatched in
+  `proxy.rs`, main window only (any other window gets `403`), blocking work
+  off the async runtime as `device_key` does. The body is the options JSON
+  exactly as `services/auth` returns it (`/webauthn/register/start`,
+  `/webauthn/auth/start`, `/auth/action/start`) plus the two PRF salts
+  (body at most 256 KiB, chosen); the answer is the credential JSON the web
+  client already sends to the server (empty `extensions`) plus a separate
+  `prf` block `{enabled, first, second}` that the page keeps and never
+  forwards. Errors are `{"error": ...}`: `cancelled` and `excluded` `409`;
+  `unsupported` `501`, or `404` when passkeys are off in this build;
+  `refused-rp` `403`; `failed` `400` (bad request), `409` (a ceremony is
+  already running; the host runs one at a time) or `502` (the system
+  failed). **The host refuses a request whose rp id is not the host of its
+  configured API origin** (`refused-rp`), so the page cannot ask for
+  another site's passkeys. Logs carry the operation and its outcome word
+  only: no rp id, user, credential id or bytes.
+- **Page global** `window.__LAKKO_SYSTEM_PASSKEYS__ = { platform:
+  "touch-id" | "windows-hello" | null, prf: bool }`, set by an
+  initialization script as `__LAKKO_SYSTEM_ENGINES__` is (section 16), and
+  only when all of these hold, decided once at start: the configured API
+  origin is `https` on the default port (its host is the rp id);
+  `availability()` says `supported`; and on macOS the bundle's Info.plist
+  has `LakkoPasskeys` = true, which `just dev-desktop` writes only when it
+  embedded a provisioning profile and signed with the Associated Domains
+  entitlement. Never on Linux. Without the global the page behaves as on
+  2026-11-30.
+- **Web client** (`apps/web/src/platform/host-passkeys.ts` reads the
+  global and calls the route; `apps/web/src/auth/webauthn-client.ts`): in
+  the desktop app with the global, `registerPasskey`, `loginWithPasskey` and
+  `assertAction` call the host route in place of `navigator.credentials`;
+  their server half is unchanged. `isWebauthnAvailable()` is true in the
+  desktop app exactly when the global exists, and every passkey control,
+  including the "Protect your account" rows, follows it. Conditional
+  mediation (passkey autofill on the sign-in field) has no host equivalent
+  and answers unsupported in the desktop app. The "Protect your account"
+  rows come from the global (`auth/protect/passkey-rows.ts`): `touch-id`
+  gives `Touch ID`, `Passkey`; `windows-hello` gives `Windows Hello`,
+  `Passkey`; no platform gives `Passkey` alone. The two desktop lines for
+  where passkeys are unavailable (`settings.passkeys.desktop`,
+  `desktop.passkey.needed`) now say "the Lakko app on this computer".
+
+**Apple (macOS).** Passkeys from an app are tied to a domain through the
+Associated Domains capability, which Apple's developer support says is
+available to apps distributed with Developer ID as well as App Store apps
+(Apple Developer Forums, thread 810598). The app must therefore:
+
+- be signed with the entitlement `com.apple.developer.associated-domains`
+  listing `webcredentials:test.lakko.me`,
+  `webcredentials:test.lakko.me?mode=developer` and `webcredentials:lakko.me`,
+  with `com.apple.application-identifier` = `<team>.me.lakko.desktop.dev`
+  and `com.apple.developer.team-identifier` (file
+  `apps/desktop/macos/Lakko.entitlements`);
+- embed a provisioning profile for that App ID as
+  `Contents/embedded.provisionprofile`. That a Mac app using this restricted
+  entitlement will not launch without one is standard Apple behaviour,
+  **not verified on this Mac**;
+- be listed in the domain's `apple-app-site-association`: the test stack's
+  `infra/test-stack/deploy.sh` writes `webcredentials.apps` with
+  `<team>.me.lakko.dev` (iOS) **and** `<team>.me.lakko.desktop.dev`. A
+  production AASA does not exist in the repository (production is not
+  deployed).
+
+`just dev-desktop`, when `LAKKO_DESKTOP_PROVISIONING_PROFILE` names a
+profile (a macOS Development profile that lists this Mac, or a Developer
+ID profile): checks that the profile is for `<team>.me.lakko.desktop.dev`
+and allows Associated Domains (and stops otherwise, since macOS would refuse
+to launch the app); embeds it; takes the team id from the profile's
+`TeamIdentifier` (`LAKKO_APPLE_TEAM_ID` overrides) and fills the
+entitlements template `apps/desktop/macos/Lakko.entitlements` with it;
+signs with the certificate the profile names (its first
+`DeveloperCertificates` entry: "Apple Development" for a Development
+profile, "Developer ID Application" for a Developer ID one;
+`LAKKO_DESKTOP_SIGN_IDENTITY` overrides); and writes `LakkoPasskeys` =
+true. Without the profile it builds exactly as before (an "Apple
+Development" identity or ad hoc) and the app shows no passkey controls.
+Both profile kinds are handled by the recipe; only a Development profile
+has been used (the walk above). The hardened runtime stays off; the app
+launched that way with a Development profile; with a Developer ID profile it
+is **unverified**. The same profile is expected to give the
+keychain entitlement the Secure Enclave key of section 2 needs (`-34018`
+unsigned); not verified. For development, Apple's engineers
+describe `webcredentials:<domain>?mode=developer` together with
+`sudo swcutil developer-mode -e 1` on the Mac, so the system reads the AASA
+from the domain instead of Apple's cache; the walk of 2026-12-01 did not
+need it.
+
+**Windows.** No portal step and no domain association: `webauthn.dll` takes a
+`clientDataJSON` the caller writes, and no Microsoft document read during the
+reconnaissance describes a check of the calling program against the domain
+(not verified on a current Windows). The crate writes exactly
+`{"type":"webauthn.create"|"webauthn.get","challenge":"<base64url, no
+padding>","origin":"https://<rp id>","crossOrigin":false}`, which equals the
+`LAKKO_WEBAUTHN_RP_ORIGIN` the test stack sets (`https://test.lakko.me`), so
+`services/auth` accepts it with no change; the origin check there is not
+relaxed. A consequence of the Windows API, not of Lakko: any program running
+as the person can ask Windows Hello for an assertion for the domain, and the
+person's confirmation in the Windows Hello sheet is the only gate; the
+`refused-rp` rule binds Lakko's own page, not other programs. Windows builds
+are still unsigned (decision 9.5).
+
+**What `services/auth` checks.** Unchanged. On macOS the system writes the
+origin `https://<rp id>` into `clientDataJSON` (Apple's behaviour as the iOS
+client relies on it today, `WebauthnRegistration.swift` and
+`WebauthnAssertion.swift` pass the system's bytes through; not run from the
+desktop app), so both the sign-in core and the action-binding core accept it.
+Found while designing this and unrelated to the desktop: the action-binding
+core (`services/auth/src/webauthn_action.rs`) was built with the primary
+origin only, so Android's action ceremonies (`android:apk-key-hash:` origin)
+would fail there; fixed in commit `5802ce367` (`load_action_core` now adds
+`LAKKO_WEBAUTHN_EXTRA_ORIGINS`), unit-tested, not yet deployed to the test
+stack, not walked on a device.
+
+**PRF (passkeys that restore keys, ADR-0072).** Asked for only where the OS
+has it: macOS 15 and later (`ASAuthorizationPublicKeyCredentialPRFAssertionInput`
+is macOS 15.0+ in Apple's reference; the app itself runs from macOS 11.0,
+`LSMinimumSystemVersion` in the justfile), and on Windows when
+`WebAuthNGetApiVersionNumber` reports API version 6 or later
+(`bEnablePrf`, `pHmacSecretSaltValues`). Elsewhere `prf` is false and a passkey is made
+without keys, the outcome a browser without PRF already has. **Unverified:**
+whether web, iOS, macOS and Windows give the same PRF output for one passkey
+and one salt (the browser and Windows apply the WebAuthn PRF-to-hmac-secret
+step; whether every path agrees has not been measured); whether Windows Hello
+platform passkeys answer PRF at all; a forum report that local and hybrid PRF
+outputs differed on Apple systems before macOS 15.4 / iOS 18.4.
+
+**Linux.** No system passkey API is used; `availability()` reports nothing,
+the global is not set, and the page keeps the rule of 2026-11-30
+(`docs/ux/desktop.md` 9.1).
+
+**Not verified (as of 2026-12-01):** any ceremony on Windows (the Windows
+module has not run on Windows at all); on macOS, PRF (whether a passkey made
+here stores keys), the action ceremonies, a Mac without Touch ID, and the
+app launching with a Developer ID profile and no hardened runtime; that a
+Mac app with the Associated Domains entitlement needs an embedded profile to
+launch at all (not tried without one); the macOS 13 floor the crate takes for `supported`; the error code a build
+without the entitlement gets (1004 is expected); the API version a given
+Windows reports and the struct versions the crate derives from it; PRF on
+either OS. Seen on macOS 27.2 on 2026-12-01: Touch ID detected, a passkey
+created and used, the AASA with the desktop app id accepted.
+
+**What the maintainer must do (Apple; nothing for Windows).** Register an App
+ID for `me.lakko.desktop.dev` with the Associated Domains capability (and,
+when the Secure Enclave key is built, keychain access); create a
+provisioning profile for it: a macOS Development profile listing the Mac
+for development (done 2026-12-01, the profile the walk used) and a
+Developer ID profile for distribution; point
+`LAKKO_DESKTOP_PROVISIONING_PROFILE` at it with the certificate it names in
+the keychain; deploy the test stack so the AASA lists the desktop id (done
+2026-12-01); on the Mac, only if the `?mode=developer` route is needed,
+`sudo swcutil developer-mode -e 1`. A
+release bundle id for the desktop app does not exist yet; it will need the
+same.
+
+**Invariants.** #2 and #5 unchanged (the server sees the same ceremony
+messages it sees from a browser). #4: there is no fallback; where the host
+cannot run a ceremony the page shows the unavailable state, never a weaker
+path. #7 unchanged (a passkey is an account credential kept by the OS or a
+password manager, not the device key of section 2). For `lakko-security`
+before merge: the `unsafe` in `lakko-desktop-passkeys`, the host route (who
+may call it, the `refused-rp` rule, what reaches the logs) and the
+`clientDataJSON` the Windows path writes.
+
 ## Alternatives
 
 - **B. A proxy for every wasm call.** The host holds the MLS objects and every
@@ -739,3 +1015,11 @@ secret handling.
   [ADR-0071](0071-codec-header-in-the-clear.md), [ADR-0077](0077-account-binding-and-store-gate.md)
 - [`docs/ux/desktop.md`](../ux/desktop.md)
 - [Tauri 2](https://tauri.app/)
+- Section 17: Apple Developer Forums threads
+  [810598](https://developer.apple.com/forums/thread/810598) (passkeys and
+  Associated Domains for Developer ID apps),
+  [737810](https://developer.apple.com/forums/thread/737810) (application
+  identifier and AASA for a macOS passkey app),
+  [743890](https://developer.apple.com/forums/thread/743890) (`?mode=developer`
+  and `swcutil developer-mode`); Microsoft Learn, `WEBAUTHN_CLIENT_DATA` and
+  `WEBAUTHN_AUTHENTICATOR_GET_ASSERTION_OPTIONS`

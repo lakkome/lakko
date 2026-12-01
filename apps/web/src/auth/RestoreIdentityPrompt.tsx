@@ -564,9 +564,17 @@ function LostEverythingPanel(props: {
               <div class="lk-stack">
                 <strong>{t("proof.reset.no_factor.title")}</strong>
                 <p>{t(none().accountHasNone ? "proof.reset.no_factor.body_none" : "proof.reset.no_factor.body")}</p>
-                {/* The account has a passkey, which the desktop app cannot
-                    use (docs/ux/desktop.md): say where it works. */}
-                <Show when={isDesktop() && !none().accountHasNone && (factors.factors()?.passkeys ?? 0) > 0}>
+                {/* The account has a passkey, which this desktop app cannot
+                    use (no host passkeys here, docs/ux/desktop.md 9.1):
+                    say where it works. */}
+                <Show
+                  when={
+                    isDesktop() &&
+                    !WebauthnClient.isWebauthnAvailable() &&
+                    !none().accountHasNone &&
+                    (factors.factors()?.passkeys ?? 0) > 0
+                  }
+                >
                   <p>{t("desktop.passkey.needed")}</p>
                 </Show>
                 <CannotResetOptions />

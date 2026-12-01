@@ -16,15 +16,20 @@
  *     that cannot or does not say): `Passkey` alone. A browser never names a
  *     sensor it cannot see.
  *   - No WebAuthn at all: no row.
- *   - The desktop app: no row. Its page is served from the app's own scheme
- *     (`lakkoapp://localhost`, `http://lakkoapp.localhost`), and WebAuthn
- *     refuses a relying-party id (`lakko.me`) that is not the page's own
- *     domain, so every row would fail (docs/ux/desktop.md 9.1).
+ *   - The desktop app (ADR-0085 amendment of 2026-12-01): the host makes
+ *     the passkey through the operating system and says what this computer
+ *     has (`__LAKKO_SYSTEM_PASSKEYS__`, {@link desktopPasskeyFacts}):
+ *     `touch-id` gives `Touch ID`, `Passkey`; `windows-hello` gives
+ *     `Windows Hello`, `Passkey`; none named gives `Passkey` alone. Without
+ *     the global (Linux, a Mac build without the associated-domains
+ *     entitlement) there is no row: the webview's own WebAuthn refuses the
+ *     relying party, since the page is served from the app's own scheme.
  *
  * `Screen lock` and `Your phone` (the first version of the same day) are
  * gone.
  */
 import type { IconName } from "../../ui/icons";
+import { hostSystemPasskeys, type SystemPasskeys } from "../../platform/host-passkeys";
 
 /** One passkey row of the step. `manager` is the `Passkey` row. */
 export type PasskeyRowKind =
@@ -42,7 +47,9 @@ export type PasskeyOs = "mac" | "windows" | "other";
 export interface PasskeyDeviceFacts {
   /** This page runs in the desktop app. */
   readonly desktopApp: boolean;
-  /** `PublicKeyCredential` and `navigator.credentials` exist. */
+  /** Passkeys can be made here: in a browser, `PublicKeyCredential` and
+   *  `navigator.credentials` exist; in the desktop app, the host set its
+   *  passkey global. */
   readonly webauthn: boolean;
   /**
    * `isUserVerifyingPlatformAuthenticatorAvailable()`: `true` this computer
@@ -55,7 +62,7 @@ export interface PasskeyDeviceFacts {
 
 /** The passkey rows, in the spec's order. */
 export function browserPasskeyRows(f: PasskeyDeviceFacts): PasskeyRowKind[] {
-  if (f.desktopApp || !f.webauthn) return [];
+  if (!f.webauthn) return [];
   if (f.platformAuthenticator === true && f.os === "mac") return ["touch_id", "manager"];
   if (f.platformAuthenticator === true && f.os === "windows") return ["windows_hello", "manager"];
   return ["manager"];
@@ -130,6 +137,21 @@ export async function askPlatformAuthenticator(
   }
 }
 
+/**
+ * The facts in the desktop app, from what the host reported: no global, no
+ * passkeys; otherwise the computer's own authenticator decides the first
+ * row, and its operating system comes from the host rather than the user
+ * agent, so a named sensor always matches the computer.
+ */
+export function desktopPasskeyFacts(system: SystemPasskeys | null, uaOs: PasskeyOs): PasskeyDeviceFacts {
+  if (system === null) return { desktopApp: true, webauthn: false, platformAuthenticator: null, os: uaOs };
+  if (system.platform === "touch-id") return { desktopApp: true, webauthn: true, platformAuthenticator: true, os: "mac" };
+  if (system.platform === "windows-hello") {
+    return { desktopApp: true, webauthn: true, platformAuthenticator: true, os: "windows" };
+  }
+  return { desktopApp: true, webauthn: true, platformAuthenticator: false, os: uaOs };
+}
+
 /** Read {@link PasskeyDeviceFacts} from this page. */
 export async function readPasskeyDeviceFacts(
   desktopApp: boolean,
@@ -138,7 +160,8 @@ export async function readPasskeyDeviceFacts(
   const nav: (Navigator & { userAgentData?: { platform?: string } }) | undefined =
     typeof navigator === "undefined" ? undefined : navigator;
   const os = passkeyOs(nav?.userAgentData?.platform, nav?.userAgent, nav?.maxTouchPoints);
-  if (desktopApp || !webauthn) return { desktopApp, webauthn, platformAuthenticator: null, os };
+  if (desktopApp) return desktopPasskeyFacts(webauthn ? hostSystemPasskeys() : null, os);
+  if (!webauthn) return { desktopApp, webauthn, platformAuthenticator: null, os };
   const pkc = (
     globalThis as {
       PublicKeyCredential?: { isUserVerifyingPlatformAuthenticatorAvailable?: () => Promise<boolean> };

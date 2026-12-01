@@ -10366,11 +10366,11 @@
       "status": "machine"
     },
     "desktop.passkey.needed": {
-      "text": "Esto necesita tu llave de acceso, y las llaves de acceso no funcionan en la app de escritorio. Hazlo en Lakko en tu teléfono o en el sitio web de Lakko.",
+      "text": "Esto necesita tu llave de acceso, y las llaves de acceso no funcionan en la app de Lakko en este ordenador. Hazlo en Lakko en tu teléfono o en el sitio web de Lakko.",
       "status": "machine"
     },
     "settings.passkeys.desktop": {
-      "text": "Las llaves de acceso no funcionan en la app de escritorio. Añádelas, úsalas o elimínalas en Lakko en tu teléfono o en el sitio web de Lakko.",
+      "text": "Las llaves de acceso no funcionan en la app de Lakko en este ordenador. Añádelas, úsalas o elimínalas en Lakko en tu teléfono o en el sitio web de Lakko.",
       "status": "machine"
     }
   },

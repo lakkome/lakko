@@ -274,8 +274,9 @@ export function DeleteAccountDialog(props: {
     if (busy()) return false;
     const kind = surface().kind;
     if (kind === "cannot") return false;
-    // The passkey gesture cannot run in the desktop app (docs/ux/desktop.md).
-    if (kind === "passkey") return !isDesktop();
+    // The passkey gesture cannot run in a desktop app whose host has no
+    // passkeys (docs/ux/desktop.md 9.1).
+    if (kind === "passkey") return !isDesktop() || WebauthnClient.isWebauthnAvailable();
     return gate.view().ready;
   };
 
@@ -474,7 +475,9 @@ export function DeleteAccountDialog(props: {
       {/* The body precedes the actions in DOM order, which is focus order. */}
       <p>{t(DELETE_ACCOUNT_BODY_KEY)}</p>
       <Show when={surface().kind === "passkey"}>
-        <p class="lk-muted">{t(isDesktop() ? "desktop.passkey.needed" : "proof.passkey.notice")}</p>
+        <p class="lk-muted">
+          {t(isDesktop() && !WebauthnClient.isWebauthnAvailable() ? "desktop.passkey.needed" : "proof.passkey.notice")}
+        </p>
       </Show>
       <Show when={surface().kind === "block"}>
         <ProofBlock gate={gate}>

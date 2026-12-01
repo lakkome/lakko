@@ -7,6 +7,7 @@ import { t } from "../../l10n";
 import {
   askPlatformAuthenticator,
   browserPasskeyRows,
+  desktopPasskeyFacts,
   PASSKEY_ROW,
   passkeyOs,
   type PasskeyDeviceFacts,
@@ -39,12 +40,29 @@ describe("the passkey rows a browser shows (UX 19.1a, rows replaced 2026-11-30)"
     }
   });
 
-  it("has no row without WebAuthn, nor in the desktop app", () => {
+  it("has no row without WebAuthn, nor in a desktop app without host passkeys", () => {
     for (const os of ["mac", "windows", "other"] as PasskeyOs[]) {
       for (const platformAuthenticator of [true, false, null]) {
         expect(browserPasskeyRows(facts({ os, platformAuthenticator, webauthn: false }))).toEqual([]);
-        expect(browserPasskeyRows(facts({ os, platformAuthenticator, desktopApp: true }))).toEqual([]);
+        expect(
+          browserPasskeyRows(facts({ os, platformAuthenticator, webauthn: false, desktopApp: true })),
+        ).toEqual([]);
       }
+      expect(browserPasskeyRows(desktopPasskeyFacts(null, os))).toEqual([]);
+    }
+  });
+
+  it("in the desktop app, names the sensor the host reports (ADR-0085, 2026-12-01)", () => {
+    for (const os of ["mac", "windows", "other"] as PasskeyOs[]) {
+      expect(browserPasskeyRows(desktopPasskeyFacts({ platform: "touch-id", prf: true }, os))).toEqual([
+        "touch_id",
+        "manager",
+      ]);
+      expect(browserPasskeyRows(desktopPasskeyFacts({ platform: "windows-hello", prf: false }, os))).toEqual([
+        "windows_hello",
+        "manager",
+      ]);
+      expect(browserPasskeyRows(desktopPasskeyFacts({ platform: null, prf: true }, os))).toEqual(["manager"]);
     }
   });
 

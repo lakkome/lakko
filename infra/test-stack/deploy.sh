@@ -178,7 +178,10 @@ if [[ $SKIP_WEB != 1 ]]; then
     install -d -m 755 /var/www/lakko-test-web/.well-known
     # webcredentials lets the app create and use passkeys for this domain
     # (the relying-party id); without it iOS refuses every passkey sheet.
-    printf '{"applinks":{"details":[{"appIDs":["%s.me.lakko.dev"],"components":[{"/":"/i/*"},{"/":"/g/*"},{"/":"/c/*"},{"/":"/feed/import"}]}]},"webcredentials":{"apps":["%s.me.lakko.dev"]}}\n' "$team_id" "$team_id" \
+    # The desktop app's dev build (me.lakko.desktop.dev) is listed too: macOS
+    # checks the same file before it shows that app a passkey sheet (ADR-0085
+    # amendment of 2026-12-01).
+    printf '{"applinks":{"details":[{"appIDs":["%s.me.lakko.dev"],"components":[{"/":"/i/*"},{"/":"/g/*"},{"/":"/c/*"},{"/":"/feed/import"}]}]},"webcredentials":{"apps":["%s.me.lakko.dev","%s.me.lakko.desktop.dev"]}}\n' "$team_id" "$team_id" "$team_id" \
       > /var/www/lakko-test-web/.well-known/apple-app-site-association
   else
     echo "[deploy-test] WARN LAKKO_APPLE_TEAM_ID is not set in /etc/lakko-test/lakko.env; no apple-app-site-association written (iOS links open in Safari)"
