@@ -29,13 +29,21 @@ import { liveRegisterSecret } from "./channel-subscription-register";
 import { bytesToHex, channelIdFromHex, type WasmIdentity } from "./composer";
 import { admitSubscriber } from "./subscriber-admission";
 import { b64ToBytes } from "../profile/avatar-model";
-import { holdAllows, PublisherCommitRetry, publisherCommitFailureLabel, type PublisherCommitHold } from "./publisher-commit-outbox";
+import {
+  holdAllows,
+  holdNextTryText,
+  HoldSkipLog,
+  PublisherCommitRetry,
+  publisherCommitFailureLabel,
+  type PublisherCommitHold,
+} from "./publisher-commit-outbox";
 
-/** One attempt per channel per this long after a failure (chosen). */
-/** The holds after a failure (2026-11-20): a refusal (`401
- *  owner-proof-required`) waits for the next start, anything else 30 s,
- *  doubling to 10 minutes (`publisher-commit-outbox`). */
-const holds = new PublisherCommitRetry();
+/** The holds after a failure (2026-11-20; 2026-11-29): a refusal (`401
+ *  owner-proof-required` under two fresh proofs) waits `REFUSED_HOLD_MS` or
+ *  until the foreground / the network returns, anything else 30 s, doubling
+ *  to 10 minutes (`publisher-commit-outbox`). */
+const holds = new PublisherCommitRetry(undefined, "the account reader key step");
+const skipLog = new HoldSkipLog("the account reader key step");
 
 /** Forget the holds (a new session). */
 export function resetAccountReaderKeyHolds(): void {
@@ -89,25 +97,27 @@ export function readerKeyStep(input: {
  */
 export async function ensureAccountReaderKey(identity: WasmIdentity, idHex: string): Promise<void> {
   const keyHex = await accountReaderKeyHex(idHex);
-  const step = readerKeyStep({
+  const hold = holds.hold(idHex);
+  const input = {
     publishing: channelsState.keysByChannel().has(idHex),
     keyHex,
     registeredHex: channelsActions.accessOf(idHex).readerKeyRegisteredHex ?? null,
-    hold: holds.hold(idHex),
+    hold,
     nowMs: Date.now(),
-  });
-  if (step !== "register" || keyHex === null) return;
+  };
+  const step = readerKeyStep(input);
+  if (step !== "register" || keyHex === null) {
+    // Logged (rate-limited) when the hold is what stopped the step.
+    if (step === "nothing" && readerKeyStep({ ...input, hold: undefined }) === "register") skipLog.note(hold);
+    return;
+  }
   try {
     await registerReaderKey(identity, idHex, keyHex);
     holds.noteSuccess(idHex);
   } catch (err) {
-    const hold = holds.noteFailure(idHex, err);
+    const failed = holds.noteFailure(idHex, err);
     // eslint-disable-next-line no-console
-    console.warn(
-      `[channels] the account's reader key was not registered (${publisherCommitFailureLabel(err)}); ${
-        hold.refused ? "not tried again until the next start" : "tried again after a wait"
-      }`,
-    );
+    console.warn(`[channels] the account's reader key was not registered (${publisherCommitFailureLabel(err)}); ${holdNextTryText(failed)}`);
     return;
   }
   // Written with the channel log's next flush. Lost (a crash before it),

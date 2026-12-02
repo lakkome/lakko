@@ -25,14 +25,6 @@
       "text": "טוען מחדש...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "צ׳אטים, קבוצות, ערוצים ושיחות – מוצפנים מקצה לקצה כברירת מחדל.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "תקשורת בדרך שלכם. בלי צורך במספר טלפון.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "ההודעות שלכם, הכללים שלכם.",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "הפעלת המצלמה בלי רקע",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "שחר",
+    "call.background.less": {
+      "text": "פחות",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "דמדומים",
+    "call.background.more": {
+      "text": "עוד",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "נמל",
+    "call.background.name.office": {
+      "text": "משרד",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "אחו",
+    "call.background.name.library": {
+      "text": "ספרייה",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "בוקר",
+    "call.background.name.kitchen": {
+      "text": "מטבח",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "לילה",
+    "call.background.name.white-wall": {
+      "text": "קיר לבן",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "קיר כחול",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "קיר לבנים",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "חוף",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "אגם",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "יער",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "פארק",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "מרפסת בסנטוריני",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "חצר בסנטוריני",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "רקע",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "האחרים רואים את זה מאחוריך. נשמר במכשיר הזה בלבד.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "מכשירים",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "נרשמת. הפוסטים יופיעו כשהבעלים או מנהל יפתחו את Lakko בפעם הבאה.",
+      "text": "נרשמת. הפוסטים יופיעו כשהבעלים או מפרסם יפתחו את Lakko בפעם הבאה.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "שיחה",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "השיחה הסתיימה: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "תוקף הקישור לשיחה פג",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "שלחו לכתובת הזו רק {coin} ברשת {network}. כל דבר אחר יאבד.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "שלחו לכתובת הזו רק ברשת {network}. מה שנשלח ברשת אחרת עלול ללכת לאיבוד.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "לא ניתן לטעון את דרכי התרומה. בדקו את החיבור ונסו שוב.",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "בוצע",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "מומלץ",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "אנחנו שולחים אליו קוד. כל מי שיכול לקרוא את תיבת הדואר הזו יכול להיכנס לחשבון שלכם.",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "הוספת אימייל",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "התחברו עם טביעת אצבע, פנים או נעילת המסך. אין סיסמה שצריך לזכור.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "יצירת מפתח גישה",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "לא נוסף מפתח גישה.",
+      "text": "לא הופעל. אפשר לנסות שוב או לבחור דרך אחרת.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "לא ניתן היה להפעיל. אפשר לנסות שוב או לבחור דרך אחרת.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "המכשיר הזה כבר מוגדר לחשבון הזה.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "הופעל לכניסה, אבל עדיין לא יכול להחזיר את הצ'אטים שלך. אפשר לתקן את זה בהגדרות, מפתחות גישה.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל את Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל את Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל טביעת אצבע.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל ביטול נעילה בזיהוי פנים.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "יש להזין את הסיסמה כדי להפעיל את Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "מפתח גישה",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "שומרים מפתח במנהל הסיסמאות שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "יש להזין את הסיסמה כדי להוסיף מפתח גישה למנהל הסיסמאות.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "חזרה לחשבון במבט אל המסך.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "חזרה לחשבון עם טביעת האצבע שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "טביעת אצבע",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "חזרה לחשבון עם טביעת האצבע שלך.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "ביטול נעילה בזיהוי פנים",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "חזרה לחשבון במבט אל המסך.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "חזרה לחשבון עם הפנים, טביעת האצבע או קוד ה-PIN שלך.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "שמירת ביטוי שחזור",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "שמירת ביטוי שחזור בנוסף",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "קוד בן 6 ספרות מאפליקציה בטלפון שלכם. אם האפליקציה נמצאת רק במכשיר הזה, תאבדו אותה יחד עם המכשיר.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "לא חובה",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "בחרו אחת משלוש האפשרויות הראשונות כדי להמשיך.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "ממתין לרשת",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "לפעולה הזו צריך את מפתח הגישה שלך, ומפתחות גישה לא עובדים באפליקציית Lakko במחשב הזה. אפשר לעשות את זה ב-Lakko בטלפון או באתר של Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "מפתחות גישה לא עובדים באפליקציית Lakko במחשב הזה. אפשר להוסיף, להשתמש ולהסיר אותם ב-Lakko בטלפון או באתר של Lakko.",
       "status": "machine"
     }
   },

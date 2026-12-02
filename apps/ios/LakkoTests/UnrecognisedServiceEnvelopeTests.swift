@@ -121,6 +121,7 @@ final class UnrecognisedServiceEnvelopeTests: XCTestCase {
             case .poll, .checklist, .location, .contactCard, .article: kind = .content
             case .pollVote, .pollClose, .checklistTick, .checklistAdd, .editChecklist, .editArticle:
                 kind = .contentOp
+            case .callEnded: kind = .serviceEnvelope
             }
             return NseProcessedRow(kind: kind, text: body.text, attachmentCount: body.attachments.count)
         }

@@ -362,3 +362,20 @@ export function phraseRevealStep(facts: {
   if (!facts.phraseOnDevice) return "not-saved";
   return facts.publishOwed ? "publish-pending" : "reveal";
 }
+
+/** How long after the directory's cool-down ends the owed publish is tried
+ *  again (chosen, not measured: the server's clock and this one differ). */
+export const OWED_PUBLISH_RETRY_MARGIN_MS = 2_000;
+
+/**
+ * Walk of 2026-11-28: when the owed publish is tried again while the page is
+ * open, in milliseconds from `nowMs`: once the directory's recorded
+ * cool-down has ended (plus a margin). `null` when nothing is owed or no
+ * cool-down is recorded (then the next session start, or the person's "Try
+ * again", retries). Pure.
+ */
+export function owedPublishRetryDelayMs(record: KeyResetOwed | null, nowMs: number): number | null {
+  if (record === null || remainingKeyResetSteps(record.done).length === 0) return null;
+  if (record.waitUntilMs === undefined) return null;
+  return Math.max(record.waitUntilMs - nowMs, 0) + OWED_PUBLISH_RETRY_MARGIN_MS;
+}

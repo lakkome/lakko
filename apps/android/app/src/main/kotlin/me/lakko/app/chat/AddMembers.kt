@@ -113,11 +113,14 @@ public fun addContactRows(
     ownKeyB64: String?,
     query: String,
     normalize: Normalize,
+    /** UX 16.11 - keys of accounts that started over: never offered. */
+    startedOverKeysB64: Set<String> = emptySet(),
 ): List<AddContactRow> {
     val typed = query.trim().removePrefix("@").trim()
     val seen = HashSet<String>()
     return contacts.mapNotNull { c ->
         if (!seen.add(c.keyB64)) return@mapNotNull null
+        if (!me.lakko.app.contacts.offeredInPickers(c.keyB64, startedOverKeysB64)) return@mapNotNull null
         if (c.keyB64 == ownKeyB64 || c.keyB64 in memberKeysB64 || c.keyB64 in waitingKeysB64) {
             return@mapNotNull null
         }

@@ -26,19 +26,23 @@ export function passwordOnlyNoticeApplies(
   return factors !== null && hasSecondFactor(factors) && chatsKeptBy(seals) === "password";
 }
 
-/** The places of the notice (Security says it in its status line). */
-export type PasswordOnlyPlace = "step" | "dialog";
+/**
+ * The one place of the notice itself. The sign-up step is not one since
+ * 2026-11-29 (maintainer): the step is about the second way in only, and the
+ * dialog opens after it. The standing place, Settings > Security > Protect
+ * your account (`docs/ux/settings.md` section 5; the Recovery page is gone),
+ * says it in its status line with the same two actions.
+ */
+export type PasswordOnlyPlace = "dialog";
 
 /**
  * Whether the notice is shown in `place`.
  *
- *   - `step`: for as long as it applies; it cannot
- *     be dismissed there.
  *   - `dialog`: once on a device, the first time the app opens after a
- *     sign-in there. Not while a step that comes before every route is up,
- *     and never again once it was seen (shown and closed by either button,
- *     or made unnecessary: the sign-up step and a key reset on this device
- *     already said what is kept).
+ *     sign-in or a sign-up there (after the protect step's `Continue`). Not
+ *     while a step that comes before every route is up, and never again
+ *     once it was seen (shown and closed by either button, or made
+ *     unnecessary: a key reset on this device already said what is kept).
  */
 export function passwordOnlyShownIn(
   place: PasswordOnlyPlace,
@@ -51,8 +55,8 @@ export function passwordOnlyShownIn(
     readonly guardStepUp?: boolean;
   },
 ): boolean {
+  void place;
   if (!args.applies) return false;
-  if (place !== "dialog") return true;
   return args.dialogSeen !== true && args.guardStepUp !== true;
 }
 

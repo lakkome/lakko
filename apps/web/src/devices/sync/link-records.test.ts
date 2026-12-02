@@ -10,7 +10,9 @@ import {
   effectiveLimit,
   isLinkLive,
   kindOfNumber,
+  ledgerLinkState,
   listedContactLinks,
+  listedLiveContactLinks,
   listedTargetLinks,
   numberOfKind,
   readLinkRecords,
@@ -60,6 +62,16 @@ describe("link records (ADR-0079 section 4)", () => {
       100,
     );
     expect(shown.map((r) => r.linkIdHex)).toEqual(["b", "a"]);
+  });
+
+  it("drops a link the ledger reports spent, keeps one it could not ask (2026-11-29)", () => {
+    expect(ledgerLinkState(null)).toBe("spent");
+    expect(ledgerLinkState({ usedUp: true })).toBe("spent");
+    expect(ledgerLinkState({ usedUp: false })).toBe("live");
+    expect(ledgerLinkState("unknown")).toBe("unknown");
+    const records = [model({ linkIdHex: "a", mintedAtMs: 1 }), model({ linkIdHex: "b", mintedAtMs: 3 })];
+    expect(listedLiveContactLinks(records, 100, new Set(["b"])).map((r) => r.linkIdHex)).toEqual(["a"]);
+    expect(listedLiveContactLinks(records, 100, new Set()).map((r) => r.linkIdHex)).toEqual(["b", "a"]);
   });
 
   it("follows the capability's use-limit sentinels", () => {

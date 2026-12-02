@@ -356,11 +356,20 @@ public fun statusLabel(ack: Ack, time: String?, strings: Strings = Localization.
  * one-to-one (ADR-0062), whose people cannot change, no commit row is ever
  * drawn. Filtered at display time: the rows stay in the log.
  */
-public fun isHiddenSystemRow(message: ChatMessage, isGroup: Boolean = false): Boolean {
+public fun isHiddenSystemRow(
+    message: ChatMessage,
+    isGroup: Boolean = false,
+    /** `docs/ux/call-links.md` section 3.1 — the `call ended` rows drawn on
+     *  their own ([me.lakko.app.chat.standaloneCallEndedRows]); every other
+     *  `call ended` row is hidden. */
+    standaloneCallEnded: Set<Long> = emptySet(),
+): Boolean {
     if (message.direction != Direction.System || message.call != null) return false
+    if (message.callEndedLinkId != null) return message.messageId !in standaloneCallEnded
     if (isGroup && me.lakko.app.chat.isMembershipRow(message)) return false
     return message.text == me.lakko.app.chat.COMMIT_ROW_TEXT ||
-        message.text == me.lakko.app.chat.EXTERNAL_JOIN_ROW_TEXT
+        message.text == me.lakko.app.chat.EXTERNAL_JOIN_ROW_TEXT ||
+        message.text == me.lakko.app.chat.CALL_ENDED_ROW_TEXT
 }
 
 /**
@@ -382,13 +391,23 @@ public fun buildTimeline(
      *  short hold ("Message deleted", then the collapse). Every other deleted
      *  message is not drawn. */
     heldDeleted: Set<Long> = emptySet(),
+    /** `docs/ux/call-links.md` section 3.1 — the origin this build's call
+     *  links are on, to tell which `call ended` rows have a card here. */
+    callLinkOrigin: String = me.lakko.app.calls.CALL_INVITE_DEFAULT_ORIGIN,
 ): List<TimelineItem> {
+    // Section 3.1 — the earliest `call ended` row of a link with no card held
+    // here is drawn on its own; every other one draws nothing.
+    val standaloneCallEnded = if (allMessages.any { me.lakko.app.chat.isCallEndedRow(it) }) {
+        me.lakko.app.chat.standaloneCallEndedRows(allMessages, callLinkOrigin)
+    } else {
+        emptySet()
+    }
     // Dropped before the fold, so a hidden row neither opens a date separator
     // nor breaks a run between two messages that read as one. Section 9: the
     // same for a deleted message, so a day with nothing left under it draws no
     // separator and a run is taken over the messages that remain.
     val messages = me.lakko.app.chat.DeletedRows.visible(allMessages, heldDeleted)
-        .filterNot { isHiddenSystemRow(it, isGroup) }
+        .filterNot { isHiddenSystemRow(it, isGroup, standaloneCallEnded) }
     val out = ArrayList<TimelineItem>(messages.size + 8)
     val times = messages.map { parseMessageTimeMs(it.createdAt) }
     var lastSeparatorDayMs: Long? = null

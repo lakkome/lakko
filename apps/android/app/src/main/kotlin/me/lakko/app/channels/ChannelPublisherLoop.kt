@@ -1601,7 +1601,7 @@ public class ChannelPublisherLoop private constructor(
             Log.w(
                 TAG,
                 "an unfinished reseal was not taken over (${PublisherCommitFailure.logLabel(e)}); " +
-                    if (hold.refused) "not tried again until the next start" else "tried again after a wait",
+                    if (hold.refused) PublisherCommitHold.refusedLabel() else "tried again after a wait",
             )
         }
     }

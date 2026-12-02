@@ -208,6 +208,29 @@ final class ResetReturnTests: XCTestCase {
         XCTAssertEqual(out.map { [$0.role.rawValue, $0.accountIdB64] }, [["subscriber", "acctS"]])
     }
 
+    /// 2026-11-29 — after a second reset the channel lists a card under
+    /// each retired key: ONE return goes, from the card under the newest
+    /// one (the reset device checks against its previous key only).
+    func testOneReturnPerAccountFromTheCardUnderTheNewestRetiredKey() {
+        let ch = ReturnChannel(
+            idHex: "c1", ownRole: .owner, cards: [card("K0"), card("K1"), card("T")],
+            ownerKeyB64: "ME", publisherKeysB64: [])
+        let out = ChannelReturnRules.returnsFor(
+            channels: [ch], superseded: ["K0": "eve", "K1": "eve", "T": "tom"], ownKeysB64: ["ME"],
+            retiredRank: ["K0": 0, "K1": 1, "T": 0])
+        XCTAssertEqual(out.map(\.accountIdB64), ["eve", "tom"])
+        XCTAssertEqual(out.first?.card?.identityPkB64, "K1")
+        // Listed the other way round, the newest still wins.
+        let reversed = ReturnChannel(
+            idHex: "c1", ownRole: .owner, cards: [card("K1"), card("K0")], ownerKeyB64: "ME", publisherKeysB64: [])
+        XCTAssertEqual(ChannelReturnRules.returnsFor(
+            channels: [reversed], superseded: ["K0": "eve", "K1": "eve"], ownKeysB64: ["ME"],
+            retiredRank: ["K0": 0, "K1": 1]).map { $0.card?.identityPkB64 }, ["K1"])
+        // Without ranks: one return all the same (the first card).
+        XCTAssertEqual(ChannelReturnRules.returnsFor(
+            channels: [ch], superseded: ["K0": "eve", "K1": "eve"], ownKeysB64: ["ME"]).count, 1)
+    }
+
     func testASubscriberSendsNothing() {
         let with = ReturnChannel(
             idHex: "c1", ownRole: .subscriber, cards: [card("O"), card("S")], ownerKeyB64: "O", publisherKeysB64: [])
@@ -283,21 +306,25 @@ final class ResetReturnTests: XCTestCase {
         XCTAssertFalse(ProfileReturn.verifies(opened.profile, underKeyB64: base64Encode(other.signaturePublicKey())))
     }
 
-    func testAReturnCarriesTheNewestProfileHeldUnderThatAccountsRetiredKeysOnly() {
+    func testAReturnCarriesTheProfileHeldUnderThatAccountsLatestRetiredKeyOnly() {
+        let a1 = key(0x31), a2 = key(0x32), b1 = key(0x33)
         let held: [String: (envelope: Data, updatedAtMs: UInt64)] = [
-            "A1": (Data([1]), 5), "A2": (Data([2]), 9), "B1": (Data([3]), 99),
+            a1: (Data([1]), 5), a2: (Data([2]), 9), b1: (Data([3]), 99),
         ]
-        let superseded = ["A1": "acctA", "A2": "acctA", "B1": "acctB"]
+        let superseded = [a1: "acctA", a2: "acctA", b1: "acctB"]
+        let rank = [a1: 0, a2: 1, b1: 0]
         XCTAssertEqual(
-            ChannelReturnRules.returnProfile(accountIdB64: "acctA", superseded: superseded, heldEnvelopeOf: { held[$0] }),
-            Data([2]), "newest stamp of that account's keys; another account's newer one is never taken")
+            ChannelReturnRules.returnProfile(
+                accountIdB64: "acctA", superseded: superseded, rank: rank, heldEnvelopeOf: { held[$0] }),
+            Data([2]), "that account's latest retired key; another account's is never taken")
         XCTAssertEqual(
-            ChannelReturnRules.returnProfile(accountIdB64: "acctB", superseded: superseded, heldEnvelopeOf: { held[$0] }),
+            ChannelReturnRules.returnProfile(
+                accountIdB64: "acctB", superseded: superseded, rank: rank, heldEnvelopeOf: { held[$0] }),
             Data([3]))
         XCTAssertNil(ChannelReturnRules.returnProfile(
-            accountIdB64: "acctC", superseded: superseded, heldEnvelopeOf: { held[$0] }))
+            accountIdB64: "acctC", superseded: superseded, rank: rank, heldEnvelopeOf: { held[$0] }))
         XCTAssertNil(ChannelReturnRules.returnProfile(
-            accountIdB64: "acctA", superseded: superseded, heldEnvelopeOf: { _ in nil }))
+            accountIdB64: "acctA", superseded: superseded, rank: rank, heldEnvelopeOf: { _ in nil }))
     }
 
     func testTheRecoveryKeyRegistrationsOwed() {
@@ -402,13 +429,58 @@ final class ResetReturnTests: XCTestCase {
         XCTAssertEqual(store.read(accountIdB64: account), ["G": HistoryRequestState(before: 5, pages: 2, sentAtMs: 3)])
     }
 
-    func testTheRowsOfAHistoryPage() {
-        let rows: [String] = ["10", "3", "7", "x", "0", "12", "5"]
-        let id: (String) -> Int64? = { Int64($0) }
-        XCTAssertEqual(HistoryReturnRules.pageRows(rows, messageId: id, before: 0, pageSize: 3), ["7", "10", "12"])
-        XCTAssertEqual(HistoryReturnRules.pageRows(rows, messageId: id, before: 7, pageSize: 10), ["3", "5"])
-        XCTAssertEqual(HistoryReturnRules.pageRows(rows, messageId: id, before: 3, pageSize: 10), [])
-        XCTAssertEqual(HistoryReturnRules.pageRows(rows, messageId: id, before: 0, pageSize: 0), [])
+    /// F1 (2026-11-29) — after a second reset the newest earlier segment
+    /// (G1) is empty: the answer comes from G0, the segment before it.
+    func testASecondResetServesTheRowsOfEverySegmentTheRequesterWasIn() {
+        let g0 = String(repeating: "a0", count: 32), g1 = String(repeating: "a1", count: 32)
+        let g2 = String(repeating: "a2", count: 32)
+        let sources = ChatRepository.historyAnswerSources(
+            lineageOldestFirst: [
+                HistorySegmentFacts(hex: g0, held: true, requesterWasMember: true),
+                HistorySegmentFacts(hex: g1, held: true, requesterWasMember: true),
+                HistorySegmentFacts(hex: g2, held: true, requesterWasMember: false),
+            ],
+            requestGroupHex: g2)
+        XCTAssertEqual(sources, [g1, g0], "newest first, the request's group never")
+        let rows: [String: [Int64]] = [g0: [10, 11], g1: []]
+        let page = ChatRepository.historyAnswerPage(
+            sourcesNewestFirst: sources, rowsOf: { rows[$0] ?? [] }, messageId: { $0 }, before: 0)
+        XCTAssertEqual(page.map(\.row), [10, 11])
+        XCTAssertEqual(page.map(\.hex), [g0, g0])
+        // A segment the requester was not in, or that is not held, is never
+        // a source; with none, no answer.
+        XCTAssertEqual(ChatRepository.historyAnswerSources(
+            lineageOldestFirst: [
+                HistorySegmentFacts(hex: g0, held: false, requesterWasMember: true),
+                HistorySegmentFacts(hex: g1, held: true, requesterWasMember: false),
+                HistorySegmentFacts(hex: g2, held: true, requesterWasMember: true),
+            ],
+            requestGroupHex: g2), [])
+    }
+
+    /// F1 — paging by the oldest id of each page across two non-empty
+    /// segments serves every row exactly once.
+    func testPagingAcrossTwoSegmentsServesEachRowOnce() {
+        let g0 = String(repeating: "b0", count: 32), g1 = String(repeating: "b1", count: 32)
+        let rows: [String: [Int64]] = [g0: [1, 3, 4, 8], g1: [12, 15, 20]]
+        var served: [Int64] = []
+        var before: Int64 = 0
+        for _ in 0..<10 {
+            let page = ChatRepository.historyAnswerPage(
+                sourcesNewestFirst: [g1, g0], rowsOf: { rows[$0] ?? [] }, messageId: { $0 }, before: before,
+                pageSize: 3)
+            guard let oldest = page.first?.row else { break }
+            XCTAssertEqual(page.map(\.row), page.map(\.row).sorted(), "ascending")
+            served += page.map(\.row)
+            before = oldest
+        }
+        XCTAssertEqual(served.sorted(), [1, 3, 4, 8, 12, 15, 20])
+        XCTAssertEqual(Set(served).count, served.count, "each row once")
+        // A page that spans both segments comes as two runs.
+        let mixed = ChatRepository.historyAnswerPage(
+            sourcesNewestFirst: [g1, g0], rowsOf: { rows[$0] ?? [] }, messageId: { $0 }, before: 13, pageSize: 3)
+        XCTAssertEqual(mixed.map(\.row), [4, 8, 12])
+        XCTAssertEqual(ChatRepository.historyPageRuns(mixed).map(\.hex), [g0, g1])
     }
 
     // MARK: - Profiles (profile-signer.test.ts)
@@ -442,12 +514,27 @@ final class ResetReturnTests: XCTestCase {
         XCTAssertFalse(ProfileReturn.adopts(candidateStamp: 0, heldStamp: 0))
     }
 
-    func testTheNewestProfileHeldForAResetPerson() {
-        let held: [String: (envelope: Data, updatedAtMs: UInt64)] = [
-            "A": (Data([1]), 5), "B": (Data([2]), 9),
+    private func key(_ byte: UInt8) -> String { base64Encode(Data(repeating: byte, count: 32)) }
+
+    /// G2 (2026-11-29) — equal stamps under key0, key1 and key2 (an adopted
+    /// profile keeps its stamp): key2's envelope is carried, whatever the
+    /// order the keys come in. A key holding nothing, or a stamp-0 profile,
+    /// is passed over; a newer stamp under an older key does not win.
+    func testTheProfileHeldUnderTheMostRecentlyRetiredKeyIsCarried() {
+        let k0 = key(0x10), k1 = key(0x20), k2 = key(0x05)
+        let rank = [k0: 0, k1: 1, k2: 2]
+        let equal: [String: (envelope: Data, updatedAtMs: UInt64)] = [
+            k0: (Data([0]), 7), k1: (Data([1]), 7), k2: (Data([2]), 7),
         ]
-        XCTAssertEqual(ProfileReturn.newestHeldEnvelope(keysB64: ["A", "B", "C"], heldEnvelopeOf: { held[$0] }), Data([2]))
-        XCTAssertNil(ProfileReturn.newestHeldEnvelope(keysB64: ["C"], heldEnvelopeOf: { _ in nil }))
+        XCTAssertEqual(ProfileReturn.carriedEnvelope(
+            keysB64: [k1, k2, k0], rank: rank, heldEnvelopeOf: { equal[$0] }), Data([2]))
+        let olderNewer: [String: (envelope: Data, updatedAtMs: UInt64)] = [
+            k0: (Data([0]), 99), k1: (Data([1]), 7), k2: (Data([2]), 0),
+        ]
+        XCTAssertEqual(ProfileReturn.carriedEnvelope(
+            keysB64: [k0, k1, k2], rank: rank, heldEnvelopeOf: { olderNewer[$0] }), Data([1]),
+            "key2's profile was never set; key1's is carried, not key0's newer stamp")
+        XCTAssertNil(ProfileReturn.carriedEnvelope(keysB64: [k0], rank: rank, heldEnvelopeOf: { _ in nil }))
         let carried = ProfileCarriedStore(defaults: defaults)
         XCTAssertFalse(carried.carried(accountIdB64: account, successorGroupIdB64: "S"))
         carried.mark(accountIdB64: account, successorGroupIdB64: "S")

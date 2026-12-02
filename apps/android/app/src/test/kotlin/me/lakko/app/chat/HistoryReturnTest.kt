@@ -118,14 +118,85 @@ class HistoryReturnTest {
         assertTrue(store.all("a").isEmpty())
     }
 
+    /** A fake of the core's rules: records what it was given. */
+    private class FakeRules(
+        val served: List<String>,
+        val pick: (List<HistoryCandidate>, Long) -> List<Int>,
+    ) : HistoryAnswerRules {
+        var lineageSeen: List<HistorySegmentFact>? = null
+        var requestSeen: String? = null
+        var candidatesSeen: List<HistoryCandidate>? = null
+        var beforeSeen: Long? = null
+
+        override fun segments(lineage: List<HistorySegmentFact>, requestGroupIdHex: String): List<String> {
+            lineageSeen = lineage
+            requestSeen = requestGroupIdHex
+            return served
+        }
+
+        override fun pageRows(candidates: List<HistoryCandidate>, beforeMessageId: Long): List<Int> {
+            candidatesSeen = candidates
+            beforeSeen = beforeMessageId
+            return pick(candidates, beforeMessageId)
+        }
+    }
+
+    private data class Row(val id: Long, val text: String)
+
     @Test
-    fun `a page is the newest rows below before, oldest first, unparseable ids left out`() {
-        val ids = listOf(10L, 3L, 7L, null, 0L, 12L, 5L)
-        val idOf: (Long?) -> Long? = { it }
-        assertEquals(listOf(7L, 10L, 12L), historyPageRows(ids, idOf, 0L, 3))
-        assertEquals(listOf(3L, 5L), historyPageRows(ids, idOf, 7L, 10))
-        assertEquals(emptyList<Long?>(), historyPageRows(ids, idOf, 3L, 10))
-        assertEquals(emptyList<Long?>(), historyPageRows(ids, idOf, 0L, 0))
+    fun `rows of every served segment are offered together and the page comes back as picked`() {
+        // F1 (2026-11-29): after a second reset, G1 is empty and G0 holds the
+        // history; both are served, newest first.
+        val lineage = listOf(
+            HistorySegmentFact("g0", held = true, requesterWasMember = true),
+            HistorySegmentFact("g1", held = true, requesterWasMember = true),
+            HistorySegmentFact("g2", held = true, requesterWasMember = false),
+        )
+        val logs = mapOf(
+            "g0" to listOf(Row(3, "a"), Row(5, "b")),
+            "g1" to emptyList(),
+        )
+        val rules = FakeRules(served = listOf("g1", "g0")) { cands, _ -> cands.indices.toList() }
+        val page = historyAnswerPage(lineage, "g2", 0L, rules, { logs[it] }, { it.id }, { null })
+        assertEquals(lineage, rules.lineageSeen)
+        assertEquals("g2", rules.requestSeen)
+        assertEquals(listOf(HistoryCandidate(3, null), HistoryCandidate(5, null)), rules.candidatesSeen)
+        assertEquals(0L, rules.beforeSeen)
+        assertEquals(listOf(Row(3, "a"), Row(5, "b")), page)
+    }
+
+    @Test
+    fun `rows of two non-empty segments are collected and the cursor is passed through`() {
+        val logs = mapOf(
+            "g0" to listOf(Row(3, "old")),
+            "g1" to listOf(Row(9, "mid"), Row(11, "late")),
+        )
+        val rules = FakeRules(served = listOf("g1", "g0")) { _, _ -> listOf(0, 2) }
+        val page = historyAnswerPage(
+            emptyList<HistorySegmentFact>(),
+            "g2",
+            12L,
+            rules,
+            { logs[it] },
+            { it.id },
+            { if (it.id == 11L) 3L else null },
+        )
+        assertEquals(
+            listOf(HistoryCandidate(9, null), HistoryCandidate(11, 3L), HistoryCandidate(3, null)),
+            rules.candidatesSeen,
+        )
+        assertEquals(12L, rules.beforeSeen)
+        assertEquals(listOf(Row(9, "mid"), Row(3, "old")), page)
+    }
+
+    @Test
+    fun `no served segment answers nothing, a served empty one answers the empty page`() {
+        val none = FakeRules(served = emptyList()) { _, _ -> error("not asked") }
+        assertNull(historyAnswerPage(emptyList(), "g2", 0L, none, { emptyList<Row>() }, { it.id }, { null }))
+        val empty = FakeRules(served = listOf("g1")) { _, _ -> emptyList() }
+        assertEquals(emptyList<Row>(), historyAnswerPage<Row>(emptyList(), "g2", 0L, empty, { null }, { it.id }, { null }))
+        // A segment whose log is not on the device offers no rows.
+        assertEquals(emptyList<HistoryCandidate>(), empty.candidatesSeen)
     }
 
     @Test

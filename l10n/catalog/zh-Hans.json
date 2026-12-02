@@ -25,14 +25,6 @@
       "text": "正在重新加载...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "聊天、群组、频道和通话默认端到端加密。Lakko 的服务器永远看不到你的消息。",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "按你的方式交流。无需手机号码。",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "你的消息，你做主。",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "不使用背景打开摄像头",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "黎明",
+    "call.background.less": {
+      "text": "收起",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "黄昏",
+    "call.background.more": {
+      "text": "更多",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "港湾",
+    "call.background.name.office": {
+      "text": "办公室",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "草地",
+    "call.background.name.library": {
+      "text": "图书馆",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "清晨",
+    "call.background.name.kitchen": {
+      "text": "厨房",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "夜晚",
+    "call.background.name.white-wall": {
+      "text": "白墙",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "蓝墙",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "砖墙",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "海滩",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "湖泊",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "森林",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "公园",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "圣托里尼露台",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "圣托里尼庭院",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "背景",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "其他人会在你身后看到这个。仅保存在此设备上。",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "音视频设备",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "已订阅。所有者或管理员下次打开 Lakko 后，帖子就会出现。",
+      "text": "已订阅。所有者或发布者下次打开 Lakko 后，帖子就会出现。",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "通话",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "通话已于 {time} 结束",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "通话链接已过期",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "请只向此地址发送 {network} 网络上的 {coin}。发送其他任何内容都会丢失。",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "请仅通过 {network} 网络向此地址发送。通过其他网络发送的资产可能会丢失。",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "无法加载捐款方式。请检查网络连接后重试。",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "已完成",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "推荐",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "我们会向它发送验证码。任何能读取该邮箱的人都能进入你的账号。",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "添加邮箱",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "使用指纹、面容或屏幕锁登录。无需记住密码。",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "创建通行密钥",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "未添加通行密钥。",
+      "text": "未开启。请重试或选择其他方式。",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "无法开启。请重试或选择其他方式。",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "这台设备已为此账号设置好。",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "已开启用于登录，但暂时无法找回你的聊天。请在“设置 > 通行密钥”中修复。",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "输入密码以开启 Face ID。",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "输入密码以开启 Touch ID。",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "输入密码以开启指纹。",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "输入密码以开启人脸解锁。",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "输入密码以开启 Windows Hello。",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "通行密钥",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "在你的密码管理器中保存一个密钥。",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "输入密码，将通行密钥添加到你的密码管理器。",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "看一眼屏幕即可重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "用指纹重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "指纹",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "用指纹重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "人脸解锁",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "看一眼屏幕即可重新登录。",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "用面容、指纹或 PIN 重新登录。",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "保存恢复短语",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "另外保存恢复短语",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "来自你手机上某个应用的 6 位验证码。如果该应用只在这台设备上，设备丢失时它也会一起丢失。",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "可选",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "请从前三项中选择一项以继续。",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "等待网络",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "此操作需要你的通行密钥，而通行密钥在这台电脑上的 Lakko 应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上进行。",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "通行密钥在这台电脑上的 Lakko 应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上添加、使用或移除通行密钥。",
       "status": "machine"
     }
   },

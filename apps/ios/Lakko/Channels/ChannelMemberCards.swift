@@ -118,7 +118,7 @@ enum ChannelMemberCards {
             uploaded.insert(uploadKey)
             ReachCenter.shared.sync()
         } catch {
-            NSLog("ADR-0060: member card not uploaded: \(error)")
+            NSLog("ADR-0060: member card not uploaded (%@)", PublisherCommitFailure.logLabel(error))
         }
     }
 

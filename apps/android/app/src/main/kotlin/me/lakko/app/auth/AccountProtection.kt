@@ -328,13 +328,15 @@ public suspend fun savePhraseKeepingKeys(ports: PhraseKeptPorts): PhraseSavedOut
     return PhraseSavedOutcome.Saved
 }
 
-/** The "Protect your account" step (section 19.1a), in the order drawn:
- *  email, authenticator, passkey, then the optional phrase. */
+/** The "Protect your account" step (section 19.1a): which rows it shows.
+ *  The order they are drawn in is [protectStepOrder]. The step is about the
+ *  second way in only: no recovery phrase row (maintainer, 2026-11-29); the
+ *  phrase is offered by the "Your chats depend on your password" dialog
+ *  after the step and in Settings. */
 public data class ProtectStepRows(
     val email: Boolean,
     val totp: Boolean,
     val passkey: Boolean,
-    val phrase: Boolean,
 )
 
 /**
@@ -342,8 +344,7 @@ public data class ProtectStepRows(
  * cannot send mail or the account has no username (a guest); the
  * authenticator row is ALWAYS there (the server refuses to start without
  * it); the passkey row only where this device can use passkeys (and the
- * account has a username: a passkey is registered under it); the phrase row
- * is always there, under `Optional`.
+ * account has a username: a passkey is registered under it).
  */
 public fun protectStepRows(
     mailAvailable: Boolean,
@@ -353,7 +354,20 @@ public fun protectStepRows(
     email = mailAvailable && hasUsername,
     totp = true,
     passkey = passkeysSupported && hasUsername,
-    phrase = true,
+)
+
+/** One way on the protect step. */
+public enum class ProtectMethod { TOTP, PASSKEY, EMAIL }
+
+/**
+ * The rows in the order drawn: the authenticator app, a passkey and the
+ * email last (maintainer, 2026-11-28: the weakest, since anyone who can
+ * read the mailbox gets a code).
+ */
+public fun protectStepOrder(rows: ProtectStepRows): List<ProtectMethod> = listOfNotNull(
+    ProtectMethod.TOTP.takeIf { rows.totp },
+    ProtectMethod.PASSKEY.takeIf { rows.passkey },
+    ProtectMethod.EMAIL.takeIf { rows.email },
 )
 
 /** Which rows of the step are done (each is marked `protect.done`). */
@@ -361,9 +375,8 @@ public data class ProtectStepDone(
     val email: Boolean = false,
     val totp: Boolean = false,
     val passkey: Boolean = false,
-    val phrase: Boolean = false,
 ) {
-    /** One of the first three is done: the only thing `Continue` asks. */
+    /** One of the three is done: the only thing `Continue` asks. */
     val factor: Boolean get() = email || totp || passkey
 
     val factors: AccountFactors get() = AccountFactors(email = email, totp = totp, passkey = passkey)
@@ -371,35 +384,24 @@ public data class ProtectStepDone(
 
 /**
  * The done marks: a row is done when its flow finished on the step ([here])
- * or the account already has it ([status], [hasPasskey], [phraseSaved]).
+ * or the account already has it ([status], [hasPasskey]).
  */
 public fun protectStepDone(
     here: ProtectStepDone,
     status: RecoveryEmailStatus?,
     hasPasskey: Boolean = false,
-    phraseSaved: Boolean = false,
 ): ProtectStepDone = ProtectStepDone(
     email = here.email || status?.enabled == true,
     totp = here.totp || status?.totp == true,
     passkey = here.passkey || hasPasskey,
-    phrase = here.phrase || phraseSaved,
 )
 
 /**
  * `Continue` is the only way off the step and is enabled only when one of
- * the first three rows is done; a saved phrase alone does not enable it.
- * Disabled is drawn with `protect.continue_needs` under it, never hidden.
+ * the three rows is done. Disabled is drawn with `protect.continue_needs`
+ * under it, never hidden.
  */
 public fun protectContinueEnabled(done: ProtectStepDone): Boolean = done.factor
-
-/**
- * The honest notice on the step (19.1a, 19.1d): once a second way in is done
- * and while neither a phrase nor a passkey that keeps the chats is.
- * [passkeyKeepsChats] is what the passkey created on the step turned out to
- * be. It never blocks `Continue`.
- */
-public fun protectStepNoticeShown(done: ProtectStepDone, passkeyKeepsChats: Boolean): Boolean =
-    done.factor && !done.phrase && !passkeyKeepsChats
 
 /** Why a typed address cannot be sent, by the core's rule
  *  (`normalize_recovery_email`): trimmed, one `@`, both sides non-empty, 3

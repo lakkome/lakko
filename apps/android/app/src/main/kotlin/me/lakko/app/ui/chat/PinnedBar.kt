@@ -169,7 +169,7 @@ internal fun PinListSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss, sheetState = sheetState) {
         Text(
             text = PIN_LIST_LABEL.text(),
             style = MaterialTheme.typography.titleMedium,

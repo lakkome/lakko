@@ -123,6 +123,7 @@ import { isStatus } from "../ds/ownership";
 import { resealToSubscribers } from "./rotation-cron";
 import {
   hasOwedPublisherCommit,
+  holdNextTryText,
   publisherCommitFailureLabel,
   publisherCommitRetry,
   PublisherCommitRetry,
@@ -130,8 +131,9 @@ import {
 
 /** The holds of the subscriber admission pass (2026-11-20), apart from the
  *  recorded commits' so a transient failure here never delays those. */
-const subscriberAdmissionRetry = new PublisherCommitRetry();
+const subscriberAdmissionRetry = new PublisherCommitRetry(undefined, "subscriber admission");
 import { fetchEpoch, ownerProofIdentity } from "./api";
+import { subscribeResetAccepted } from "../contacts/reset-events";
 import {
   catchUpChannel,
   ensurePublicSeed,
@@ -1387,6 +1389,13 @@ export const ChannelPublisherLoops: Component = () => {
     const lineage = chats.conversationAccountIdentity();
     const current = chats.accountIdentity();
     if (lineage === null || current === null || !channelsState.hydrated()) return;
+    // The two identities this pass captured are freed when the session ends
+    // (sign-out, a key reset judged on landing, a wipe) while the pass waits
+    // on the network; reading one then throws "null pointer passed to rust"
+    // (seen live 2026-11-28, `current.signaturePublicKey` below). Every step
+    // that reads them after an await checks they are still the live ones.
+    const live = (): boolean =>
+      chats.conversationAccountIdentity() === lineage && chats.accountIdentity() === current;
     const wasm = await loadWasm();
     // ADR-0090 section 3: a recorded commit the journal has not answered is
     // sent again (owed), a merged one finishes its steps.
@@ -1513,7 +1522,8 @@ export const ChannelPublisherLoops: Component = () => {
         // subscriber of the channel, registered once by this device.
         await ensureAccountReaderKey(lineage, idHex);
         // 2026-11-20: a refused or failing admission waits out its hold (a
-        // refusal: until the next start) instead of running every pass.
+        // refusal: 30 minutes, or the foreground / the network back,
+        // 2026-11-29) instead of running every pass.
         if (subscriberAdmissionRetry.mayAttempt(idHex)) {
           try {
             await admitNewSubscribers(idHex, lineage);
@@ -1521,11 +1531,7 @@ export const ChannelPublisherLoops: Component = () => {
           } catch (err) {
             const hold = subscriberAdmissionRetry.noteFailure(idHex, err);
             // eslint-disable-next-line no-console
-            console.warn(
-              `[channels] subscriber admission failed (${publisherCommitFailureLabel(err)}); ${
-                hold.refused ? "not tried again until the next start" : "tried again after a wait"
-              }`,
-            );
+            console.warn(`[channels] subscriber admission failed (${publisherCommitFailureLabel(err)}); ${holdNextTryText(hold)}`);
           }
         }
         // The owner's account key (ADR-0090: recorded beside the group).
@@ -1692,17 +1698,21 @@ export const ChannelPublisherLoops: Component = () => {
     // the continuity mailbox are acted on; returns this device owes reset
     // people are sent. Each step never throws.
     const returnAccount = boundContactsAccount();
-    if (returnAccount !== null) {
+    if (returnAccount !== null && live()) {
+      const ownKeys = new Set([b64(current.signaturePublicKey), b64(lineage.signaturePublicKey)]);
       await runOwnedChannelsPass({ accountIdB64: returnAccount, lineage, current });
+      if (!live()) return;
       await runHeldChannelReturns({
         accountIdB64: returnAccount,
         identity: ownerProofIdentity(current),
         offerProfile: (envelope) => void offerReturnedOwnProfile(returnAccount, envelope),
       });
-      const ownKeys = new Set([b64(current.signaturePublicKey), b64(lineage.signaturePublicKey)]);
+      if (!live()) return;
       await sendChannelReturns(returnAccount, lineage, ownKeys);
+      if (!live()) return;
       await settleRecoveredChannels(returnAccount, lineage);
     }
+    if (!live()) return;
     // A refusal recorded during this pass is repaired now, not a pass later.
     await repairRefusedOwners();
     for (const [idHex, record] of channelsState.accessByChannel()) {
@@ -1721,13 +1731,20 @@ export const ChannelPublisherLoops: Component = () => {
       return;
     }
     running = true;
-    void pass().finally(() => {
-      running = false;
-      if (again) {
-        again = false;
-        run();
-      }
-    });
+    void pass()
+      .catch((err: unknown) => {
+        // A pass never ends the page: what it could not do is tried again at
+        // the next pass.
+        // eslint-disable-next-line no-console
+        console.warn("[channels] publisher pass stopped", err instanceof Error ? err.name : "");
+      })
+      .finally(() => {
+        running = false;
+        if (again) {
+          again = false;
+          run();
+        }
+      });
   };
 
   // ADR-0101 section 7 item 6: a created or deleted channel, a rotation and
@@ -1761,6 +1778,9 @@ export const ChannelPublisherLoops: Component = () => {
     // ADR-0101: a channel return the mailbox kept runs the pass now.
     installChannelReturnRunner(run);
     onCleanup(() => installChannelReturnRunner(null));
+    // 2026-11-30 (R3): a reset this device just accepted sends that
+    // person's channel returns now, not at the next 60 s pass.
+    onCleanup(subscribeResetAccepted(() => run()));
     installOwnedChannelsWake(runOwned);
     onCleanup(() => {
       installOwnedChannelsWake(null);
@@ -1781,6 +1801,23 @@ export const ChannelPublisherLoops: Component = () => {
     };
     resetHolds();
     onCleanup(resetHolds);
+    // 2026-11-29: a held channel is tried again at once when the page comes
+    // back to the foreground and when the network returns (a refusal that
+    // came from a slept device or a lost connection heals then, not only at
+    // the next start or after REFUSED_HOLD_MS).
+    const retryNow = (): void => {
+      resetHolds();
+      run();
+    };
+    const onVisibility = (): void => {
+      if (document.visibilityState === "visible") retryNow();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", retryNow);
+    onCleanup(() => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", retryNow);
+    });
     // ADR-0064 section 1: account deletion deletes the vaults of the
     // channels the account owns (their saved copies, section 7).
     installOwnedChannelVaults({

@@ -176,7 +176,9 @@ export function AccountNotices(): JSX.Element {
   });
 
   // UX 19.1d, place 3: once after a sign-in on a device, the first time the
-  // app opens there. Not while a step that comes before every route is up,
+  // app opens there; after a sign-up that is right after the protect step's
+  // `Continue`, which offers no phrase itself (maintainer, 2026-11-29). Not
+  // while a step that comes before every route is up,
   // not after a key reset on this device (its own screens already said what
   // is kept), and never again once it was seen.
   const [dialogClosed, setDialogClosed] = createSignal(false);

@@ -123,6 +123,10 @@ public fun ContactsScreen(
      *  row and the record only (tests). */
     channelsState: me.lakko.app.channels.ChannelsUiState? = null,
     channelsClient: me.lakko.app.channels.ChannelsClient? = null,
+    /** `docs/ux/navigation.md` 9.2 — in a wide window the invite links
+     *  panel opens in the content column instead of a sheet; `null` keeps
+     *  the sheet (a narrow window, tests). */
+    onOpenInviteLinks: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -146,11 +150,13 @@ public fun ContactsScreen(
         viewModel.onRefreshClicked()
     }
 
-    var query by remember { mutableStateOf("") }
-    var menuOpen by remember { mutableStateOf(false) }
-    var inviteSheetOpen by remember { mutableStateOf(false) }
-    var scanSheetOpen by remember { mutableStateOf(false) }
-    var sentExpanded by remember { mutableStateOf(false) }
+    // navigation.md 9.4 — the search, the open menu and sheets are kept
+    // across a width change (the list moves between the two layouts).
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var menuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var inviteSheetOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var scanSheetOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var sentExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     // docs/ux/who-can-find-me.md section 6.1 — the field asks the network on
     // its own (3 characters, 500 ms after the last keystroke).
@@ -158,25 +164,21 @@ public fun ContactsScreen(
     val peopleSession = remember(peopleSearch, scope) { peopleSearch?.session(scope) }
     LaunchedEffect(query, peopleSession) { peopleSession?.onQuery(query) }
 
-    if (inviteSheetOpen) {
-        val linkRecords by remember(viewModel) { viewModel.inviteLinkRecords() }.collectAsStateWithLifecycle()
-        InviteLinksSheet(
-            state = state,
-            linkSync = remember(linkRecords) { inviteLinkSyncBySlug(linkRecords) },
-            onLoad = viewModel::onRefreshActiveInvitesClicked,
-            onCreate = { viewModel.onGenerateInviteClicked() },
-            onSaveEdit = viewModel::onEditInviteSaved,
-            onCopy = { row, url -> viewModel.onCopyInviteClicked(row.slug, url) { copyToClipboard(context, it) } },
-            onDelete = { row -> viewModel.onDeleteInviteClicked(row.slug) },
+    // A sheet left open in a narrow window moves to the content column when
+    // the window widens (navigation.md 9.4).
+    LaunchedEffect(inviteSheetOpen, onOpenInviteLinks) {
+        if (inviteSheetOpen && onOpenInviteLinks != null) {
+            inviteSheetOpen = false
+            onOpenInviteLinks()
+        }
+    }
+    if (inviteSheetOpen && onOpenInviteLinks == null) {
+        InviteLinksFor(
+            viewModel = viewModel,
             onDismiss = { inviteSheetOpen = false },
-            // ADR-0087 phase B — group, channel and publisher links made on
-            // any device of the account.
-            groupLinks = remember(linkRecords) {
-                linkRecords.filter { me.lakko.app.channels.GroupLinkRegister.isGroupKind(it) && !it.revoked }
-                    .sortedByDescending { it.mintedAtMs }
-            },
             channelsState = channelsState,
             channelsClient = channelsClient,
+            asPage = false,
         )
     }
     if (scanSheetOpen && onScannedLink != null) {
@@ -271,7 +273,7 @@ public fun ContactsScreen(
                                 rows = buildList {
                                     add(
                                         me.lakko.app.ui.components.LakkoMenuRow(t("contacts.add.share_invite"), R.drawable.ic_lk_link) {
-                                            inviteSheetOpen = true
+                                            if (onOpenInviteLinks != null) onOpenInviteLinks() else inviteSheetOpen = true
                                         },
                                     )
                                     if (onScannedLink != null) {
@@ -393,7 +395,13 @@ public fun ContactsScreen(
 
                 if (nothingAtAll && query.isBlank()) {
                     item(key = "empty") {
-                        EmptyState(onAdd = if (suspendedReadOnly) null else ({ inviteSheetOpen = true }))
+                        EmptyState(
+                            onAdd = if (suspendedReadOnly) {
+                                null
+                            } else {
+                                { if (onOpenInviteLinks != null) onOpenInviteLinks() else inviteSheetOpen = true }
+                            },
+                        )
                     }
                 } else if (sections.isEmpty() && query.isNotBlank()) {
                     item(key = "no-match") {
@@ -865,6 +873,8 @@ private fun InviteLinksSheet(
     groupLinks: List<uniffi.lakko_ffi_uniffi.LinkRecord> = emptyList(),
     channelsState: me.lakko.app.channels.ChannelsUiState? = null,
     channelsClient: me.lakko.app.channels.ChannelsClient? = null,
+    /** Drawn as a page (the wide content column) rather than a sheet. */
+    asPage: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // The server's list loads when the sheet opens; there is no Refresh button.
@@ -900,7 +910,7 @@ private fun InviteLinksSheet(
             },
         )
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val panel: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -910,7 +920,8 @@ private fun InviteLinksSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(t("contacts.invite_links.title"), style = MaterialTheme.typography.titleLarge)
+            // As a page the title is in the top bar.
+            if (!asPage) Text(t("contacts.invite_links.title"), style = MaterialTheme.typography.titleLarge)
             Text(
                 t("invite.links.desc"),
                 style = MaterialTheme.typography.bodySmall,
@@ -1049,6 +1060,84 @@ private fun InviteLinksSheet(
                     }
                 }
             }
+        }
+    }
+    if (asPage) {
+        panel()
+    } else {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(),
+        ) {
+            panel()
+        }
+    }
+}
+
+/** The invite links panel with its inputs read from [viewModel]: a sheet in a
+ *  narrow window, a page in the wide content column ([asPage]). */
+@Composable
+private fun InviteLinksFor(
+    viewModel: ContactsViewModel,
+    onDismiss: () -> Unit,
+    channelsState: me.lakko.app.channels.ChannelsUiState?,
+    channelsClient: me.lakko.app.channels.ChannelsClient?,
+    asPage: Boolean,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val linkRecords by remember(viewModel) { viewModel.inviteLinkRecords() }.collectAsStateWithLifecycle()
+    InviteLinksSheet(
+        state = state,
+        linkSync = remember(linkRecords) { inviteLinkSyncBySlug(linkRecords) },
+        onLoad = viewModel::onRefreshActiveInvitesClicked,
+        onCreate = { viewModel.onGenerateInviteClicked() },
+        onSaveEdit = viewModel::onEditInviteSaved,
+        onCopy = { row, url -> viewModel.onCopyInviteClicked(row.slug, url) { copyToClipboard(context, it) } },
+        onDelete = { row -> viewModel.onDeleteInviteClicked(row.slug) },
+        onDismiss = onDismiss,
+        // ADR-0087 phase B — group, channel and publisher links made on
+        // any device of the account.
+        groupLinks = remember(linkRecords) {
+            linkRecords.filter { me.lakko.app.channels.GroupLinkRegister.isGroupKind(it) && !it.revoked }
+                .sortedByDescending { it.mintedAtMs }
+        },
+        channelsState = channelsState,
+        channelsClient = channelsClient,
+        asPage = asPage,
+    )
+}
+
+/**
+ * `docs/ux/navigation.md` 9.2 — the invite links panel from the Contacts add
+ * menu, in the wide content column: the sheet's content as a page. It
+ * covers nothing there, so it has no back icon ([LakkoBackButton] hides it).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+public fun ContactsInviteLinksPage(
+    viewModel: ContactsViewModel,
+    onBack: () -> Unit,
+    channelsState: me.lakko.app.channels.ChannelsUiState? = null,
+    channelsClient: me.lakko.app.channels.ChannelsClient? = null,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(t("contacts.invite_links.title")) },
+                navigationIcon = { me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack) },
+            )
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            InviteLinksFor(
+                viewModel = viewModel,
+                onDismiss = onBack,
+                channelsState = channelsState,
+                channelsClient = channelsClient,
+                asPage = true,
+            )
         }
     }
 }

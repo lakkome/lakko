@@ -895,7 +895,7 @@ private fun CallChatPictureViewer(bytes: ByteArray, onClose: () -> Unit) {
 private fun ChatSavePictureSheet(bytes: ByteArray, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val saver = rememberFileSaver()
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = LakkoDark.surface) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss, sheetState = sheetState, containerColor = LakkoDark.surface) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -983,7 +983,7 @@ private fun ChatMuteButton(control: CallControl, onToggle: () -> Unit) {
 private fun ChatCopySheet(text: String, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = LakkoDark.surface) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss, sheetState = sheetState, containerColor = LakkoDark.surface) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

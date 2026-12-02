@@ -10,15 +10,36 @@
 //! client turns the camera off. Someone who blurred the room did so to hide
 //! it, and a silent fall-back to the raw camera would show it.
 
-/// The ids of the six built-in backgrounds, in the order the strip shows
-/// them: two light, two mid, two dark (UX section 5). Their spoken names are
-/// catalog strings on each client.
-pub const BUILTIN_IDS: [&str; 6] = ["dawn", "morning", "meadow", "harbor", "dusk", "night"];
+/// The ids of the twelve picture presets, in the order the strip shows them
+/// (UX section 5). Each client bundles `assets/call-backgrounds/<id>.jpg`
+/// (drawn behind the person exactly like an own photo) and
+/// `<id>-thumb.jpg` (the strip tile); the spoken name is the catalog string
+/// `call.background.name.<id>`. Stored as `builtin:<id>`.
+pub const PRESET_IDS: [&str; 12] = [
+    "office",
+    "library",
+    "kitchen",
+    "white-wall",
+    "blue-wall",
+    "bricks",
+    "beach",
+    "lake",
+    "forest",
+    "park",
+    "santorini-terrace",
+    "santorini-patio",
+];
+
+/// The prefix a preset is stored under. It keeps the name of the earlier
+/// built-in backgrounds; an id that is not in [`PRESET_IDS`] (such as an old
+/// `builtin:dawn`) reads as [`Choice::Blur`].
+const PRESET_PREFIX: &str = "builtin:";
 
 /// The longest id a stored own photo may have.
 const MAX_PHOTO_ID_LEN: usize = 64;
 
-/// What the person chose. Stored per device as the text of
+/// What the person chose. Stored on the device under the signed-in account
+/// (a `photo:` choice names that account's photo) as the text of
 /// [`Choice::to_stored`]; never synced, never sent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Choice {
@@ -28,8 +49,8 @@ pub enum Choice {
     Blur,
     /// The room blurred so nothing in it can be told apart.
     StrongBlur,
-    /// One of [`BUILTIN_IDS`].
-    Builtin(&'static str),
+    /// One of the picture presets in [`PRESET_IDS`].
+    Preset(&'static str),
     /// One of the person's own photos, by its id in this device's store.
     Photo(String),
 }
@@ -46,9 +67,9 @@ impl Choice {
             "blur" => Self::Blur,
             "strong-blur" => Self::StrongBlur,
             other => {
-                if let Some(id) = other.strip_prefix("builtin:") {
-                    if let Some(found) = BUILTIN_IDS.iter().find(|b| **b == id) {
-                        return Self::Builtin(found);
+                if let Some(id) = other.strip_prefix(PRESET_PREFIX) {
+                    if let Some(found) = preset_id(id) {
+                        return Self::Preset(found);
                     }
                 } else if let Some(id) = other.strip_prefix("photo:") {
                     if is_photo_id(id) {
@@ -67,7 +88,7 @@ impl Choice {
             Self::None => "none".to_owned(),
             Self::Blur => "blur".to_owned(),
             Self::StrongBlur => "strong-blur".to_owned(),
-            Self::Builtin(id) => format!("builtin:{id}"),
+            Self::Preset(id) => format!("{PRESET_PREFIX}{id}"),
             Self::Photo(id) => format!("photo:{id}"),
         }
     }
@@ -78,6 +99,13 @@ impl Choice {
     pub const fn is_background(&self) -> bool {
         !matches!(self, Self::None)
     }
+}
+
+/// The preset id equal to `id`, as the static string in [`PRESET_IDS`], or
+/// `None` when `id` is not a preset.
+#[must_use]
+pub fn preset_id(id: &str) -> Option<&'static str> {
+    PRESET_IDS.iter().copied().find(|p| *p == id)
 }
 
 /// An own photo's id: 1 to 64 characters of `[A-Za-z0-9_-]`, so it is safe as
@@ -256,16 +284,27 @@ mod tests {
             Choice::None,
             Choice::Blur,
             Choice::StrongBlur,
-            Choice::Builtin("dusk"),
+            Choice::Preset("santorini-patio"),
             Choice::Photo("a1_B-2".to_owned()),
         ];
         for c in all {
             assert_eq!(Choice::from_stored(&c.to_stored()), c);
         }
-        for id in BUILTIN_IDS {
+        for id in PRESET_IDS {
             let c = Choice::from_stored(&format!("builtin:{id}"));
-            assert_eq!(c, Choice::Builtin(id));
+            assert_eq!(c, Choice::Preset(id));
+            assert_eq!(c.to_stored(), format!("builtin:{id}"));
         }
+    }
+
+    #[test]
+    fn preset_ids_are_distinct_and_safe_as_file_names() {
+        for (i, id) in PRESET_IDS.iter().enumerate() {
+            assert!(is_photo_id(id), "{id}");
+            assert!(!PRESET_IDS[..i].contains(id), "{id}");
+            assert_eq!(preset_id(id), Some(*id));
+        }
+        assert_eq!(preset_id("dawn"), None);
     }
 
     #[test]
@@ -275,6 +314,11 @@ mod tests {
         for bad in [
             "builtin:",
             "builtin:sunset",
+            // The code-drawn built-ins of before 2026-12-01.
+            "builtin:dawn",
+            "builtin:night",
+            "builtin:Office",
+            "preset:office",
             "photo:",
             "photo:../x",
             "Blur",

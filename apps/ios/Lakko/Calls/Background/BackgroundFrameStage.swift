@@ -56,7 +56,9 @@ enum BackgroundPhase: Equatable, Sendable {
 enum BackgroundEffect {
     case none
     case blur(strong: Bool)
-    case builtin(id: String)
+    /// A picture preset from the app's bundle, already loaded (a preset that
+    /// could not be loaded never reaches here: it resolves to `blur`).
+    case preset(id: String, image: CGImage)
     /// An own photo, already loaded (a photo that could not be loaded never
     /// reaches here: it resolves to `blur`).
     case photo(id: String, image: CGImage)
@@ -71,7 +73,7 @@ enum BackgroundEffect {
         switch self {
         case .none: return "none"
         case .blur(let strong): return strong ? "strong-blur" : "blur"
-        case .builtin(let id): return "builtin:\(id)"
+        case .preset(let id, _): return "builtin:\(id)"
         case .photo(let id, _): return "photo:\(id)"
         }
     }

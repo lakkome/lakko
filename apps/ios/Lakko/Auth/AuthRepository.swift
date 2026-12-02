@@ -164,6 +164,13 @@ public final class AuthRepository: ObservableObject {
     /// instead of the words; ``retryFreshPublish()`` clears it.
     @Published public private(set) var freshPublishPending: Bool = false
 
+    /// `true` while the FIRST publish of a key reset runs, right after the
+    /// server step (UX 15.1: the person still sees "Resetting..."). The
+    /// "could not finish" form of 15.4 is for a publish that failed; drawn
+    /// during the attempt it flashed an error and "Try again" on every
+    /// successful reset (seen on the test stack, 2026-12-02).
+    @Published public private(set) var freshPublishInFlight: Bool = false
+
     /// `true` when the owed publish may not run until the person signs in
     /// again: the stored attestation is older than the 30-day bound
     /// (ADR-0073 section 4.2, UX 15.4).
@@ -4267,7 +4274,14 @@ public final class AuthRepository: ObservableObject {
         // own new keys as a mismatch; the owed publish is what runs instead.
         // The same holds for a rotation this device made (ADR-0074 section
         // 3.2): its directory upload is owed until it lands.
-        guard !keyResetPublishOwed(accountIdB64: accountIdB64) else {
+        //
+        // Brief 3 (2026-11-28) — for an owed RESET the directory is still
+        // read: its keys are this device's own reset not yet published
+        // (``KeyResetLanding/Verdict/publishOwed``) unless they stand at a
+        // generation above the owed attestation's, which means another
+        // device reset after this one.
+        let owedReset = markers.publishOwed(accountIdB64: accountIdB64)
+        guard owedReset != nil || !rotationStore.publishOwed(accountIdB64: accountIdB64) else {
             NSLog("[auth] published-identity check skipped: this device's new keys are still being published")
             return
         }
@@ -4300,9 +4314,15 @@ public final class AuthRepository: ObservableObject {
             observed: observed,
             derivedSignaturePubkey: derivedPubkey,
             ownKeyGeneration: ownGeneration,
-            uploads: uploads
+            uploads: uploads,
+            owedResetGeneration: owedReset?.keyGeneration
         )
         switch verdict {
+        case .publishOwed:
+            // Kept: the owed publish (``settleOwedKeyResetPublish``) is what
+            // runs, with the same attestation, and the owed state is shown.
+            NSLog("[auth] the directory still serves the keys of before; this device's reset publish is owed")
+            return
         case .staleKeys:
             NSLog("[auth] the directory publishes keys of a higher generation; this device's keys are stale")
             // ADR-0074 section 3.3 — "the published bundle carries the
@@ -6257,6 +6277,8 @@ public final class AuthRepository: ObservableObject {
         // 0. The reset factor grant: the password and one second factor,
         //    confirmed on the reset screen in the last ten minutes.
         guard proof.factor.live(nowMs: grantNowMs()) else { throw ResetFactorRequired() }
+        // Brief 5 — no reset on an announcement that was not read.
+        guard proof.allowsReset else { throw ResetSealUnreadable() }
         let grant = proof.factor.grant
 
         // 1. A fresh 12-word phrase + seed (the client-side generation
@@ -6549,6 +6571,8 @@ public final class AuthRepository: ObservableObject {
 
         // 4. The publish. The attestation was just minted: no freshness
         //    bound applies.
+        freshPublishInFlight = true
+        defer { freshPublishInFlight = false }
         do {
             try await runOwedKeyResetPublish(
                 accountIdB64: accountIdB64,
@@ -6922,10 +6946,23 @@ public final class AuthRepository: ObservableObject {
     ) async -> KeyResetProof? {
         guard let pending = pendingRecovery else { return nil }
         let token = pending.currentSession(tokenProvider).sessionToken
-        let bundle = try? await restoreDirectory.fetchIdentityBundle(
-            accountId: pending.accountIdBytes, sessionToken: token)
+        // Brief 5 (2026-11-28) — three outcomes: read and present, read and
+        // absent (no bundle, or a bundle with no announcement), NOT READ.
+        // Not read predicts nothing and allows no reset: a network failure
+        // never turns a sealed reset into an unsealed one.
+        let bundle: IdentityFetchResponse?
+        do {
+            bundle = try await restoreDirectory.fetchIdentityBundle(
+                accountId: pending.accountIdBytes, sessionToken: token)
+        } catch {
+            NSLog("[auth] the account's seal announcement was not read: %@", String(describing: type(of: error)))
+            guard pendingRecovery?.accountIdB64 == pending.accountIdB64 else { return nil }
+            return KeyResetProof(
+                factor: factor, sealed: nil, announcesPasskey: false, ownedChannelsLock: nil,
+                passwordExportKey: pendingPasswordExportKey(pending), sealUnreadable: true)
+        }
         guard pendingRecovery?.accountIdB64 == pending.accountIdB64 else { return nil }
-        let announcement = SealAnnouncer.currentAnnouncement(bundle ?? nil)
+        let announcement = SealAnnouncer.currentAnnouncement(bundle)
         let exportKey = pendingPasswordExportKey(pending)
         var candidates: [ResetSealPreview.Candidate] = []
         // The passkey first: it does not depend on the password in force.
@@ -7120,7 +7157,32 @@ public final class AuthRepository: ObservableObject {
                 )
             } catch {
                 NSLog("[auth] owed key-reset publish failed; it is retried at the next session landing")
+                self?.retryOwedPublishWhenTheWaitIsOver(
+                    accountIdB64: accountIdB64, accountIdBytes: accountIdBytes,
+                    accountIdentitySeed: accountIdentitySeed)
             }
+        }
+    }
+
+    /// The app-level retry of an owed key-reset publish the directory's
+    /// cool-down refused (brief 3, 2026-11-28): while the app runs, the
+    /// publish is tried again once the wait it named is over, whatever
+    /// screen is open (the phrase screen and Settings keep their own retry).
+    private var owedPublishRetry: Task<Void, Never>?
+
+    private func retryOwedPublishWhenTheWaitIsOver(
+        accountIdB64: String, accountIdBytes: Data, accountIdentitySeed: Data
+    ) {
+        guard let wait = keyResetPublishWait, wait.accountIdB64 == accountIdB64 else { return }
+        owedPublishRetry?.cancel()
+        owedPublishRetry = Task { [weak self] in
+            let delayMs = wait.untilMs + PublishOwedDisplay.retryMarginMs - SessionRestore.nowMs()
+            if delayMs > 0 { try? await Task.sleep(nanoseconds: UInt64(delayMs) * 1_000_000) }
+            guard !Task.isCancelled, let self, self.keyResetPublishWait == wait,
+                  self.markers.isPublishOwed(accountIdB64: accountIdB64) else { return }
+            self.settleOwedKeyResetPublish(
+                accountIdB64: accountIdB64, accountIdBytes: accountIdBytes,
+                accountIdentitySeed: accountIdentitySeed, requireFresh: true)
         }
     }
 

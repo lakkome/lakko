@@ -428,9 +428,16 @@ public enum PublisherCommitFailure: Equatable, Sendable {
 
 /// When a channel's recorded commits are tried again after a failure.
 ///
-/// - A refusal (``PublisherCommitFailure/refused``) holds the channel for the
-///   rest of the process: the next try is at the next start or the next
-///   account binding (``PublisherCommitRetry/reset()``). The entries are
+/// - A refusal (``PublisherCommitFailure/refused``) holds the channel for
+///   ``refusedHoldMs`` (30 minutes, chosen, not measured; 2026-11-29: a hold
+///   that lasted the whole process stopped a genuine owner's subscriber
+///   admission until the app was killed, after one spurious `401`). The
+///   hold also goes at the next start, the next account binding, a return
+///   to the foreground and a return of the network
+///   (``PublisherCommitRetry/reset()``, ``ChannelRefusalHolds``). A refusal
+///   reaching here is already two `401`s with fresh proofs
+///   (``ChannelsClient/sendAsPublisher(signing:method:path:query:body:contentType:)``
+///   signs a new proof and sends once more on a `401`). The entries are
 ///   KEPT: their commit merged and is on the journal, so the reseal (and an
 ///   approve's Welcome) are still owed for the channel to be consistent, and
 ///   a refusal that clears (an owner handover that lands, a fixed clock) lets
@@ -442,22 +449,25 @@ public enum PublisherCommitFailure: Equatable, Sendable {
 ///
 /// Pure: the caller supplies the clock.
 public struct PublisherCommitHold: Equatable, Sendable {
-    /// A refusal: no try before the hold is reset.
+    /// How long a refusal holds a channel (chosen, not measured).
+    public static let refusedHoldMs: Int64 = 30 * 60_000
+
+    /// A refusal: no try for ``refusedHoldMs`` or before the hold is reset.
     public let refused: Bool
     /// Consecutive failures, at least 1.
     public let failures: Int
     /// When the last failure happened (caller's clock, ms).
     public let failedAtMs: Int64
 
-    /// The earliest time of the next try (meaningless when refused).
+    /// The earliest time of the next try.
     public var notBeforeMs: Int64 {
-        failedAtMs + SweepRegistrationBackoff.delayMs(failures: failures)
+        failedAtMs + (refused ? Self.refusedHoldMs : SweepRegistrationBackoff.delayMs(failures: failures))
     }
 
     /// Whether the channel may be tried at `nowMs`. A clock that went back
     /// past the failure allows it (a wait on such a clock means nothing).
     public func allows(nowMs: Int64) -> Bool {
-        !refused && (nowMs >= notBeforeMs || nowMs < failedAtMs)
+        nowMs >= notBeforeMs || nowMs < failedAtMs
     }
 
     /// The hold after a `failure` at `nowMs`, given the `previous` one.
@@ -545,6 +555,7 @@ public final class PublisherCommitRetry {
             let journal = Self.owesJournal(entry)
             guard journal || mayAttempt(accountIdB64: accountIdB64, channelIdHex: channel) else {
                 stopped.insert(channel)
+                HoldSkipLog.note("recorded-commits")
                 continue
             }
             do {
@@ -559,8 +570,8 @@ public final class PublisherCommitRetry {
                 }
                 let hold = noteFailure(accountIdB64: accountIdB64, channelIdHex: channel, error: error)
                 if hold.refused {
-                    NSLog("Channels: a recorded PublisherGroup commit was refused by the channels service (%@); kept, not tried again until the next start",
-                          PublisherCommitFailure.logLabel(error))
+                    NSLog("Channels: a recorded PublisherGroup commit was refused by the channels service (%@); kept, tried again in %lld min",
+                          PublisherCommitFailure.logLabel(error), PublisherCommitHold.refusedHoldMs / 60_000)
                 } else {
                     NSLog("Channels: a recorded PublisherGroup commit did not finish (%@); tried again in %lld s",
                           PublisherCommitFailure.logLabel(error),
@@ -569,4 +580,67 @@ public final class PublisherCommitRetry {
             }
         }
     }
+}
+
+/// A rate-limited log line for a pass that skips a channel because of a
+/// hold (2026-11-29: a held channel used to be skipped in silence, so a log
+/// showed nothing for hours). At most one line per site per
+/// ``intervalMs`` (10 minutes, chosen), naming the site and how many skips
+/// it saw, never a channel. Main-actor confined.
+@MainActor
+enum HoldSkipLog {
+    nonisolated static let intervalMs: Int64 = 10 * 60_000
+
+    private static var lastLoggedMs: [String: Int64] = [:]
+    private static var skipped: [String: Int] = [:]
+
+    /// Whether a skip at `site` at `nowMs` logs now, given the last line's
+    /// time. Pure.
+    nonisolated static func shouldLog(lastMs: Int64?, nowMs: Int64) -> Bool {
+        guard let lastMs else { return true }
+        return nowMs >= lastMs + intervalMs || nowMs < lastMs
+    }
+
+    static func note(_ site: String, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {
+        skipped[site, default: 0] += 1
+        guard shouldLog(lastMs: lastLoggedMs[site], nowMs: nowMs) else { return }
+        NSLog("[channels] %@: %ld skip(s) of a held channel since the last line", site, skipped[site] ?? 0)
+        lastLoggedMs[site] = nowMs
+        skipped[site] = 0
+    }
+}
+
+/// Every channel refusal hold of this device (2026-11-29). A refusal holds a
+/// channel for ``PublisherCommitHold/refusedHoldMs``; it also goes when the
+/// app returns to the foreground and when the network comes back, since a
+/// refusal seen while asleep or offline (a proof that reached the service
+/// late or twice) says nothing once the device is back. The owner-key
+/// repair's "tried" mark goes with them, so a still-refused channel is
+/// repaired once more.
+@MainActor
+enum ChannelRefusalHolds {
+    private static var wentToBackground = false
+
+    /// Drop every hold.
+    static func clearAll(reason: String) {
+        PublisherCommitRetry.shared.reset()
+        SubscriberAdmission.retry.reset()
+        ChannelAccountReaderKey.reset()
+        ChannelOwnerRepair.reset()
+        NSLog("[channels] channel holds cleared (%@)", reason)
+    }
+
+    /// The app went to the background.
+    static func noteBackground() { wentToBackground = true }
+
+    /// The app became active: clears the holds when it had been in the
+    /// background since the last clear.
+    static func noteActive() {
+        guard wentToBackground else { return }
+        wentToBackground = false
+        clearAll(reason: "foreground")
+    }
+
+    /// The network came back.
+    static func noteNetworkReturned() { clearAll(reason: "network returned") }
 }

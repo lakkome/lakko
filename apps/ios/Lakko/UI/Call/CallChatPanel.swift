@@ -136,25 +136,28 @@ struct CallChatPanel: View {
         // carries text). A tap puts the emoji in and keeps the sheet open;
         // `Done` closes it. The picker never sends.
         .sheet(isPresented: $choosingEmoji) {
-            NavigationStack {
-                EmojiTab(onPick: { emoji in
-                    let edited = CallChatText.insertingEmoji(emoji, into: draft, range: caret.utf16Range)
-                    // The caret moves after the emoji, so the next pick
-                    // follows it (the field may report nothing while the
-                    // sheet holds the screen).
-                    if let after = edited.caret { caret.utf16Range = after..<after }
-                    draft = edited.text
-                    tooLong = edited.tooLong
-                })
-                .navigationTitle(l10n.t("call.chat.emoji"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(l10n.t("common.done")) { choosingEmoji = false }
+            Group {
+                NavigationStack {
+                    EmojiTab(onPick: { emoji in
+                        let edited = CallChatText.insertingEmoji(emoji, into: draft, range: caret.utf16Range)
+                        // The caret moves after the emoji, so the next pick
+                        // follows it (the field may report nothing while the
+                        // sheet holds the screen).
+                        if let after = edited.caret { caret.utf16Range = after..<after }
+                        draft = edited.text
+                        tooLong = edited.tooLong
+                    })
+                    .navigationTitle(l10n.t("call.chat.emoji"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(l10n.t("common.done")) { choosingEmoji = false }
+                        }
                     }
                 }
+                .presentationDetents([.medium, .large])
             }
-            .presentationDetents([.medium, .large])
+            .lakkoSheetWidth()
         }
         // Section 4.1.4.1 — a picture full size over the call, on black.
         .fullScreenCover(item: $viewing) { viewed in

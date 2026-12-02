@@ -284,6 +284,14 @@ describe("the device that came back keeps looking (live walk 2026-11-19)", () =>
     expect(gapLookStep({ gapToMs: to, lastLookMs: 0 }, to + GAP_HISTORY_LOOK_RETENTION_MS + 1)).toBe("drop");
   });
 
+  it("the reset device's first minutes look every 5 s (2026-11-30, R4)", () => {
+    const to = 1_000_000;
+    expect(gapLookStep({ gapToMs: to, lastLookMs: to }, to + 4_999, 5_000)).toBe("wait");
+    expect(gapLookStep({ gapToMs: to, lastLookMs: to }, to + 5_000, 5_000)).toBe("look");
+    // The default stays a minute.
+    expect(gapLookStep({ gapToMs: to, lastLookMs: to }, to + 5_000)).toBe("wait");
+  });
+
   async function cipher(): Promise<WebDeviceCipher> {
     const key = await globalThis.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     return new WebDeviceCipher(key);

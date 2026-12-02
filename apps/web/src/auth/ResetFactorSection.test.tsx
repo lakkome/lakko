@@ -122,6 +122,7 @@ function mount(auth: AuthApi): void {
         <ResetFactorSection factors={factors} />
         <output data-testid="section">{factors.section().kind}</output>
         <output data-testid="outlook">{factors.outlook() === null ? "unknown" : factors.outlook()?.sealed ? "sealed" : "unsealed"}</output>
+        <output data-testid="outlook-read">{factors.outlookRead().kind}</output>
       </>
     );
   });
@@ -368,12 +369,16 @@ describe("a passkey, and what the reset keeps", () => {
     type(one<HTMLInputElement>("input.lk-code-input"), "123456");
     await settle();
     expect(one('[data-testid="outlook"]').textContent).toBe("unknown");
+    expect(one('[data-testid="outlook-read"]').textContent).toBe("unreadable");
+    expect(text()).toContain("Lakko could not check this right now. Check your connection and try again.");
     expect(text()).not.toContain("will come back");
     expect(text()).not.toContain("starts your account over");
     w.outlook = { sealed: false, passkeyCouldSeal: false };
     button("Try again")?.click();
     await settle();
     expect(one('[data-testid="outlook"]').textContent).toBe("unsealed");
+    expect(one('[data-testid="outlook-read"]').textContent).toBe("read");
+    expect(text()).not.toContain("Lakko could not check this right now.");
   });
 });
 

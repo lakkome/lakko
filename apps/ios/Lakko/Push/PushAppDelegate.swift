@@ -70,14 +70,17 @@ public final class PushAppDelegate: NSObject, UIApplicationDelegate,
 
     // MARK: - Orientation
 
-    /// Portrait everywhere, except the call screen while a shared screen is on
-    /// the large place (ADR-0083, ``CallOrientation``). Info.plist lists the
-    /// landscape orientations so that one exception is possible at all.
+    /// `docs/ux/navigation.md` section 9.5: on a phone screen, portrait
+    /// everywhere except the call screen while a shared screen is on the
+    /// large place (ADR-0083, ``CallOrientation``); on any other screen (an
+    /// iPad, the iPhone Duo's inner screen) every orientation, Lakko locks
+    /// none. Phone or not is the screen this window is on
+    /// (``WindowLayout/isPhoneScreen(_:)``), never the device idiom.
     public func application(
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
-        CallOrientation.mask
+        CallOrientation.mask(phoneScreen: WindowLayout.isPhoneScreen(window?.windowScene))
     }
 
     // MARK: - APNs registration callbacks

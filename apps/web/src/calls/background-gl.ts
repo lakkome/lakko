@@ -112,8 +112,8 @@ export class GlBackgroundCompositor implements FrameCompositor<CameraFrame, void
   private readonly modelTarget: Target;
   private readonly blurA: Target;
   private readonly blurB: Target;
-  /** What the picture texture holds: a mode and the frame size it was drawn
-   *  for (a built-in is drawn at the frame's size). */
+  /** What the picture texture holds: a mode, and the frame size its cover
+   *  rectangle below was worked out for. */
   private pictureFor: { mode: StageMode; width: number; height: number } | null = null;
   private pictureRect: [number, number, number, number] = [0, 0, 1, 1];
   private lost = false;
@@ -269,24 +269,19 @@ export class GlBackgroundCompositor implements FrameCompositor<CameraFrame, void
   private preparePicture(mode: Exclude<StageMode, { kind: "blur" }>, width: number, height: number): void {
     const held = this.pictureFor;
     const sameMode = held !== null && held.mode === mode;
-    // A photo is uploaded once per mode; a built-in is drawn at the frame's
-    // own size, so again when the size changes.
-    if (sameMode && (mode.kind === "picture" || (held.width === width && held.height === height))) return;
-    const gl = this.gl;
-    gl.bindTexture(gl.TEXTURE_2D, this.pictureTex);
-    if (mode.kind === "builtin") {
-      const pixels = this.rules.builtin(mode.index, width, height);
-      if (pixels === null) throw new Error("built-in background could not be drawn");
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      this.pictureRect = [0, 0, 1, 1];
-    } else {
-      const bitmap = mode.bitmap;
+    // A picture is uploaded once per mode; its cover rectangle is worked out
+    // again when the frame's size changes.
+    if (sameMode && held.width === width && held.height === height) return;
+    const bitmap = mode.bitmap;
+    if (!sameMode) {
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.pictureTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
-      const [x, y, w, h] = this.rules.coverRect(bitmap.width, bitmap.height, width, height);
-      const bw = Math.max(1, bitmap.width);
-      const bh = Math.max(1, bitmap.height);
-      this.pictureRect = [x / bw, y / bh, w / bw, h / bh];
     }
+    const [x, y, w, h] = this.rules.coverRect(bitmap.width, bitmap.height, width, height);
+    const bw = Math.max(1, bitmap.width);
+    const bh = Math.max(1, bitmap.height);
+    this.pictureRect = [x / bw, y / bh, w / bw, h / bh];
     this.pictureFor = { mode, width, height };
   }
 

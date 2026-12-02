@@ -815,6 +815,10 @@ public fun FeedScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                // docs/ux/navigation.md 9.2 — in a wide window the Feed is
+                // one column on one page surface; its title stays in the
+                // column over the chips.
+                colors = me.lakko.app.ui.shell.pageTopBarColors(),
                 title = { Text(t("feed.title")) },
                 actions = {
                     Box {
@@ -1252,6 +1256,7 @@ private fun HiddenFromFeedsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = me.lakko.app.ui.shell.pageTopBarColors(),
                 title = { Text(t("feed.hidden.title")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

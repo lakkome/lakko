@@ -3,7 +3,7 @@
 
 //! HTTP handlers for the transparency log.
 //!
-//! Five endpoints:
+//! Endpoints (the reset-filter routes are at the end of this file):
 //!
 //! - `POST /transparency/append`           — service-secret-authed leaf append.
 //! - `GET  /transparency/root`             — anon current signed root.
@@ -240,6 +240,13 @@ async fn append_checked(
                     (StatusCode::FORBIDDEN, "leaf authorisation rejected"),
                 )
             },
+            crate::store::StoreError::Busy => (
+                AppendOutcome::Busy,
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "reset-filter period full; retry",
+                ),
+            ),
             other => {
                 tracing::error!(error = %other, "transparency append failed");
                 (
@@ -576,13 +583,165 @@ pub(crate) async fn announcement(
 }
 
 // ----------------------------------------------------------------
+// GET /transparency/reset-filters/{latest, since/{period}, period/{period}}
+// (ADR-0078 section 7, as built 2026-11-30)
+// ----------------------------------------------------------------
+
+/// `Cache-Control` of a batch: the same for every client asking the same
+/// range, valid until the next period's leaf (and the root) moves on.
+const BATCH_CACHE_CONTROL: &str = "public, max-age=30";
+
+/// `Cache-Control` of a closed period: never changes.
+const PERIOD_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
+
+/// Answer of the two batch routes.
+#[derive(Debug, Serialize)]
+pub(crate) struct ResetFilterBatchRes {
+    /// Standard base64 of the batch wire form
+    /// (`lakko_transparency::ResetFilterBatch`), verified on the client by
+    /// `verify_reset_filter_batch`.
+    pub batch_b64: String,
+    /// First period of the batch.
+    pub from_period: u64,
+    /// Last period; its leaf is proven in the batch's root.
+    pub to_period: u64,
+    /// The newest closed period (a hint: ask again when above `to_period`).
+    pub head_period: u64,
+}
+
+fn batch_response(
+    result: Result<crate::reset_filters::ServedBatch, crate::reset_filters::ServeError>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse as _;
+    match result {
+        Ok(b) => (
+            [(axum::http::header::CACHE_CONTROL, BATCH_CACHE_CONTROL)],
+            Json(ResetFilterBatchRes {
+                batch_b64: B64.encode(&b.batch),
+                from_period: b.from_period,
+                to_period: b.to_period,
+                head_period: b.head_period,
+            }),
+        )
+            .into_response(),
+        Err(crate::reset_filters::ServeError::NotYet) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [(axum::http::header::CACHE_CONTROL, "no-store")],
+            "no reset-filter period closed yet",
+        )
+            .into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "serving a reset-filter batch failed");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                [(axum::http::header::CACHE_CONTROL, "no-store")],
+                "reset-filter batch failed",
+            )
+                .into_response()
+        },
+    }
+}
+
+/// `GET /transparency/reset-filters/latest`: the newest closed period
+/// alone, for a client holding no head. Open, names no account.
+pub(crate) async fn reset_filters_latest(
+    State(state): State<AppState>,
+) -> axum::response::Response {
+    batch_response(
+        crate::reset_filters::serve_batch(
+            &state.store,
+            &state.db,
+            &state.witness,
+            None,
+            now_unix_secs(),
+        )
+        .await,
+    )
+}
+
+/// `GET /transparency/reset-filters/since/{period}`: from the period the
+/// client holds (served again so it can check its chain value) to the
+/// newest, bounded. Open, names no account.
+pub(crate) async fn reset_filters_since(
+    State(state): State<AppState>,
+    Path(period): Path<u64>,
+) -> axum::response::Response {
+    batch_response(
+        crate::reset_filters::serve_batch(
+            &state.store,
+            &state.db,
+            &state.witness,
+            Some(period),
+            now_unix_secs(),
+        )
+        .await,
+    )
+}
+
+/// Answer of `GET /transparency/reset-filters/period/{period}`.
+#[derive(Debug, Serialize)]
+pub(crate) struct ResetFilterPeriodRes {
+    /// The period.
+    pub period: u64,
+    /// Distinct resets in it.
+    pub reset_count: u32,
+    /// Log index of its leaf (`GET /transparency/proof/{idx}`).
+    pub leaf_index: u64,
+    /// Standard base64 of the filter hash.
+    pub filter_hash_b64: String,
+    /// Standard base64 of the chain value through it.
+    pub chain_b64: String,
+    /// Standard base64 of the filter; absent for an empty period.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filter_b64: Option<String>,
+}
+
+/// `GET /transparency/reset-filters/period/{period}`: one closed period,
+/// immutable. `404` when not closed (yet).
+pub(crate) async fn reset_filter_period(
+    State(state): State<AppState>,
+    Path(period): Path<u64>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse as _;
+    match crate::reset_filters::period_row(&state.db, period).await {
+        Ok(Some((idx, reset_count, filter_hash, chain, filter))) => (
+            [(axum::http::header::CACHE_CONTROL, PERIOD_CACHE_CONTROL)],
+            Json(ResetFilterPeriodRes {
+                period,
+                reset_count,
+                leaf_index: idx,
+                filter_hash_b64: B64.encode(filter_hash),
+                chain_b64: B64.encode(chain),
+                filter_b64: filter.map(|f| B64.encode(f)),
+            }),
+        )
+            .into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            [(axum::http::header::CACHE_CONTROL, "no-store")],
+            "period not closed",
+        )
+            .into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "reading a reset-filter period failed");
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                [(axum::http::header::CACHE_CONTROL, "no-store")],
+                "period lookup failed",
+            )
+                .into_response()
+        },
+    }
+}
+
+// ----------------------------------------------------------------
 // helpers
 // ----------------------------------------------------------------
 
 /// Current wall-clock time in seconds since the UNIX epoch. Clamps a
 /// pre-epoch clock to 0 rather than erroring — the timestamp is an
 /// operator-chosen monotonic marker, not a security boundary.
-fn now_unix_secs() -> u64 {
+pub(crate) fn now_unix_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())

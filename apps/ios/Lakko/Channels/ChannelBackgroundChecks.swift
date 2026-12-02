@@ -13,6 +13,12 @@ import LakkoCore
 ///   channel ends here and on the account's other devices, with the banner.
 /// - Section 13.1 — reaction adds that found no token leave with the next
 ///   refill, whether or not the channel is open.
+/// - ADR-0060 section 3 / ADR-0101 section 7 (2026-11-29) — the account's
+///   member card of every channel it reads and holds a seed for goes up
+///   without the channel open (``ChannelMemberCards/uploadIfNeeded(state:channelId:)``,
+///   once per epoch and profile per process): a subscribe made by a link
+///   page, a channel return or another device left no card, and a reset
+///   finds the channel again only through one.
 @MainActor
 enum ChannelBackgroundChecks {
 
@@ -42,6 +48,11 @@ enum ChannelBackgroundChecks {
                 state.removeChannel(channel.id)
                 state.onRemovedHere?(channel.id, name)
             } catch {}
+        }
+        for channel in state.channels where state.keysByChannel[channel.id] == nil {
+            guard state.subscriberKeysByChannel[channel.id] != nil,
+                  !state.subscribedSeeds(channelId: channel.id).isEmpty else { continue }
+            await ChannelMemberCards.uploadIfNeeded(state: state, channelId: channel.id)
         }
         guard let seed = accountIdentitySeed,
               let writer = ChannelLineage.identity(accountIdB64: AcceptedContactsStore.boundAccountIdB64, currentSeed: seed)

@@ -1401,6 +1401,21 @@ internal fun toEvent(
                         content = body.content,
                         attachments = body.attachments,
                     )
+                    // ADR-0032 amendment of 2026-12-01 — the call behind a
+                    // call link ended. A row without a well-formed id (the
+                    // core only yields one with) is dropped like an unknown
+                    // service envelope: never drawn as text.
+                    MessageBodyKind.CALL_ENDED -> body.callEndedLinkId
+                        ?.takeIf(::isCallEndedLinkId)
+                        ?.let { linkId ->
+                            IncomingChatEvent.CallEnded(
+                                messageId = messageId,
+                                linkId = linkId,
+                                senderKey = senderKey,
+                                createdAt = createdAt,
+                            )
+                        }
+                        ?: IncomingChatEvent.ServiceEnvelope(messageId = messageId, createdAt = createdAt)
                     MessageBodyKind.UNSUPPORTED -> IncomingChatEvent.Application(
                         messageId = messageId,
                         text = "",
@@ -1658,6 +1673,21 @@ public sealed interface IncomingChatEvent {
          *  is monotone and is never reset on a membership change, so a leaf
          *  key handed a departed member's whole read history to whoever was
          *  added into their slot. `null` ⇒ dropped. */
+        val senderKey: MemberIdentity?,
+        val createdAt: String,
+    ) : IncomingChatEvent
+
+    /**
+     * ADR-0032 amendment of 2026-12-01 (`docs/ux/call-links.md` section 3.1)
+     * — the call behind the call link [linkId] (the 8-character ledger id of a
+     * `/c/<id>#<secret>` link) has ended. Never a bubble, a notification, a
+     * preview line or an unread count: the repository files it as a system
+     * row whose DS [createdAt] is the end time the invitation cards of that
+     * link show (the earliest such row wins). Any member may send one.
+     */
+    public data class CallEnded(
+        val messageId: Long,
+        val linkId: String,
         val senderKey: MemberIdentity?,
         val createdAt: String,
     ) : IncomingChatEvent

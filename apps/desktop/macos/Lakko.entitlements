@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Lakko Contributors -->
+<!--
+  Entitlements of the desktop app's dev build when it is signed for passkeys
+  (ADR-0085, amendment of 2026-12-01). A template: `just dev-desktop` replaces
+  __TEAM_ID__ with LAKKO_APPLE_TEAM_ID and __BUNDLE_ID__ with the bundle id,
+  and signs with it only when LAKKO_DESKTOP_PROVISIONING_PROFILE names a
+  provisioning profile for that app id that allows Associated Domains (the
+  profile is embedded as Contents/embedded.provisionprofile; without it macOS
+  refuses to launch an app with these restricted entitlements).
+
+  webcredentials lets the app create and use passkeys for the relying party;
+  the relying party's apple-app-site-association must list
+  __TEAM_ID__.__BUNDLE_ID__ under webcredentials.apps
+  (infra/test-stack/deploy.sh). `?mode=developer` reads the file from the
+  server directly instead of Apple's cache, on a Mac with
+  `sudo swcutil developer-mode -e 1`.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.application-identifier</key>
+	<string>__TEAM_ID__.__BUNDLE_ID__</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>__TEAM_ID__</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:test.lakko.me</string>
+		<string>webcredentials:test.lakko.me?mode=developer</string>
+		<string>webcredentials:lakko.me</string>
+	</array>
+</dict>
+</plist>

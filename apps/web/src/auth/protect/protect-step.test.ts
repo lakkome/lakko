@@ -27,8 +27,8 @@ const factors = (over: Partial<AccountFactors> = {}): AccountFactors => ({
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
 describe("the Protect your account step (UX 19.1a)", () => {
-  it("offers the email, the authenticator, then a passkey, in that order", () => {
-    expect(protectStepRows(true, true, true)).toEqual(["email", "totp", "passkey"]);
+  it("offers the authenticator, a passkey, then the email last (maintainer, 2026-11-28)", () => {
+    expect(protectStepRows(true, true, true)).toEqual(["totp", "passkey", "email"]);
   });
 
   it("always offers the authenticator, whatever else is missing", () => {
@@ -42,14 +42,14 @@ describe("the Protect your account step (UX 19.1a)", () => {
   });
 
   it("has the passkey row only where this browser can use passkeys", () => {
-    expect(protectStepRows(true, true, false)).toEqual(["email", "totp"]);
+    expect(protectStepRows(true, true, false)).toEqual(["totp", "email"]);
   });
 
   it("has no email and no passkey row for an account without a username", () => {
     expect(protectStepRows(true, false, true)).toEqual(["totp"]);
   });
 
-  it("the recovery phrase is never one of the required rows", () => {
+  it("has no recovery phrase row at all (maintainer, 2026-11-29)", () => {
     for (const mail of [true, false, null]) {
       for (const name of [true, false]) {
         for (const passkeys of [true, false]) {
@@ -60,21 +60,15 @@ describe("the Protect your account step (UX 19.1a)", () => {
   });
 
   it("marks the rows that are done", () => {
-    expect(protectStepDone({ factors: factors(), phraseSaved: false })).toEqual([]);
-    expect(protectStepDone({ factors: factors({ email: true }), phraseSaved: false })).toEqual(["email"]);
-    expect(protectStepDone({ factors: factors({ totp: true }), phraseSaved: false })).toEqual(["totp"]);
-    expect(protectStepDone({ factors: factors({ passkeys: 2 }), phraseSaved: false })).toEqual(["passkey"]);
-    expect(protectStepDone({ factors: factors({ email: true, totp: true, passkeys: 1 }), phraseSaved: true })).toEqual([
-      "email",
-      "totp",
-      "passkey",
-      "phrase",
-    ]);
+    expect(protectStepDone(factors())).toEqual([]);
+    expect(protectStepDone(factors({ email: true }))).toEqual(["email"]);
+    expect(protectStepDone(factors({ totp: true }))).toEqual(["totp"]);
+    expect(protectStepDone(factors({ passkeys: 2 }))).toEqual(["passkey"]);
+    expect(protectStepDone(factors({ email: true, totp: true, passkeys: 1 }))).toEqual(["email", "totp", "passkey"]);
   });
 
-  it("marks nothing of the three while the factors are not known", () => {
-    expect(protectStepDone({ factors: null, phraseSaved: false })).toEqual([]);
-    expect(protectStepDone({ factors: null, phraseSaved: true })).toEqual(["phrase"]);
+  it("marks nothing while the factors are not known", () => {
+    expect(protectStepDone(null)).toEqual([]);
   });
 
   it("Continue needs one of the first three", () => {
@@ -203,6 +197,22 @@ describe("sign-up shows no recovery phrase (ADR-0075 D2)", () => {
     // Disabled is drawn disabled with its line, never hidden.
     expect(prompt.includes("disabled={!canContinue()}")).toBe(true);
     expect(prompt.includes('t("protect.continue_needs")')).toBe(true);
+  });
+});
+
+describe("a row marked Done keeps the row's look", () => {
+  it("the method row draws its own frame and layout, not the button rule's", () => {
+    // A Done row is a plain div; it lost its frame and stacked its icon
+    // above the title when the look came from the `button` element rule.
+    const css = read("../../styles.css");
+    const start = css.indexOf("\n.lk-method-row {");
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf("}", start));
+    expect(block).toContain("display: flex;");
+    expect(block).toContain("align-items: center;");
+    expect(block).toContain("border: 1px solid var(--surface-border);");
+    expect(block).toContain("background: var(--surface-elevated);");
+    expect(read("./ProtectAccountPrompt.tsx")).toContain('<div class="lk-method-row">');
   });
 });
 

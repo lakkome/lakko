@@ -204,7 +204,7 @@ public fun AppealSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var state by remember { mutableStateOf(AppealSheetState()) }
 
-    ModalBottomSheet(
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), 
         onDismissRequest = { if (state.phase != AppealPhase.SENDING) onClose() },
         sheetState = sheetState,
     ) {

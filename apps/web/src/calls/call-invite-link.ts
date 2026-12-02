@@ -22,6 +22,9 @@
 export interface CallInviteTarget {
   /** `/c/<slug>#<secret>`, ready for the router. */
   readonly href: string;
+  /** The `<slug>` alone: the link's ledger id, which a `call ended` message
+   *  names (`docs/ux/call-links.md` section 3.1). Never the secret. */
+  readonly slug: string;
 }
 
 const SLUG = /^[A-Za-z0-9_-]{1,512}$/;
@@ -52,5 +55,18 @@ export function callInviteOf(text: string, ownOrigin: string): CallInviteTarget 
   const slug = parts[2] ?? "";
   const secret = url.hash.startsWith("#") ? url.hash.slice(1) : "";
   if (!SLUG.test(slug) || !SECRET.test(secret)) return null;
-  return { href: `/c/${slug}#${secret}` };
+  return { href: `/c/${slug}#${secret}`, slug };
+}
+
+/**
+ * The slug of an in-app call-link path (`/c/<slug>#<secret>`, as the link
+ * route hands it on), or `null` for any other path.
+ */
+export function callLinkSlugOfPath(path: string): string | null {
+  const hash = path.indexOf("#");
+  const pathname = hash < 0 ? path : path.slice(0, hash);
+  const parts = pathname.split("/");
+  if (parts.length !== 3 || parts[0] !== "" || parts[1] !== "c") return null;
+  const slug = parts[2] ?? "";
+  return SLUG.test(slug) ? slug : null;
 }

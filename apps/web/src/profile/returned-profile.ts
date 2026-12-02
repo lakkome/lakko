@@ -23,7 +23,7 @@
  */
 import { base64Decode } from "../auth/account-id";
 import { readResetContinuity } from "../auth/reset-continuity";
-import { loadWasm } from "../wasm";
+import { loadWasm, type Wasm } from "../wasm";
 import { avatarFromWasm, type AvatarData } from "./avatar-model";
 import { announceOwnStateRestored, ownProfileChanged, ownProfileHeld, receiveOwnProfile } from "./own-profile-sync";
 import { profileVerifiesUnder, routeReceivedProfile } from "./profile-signer";
@@ -120,20 +120,33 @@ export async function fileReceivedProfile(args: {
 }
 
 /**
- * The newest envelope held under any of a person's keys (a reset person's
- * retired keys, newest stamp wins; a tie keeps the first key's). `null`
- * when none is held. Pure.
+ * G2 (2026-11-29, ADR-0101 section 8): the envelope carried back to a reset
+ * person, of those held under their retired keys `keysOldestFirst` (in
+ * retirement order, oldest first): the one under the MOST RECENTLY retired
+ * key that holds a set profile (stamp above 0), as the core decides
+ * (`carriedProfileIndex`, `crates/lakko-contacts/src/carried_profile.rs`).
+ * The reset device verifies only under its immediately previous key, and an
+ * adopted profile keeps its stamp, so after several resets the same stamp is
+ * held under several keys; the newest stamp with a tie kept by input order
+ * carried the oldest key's envelope, which the device then dropped. `null`
+ * when none qualifies. Pure apart from the wasm call.
  */
-export function newestHeldEnvelope(
-  keysB64: readonly string[],
+export function carriedHeldEnvelope(
+  wasm: Pick<Wasm, "carriedProfileIndex">,
+  keysOldestFirstB64: readonly string[],
   heldEnvelopeOf: (keyB64: string) => { readonly envelope: Uint8Array; readonly updatedAtMs: bigint } | null,
 ): Uint8Array | null {
-  let best: { readonly envelope: Uint8Array; readonly updatedAtMs: bigint } | null = null;
-  for (const k of keysB64) {
-    const held = heldEnvelopeOf(k);
-    if (held !== null && (best === null || held.updatedAtMs > best.updatedAtMs)) best = held;
+  const held = keysOldestFirstB64.map((k) => heldEnvelopeOf(k));
+  const stamps = BigUint64Array.from(held, (h) =>
+    h === null || h.updatedAtMs <= 0n ? 0n : h.updatedAtMs > 0xffff_ffff_ffff_ffffn ? 0xffff_ffff_ffff_ffffn : h.updatedAtMs,
+  );
+  let index: number | undefined;
+  try {
+    index = wasm.carriedProfileIndex(stamps);
+  } catch {
+    return null;
   }
-  return best?.envelope ?? null;
+  return index === undefined ? null : (held[index]?.envelope ?? null);
 }
 
 function carriedKey(accountIdB64: string): string {

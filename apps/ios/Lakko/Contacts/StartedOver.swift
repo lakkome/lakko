@@ -152,3 +152,42 @@ enum StartedOverRow {
         return usernameLine.map { .username($0) } ?? .none
     }
 }
+
+/// UX 16.11 (extended 2026-11-28) — a person reached through a key an
+/// unsealed reset left behind is offered in NO people picker: invite people
+/// to a channel, add members to a group, new group, new chat, share a
+/// contact, invite contacts to a call, and their closed one-to-one is no
+/// forward target. Nothing sent to those keys can arrive: the devices are
+/// gone. The person's new account (new keys, once accepted) is offered as
+/// any contact. The Contacts list keeps the row (``StartedOverRow``).
+enum StartedOverPicker {
+    /// The keys unsealed resets left behind, as the pin store reads them.
+    static func startedOverKeysB64() -> Set<String> {
+        Set(PeerPinStore().loadStartedOverKeys().keys)
+    }
+
+    /// Whether a person under `key` may be offered.
+    static func offers(key: Data, startedOverKeysB64: Set<String>) -> Bool {
+        !startedOverKeysB64.contains(base64Encode(key))
+    }
+
+    /// `items` less every one whose key started over, in order.
+    static func offered<T>(_ items: [T], startedOverKeysB64: Set<String>, key: (T) -> Data) -> [T] {
+        guard !startedOverKeysB64.isEmpty else { return items }
+        return items.filter { offers(key: key($0), startedOverKeysB64: startedOverKeysB64) }
+    }
+
+    /// The contacts a picker offers.
+    static func contacts(_ accepted: [AcceptedContact], startedOverKeysB64: Set<String>) -> [AcceptedContact] {
+        offered(accepted, startedOverKeysB64: startedOverKeysB64, key: { $0.request.fromPubkey })
+    }
+
+    /// The forward targets: a one-to-one with a key that started over is
+    /// closed, so it is not one.
+    static func forwardRows(_ rows: [ConversationListRow], startedOverKeysB64: Set<String>) -> [ConversationListRow] {
+        guard !startedOverKeysB64.isEmpty else { return rows }
+        return rows.filter { row in
+            row.personKey.map { offers(key: $0, startedOverKeysB64: startedOverKeysB64) } ?? true
+        }
+    }
+}

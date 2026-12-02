@@ -114,12 +114,15 @@ public object ChannelAccountReaderKey {
                 ChannelPublisherSigners.derive(publisher, channelId).use {
                     client.putInviteKey(channelId, inviteKeyHex, 0L, 0L, it)
                 }
-                val proof = signer.signProof(channelBytes, keys.publicKey)
                 val ticket = signer.sealTicket(admissionPublic, version, channelBytes, keys.publicKey)
                 // The invite key is KEPT (no expiry): the row's ticket stays
                 // valid, so the let-in pass of the device holding the mark
                 // admits the row instead of removing it (as web).
-                client.subscribeWithInvite(channelId, ChannelsComposer.bytesToHex(keys.publicKey), ticket, proof)
+                // A fresh proof per attempt (fix 2026-11-29): the token
+                // retry must not resend a proof whose nonce is spent.
+                client.subscribeWithInvite(channelId, ChannelsComposer.bytesToHex(keys.publicKey), ticket) {
+                    signer.signProof(channelBytes, keys.publicKey)
+                }
             }
             return true
         } finally {

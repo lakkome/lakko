@@ -357,7 +357,7 @@ public fun ProofBlock(
                 enabled = view.fieldsEnabled && waitLeft <= 0L,
                 imeAction = ImeAction.Done,
                 onDone = onSubmit,
-                supportingText = t(copy.helper),
+                supportingText = copy.helper.takeIf { it.isNotEmpty() }?.let { t(it) },
             )
         }
         if (view.showPasskeyNotice) {

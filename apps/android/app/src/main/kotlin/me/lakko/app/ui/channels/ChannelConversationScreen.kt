@@ -253,8 +253,10 @@ public fun ChannelConversationScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("chat.header.back"))
+                    if (me.lakko.app.ui.shell.showsBackIcon()) {
+                        IconButton(onClick = onBack) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("chat.header.back"))
+                        }
                     }
                 },
                 title = {

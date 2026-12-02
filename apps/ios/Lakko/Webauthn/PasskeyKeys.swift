@@ -322,7 +322,12 @@ extension PasskeyKeysEnrollment {
     @MainActor
     static func live(authRepository: AuthRepository, client: WebauthnClient) -> PasskeyKeysEnrollment {
         PasskeyKeysEnrollment(
-            devicePhrase: { authRepository.devicePhrase() },
+            // The phrase this device holds, saved by the person or not: it
+            // is sealed, never shown (``AuthRepository/devicePhrase()`` is the
+            // display-gated read, `nil` until the phrase was saved, which
+            // left every new account's passkey without keys). Web and
+            // Android read the held phrase the same way.
+            devicePhrase: { authRepository.heldAccountPhrase() },
             identitySeed: { authRepository.identitySecrets?.accountIdentitySeed },
             evaluatePrf: { credentialIdB64 in
                 client.setSessionToken(authRepository.identitySecrets?.sessionToken)

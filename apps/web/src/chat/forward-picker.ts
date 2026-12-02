@@ -50,6 +50,10 @@ export interface ForwardCandidate {
    *  offered: a membership whose state cannot be read is not a place a
    *  message can be promised to reach. */
   readonly live: boolean | undefined;
+  /** UX 16.11 (2026-11-28): the one-to-one is closed because its other
+   *  person started over (`started-over.ts`); nothing forwarded there would
+   *  arrive, so it is not offered. Absent: open. */
+  readonly closed?: boolean;
   /** ADR-0084 - the person of a one-to-one, whose photo the row shows. */
   readonly personKey?: string | undefined;
   /** The conversation id in lower-case hex: the key the synced pin order
@@ -69,7 +73,7 @@ export function forwardPickerRows(
   pinOrderHex: readonly string[] = [],
 ): readonly ForwardPickerRow[] {
   const rows: ForwardPickerRow[] = candidates
-    .filter((c) => c.live === true)
+    .filter((c) => c.live === true && c.closed !== true)
     .map((c) => ({
       id: c.groupIdB64,
       kind: c.kind,

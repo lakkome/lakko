@@ -28,7 +28,7 @@
  * forget their local record. No device of the account takes a request
  * through the link from that moment.
  */
-import { createSignal, For, onMount, Show, type JSX } from "solid-js";
+import { createEffect, createSignal, For, onMount, Show, type JSX } from "solid-js";
 
 import { useAuth } from "../auth/AuthContext";
 import { base64Encode, base64UrlEncodeNoPad } from "../auth/account-id";
@@ -79,7 +79,12 @@ import {
 } from "./invite";
 import { describeInviteCreated, describeInviteExpiry, describeInviteUsage } from "./invite-describe";
 import { useDeviceGroupSync } from "../devices/sync/DeviceGroupSyncContext";
-import { listedContactLinks, type LinkRecordModel } from "../devices/sync/link-records";
+import {
+  ledgerLinkState,
+  listedContactLinks,
+  listedLiveContactLinks,
+  type LinkRecordModel,
+} from "../devices/sync/link-records";
 import { useProfiles } from "../profile/ProfileContext";
 import { displayLocale } from "../l10n/display-locale";
 
@@ -186,17 +191,45 @@ export function InviteLinksPanel(): JSX.Element {
     setEditingKey(row.key);
   }
 
+  /** 2026-11-29: the links the ledger reported spent (404 or used up), by
+   *  link id; asked once per link while the list is shown. */
+  const [spentLinkIds, setSpentLinkIds] = createSignal<ReadonlySet<string>>(new Set());
+  const askedLedger = new Set<string>();
+
   const rows = (): LinkRow[] => {
     const now = Date.now();
     const w = widths();
     // ADR-0079: the register's live contact links (a used-up single-use link
-    // and a revoked one leave the list), newest first.
+    // and a revoked one leave the list), newest first; a link the ledger
+    // reports spent leaves it too.
     return w === null
       ? []
-      : listedContactLinks(sync.linkRecords(), now)
+      : listedLiveContactLinks(sync.linkRecords(), now, spentLinkIds())
           .map((r) => rowOfRecord(r, now, w))
           .filter((r): r is LinkRow => r !== null);
   };
+
+  // Ask the ledger (anonymous `GET /discovery/invite/{id}`) about each listed
+  // link once. A spent row is dropped from the list; no answer keeps it.
+  createEffect(() => {
+    for (const record of listedContactLinks(sync.linkRecords(), Date.now())) {
+      const id = record.linkIdHex;
+      if (askedLedger.has(id)) continue;
+      askedLedger.add(id);
+      void (async () => {
+        let answer: { readonly usedUp: boolean } | null | "unknown";
+        try {
+          answer = await discovery.fetchInviteRow(record.ledgerId);
+        } catch {
+          answer = "unknown";
+          askedLedger.delete(id);
+        }
+        if (ledgerLinkState(answer) === "spent") {
+          setSpentLinkIds((prev) => new Set([...prev, id]));
+        }
+      })();
+    }
+  });
 
   onMount(() => {
     void load();

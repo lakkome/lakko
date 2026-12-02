@@ -237,12 +237,12 @@
       "comment": "Shown on an audio message that could not be played."
     },
     "auth.brand.body": {
-      "text": "Chats, groups, channels and calls, end-to-end encrypted by default.",
+      "text": "Chats, groups, channels and calls. Always private and secure.",
       "comment": "Text under the headline on the brand panel beside the sign-in and sign-up forms.",
       "security_critical": true
     },
     "auth.brand.foot": {
-      "text": "Communication your way. No phone number required.",
+      "text": "Communication your way.",
       "comment": "Small line at the bottom of the brand panel."
     },
     "auth.brand.tagline": {
@@ -673,7 +673,7 @@
     },
     "call.background.builtin_label": {
       "text": "Background: {name}",
-      "comment": "Spoken name of a built-in background picture for the screen reader. {name} is the picture's name, such as Dawn."
+      "comment": "Spoken name of a background picture that ships with Lakko, for the screen reader. {name} is the picture's name, such as Beach."
     },
     "call.background.failed": {
       "text": "Background stopped working, so your camera was turned off.",
@@ -683,29 +683,61 @@
       "text": "Turn on camera without background",
       "comment": "Button after the background failed: selects no background and turns the camera on."
     },
-    "call.background.name.dawn": {
-      "text": "Dawn",
-      "comment": "Name of a built-in background picture: soft light sand and blue shapes."
+    "call.background.less": {
+      "text": "Less",
+      "comment": "Text button under the background grid that collapses it back to one row of six tiles."
     },
-    "call.background.name.dusk": {
-      "text": "Dusk",
-      "comment": "Name of a built-in background picture: dark indigo with a warm glow."
+    "call.background.more": {
+      "text": "More",
+      "comment": "Text button under the one row of background tiles; it expands the grid with every background and the person's own photos."
     },
-    "call.background.name.harbor": {
-      "text": "Harbor",
-      "comment": "Name of a built-in background picture: soft indigo shapes."
+    "call.background.name.office": {
+      "text": "Office",
+      "comment": "Name of a background picture: an office."
     },
-    "call.background.name.meadow": {
-      "text": "Meadow",
-      "comment": "Name of a built-in background picture: soft teal shapes."
+    "call.background.name.library": {
+      "text": "Library",
+      "comment": "Name of a background picture: a library with book shelves."
     },
-    "call.background.name.morning": {
-      "text": "Morning",
-      "comment": "Name of a built-in background picture: soft light blue and teal shapes."
+    "call.background.name.kitchen": {
+      "text": "Kitchen",
+      "comment": "Name of a background picture: a kitchen."
     },
-    "call.background.name.night": {
-      "text": "Night",
-      "comment": "Name of a built-in background picture: dark navy shapes."
+    "call.background.name.white-wall": {
+      "text": "White wall",
+      "comment": "Name of a background picture: a plain white wall."
+    },
+    "call.background.name.blue-wall": {
+      "text": "Blue wall",
+      "comment": "Name of a background picture: a plain blue wall."
+    },
+    "call.background.name.bricks": {
+      "text": "Brick wall",
+      "comment": "Name of a background picture: a brick wall."
+    },
+    "call.background.name.beach": {
+      "text": "Beach",
+      "comment": "Name of a background picture: a beach by the sea."
+    },
+    "call.background.name.lake": {
+      "text": "Lake",
+      "comment": "Name of a background picture: a lake."
+    },
+    "call.background.name.forest": {
+      "text": "Forest",
+      "comment": "Name of a background picture: a forest."
+    },
+    "call.background.name.park": {
+      "text": "Park",
+      "comment": "Name of a background picture: a park."
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Santorini terrace",
+      "comment": "Name of a background picture: a terrace on the Greek island of Santorini."
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Santorini patio",
+      "comment": "Name of a background picture: a courtyard on the Greek island of Santorini."
     },
     "call.background.none": {
       "text": "None",
@@ -1784,10 +1816,6 @@
       "text": "Background",
       "comment": "Heading of the section in the call settings where the person picks what the others see behind them on camera: blur, a picture, or their own photo."
     },
-    "call.settings.background_hint": {
-      "text": "The others see this behind you. It stays on this device.",
-      "comment": "Hint under the row of background choices in the call settings. The choice is stored on this device only and never sent."
-    },
     "call.settings.call_name.a11y_cleared": {
       "text": "Your name in this call is your profile name again.",
       "comment": "Spoken (screen reader) confirmation after saving an empty name for the call, which goes back to the profile name."
@@ -2359,7 +2387,7 @@
       "comment": "Title of the page a channel's invite link opens (the channel counterpart of 'Join a group')."
     },
     "channels.link_page.waiting": {
-      "text": "Subscribed. Posts appear once the owner or an admin next opens Lakko.",
+      "text": "Subscribed. Posts appear once the owner or a publisher next opens Lakko.",
       "comment": "On a private channel this device subscribed to, before a publisher's device has let it in."
     },
     "channels.links.failed": {
@@ -3095,6 +3123,14 @@
     "chat.call.voice": {
       "text": "Call",
       "comment": "Header button that starts a voice call."
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Call ended at {time}",
+      "comment": "Second line of a call invitation in a chat, in place of the Join button, once the call is over; also a small row of its own in the chat when the invitation itself is not shown. {time} is when the call ended, formatted by the device: the time alone (\"14:32\") when it was today, else a short date and the time (\"28 Nov, 14:32\")."
+    },
+    "chat.call_invite.expired": {
+      "text": "Call link expired",
+      "comment": "Second line of a call invitation in a chat, in place of the Join button, when the link is too old to join and nobody reported when the call ended. No time is shown."
     },
     "chat.call_invite.title": {
       "text": "Call invitation",
@@ -6657,6 +6693,10 @@
       "text": "Send only {coin} on the {network} network to this address. Anything else is lost.",
       "comment": "Warning under a crypto wallet address. coin is e.g. USDT, network e.g. TRON (TRC-20)."
     },
+    "donate.crypto_warning_network": {
+      "text": "Send only on the {network} network to this address. Anything sent on another network may be lost.",
+      "comment": "Warning under a wallet address on a network that also carries tokens (Ethereum, TON, TRON): the coin is in the card's title. network is e.g. Ethereum."
+    },
     "donate.error": {
       "text": "Couldn't load the ways to donate. Check your connection and try again.",
       "comment": "Donations page when the list could not be loaded."
@@ -9196,10 +9236,6 @@
       "text": "Done",
       "comment": "Mark on a row of the protect-your-account step that was completed."
     },
-    "protect.email.badge": {
-      "text": "Recommended",
-      "comment": "Small label beside 'Add an email'."
-    },
     "protect.email.body": {
       "text": "We send a code to it. Anyone who can read that mailbox can get into your account.",
       "comment": "Under 'Add an email'. The second sentence is a security warning and must stay.",
@@ -9209,21 +9245,97 @@
       "text": "Add an email",
       "comment": "Row title on the protect-your-account step."
     },
-    "protect.passkey.body": {
-      "text": "Sign in with your fingerprint, face or screen lock. No password to remember.",
-      "comment": "Under 'Create a passkey' on the protect-your-account step."
-    },
-    "protect.passkey.title": {
-      "text": "Create a passkey",
-      "comment": "Row on the protect-your-account step."
-    },
     "protect.passkey.cancelled": {
-      "text": "No passkey was added.",
-      "comment": "Plain line under the passkey row on the 'Protect your account' step after the person closed the system passkey sheet. Not an error."
+      "text": "Not turned on. Try again or choose another way.",
+      "comment": "Plain line under the row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step after the person closed the system sheet that turns it on. Not an error. The word 'passkey' is deliberately absent."
+    },
+    "protect.passkey.failed": {
+      "text": "Could not turn it on. Try again, or choose another way.",
+      "comment": "Line under a row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step when turning it on failed for a reason other than the person closing the system sheet. The word 'passkey' is deliberately absent."
+    },
+    "protect.passkey.already": {
+      "text": "This device is already set up for this account.",
+      "comment": "Line under a row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step when the system says this device already holds a sign-in key for this account. The word 'passkey' is deliberately absent."
+    },
+    "protect.passkey.no_keys": {
+      "text": "Turned on for signing in, but it cannot bring back your chats yet. Fix it in Settings, Passkeys.",
+      "comment": "Line under a row (Face ID, Fingerprint, Screen lock, ...) on the 'Protect your account' step when the row was turned on (it signs in) but storing the keys that bring back chats failed. 'Settings, Passkeys' names the screen Settings > Passkeys, where it is fixed."
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Enter your password to turn on Face ID.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Enter your password to turn on Touch ID.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Enter your password to turn on fingerprint.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Enter your password to turn on face unlock.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Enter your password to turn on Windows Hello.",
+      "comment": "Line on the password screen before the system turns on this way of getting back in (row of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes. Name the feature as the row title does."
+    },
+    "protect.passkey.manager.title": {
+      "text": "Passkey",
+      "comment": "Row title on the protect-your-account step, always shown last among the ways this device can confirm the person: a passkey kept in the person's password manager (iCloud Keychain, Google Password Manager, Bitwarden and others), which the system sheet lets them pick. Use the platform's usual word for passkey."
+    },
+    "protect.passkey.manager.body": {
+      "text": "Keep a key in your password manager.",
+      "comment": "Under 'Passkey' on the protect-your-account step."
+    },
+    "protect.passkey.manager.password": {
+      "text": "Enter your password to add a passkey to your password manager.",
+      "comment": "Line on the password screen before the system sheet that adds a passkey to the person's password manager (row 'Passkey' of the protect-your-account step). Shown only when the person has not entered the password in the last ten minutes."
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "comment": "Row title on the protect-your-account step, shown on an iPhone or iPad with Face ID. Apple's product name: keep it as Apple writes it in this language."
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Get back in by looking at the screen.",
+      "comment": "Under 'Face ID' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "comment": "Row title on the protect-your-account step, shown on an iPhone, iPad or Mac with Touch ID. Apple's product name: keep it as Apple writes it in this language."
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Get back in with your fingerprint.",
+      "comment": "Under 'Touch ID' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Fingerprint",
+      "comment": "Row title on the protect-your-account step, shown on an Android phone with a fingerprint sensor. It creates a passkey the phone confirms with the fingerprint."
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Get back in with your fingerprint.",
+      "comment": "Under 'Fingerprint' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Face unlock",
+      "comment": "Row title on the protect-your-account step, shown on an Android phone with face unlock. Use the name Android gives the feature in this language."
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Get back in by looking at the screen.",
+      "comment": "Under 'Face unlock' on the protect-your-account step. 'Get back in' means signing in to this account again later."
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "comment": "Row title on the protect-your-account step, shown on Windows. Microsoft's product name: keep it as Microsoft writes it in this language."
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Get back in with your face, fingerprint or PIN.",
+      "comment": "Under 'Windows Hello' on the protect-your-account step. 'Get back in' means signing in to this account again later."
     },
     "protect.phrase.body": {
       "text": "12 words only you keep. The strongest way back.",
-      "comment": "Under 'Save a recovery phrase' on the protect-your-account step.",
+      "comment": "Under 'Save a recovery phrase' in Settings > Account. Not on the protect-your-account step since 2026-11-29.",
       "security_critical": true
     },
     "protect.phrase.save.body": {
@@ -9242,11 +9354,7 @@
     },
     "protect.phrase.title": {
       "text": "Save a recovery phrase",
-      "comment": "Row title; also the title of the Settings screen that shows the 12 words for the first time."
-    },
-    "protect.phrase.title_optional": {
-      "text": "Also save a recovery phrase",
-      "comment": "Title of the optional recovery phrase row on the 'Protect your account' step."
+      "comment": "Title of the Settings screen that shows the 12 words for the first time, and of the Settings row that opens it. Not on the protect-your-account step since 2026-11-29."
     },
     "protect.status.phrase": {
       "text": "Your chats are kept by your recovery phrase",
@@ -9274,13 +9382,9 @@
       "comment": "Line under the 'Use an authenticator app' row on the 'Protect your account' step.",
       "security_critical": true
     },
-    "protect.optional": {
-      "text": "Optional",
-      "comment": "Caption above the recovery phrase row on the 'Protect your account' step: the phrase is an extra and does not count as one of the required ways."
-    },
     "protect.continue_needs": {
-      "text": "Choose one of the first three to continue.",
-      "comment": "Line under the disabled Continue button on the 'Protect your account' step: one of email, authenticator app or passkey must be set up first."
+      "text": "Choose one to continue.",
+      "comment": "Line under the disabled Continue button on the 'Protect your account' step, whose rows are an authenticator app, a passkey and an email: one of them must be set up first."
     },
     "protect.totp_only.warning": {
       "text": "If you lose your authenticator app, you will not be able to get this account back. Add an email or a passkey as well.",
@@ -10228,6 +10332,11 @@
     "restore_identity.reset.what_it_does": {
       "text": "What it does:",
       "comment": "Heading of the list of consequences in the warning before resetting the account keys.",
+      "security_critical": true
+    },
+    "restore_identity.reset.seal_unreadable": {
+      "text": "Lakko could not check this right now. Check your connection and try again.",
+      "comment": "Shown on the reset screen in place of restore_identity.reset.sealed / restore_identity.reset.unsealed when Lakko could not read whether this reset will bring the conversations back (offline, the server did not answer). A Try again button follows; Reset account keys stays disabled until the check succeeds.",
       "security_critical": true
     },
     "restore_identity.reset.sealed": {
@@ -11947,6 +12056,14 @@
     "chat.message.waiting_network": {
       "text": "Waiting for network",
       "comment": "In place of the time under the reader's message, with a clock, while it waits to be sent until the network returns (docs/ux/connection-state.md section 7)."
+    },
+    "desktop.passkey.needed": {
+      "text": "This needs your passkey, and passkeys don't work in the Lakko app on this computer. Do it in Lakko on your phone or on the Lakko website.",
+      "comment": "Desktop app only, where the app on this computer cannot make or use passkeys (Linux, or a Mac build without passkey support; Windows and a signed Mac build can): shown where an action (reset the account keys, remove a device, delete the account) needs the person's passkey."
+    },
+    "settings.passkeys.desktop": {
+      "text": "Passkeys don't work in the Lakko app on this computer. Add, use or remove them in Lakko on your phone or on the Lakko website.",
+      "comment": "Desktop app only, where the app on this computer cannot make or use passkeys (Linux, or a Mac build without passkey support): Settings > Passkeys, above the list of the account's passkeys, which are shown but cannot be changed here."
     },
     "settings.section.devices": {
       "text": "Devices",

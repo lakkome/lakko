@@ -549,6 +549,17 @@ mod route_tests {
             .unwrap()
     }
 
+    /// The `log_is_reset` flag of the account's row (ADR-0078 section 7).
+    async fn stored_log_is_reset(pool: &MySqlPool, acct: &[u8; 16]) -> bool {
+        let flag: i8 =
+            sqlx::query_scalar("SELECT log_is_reset FROM identity_bundles WHERE account_id = ?")
+                .bind(&acct[..])
+                .fetch_one(pool)
+                .await
+                .unwrap();
+        flag != 0
+    }
+
     async fn stored_attestation(pool: &MySqlPool, account: &[u8; 16]) -> Option<Vec<u8>> {
         sqlx::query_scalar("SELECT key_reset_attest FROM identity_bundles WHERE account_id = ?")
             .bind(&account[..])
@@ -770,6 +781,7 @@ mod route_tests {
         let (status, text) = c.publish(&acct, 1, k1(), serde_json::json!({})).await;
         assert_eq!(status, StatusCode::OK, "{text}");
         assert_eq!(c.fetch(&acct).await["key_generation"], 1);
+        assert!(!stored_log_is_reset(&pool, &acct).await);
         for device in [0xD1, 0xD2] {
             let (status, text) = c.publish_keypackage(&acct, 1, device).await;
             assert_eq!(status, StatusCode::OK, "{text}");
@@ -804,6 +816,8 @@ mod route_tests {
             Some(B64.decode(&att2).unwrap())
         );
         assert_eq!(keypackage_rows(&pool, &acct).await, 0);
+        // ADR-0078 section 7: the flag the KT reconciler re-sends.
+        assert!(stored_log_is_reset(&pool, &acct).await);
 
         // The resetting device re-publishes its KeyPackage under the new
         // generation; a same-key re-upload (with or without the attestation
@@ -824,6 +838,8 @@ mod route_tests {
         assert_eq!(status, StatusCode::OK, "{text}");
         assert_eq!(keypackage_rows(&pool, &acct).await, 1);
         assert_eq!(c.fetch(&acct).await["key_generation"], 2);
+        // A same-key re-upload keeps the flag of the key's change.
+        assert!(stored_log_is_reset(&pool, &acct).await);
 
         // The floor: a generation-1 token is refused on both identity writes
         // with the one code a client acts on, before the change rule runs
@@ -926,6 +942,8 @@ mod route_tests {
         assert_eq!(fetched["signature_pubkey"], B64.encode(k4()));
         assert_eq!(fetched["key_generation"], 3);
         assert_eq!(fetched["supersession_proof"], proof);
+        // A proven rotation is not a reset.
+        assert!(!stored_log_is_reset(&pool, &acct).await);
 
         sqlx::query("DELETE FROM identity_bundles WHERE account_id = ?")
             .bind(&acct[..])

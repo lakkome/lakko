@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 import CoreGraphics
+import CryptoKit
 import Foundation
 import ImageIO
 import LakkoCore
@@ -9,8 +10,8 @@ import UniformTypeIdentifiers
 
 /// The camera background chosen on this device (UX
 /// `docs/ux/call-backgrounds.md` section 8): `none`, `blur`, `strong-blur`,
-/// `builtin:<id>` or `photo:<id>`, as the Rust core reads it. Not synced,
-/// never sent.
+/// `builtin:<id>` (a preset) or `photo:<id>`, as the Rust core reads it.
+/// Not synced, never sent.
 ///
 /// Filed under the account, because a `photo:` choice names one of that
 /// account's photos, and wiped with it. Written only while the account's
@@ -45,18 +46,27 @@ struct BackgroundChoiceStore {
 
 /// How a stored choice becomes what the camera stage applies.
 enum BackgroundResolution {
-    /// The effect for `stored`. The Rust reader decides (an unreadable value
-    /// is `blur`); an own photo that cannot be loaded is `blur` too, so a
-    /// missing file hides the room rather than showing it (UX section 3).
+    /// The effect for `stored`. The Rust reader decides (an unreadable value,
+    /// or a preset id the core does not know, is `blur`); a preset or an own
+    /// photo whose picture cannot be loaded is `blur` too, so a missing file
+    /// hides the room rather than showing it (UX section 3). In a window
+    /// without pictures (``BackgroundPictures``, a narrow window) a preset or
+    /// an own photo is `blur`.
     static func effect(
-        stored: String, loadPhoto: (String) -> CGImage?
+        stored: String,
+        picturesAllowed: Bool = BackgroundPictures.allowed,
+        loadPreset: (String) -> CGImage? = { BackgroundPresets.image(id: $0) },
+        loadPhoto: (String) -> CGImage?
     ) -> BackgroundEffect {
-        let choice = backgroundChoiceFromStored(stored: stored)
+        let choice = BackgroundPictures.effective(
+            backgroundChoiceFromStored(stored: stored), allowed: picturesAllowed)
         switch choice.kind {
         case .none: return .none
         case .blur: return .blur(strong: false)
         case .strongBlur: return .blur(strong: true)
-        case .builtin: return .builtin(id: choice.id)
+        case .preset:
+            guard let image = loadPreset(choice.id) else { return .blur(strong: false) }
+            return .preset(id: choice.id, image: image)
         case .photo:
             guard let image = loadPhoto(choice.id) else { return .blur(strong: false) }
             return .photo(id: choice.id, image: image)
@@ -68,24 +78,69 @@ enum BackgroundResolution {
         backgroundChoiceToStored(choice: BackgroundChoice(kind: .photo, id: photoId))
     }
 
-    /// The stored text for a built-in id.
-    static func stored(builtinId: String) -> String {
-        backgroundChoiceToStored(choice: BackgroundChoice(kind: .builtin, id: builtinId))
+    /// The stored text for a preset id.
+    static func stored(presetId: String) -> String {
+        backgroundChoiceToStored(choice: BackgroundChoice(kind: .preset, id: presetId))
+    }
+}
+
+/// How an own photo is sealed on this device: AES-256-GCM under a wrap key
+/// kept in the Keychain (the device key the other sealed stores use,
+/// ``KeychainWrapKey``). A test passes its own key.
+struct BackgroundPhotoSealer {
+    /// The wrap key, minted on the first write.
+    let keyForWrite: () -> SymmetricKey?
+    /// The wrap key for a read, or `nil` when none exists (nothing to open).
+    let keyForRead: () -> SymmetricKey?
+
+    static let wrapKeyService = "me.lakko.call-background-photo-wrap.v1"
+    private static let wrapKeyAccount = "wrap-key"
+
+    /// The production sealer: one Keychain wrap key per installation;
+    /// per-account isolation is the folder.
+    static let keychain = BackgroundPhotoSealer(
+        keyForWrite: {
+            SymmetricKey(data: KeychainWrapKey.loadOrCreate(
+                service: wrapKeyService, account: wrapKeyAccount))
+        },
+        keyForRead: {
+            KeychainWrapKey.read(service: wrapKeyService, account: wrapKeyAccount)
+                .map { SymmetricKey(data: $0) }
+        })
+
+    /// A sealer over a fixed key (tests).
+    static func fixed(_ key: SymmetricKey) -> BackgroundPhotoSealer {
+        BackgroundPhotoSealer(keyForWrite: { key }, keyForRead: { key })
+    }
+
+    func seal(_ plaintext: Data) -> Data? {
+        guard let key = keyForWrite() else { return nil }
+        return try? AES.GCM.seal(plaintext, using: key).combined
+    }
+
+    func open(_ combined: Data) -> Data? {
+        guard let key = keyForRead(),
+              let box = try? AES.GCM.SealedBox(combined: combined)
+        else { return nil }
+        return try? AES.GCM.open(box, using: key)
     }
 }
 
 /// The person's own background photos (UX section 2.3): at most twelve, the
-/// longer side at most 1920 px, on this device only, under the account and
-/// wiped with it (ADR-0077: written only while the account's session is
-/// open).
+/// longer side at most 1920 px, on this device only, sealed under the device
+/// key (UX section 8), under the account and wiped with it (ADR-0077:
+/// written only while the account's session is open).
 ///
-/// `<Application Support>/call-backgrounds/<account>/` holds one JPEG per
-/// photo and `index.json`, the ids with when each was added.
+/// `<Application Support>/call-backgrounds/<account>/` holds one sealed JPEG
+/// per photo (`<id>.sealed`, ``BackgroundPhotoSealer``) and `index.json`,
+/// the ids with when each was added. The index names no picture and is not
+/// sealed.
 struct BackgroundPhotoStore {
     static let limit = 12
     static let maxSide = 1920
     static let directoryName = "call-backgrounds"
     static let indexName = "index.json"
+    static let fileExtension = "sealed"
 
     struct Photo: Codable, Equatable, Identifiable {
         let id: String
@@ -100,9 +155,14 @@ struct BackgroundPhotoStore {
     }
 
     let root: URL
+    let sealer: BackgroundPhotoSealer
 
-    init(root: URL = BackgroundPhotoStore.defaultRoot) {
+    init(
+        root: URL = BackgroundPhotoStore.defaultRoot,
+        sealer: BackgroundPhotoSealer = .keychain
+    ) {
         self.root = root
+        self.sealer = sealer
     }
 
     static var defaultRoot: URL {
@@ -126,7 +186,8 @@ struct BackgroundPhotoStore {
     }
 
     private func fileURL(_ id: String, _ accountIdB64: String) -> URL {
-        directory(accountIdB64: accountIdB64).appendingPathComponent("\(id).jpg")
+        directory(accountIdB64: accountIdB64)
+            .appendingPathComponent("\(id).\(Self.fileExtension)")
     }
 
     /// The photos, newest first. A photo whose file is gone is not listed.
@@ -136,18 +197,27 @@ struct BackgroundPhotoStore {
             .sorted { $0.addedAtMs > $1.addedAtMs }
     }
 
+    /// The opened JPEG of photo `id`, or `nil` when it is missing or does
+    /// not open under the device key.
+    func jpeg(id: String, accountIdB64: String) -> Data? {
+        guard backgroundIsPhotoId(id: id),
+              let sealed = try? Data(contentsOf: fileURL(id, accountIdB64))
+        else { return nil }
+        return sealer.open(sealed)
+    }
+
     /// The photo `id`, or `nil` when it is missing or cannot be read.
     func load(id: String, accountIdB64: String) -> CGImage? {
-        guard backgroundIsPhotoId(id: id) else { return nil }
-        let url = fileURL(id, accountIdB64)
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        guard let data = jpeg(id: id, accountIdB64: accountIdB64),
+              let source = CGImageSourceCreateWithData(data as CFData, nil)
+        else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    /// A small copy of photo `id` for the strip, or `nil`.
+    /// A small copy of photo `id` for the grid, or `nil`.
     func thumbnail(id: String, accountIdB64: String, maxPixel: Int = 192) -> CGImage? {
-        guard backgroundIsPhotoId(id: id),
-              let source = CGImageSourceCreateWithURL(fileURL(id, accountIdB64) as CFURL, nil)
+        guard let data = jpeg(id: id, accountIdB64: accountIdB64),
+              let source = CGImageSourceCreateWithData(data as CFData, nil)
         else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -164,7 +234,9 @@ struct BackgroundPhotoStore {
         _ image: CGImage, accountIdB64: String, selectedId: String?,
         nowMs: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000)
     ) throws -> Photo {
-        guard let jpeg = Self.encode(image) else { throw StoreError.unusable }
+        guard let jpeg = Self.encode(image), let sealed = sealer.seal(jpeg) else {
+            throw StoreError.unusable
+        }
         guard let hold = AccountStoreGate.enter(accountIdB64) else { throw StoreError.sealed }
         defer { hold.leave() }
         let dir = directory(accountIdB64: accountIdB64)
@@ -176,7 +248,7 @@ struct BackgroundPhotoStore {
 
         var index = readIndex(accountIdB64)
         let photo = Photo(id: Self.newId(nowMs: nowMs, taken: Set(index.map(\.id))), addedAtMs: nowMs)
-        try jpeg.write(to: fileURL(photo.id, accountIdB64), options: [.atomic])
+        try sealed.write(to: fileURL(photo.id, accountIdB64), options: [.atomic])
         index.append(photo)
         // Oldest first; the selected one and the new one stay.
         let removable = index

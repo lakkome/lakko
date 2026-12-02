@@ -442,6 +442,7 @@ private fun ChatPicker(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -486,6 +487,7 @@ private fun ChatPicker(
                     }
                 }
             }
+        }
         }
     }
 }

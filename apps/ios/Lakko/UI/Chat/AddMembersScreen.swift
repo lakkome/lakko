@@ -42,10 +42,20 @@ struct AddMembersScreen: View {
         ReachCenter.shared.currentAccountKey(of: key)
     }
 
+    /// UX 16.11 — the contacts this picker offers: none whose account
+    /// started over (``StartedOverPicker``). Pure.
+    static func offeredContacts(
+        _ accepted: [AcceptedContact], startedOverKeysB64: Set<String>
+    ) -> [AcceptedContact] {
+        StartedOverPicker.contacts(accepted, startedOverKeysB64: startedOverKeysB64)
+    }
+
     /// Every accepted contact: the name, and the username as the second line.
     private var allContacts: [AddMembersRules.Contact] {
         let _ = directory.revision
-        return contacts.repositoryState.accepted.map { entry in
+        return Self.offeredContacts(
+            contacts.repositoryState.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()
+        ).map { entry in
             AddMembersRules.contact(
                 personKey: entry.request.fromPubkey,
                 accountId: entry.request.fromAccountId,

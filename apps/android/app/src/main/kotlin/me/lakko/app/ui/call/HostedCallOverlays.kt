@@ -283,11 +283,13 @@ private fun CallInvitePickerDialog(
     var cannotMessage by remember { mutableStateOf(emptySet<String>()) }
 
     val contactsState by contactsRepository.state.collectAsStateWithLifecycle()
+    // UX 16.11 - an account that started over is offered in no picker.
+    val startedOverKeys by contactsRepository.startedOverKeys.collectAsStateWithLifecycle()
     val directory = remember(chatRepository) { ProfileDirectory.get(chatRepository.context) }
     val nameVersion by directory.version.collectAsStateWithLifecycle()
-    val rows = remember(contactsState.accepted, nameVersion) {
+    val rows = remember(contactsState.accepted, nameVersion, startedOverKeys) {
         inviteContactRows(
-            contactsState.accepted.map { contact ->
+            me.lakko.app.contacts.pickableContacts(contactsState.accepted, startedOverKeys).map { contact ->
                 val resolved = directory.resolve(contact.request.fromPubkey)
                 ContactRowModel(
                     key = contactRouteKey(contact.request.fromPubkey),
@@ -310,6 +312,7 @@ private fun CallInvitePickerDialog(
             dismissOnClickOutside = false,
         ),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         InviteContactsPicker(
             rows = rows,
             busyKey = busyKey,
@@ -342,6 +345,7 @@ private fun CallInvitePickerDialog(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        }
     }
 }
 

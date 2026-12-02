@@ -297,9 +297,7 @@ public fun PasswordScreen(
             TopAppBar(
                 title = { Text(t("settings.password.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },
@@ -370,6 +368,7 @@ internal fun AuthenticatorRow(authRepository: AuthRepository, enabled: Boolean) 
             onDismissRequest = { setupOpen = false },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
         ) {
+            me.lakko.app.ui.shell.PhoneFormDialogContent {
             androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
                 me.lakko.app.ui.auth.AuthenticatorSetupScreen(
                     repository = authRepository,
@@ -377,6 +376,7 @@ internal fun AuthenticatorRow(authRepository: AuthRepository, enabled: Boolean) 
                     onBack = { setupOpen = false },
                     showDoneLine = true,
                 )
+            }
             }
         }
     }

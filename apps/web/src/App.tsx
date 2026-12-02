@@ -48,6 +48,7 @@ import { ChannelPostSync } from "./feed/ChannelPostSync";
 import { ChannelPostNotifier } from "./feed/ChannelPostNotifier";
 import { JoinRequestNotifier } from "./chat/JoinRequestNotifier";
 import { ChannelPublisherLoops } from "./channels/ChannelPublisherLoops";
+import { OwnMemberCardsRuntime } from "./channels/own-member-card";
 import { ChannelFeedbackRuntime } from "./channels/ChannelFeedbackRuntime";
 import { DeviceGroupSyncProvider } from "./devices/sync/DeviceGroupSyncContext";
 import {
@@ -267,6 +268,9 @@ const App: Component = () => (
            * while the app is open, whatever screen is showing.
            */}
           <ChannelPublisherLoops />
+          {/* 2026-11-29: the member card of every channel this device reads,
+              not only of the one whose screen is open. */}
+          <OwnMemberCardsRuntime />
           {/* UX section 9: the short notice of an end, anywhere in the app. */}
           <MembershipEndToast />
           {/*

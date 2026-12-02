@@ -185,7 +185,7 @@ public class RotationCron(
             throw e
         } catch (e: Throwable) {
             // 2026-11-20 — the entry stays. A failure after the journal step
-            // holds the channel (a refusal: until the next start); an
+            // holds the channel (a refusal: 30 minutes or the next foreground); an
             // unanswered journal step is sent again next pass.
             val after = store.entries(accountIdB64).firstOrNull { it.id == entry.id } ?: entry
             if (!PublisherCommitRetry.owesJournal(after)) {

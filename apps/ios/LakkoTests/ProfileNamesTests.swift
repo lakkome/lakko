@@ -1347,6 +1347,44 @@ final class ProfileDirectoryTests: XCTestCase {
             ProfileDirectory.profileKey(for: "first", aliases: aliases, stampOf: stamps(["second": 9])), "second")
     }
 
+    /// G3 (2026-11-29) — a nameless profile at stamp 0 under the current key
+    /// (a reset device's first) does not hide the name held under an older
+    /// key of the same person; a name removed with a real stamp still wins.
+    func testABlankProfileUnderTheCurrentKeyDoesNotHideANameUnderAnOlderKey() {
+        let aliases = ["k0": "k3", "k2": "k3"]
+        let blank: (String) -> Bool = { $0 == "k3" }
+        XCTAssertEqual(
+            ProfileDirectory.profileKey(
+                for: "k3", aliases: aliases, stampOf: stamps(["k3": 0, "k2": 7]), isBlank: blank),
+            "k2")
+        // Nothing else held: the blank one still answers (its username).
+        XCTAssertEqual(
+            ProfileDirectory.profileKey(for: "k3", aliases: aliases, stampOf: stamps(["k3": 0]), isBlank: blank),
+            "k3")
+        // A real-stamped removal is not blank: it wins.
+        XCTAssertEqual(
+            ProfileDirectory.profileKey(
+                for: "k3", aliases: aliases, stampOf: stamps(["k3": 12, "k2": 7]), isBlank: { _ in false }),
+            "k3")
+        XCTAssertTrue(ProfileDirectory.isBlankProfile(stamp: 0, displayName: nil))
+        XCTAssertTrue(ProfileDirectory.isBlankProfile(stamp: 0, displayName: ""))
+        XCTAssertFalse(ProfileDirectory.isBlankProfile(stamp: 0, displayName: "Eve"))
+        XCTAssertFalse(ProfileDirectory.isBlankProfile(stamp: 12, displayName: nil), "a removal on purpose")
+    }
+
+    /// G5 (2026-11-29) — on a reset device with no own profile, the
+    /// automatic run (session start, another device's setting) never stamps
+    /// a nameless profile "now" for the `Nobody` flag: a returned name (older
+    /// stamp) would be refused for good. The person's own change is stamped.
+    func testAResetDeviceWithNoOwnProfileIsRestampedOnlyForThePersonsChange() {
+        XCTAssertFalse(ProfileDirectory.mayRestampForFlag(holdsOwnProfile: false, resetDevice: true, byPerson: false),
+                       "session start on a reset device with no profile")
+        XCTAssertTrue(ProfileDirectory.mayRestampForFlag(holdsOwnProfile: false, resetDevice: true, byPerson: true),
+                      "the person changed the setting")
+        XCTAssertTrue(ProfileDirectory.mayRestampForFlag(holdsOwnProfile: true, resetDevice: true, byPerson: false))
+        XCTAssertTrue(ProfileDirectory.mayRestampForFlag(holdsOwnProfile: false, resetDevice: false, byPerson: false))
+    }
+
     func testNeverBorrowsAnotherPersonsProfile() {
         let aliases = ["old": "new", "bobOld": "bob"]
         XCTAssertNil(ProfileDirectory.profileKey(for: "new", aliases: aliases, stampOf: stamps(["bobOld": 3, "bob": 4])))

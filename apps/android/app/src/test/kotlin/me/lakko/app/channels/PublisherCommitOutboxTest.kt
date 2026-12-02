@@ -326,7 +326,7 @@ class PublisherCommitOutboxTest {
     }
 
     @Test
-    fun `a pile of refused entries of one channel costs one request and is held until the next start`() = runTest {
+    fun `a pile of refused entries of one channel costs one request and is held for 30 minutes`() = runTest {
         var now = 1_000_000L
         val retry = PublisherCommitRetry(clock = { now }, warn = {})
         val entries = (0 until 172).map { merged(it, "11".repeat(16)) }
@@ -337,12 +337,38 @@ class PublisherCommitOutboxTest {
         }
         assertEquals(1, calls)
         assertEquals(true, retry.hold("acct", "11".repeat(16))?.refused)
-        now += 24 * 3_600_000L
+        now += PublisherCommitHold.REFUSED_HOLD_MS - 1
         retry.replay(entries, "acct") { calls += 1 }
         assertEquals(1, calls)
-        retry.reset()
+        now += 1
         retry.replay(entries, "acct") { calls += 1 }
         assertEquals(1 + entries.size, calls)
+    }
+
+    @Test
+    fun `clearing every hold lets a refused channel run at once`() = runTest {
+        val retry = PublisherCommitRetry(clock = { 0L }, warn = {})
+        retry.noteFailure("acct", "11".repeat(16), refusal)
+        assertFalse(retry.mayAttempt("acct", "11".repeat(16)))
+        ChannelProofHolds.clearAll("test")
+        assertTrue(retry.mayAttempt("acct", "11".repeat(16)))
+    }
+
+    @Test
+    fun `a skipped held channel is logged once per interval with no identifier`() = runTest {
+        var now = 0L
+        val lines = ArrayList<String>()
+        val retry = PublisherCommitRetry(clock = { now }, warn = { lines += it }, what = "subscriber admission")
+        val channel = "ab".repeat(16)
+        retry.noteFailure("acct", channel, refusal)
+        repeat(5) { assertFalse(retry.mayAttempt("acct", channel)) }
+        assertEquals(1, lines.size)
+        assertTrue(lines[0].contains("subscriber admission"))
+        assertFalse(lines[0].contains(channel))
+        assertFalse(lines[0].contains("acct"))
+        now += PublisherCommitRetry.SKIP_LOG_INTERVAL_MS
+        assertFalse(retry.mayAttempt("acct", channel))
+        assertEquals(2, lines.size)
     }
 
     @Test

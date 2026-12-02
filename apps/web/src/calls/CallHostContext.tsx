@@ -263,8 +263,16 @@ import { CallWindow, type CallWindowSources } from "./CallWindow";
 import { callBarWouldShow } from "./call-bar-model";
 import { t } from "../l10n";
 import { onCameraBackgroundFailure } from "./background-status";
+import { bindBackgroundChoiceAccount } from "./background-choice";
 import { BackgroundPhotoStore, bindBackgroundPhotos } from "./background-photos";
 import { getDeviceKey } from "../auth/key-store";
+import { loadMessageLog } from "../chat/message-log-store";
+import { groupIdHex } from "../devices/sync/state";
+import { publicOrigin } from "../platform";
+import { recordCallEnd } from "../chat/call-ended-store";
+import { callInviteOf, callLinkSlugOfPath } from "./call-invite-link";
+import { postsCallEnded } from "./call-link-card";
+import { postCallEnded } from "./call-ended-post";
 import { callFailureReason, callFailureText } from "./call-errors";
 import { durableSnapshotHook, sessionAccountOf } from "../chat/persist-hooks";
 import { OWN_AVATAR_KEY } from "../profile/avatar-runtime";
@@ -530,11 +538,13 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
   const membershipEnd = useMembershipEnd();
   const groupNames = useGroupNames();
 
-  // ADR-0089: the signed-in account's own background photos, for the call
-  // sessions and the Settings sheet.
+  // ADR-0089: the signed-in account's background choice and own photos,
+  // for the call sessions and the Settings sheet (both filed per account,
+  // UX call-backgrounds.md section 8).
   createEffect(() => {
     const account = sessionAccountOf(auth.state());
     untrack(() => {
+      bindBackgroundChoiceAccount(account);
       bindBackgroundPhotos(account === null ? null : new BackgroundPhotoStore(account, () => getDeviceKey(account)));
     });
   });
@@ -1995,6 +2005,15 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
               callIdHex: hex,
               profileName: ownProfileName(),
               safetyNumber: m.safetyNumber,
+              // ADR-0029: a mid-call rekey changes the seed, so the chip's
+              // number is derived again from the new one.
+              safetyNumberFor: (seed) => {
+                try {
+                  return m.wasm.callSafetyNumber(seed);
+                } catch {
+                  return undefined;
+                }
+              },
               resolveDisplayName: callNameOfPerson,
               onSessionStateChange: (state) => onGroupSessionState(hex, state),
             },
@@ -2566,6 +2585,56 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
    */
   let linkJournal: { readonly attempt: object; readonly journal: LinkCallJournal } | null = null;
 
+  /**
+   * The link ids the current link-call attempt is known by on this device
+   * (`docs/ux/call-links.md` section 3.1): the `/c/` link it was opened from
+   * and the link minted for it here. A `call ended` message names them.
+   */
+  let linkSlugs: { readonly attempt: object; readonly slugs: Set<string> } | null = null;
+
+  /**
+   * Section 3.1 — tell the chats that hold a card of this call's link that
+   * the call ended, when this device is the one to (`postsCallEnded`). Read
+   * before anything about the attempt is cleared; the sending runs on its own.
+   */
+  function tellChatsCallEnded(attempt: object, how: "left" | "ended-for-everyone"): void {
+    const j = linkJournal;
+    const known = linkSlugs;
+    if (j === null || j.attempt !== attempt || known === null || known.attempt !== attempt) return;
+    const othersInRoom = untrack(() => callUi.participants().filter((p) => !p.isLocal).length);
+    if (!postsCallEnded({ wasLive: j.journal.liveAtMs !== null, how, othersInRoom })) return;
+    const s = untrack(auth.state);
+    if (s.kind !== "session") return;
+    const accountId = s.account.accountId;
+    let origin: string;
+    try {
+      origin = publicOrigin();
+    } catch {
+      return;
+    }
+    const slugs = new Set([...known.slugs].filter((id) => /^[A-Za-z0-9_-]{8}$/.test(id)));
+    void postCallEnded({
+      callIdHex: j.journal.callIdHex,
+      slugs,
+      origin,
+      targets: () =>
+        untrack(() => chats.groups()).map((g) => ({
+          groupIdB64: g.groupIdB64,
+          groupIdHex: groupIdHex(g.group.groupId),
+          group: g.group,
+        })),
+      loadMessages: async () => {
+        const key = await getDeviceKey(accountId);
+        if (key === null) return {};
+        return (await loadMessageLog(accountId, key))?.groups ?? {};
+      },
+      compose: (slug) => wasmSync().composeCallEndedEnvelope(slug),
+      publish: (group, bytes) =>
+        chat.broadcastControl(auth.identitySecrets(), group, bytes, { attest: true }),
+      record: (groupIdB64, slug, end) => recordCallEnd(groupIdB64, slug, end),
+    });
+  }
+
   /** Write the link call's row, if this device was in the call. */
   function recordLinkCall(attempt: object): void {
     const j = linkJournal;
@@ -2642,6 +2711,10 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
 
     const attempt = {};
     linkAttempt = attempt;
+    {
+      const fromPath = callLinkSlugOfPath(opts.routePath);
+      linkSlugs = { attempt, slugs: new Set(fromPath === null ? [] : [fromPath]) };
+    }
     linkJournal = {
       attempt,
       journal: {
@@ -2746,6 +2819,7 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
   function endLinkCallForEveryone(): void {
     const h = linkHandle();
     if (h === null || linkSlot()?.role !== "owner") return;
+    if (linkAttempt !== null) tellChatsCallEnded(linkAttempt, "ended-for-everyone");
     h.endForEveryone();
     callActions.endCall();
   }
@@ -2759,9 +2833,13 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
     const held = h !== null || (slot !== null && linkCallOccupiesSlot(slot.phase));
     // The person left: the call is over for this device. Written before the
     // session is hung up and the attempt forgotten.
-    if (linkAttempt !== null) recordLinkCall(linkAttempt);
+    if (linkAttempt !== null) {
+      tellChatsCallEnded(linkAttempt, "left");
+      recordLinkCall(linkAttempt);
+    }
     linkAttempt = null;
     linkJournal = null;
+    linkSlugs = null;
     // `finally`, as in `releaseGroupSlot`: the writes below take the call
     // screen down, and the session is closed whatever it does on its way out.
     try {
@@ -2884,6 +2962,20 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
     // been followed by another: the link is the first call's and is never
     // shown on the second.
     const after = untrack(linkSlot);
+    // Section 3.1 — the minted link is one this call is known by here.
+    {
+      let origin: string | null = null;
+      try {
+        origin = publicOrigin();
+      } catch {
+        origin = null;
+      }
+      const minted = origin === null ? null : callInviteOf(url, origin);
+      const known = linkSlugs;
+      if (minted !== null && known !== null && known.attempt === linkAttempt && slot.callIdHex === untrack(linkSlot)?.callIdHex) {
+        known.slugs.add(minted.slug);
+      }
+    }
     switch (
       mintedInviteFate({
         mintedForCallIdHex: slot.callIdHex,

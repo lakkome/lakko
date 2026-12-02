@@ -200,3 +200,11 @@ public fun linkCallNotice(
         )
     }
 }
+
+/**
+ * `docs/ux/call-links.md` section 3.1 — whether leaving the link call reports
+ * that it ended: only a call that was [live] and in which nobody else was
+ * ([alone]) at the moment this device left. Ending it for everyone always
+ * reports and does not ask this.
+ */
+public fun reportsCallEndedOnLeave(live: Boolean, alone: Boolean): Boolean = live && alone

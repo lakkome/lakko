@@ -152,6 +152,18 @@ class ContinuityRuntimeTest {
     }
 
     @Test
+    fun `a build pass that did nothing is settled, one that did something is built`() {
+        // F3 (2026-11-29): no "built" line every pass over an old segment.
+        assertEquals(ContinuityStep.SETTLED, settledOr(ContinuityStep.BUILT, 4L, 4L))
+        assertEquals(ContinuityStep.BUILT, settledOr(ContinuityStep.BUILT, 4L, 5L))
+        // A port that does not count keeps the old answer.
+        assertEquals(ContinuityStep.BUILT, settledOr(ContinuityStep.BUILT, null, null))
+        // Only a BUILT pass can be settled.
+        assertEquals(ContinuityStep.WAITING_FOR_REACH, settledOr(ContinuityStep.WAITING_FOR_REACH, 4L, 4L))
+        assertEquals(ContinuityStep.FAILED, settledOr(ContinuityStep.FAILED, 4L, 4L))
+    }
+
+    @Test
     fun `prepares and claims NOTHING while the new identity cannot be reached`() = runTest {
         val p = port().also { it.reachable = false }
         assertEquals(ContinuityStep.WAITING_FOR_REACH, continueConversation(p, old))

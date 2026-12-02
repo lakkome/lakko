@@ -412,6 +412,9 @@ public fun ChatScreen(
         // ADR-0091 phase 2 / conversation-rejoin 2.4 — the gap lines.
         withReentryGapLines(built, reentryGaps) { _ -> reentryGapLabel(strings) }
     }
+    // `docs/ux/call-links.md` section 3.1 — per call link, the earliest end a
+    // `call ended` message in this chat reports; the cards read it.
+    val callLinkEnds = remember(state.messages) { me.lakko.app.chat.callLinkEnds(state.messages) }
     // ADR-0052 decision 3 / UX 4.1 — the pins. The bar is DERIVED from the two
     // stores and the held messages, never stored: a pin whose message this
     // device does not hold, or holds deleted, is simply not in the list.
@@ -1229,6 +1232,7 @@ public fun ChatScreen(
                     // started over offers no Retry: nothing is sent there.
                     LocalSendRetryAllowed provides (peerStartedOver == null),
                     LocalQuotedAuthorDeleted provides { target -> nameVersion.let { viewModel.messageAuthorDeleted(target) } },
+                    LocalCallLinkEnds provides callLinkEnds,
                 ) {
                 LazyColumn(
                     state = listState,
@@ -1351,7 +1355,21 @@ public fun ChatScreen(
                             // UX second-device.md section 4 — "VG3 joined",
                             // names resolved now; `nameVersion` is read so the
                             // row updates in place.
-                            systemLine = if (isGroupChat) {
+                            systemLine = if (msg.callEndedLinkId != null) {
+                                // `docs/ux/call-links.md` section 3.1 — a `call
+                                // ended` row drawn on its own: the end time is
+                                // this row's DS time.
+                                parseMessageTimeMs(msg.createdAt)?.let { at ->
+                                    strings.format(
+                                        "chat.call_invite.ended_at",
+                                        mapOf(
+                                            "time" to me.lakko.app.chat.callEndedTimeText(
+                                                at, System.currentTimeMillis(), zone, use24h, locale,
+                                            ),
+                                        ),
+                                    )
+                                }
+                            } else if (isGroupChat) {
                                 nameVersion.let {
                                     me.lakko.app.chat.membershipRowText(msg, viewModel::nameOf, strings)
                                 }
@@ -1800,8 +1818,10 @@ private fun Header(
 ) {
     TopAppBar(
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
-                LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("chat.header.back"))
+            if (me.lakko.app.ui.shell.showsBackIcon()) {
+                IconButton(onClick = onNavigateBack) {
+                    LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("chat.header.back"))
+                }
             }
         },
         title = {
@@ -2314,6 +2334,10 @@ internal fun DateSeparatorPill(label: String) {
  */
 internal val LocalOpenCallLink = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
 
+/** `docs/ux/call-links.md` section 3.1 — per call link (its ledger id), the
+ *  earliest `call ended` time (epoch ms) the open conversation holds. */
+internal val LocalCallLinkEnds = androidx.compose.runtime.staticCompositionLocalOf<Map<String, Long>> { emptyMap() }
+
 /** UX 16.11 — whether an unsent row of this conversation offers Retry
  *  (`false` in a one-to-one closed because its person started over). */
 internal val LocalSendRetryAllowed = androidx.compose.runtime.staticCompositionLocalOf { true }
@@ -2333,7 +2357,54 @@ private fun CallInviteCard(
     contentColor: Color,
     onLongPress: (() -> Unit)?,
     onJoin: () -> Unit,
+    /** The card's message's DS time, `null` while it has none (an own
+     *  message not yet sent): such a card is live. */
+    sentAtMs: Long? = null,
+    /** `docs/ux/call-links.md` section 3.1 — the earliest `call ended` time
+     *  this chat holds for the card's link, or `null`. */
+    endedAtMs: Long? = null,
 ) {
+    // Section 3.1 — the state is the shared rule's (`lakko_ui_rules::
+    // call_link_card`), asked again when the link's lifetime runs out on a
+    // card that is on screen.
+    var nowMs by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    val lifetimeMs = remember { uniffi.lakko_ffi_uniffi.callLinkLifetimeMs().toLong() }
+    LaunchedEffect(sentAtMs, endedAtMs) {
+        if (sentAtMs == null || endedAtMs != null) return@LaunchedEffect
+        val left = sentAtMs + lifetimeMs - System.currentTimeMillis()
+        if (left > 0) kotlinx.coroutines.delay(left + 1_000)
+        nowMs = System.currentTimeMillis()
+    }
+    val card = if (sentAtMs == null) {
+        uniffi.lakko_ffi_uniffi.CallLinkCard.LIVE
+    } else {
+        uniffi.lakko_ffi_uniffi.callLinkCard(
+            cardSentAtMs = sentAtMs.coerceAtLeast(0).toULong(),
+            earliestEndAtMs = endedAtMs?.coerceAtLeast(0)?.toULong(),
+            nowMs = nowMs.coerceAtLeast(0).toULong(),
+        )
+    }
+    val strings = LocalStrings.current
+    val context = LocalContext.current
+    val secondLine = when (card) {
+        uniffi.lakko_ffi_uniffi.CallLinkCard.LIVE -> null
+        uniffi.lakko_ffi_uniffi.CallLinkCard.EXPIRED -> strings["chat.call_invite.expired"]
+        uniffi.lakko_ffi_uniffi.CallLinkCard.ENDED -> endedAtMs?.let { at ->
+            val locale = Locale.forLanguageTag(strings.language)
+            strings.format(
+                "chat.call_invite.ended_at",
+                mapOf(
+                    "time" to me.lakko.app.chat.callEndedTimeText(
+                        at,
+                        nowMs,
+                        ZoneId.systemDefault(),
+                        me.lakko.app.l10n.DeviceFormats.is24Hour(context),
+                        locale,
+                    ),
+                ),
+            )
+        }
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2352,24 +2423,36 @@ private fun CallInviteCard(
                 size = LkIconSize.Row,
             )
         }
-        Text(
-            text = t("chat.call_invite.title"),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-        )
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(percent = 50))
-                .background(contentColor)
-                .bubbleControl(onLongPress = onLongPress, role = Role.Button, onClick = onJoin)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = t("chat.call.join_short"),
-                style = MaterialTheme.typography.labelLarge,
-                color = bubbleColor,
+                text = t("chat.call_invite.title"),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             )
+            if (secondLine != null) {
+                Text(
+                    text = secondLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor.copy(alpha = 0.72f),
+                )
+            }
+        }
+        // Section 3.1 — only a live card offers Join; an ended or expired one
+        // keeps its menu (Copy copies the link).
+        if (card == uniffi.lakko_ffi_uniffi.CallLinkCard.LIVE) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(contentColor)
+                    .bubbleControl(onLongPress = onLongPress, role = Role.Button, onClick = onJoin)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = t("chat.call.join_short"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = bubbleColor,
+                )
+            }
         }
     }
 }
@@ -2778,6 +2861,8 @@ internal fun Bubble(
                                 contentColor = contentColor,
                                 onLongPress = openMenu,
                                 onJoin = { openCallLink?.invoke(callInvite.argument) },
+                                sentAtMs = parseMessageTimeMs(msg.createdAt),
+                                endedAtMs = LocalCallLinkEnds.current[callInvite.slug],
                             )
                         } else if (emojiOnly > 0) {
                             Text(
@@ -3917,7 +4002,7 @@ internal fun ReactorsSheet(
             .map { it.key }
     }
     var tab by remember { mutableStateOf(initialEmoji?.takeIf { it in kinds }) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(
                 text = strings["chat.reaction.list_title"],

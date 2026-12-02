@@ -87,7 +87,8 @@ public final class ChannelsClient {
         tokens: AnonTokenSource = AnonTokenPool.shared,
         roles: ChannelPublisherRoleCache,
         removalGate: ChannelRemovalGate = .shared,
-        transport: @escaping ChannelsTransport
+        transport: @escaping ChannelsTransport,
+        anonymousTransport: ChannelsTransport? = nil
     ) {
         self.baseURL = baseURL
         self.session = session
@@ -98,6 +99,7 @@ public final class ChannelsClient {
         self.roles = roles
         self.removalGate = removalGate
         self.transport = transport
+        self.anonymousTransport = anonymousTransport
     }
 
     /// One request on the wire through the anti-censorship transport, past
@@ -108,6 +110,17 @@ public final class ChannelsClient {
         try await removalGate.perform(request) {
             try await AntiCensorshipTransport.perform($0, session: session, config: config)
         }
+    }
+
+    /// A seam for tests: the anonymous (token) requests that would go over
+    /// ``anonymousSession``. `nil` in the app.
+    let anonymousTransport: ChannelsTransport?
+
+    /// One anonymous request (no session) past the removal gate: through
+    /// ``anonymousTransport`` when a test set one.
+    func anonymousPerform(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        if let anonymousTransport { return try await removalGate.perform(request, send: anonymousTransport) }
+        return try await channelsPerform(request, session: anonymousSession, config: .current)
     }
 
     /// One request through the injected transport, past the removal gate.
@@ -968,6 +981,14 @@ public final class ChannelsClient {
     /// the role unknown: the owner proof first and, on a 401, the
     /// co-publisher proof; whichever is accepted is remembered. Every attempt
     /// carries a fresh proof (each nonce is single use on the server).
+    ///
+    /// 2026-11-29 — a `401` is answered once more with freshly signed
+    /// proofs before it surfaces: a proof that reached the service outside
+    /// its window (the process slept between signing and sending) or twice
+    /// (a transport re-send) is refused although the device does own the
+    /// channel, and that one refusal used to hold the channel's work for the
+    /// rest of the process. A device that really is not the publisher is
+    /// refused again.
     func sendAsPublisher<R: Decodable>(
         signing: ChannelPublisherSigning,
         method: String,
@@ -989,18 +1010,27 @@ public final class ChannelsClient {
             return (data, http)
         }
         if let known = roles.role(forKey: key) {
-            let (data, http) = try await attempt(known)
+            var (data, http) = try await attempt(known)
+            if http.statusCode == 401 { (data, http) = try await attempt(known) }
             if http.statusCode == 401 { roles.clear(key: key) }
             return try decode(data: data, http: http)
         }
-        let (ownerData, ownerHttp) = try await attempt(.owner)
-        if (200..<300).contains(ownerHttp.statusCode) {
-            roles.set(.owner, forKey: key)
-            return try decode(data: ownerData, http: ownerHttp)
+        var last: (Data, HTTPURLResponse)?
+        for _ in 0..<2 {
+            let (ownerData, ownerHttp) = try await attempt(.owner)
+            if (200..<300).contains(ownerHttp.statusCode) {
+                roles.set(.owner, forKey: key)
+                return try decode(data: ownerData, http: ownerHttp)
+            }
+            if ownerHttp.statusCode != 401 { return try decode(data: ownerData, http: ownerHttp) }
+            let (data, http) = try await attempt(.copublisher)
+            if (200..<300).contains(http.statusCode) { roles.set(.copublisher, forKey: key) }
+            if http.statusCode != 401 { return try decode(data: data, http: http) }
+            last = (data, http)
         }
-        if ownerHttp.statusCode != 401 { return try decode(data: ownerData, http: ownerHttp) }
-        let (data, http) = try await attempt(.copublisher)
-        if (200..<300).contains(http.statusCode) { roles.set(.copublisher, forKey: key) }
+        guard let (data, http) = last else {
+            throw ChannelsApiError(status: -1, code: "no-http-response", detail: "non-HTTP response")
+        }
         return try decode(data: data, http: http)
     }
 

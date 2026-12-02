@@ -115,6 +115,24 @@ describe("who sends what", () => {
       ["publisher", "acctPub"],
     ]);
   });
+  it("after two resets: one return per account, from the card under the newest retired key (2026-11-29)", () => {
+    // Retired oldest first: KEY0 at the first reset, KEY1 at the second.
+    const twice = new Map([
+      ["KEY0", "acctEve"],
+      ["KEY1", "acctEve"],
+    ]);
+    const out = channelReturnsFor(
+      [ch({ cards: [card("KEY1"), card("KEY0"), card("ME")], publisherKeysB64: [] })],
+      twice,
+      new Set(["ME"]),
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]!.role).toBe("subscriber");
+    expect(out[0]!.card?.identityPkB64).toBe("KEY1");
+    // Only the older card held: that one.
+    const older = channelReturnsFor([ch({ cards: [card("KEY0")], publisherKeysB64: [] })], twice, new Set(["ME"]));
+    expect(older.map((r) => r.card?.identityPkB64)).toEqual(["KEY0"]);
+  });
   it("a co-publisher sends subscriber returns, no publisher return, and nothing for a reset owner", () => {
     const out = channelReturnsFor([ch({ ownRole: "publisher", ownerKeyB64: "OLD_OWNER" })], superseded, new Set(["ME"]));
     expect(out.map((r) => [r.role, r.accountIdB64])).toEqual([["subscriber", "acctSub"]]);
@@ -224,20 +242,39 @@ describe("the wire, through the core", () => {
 import { returnProfileFor } from "./channel-return-runtime";
 
 describe("the profile a return carries", () => {
-  it("is the newest raw envelope held under any of the reset account's retired keys", () => {
+  it("is the raw envelope under the reset account's most recently retired key holding a profile (G2)", () => {
+    // Retirement order, oldest first.
     const superseded = new Map([
       ["K1", "acct"],
       ["K2", "acct"],
       ["X", "other"],
     ]);
     const held: Record<string, { envelope: Uint8Array; updatedAtMs: bigint }> = {
-      K1: { envelope: new Uint8Array([1]), updatedAtMs: 3n },
+      // A newer stamp under the older key does not win over the newer key.
+      K1: { envelope: new Uint8Array([1]), updatedAtMs: 9n },
       K2: { envelope: new Uint8Array([2]), updatedAtMs: 8n },
       X: { envelope: new Uint8Array([9]), updatedAtMs: 99n },
     };
     const source = (k: string): { envelope: Uint8Array; updatedAtMs: bigint } | null => held[k] ?? null;
-    expect(Array.from(returnProfileFor("acct", superseded, source) ?? [])).toEqual([2]);
-    expect(returnProfileFor("none", superseded, source)).toBeUndefined();
-    expect(returnProfileFor("acct", superseded, null)).toBeUndefined();
+    expect(Array.from(returnProfileFor(wasm, "acct", superseded, source) ?? [])).toEqual([2]);
+    expect(returnProfileFor(wasm, "none", superseded, source)).toBeUndefined();
+    expect(returnProfileFor(wasm, "acct", superseded, null)).toBeUndefined();
+  });
+
+  it("equal stamps under key0, key1, key2: key2's envelope is carried; a stamp 0 is passed over (G2)", () => {
+    const superseded = new Map([
+      ["key0", "eve"],
+      ["key1", "eve"],
+      ["key2", "eve"],
+    ]);
+    const same = (n: number): { envelope: Uint8Array; updatedAtMs: bigint } => ({ envelope: new Uint8Array([n]), updatedAtMs: 7n });
+    const held: Record<string, { envelope: Uint8Array; updatedAtMs: bigint }> = { key0: same(0), key1: same(1), key2: same(2) };
+    expect(Array.from(returnProfileFor(wasm, "eve", superseded, (k) => held[k] ?? null) ?? [])).toEqual([2]);
+    const unset: Record<string, { envelope: Uint8Array; updatedAtMs: bigint }> = {
+      key0: same(0),
+      key1: same(1),
+      key2: { envelope: new Uint8Array([2]), updatedAtMs: 0n },
+    };
+    expect(Array.from(returnProfileFor(wasm, "eve", superseded, (k) => unset[k] ?? null) ?? [])).toEqual([1]);
   });
 });

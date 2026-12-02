@@ -16,7 +16,7 @@
  */
 import { base64Decode, base64Encode } from "../auth/account-id";
 import { readResetContinuity } from "../auth/reset-continuity";
-import { newestHeldEnvelope } from "../profile/returned-profile";
+import { carriedHeldEnvelope } from "../profile/returned-profile";
 import { DiscoveryClient } from "../discovery/client";
 import { DsClient } from "../ds/client";
 import { acceptedResetOfKey, loadMovableSupersededKeys, readPin } from "../contacts/local-store";
@@ -275,19 +275,22 @@ export function installHeldProfileSource(fn: HeldProfileSource | null): void {
 }
 
 /**
- * ADR-0101 section 8 - the profile a return carries: the newest RAW envelope
- * this device holds under any key the reset account had (its retired keys),
- * verbatim, or `undefined`. The reset device keeps it only when it verifies
- * under its previous key. Pure over the source.
+ * ADR-0101 section 8 - the profile a return carries: the RAW envelope this
+ * device holds under the reset account's most recently retired key that
+ * holds a set profile (G2, `carriedHeldEnvelope`), verbatim, or `undefined`.
+ * `superseded` iterates the retired keys in retirement order, oldest first
+ * (`loadMovableSupersededKeys`). The reset device keeps it only when it
+ * verifies under its previous key. Pure over the source.
  */
 export function returnProfileFor(
+  wasm: Pick<Wasm, "carriedProfileIndex">,
   accountIdB64: string,
   superseded: ReadonlyMap<string, string>,
   source: HeldProfileSource | null,
 ): Uint8Array | undefined {
   if (source === null) return undefined;
   const keys = [...superseded].filter(([, acct]) => acct === accountIdB64).map(([k]) => k);
-  return newestHeldEnvelope(keys, source) ?? undefined;
+  return carriedHeldEnvelope(wasm, keys, source) ?? undefined;
 }
 
 async function sendOneReturn(
@@ -328,7 +331,7 @@ async function sendOneReturn(
     invitation,
     Uint32Array.from(seeds.epochs),
     seeds.seeds,
-    returnProfileFor(r.accountIdB64, loadMovableSupersededKeys(), heldProfiles),
+    returnProfileFor(wasm, r.accountIdB64, loadMovableSupersededKeys(), heldProfiles),
   );
   await writeThroughCandidates([candidate], async (target, auth) =>
     ds.publishMailbox(target.address, sealRowFor(wasm, target, "channel-return", envelope), auth),

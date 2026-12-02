@@ -17,6 +17,7 @@ import { useAuth } from "../auth/AuthContext";
 import { base64Decode } from "../auth/account-id";
 import { DsClient } from "../ds/client";
 import { bindContentAccount } from "./content-store";
+import { bindCallEndsAccount } from "../chat/call-ended-store";
 import { bindBallotQueue, secureRandom01, type QueuedBallot } from "./ballot-queue";
 import { pollChoicePort } from "./poll-choice-register";
 
@@ -29,6 +30,9 @@ export function AttachRuntime(): JSX.Element {
     const account = s.kind === "session" ? s.account.accountId : null;
     if (account !== null) landed = true;
     bindContentAccount(account);
+    // `docs/ux/call-links.md` section 3.1: the `call ended` messages are
+    // filed at receipt like the poll ops, so the same binding.
+    bindCallEndsAccount(account);
     const ds = new DsClient();
     void bindBallotQueue(
       account,
@@ -56,6 +60,7 @@ export function AttachRuntime(): JSX.Element {
   onCleanup(() => {
     void bindBallotQueue(null, null);
     bindContentAccount(null);
+    bindCallEndsAccount(null);
   });
   return null;
 }

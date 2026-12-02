@@ -196,6 +196,9 @@ internal fun previewKindOf(kind: MessageBodyKind): ProcessedKind? = when (kind) 
     MessageBodyKind.CHECKLIST_ADD,
     MessageBodyKind.EDIT_CHECKLIST,
     MessageBodyKind.EDIT_ARTICLE,
+    // ADR-0032 amendment of 2026-12-01 — `call ended` is never a
+    // notification: an older real message stays the preview.
+    MessageBodyKind.CALL_ENDED,
     -> null
 }
 

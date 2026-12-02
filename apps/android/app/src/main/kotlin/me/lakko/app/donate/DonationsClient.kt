@@ -45,7 +45,7 @@ public enum class DonateKind { SBP, REVOLUT, BMC, CRYPTO }
 
 /** The coin mark drawn in the centre of a crypto QR (section 2.4); always
  *  [NONE] for a payment method. */
-public enum class DonateIcon { NONE, BTC, ETH, TON }
+public enum class DonateIcon { NONE, BTC, ETH, TON, TRX }
 
 /** The coin, network and address of a crypto method, and its signed mark. */
 public data class DonateCrypto(
@@ -104,6 +104,7 @@ public object FfiDonationVerifier : DonationVerifier {
                 DonationIcon.BTC -> DonateIcon.BTC
                 DonationIcon.ETH -> DonateIcon.ETH
                 DonationIcon.TON -> DonateIcon.TON
+                DonationIcon.TRX -> DonateIcon.TRX
             },
             link = m.link,
             coin = m.coin,

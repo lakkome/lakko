@@ -25,14 +25,6 @@
       "text": "फिर से लोड हो रहा है...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "चैट, ग्रुप, चैनल और कॉल, सब डिफ़ॉल्ट रूप से एंड-टू-एंड एन्क्रिप्टेड।",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "बातचीत आपके तरीके से। फ़ोन नंबर की ज़रूरत नहीं।",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "आपके मैसेज, आपके नियम।",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "बिना पृष्ठभूमि के कैमरा चालू करें",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "भोर",
+    "call.background.less": {
+      "text": "कम",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "सांझ",
+    "call.background.more": {
+      "text": "और",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "बंदरगाह",
+    "call.background.name.office": {
+      "text": "दफ़्तर",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "घास का मैदान",
+    "call.background.name.library": {
+      "text": "पुस्तकालय",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "सुबह",
+    "call.background.name.kitchen": {
+      "text": "रसोई",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "रात",
+    "call.background.name.white-wall": {
+      "text": "सफ़ेद दीवार",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "नीली दीवार",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "ईंट की दीवार",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "समुद्र तट",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "झील",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "जंगल",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "पार्क",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "सैंटोरिनी की छत",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "सैंटोरिनी का आँगन",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "पृष्ठभूमि",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "दूसरे लोग इसे आपके पीछे देखते हैं। यह इसी डिवाइस पर रहता है।",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "डिवाइस",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "सदस्यता ली गई। पोस्ट तब दिखेंगी जब मालिक या कोई एडमिन अगली बार Lakko खोलेगा।",
+      "text": "सदस्यता ली गई। पोस्ट तब दिखेंगी जब मालिक या कोई प्रकाशक अगली बार Lakko खोलेगा।",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "कॉल करें",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "कॉल समाप्त: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "कॉल लिंक की समय-सीमा समाप्त हो गई",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "इस पते पर केवल {network} नेटवर्क पर {coin} भेजें। बाकी कुछ भी खो जाएगा।",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "इस पते पर केवल {network} नेटवर्क पर भेजें। किसी दूसरे नेटवर्क पर भेजा गया पैसा खो सकता है।",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "दान के तरीके लोड नहीं हो सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "हो गया",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "सुझाया गया",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "हम उस पर एक कोड भेजते हैं। जो भी उस मेलबॉक्स को पढ़ सकता है, वह आपके अकाउंट में आ सकता है।",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "ईमेल जोड़ें",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "अपने फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से साइन इन करें। कोई पासवर्ड याद रखने की ज़रूरत नहीं।",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "पासकी बनाएँ",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "कोई पासकी नहीं जोड़ी गई।",
+      "text": "चालू नहीं हुआ। फिर से कोशिश करें या कोई दूसरा तरीका चुनें।",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "चालू नहीं हो सका। फिर से कोशिश करें या कोई दूसरा तरीका चुनें।",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "यह डिवाइस इस खाते के लिए पहले से सेट है।",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "साइन इन के लिए चालू हो गया, लेकिन अभी यह आपकी चैट वापस नहीं ला सकता। इसे सेटिंग्स, पासकी में ठीक करें।",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Face ID चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Touch ID चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "फ़िंगरप्रिंट चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "फ़ेस अनलॉक चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Windows Hello चालू करने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "पासकी",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "अपने पासवर्ड मैनेजर में एक कुंजी रखें।",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "अपने पासवर्ड मैनेजर में पासकी जोड़ने के लिए अपना पासवर्ड डालें।",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "स्क्रीन की ओर देखकर फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "अपने फ़िंगरप्रिंट से फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "फ़िंगरप्रिंट",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "अपने फ़िंगरप्रिंट से फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "फ़ेस अनलॉक",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "स्क्रीन की ओर देखकर फिर से अंदर आएँ।",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "अपने चेहरे, फ़िंगरप्रिंट या PIN से फिर से अंदर आएँ।",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "रिकवरी फ़्रेज़ सेव करें",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "रिकवरी फ़्रेज़ भी सेव करें",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "आपके फ़ोन के किसी ऐप से मिला 6 अंकों का कोड। अगर ऐप सिर्फ़ इसी डिवाइस पर है, तो डिवाइस खोने पर वह भी खो जाएगा।",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "वैकल्पिक",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "जारी रखने के लिए पहले तीन में से कोई एक चुनें।",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "नेटवर्क की प्रतीक्षा",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "इसके लिए आपकी पासकी चाहिए, और पासकी इस कंप्यूटर पर Lakko ऐप में काम नहीं करतीं। यह अपने फ़ोन पर Lakko में या Lakko की वेबसाइट पर करें।",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "पासकी इस कंप्यूटर पर Lakko ऐप में काम नहीं करतीं। उन्हें अपने फ़ोन पर Lakko में या Lakko की वेबसाइट पर जोड़ें, इस्तेमाल करें या हटाएँ।",
       "status": "machine"
     }
   },

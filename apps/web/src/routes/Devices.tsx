@@ -774,8 +774,11 @@ function DevicesListView(props: {
           } else {
             setRowRunOf(keyHex, "failed");
           }
-        } catch {
+        } catch (err) {
           setRowRunOf(keyHex, "failed");
+          // Say why under the list when the reason has words of its own (the
+          // passkey the desktop app cannot use, docs/ux/desktop.md).
+          if (screenText(err) !== null) setRowLine(() => failureText(err, "settings.devices.error.remove"));
         }
       }
       if (anyNew) props.onRemovedNew();

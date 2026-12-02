@@ -520,8 +520,74 @@ final class FreshAuthBlockTests: XCTestCase {
             SignupPasskeyStep.failure(WebauthnClientError.http(
                 status: 500, endpoint: "/webauthn/register/start", body: "")),
             .error)
-        XCTAssertEqual(SignupPasskeyStep.busyTitleKey(checkingProof: true), "common.checking")
-        XCTAssertEqual(SignupPasskeyStep.busyTitleKey(checkingProof: false), "recovery.passkey.waiting")
+        XCTAssertEqual(SignupPasskeyStep.cancelledKey, "protect.passkey.cancelled")
+    }
+
+    /// UX 19.1a, "Tapping a row": the system sheet at once while a grant is
+    /// live (right after sign-up always); the password screen otherwise.
+    func testTappingTheRowOpensTheSheetUnlessNoGrantIsLive() {
+        XCTAssertEqual(SignupPasskeyStep.onTap(proofLive: true), .openSheet)
+        XCTAssertEqual(SignupPasskeyStep.onTap(proofLive: false), .askPassword)
+    }
+
+    /// The sign-up's grant is held for the account and read back as live,
+    /// so the row asks for no password; past its expiry it is not.
+    func testTheSignupGrantIsLiveForItsLifetime() {
+        var holder = FreshAuthHolder()
+        holder.put(FreshAuthGrant(grant: "k1.grant", expiresAtMs: 1_000_600), accountIdB64: "acc")
+        XCTAssertEqual(holder.live(accountIdB64: "acc", nowMs: 1_000_000), "k1.grant")
+        XCTAssertEqual(holder.live(accountIdB64: "acc", nowMs: 1_000_599), "k1.grant")
+        XCTAssertNil(holder.live(accountIdB64: "acc", nowMs: 1_000_600))
+        XCTAssertNil(holder.live(accountIdB64: "other", nowMs: 1_000_000))
+    }
+
+    /// The password screen's line names the row ("to turn on Face ID"), and
+    /// no line of the row's screens says "passkey".
+    func testThePasswordScreenNamesTheRow() {
+        XCTAssertEqual(PasskeyRowKind.faceID.passwordKey, "protect.passkey.face_id.password")
+        XCTAssertEqual(PasskeyRowKind.touchID.passwordKey, "protect.passkey.touch_id.password")
+        XCTAssertEqual(PasskeyRowKind.manager.passwordKey, "protect.passkey.manager.password")
+        for kind in [PasskeyRowKind.faceID, .touchID] {
+            for key in [kind.titleKey, kind.bodyKey, kind.passwordKey] {
+                let text = Localization.text(key)
+                XCTAssertNotEqual(text, key, "\(key) is missing from the catalog")
+                XCTAssertFalse(text.lowercased().contains("passkey"), "\(key) says passkey")
+            }
+        }
+        // The `Passkey` row names passkeys by design (title and password line).
+        for key in [PasskeyRowKind.manager.titleKey, PasskeyRowKind.manager.bodyKey,
+                    PasskeyRowKind.manager.passwordKey] {
+            XCTAssertNotEqual(Localization.text(key), key, "\(key) is missing from the catalog")
+        }
+        let cancelled = Localization.text(SignupPasskeyStep.cancelledKey)
+        XCTAssertFalse(cancelled.lowercased().contains("passkey"))
+    }
+
+    /// The one line under the row after turning it on: none on success, the
+    /// cancelled line, the passkey-free failure lines, and the keys line
+    /// (row still Done) when the keys could not be stored.
+    func testTheLineUnderTheRowAfterTurningItOn() {
+        XCTAssertEqual(SignupPasskeyStep.noteKey(.stay), "protect.passkey.cancelled")
+        XCTAssertEqual(SignupPasskeyStep.noteKey(.alreadyExists), "protect.passkey.already")
+        XCTAssertEqual(SignupPasskeyStep.noteKey(.error), "protect.passkey.failed")
+        XCTAssertNil(SignupPasskeyStep.noteKey(.proofNeeded), "the password screen, no line")
+        // Stored: no line. Not stored but storable (including the second
+        // sheet closed): the keys line, the row still Done.
+        XCTAssertNil(SignupPasskeyStep.keysNoteKey(.stored))
+        // A passkey that cannot carry keys: nothing to fix, no line.
+        XCTAssertNil(SignupPasskeyStep.keysNoteKey(.noPrf))
+        for outcome in [PasskeyKeysAddOutcome.cancelled, .otherPasskey, .unavailable, .keysFailed,
+                        .phraseMissing] {
+            XCTAssertEqual(SignupPasskeyStep.keysNoteKey(outcome), "protect.passkey.no_keys", "\(outcome)")
+        }
+        for key in ["protect.passkey.already", "protect.passkey.failed", "protect.passkey.no_keys"] {
+            XCTAssertNotEqual(Localization.text(key), key, "\(key) is missing from the catalog")
+        }
+        // The two failure lines say nothing about passkeys (the keys line
+        // names Settings > Passkeys, where the repair is).
+        for key in ["protect.passkey.already", "protect.passkey.failed"] {
+            XCTAssertFalse(Localization.text(key).lowercased().contains("passkey"), key)
+        }
     }
 
     // MARK: - The add-passkey block

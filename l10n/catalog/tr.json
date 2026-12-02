@@ -25,14 +25,6 @@
       "text": "Yeniden yükleniyor...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Sohbetler, gruplar, kanallar ve aramalar varsayılan olarak uçtan uca şifreli.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "İletişim sizin tarzınızda. Telefon numarası gerekmez.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Mesajlarınız, kurallarınız.",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "Kamerayı arka plan olmadan aç",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Şafak",
+    "call.background.less": {
+      "text": "Daha az",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Alacakaranlık",
+    "call.background.more": {
+      "text": "Daha fazla",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Liman",
+    "call.background.name.office": {
+      "text": "Ofis",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Çayır",
+    "call.background.name.library": {
+      "text": "Kütüphane",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Sabah",
+    "call.background.name.kitchen": {
+      "text": "Mutfak",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Gece",
+    "call.background.name.white-wall": {
+      "text": "Beyaz duvar",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Mavi duvar",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Tuğla duvar",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Plaj",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Göl",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Orman",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Park",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Santorini terası",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Santorini avlusu",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "Arka plan",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Diğerleri bunu arkanızda görür. Bu cihazda kalır.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Ses ve görüntü aygıtları",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "Abone olundu. Gönderiler, sahip veya bir yönetici Lakko'yu bir sonraki açışında görünür.",
+      "text": "Abone olundu. Gönderiler, sahip veya bir yayıncı Lakko'yu bir sonraki açışında görünür.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "Ara",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Arama bitti: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "Arama bağlantısının süresi doldu",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "Bu adrese yalnızca {network} ağında {coin} gönderin. Başka her şey kaybolur.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "Bu adrese yalnızca {network} ağında gönderin. Başka bir ağda gönderilenler kaybolabilir.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "Bağış yolları yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "Tamamlandı",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Önerilen",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Bu adrese bir kod göndeririz. O posta kutusunu okuyabilen herkes hesabınıza girebilir.",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "E-posta ekle",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "Parmak iziniz, yüzünüz veya ekran kilidinizle giriş yapın. Hatırlanacak şifre yok.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "Geçiş anahtarı oluştur",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "Geçiş anahtarı eklenmedi.",
+      "text": "Açılmadı. Tekrar deneyin veya başka bir yol seçin.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "Açılamadı. Tekrar deneyin veya başka bir yol seçin.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Bu cihaz bu hesap için zaten ayarlı.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Giriş için açıldı, ancak henüz sohbetlerinizi geri getiremiyor. Ayarlar, Geçiş anahtarları bölümünden düzeltin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Face ID'yi açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Touch ID'yi açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Parmak izini açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Yüzle kilit açmayı açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Windows Hello'yu açmak için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "Geçiş anahtarı",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "Anahtarı şifre yöneticinizde saklayın.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "Şifre yöneticinize bir geçiş anahtarı eklemek için şifrenizi girin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Ekrana bakarak tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Parmak izinizle tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Parmak izi",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Parmak izinizle tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Yüzle kilit açma",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Ekrana bakarak tekrar girin.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Yüzünüz, parmak iziniz veya PIN'inizle tekrar girin.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "Kurtarma ifadesi kaydet",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "Ayrıca bir kurtarma ifadesi kaydet",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "Telefonunuzdaki bir uygulamadan 6 haneli kod. Uygulama yalnızca bu cihazdaysa cihazla birlikte onu da kaybedersiniz.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "İsteğe bağlı",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "Devam etmek için ilk üçünden birini seçin.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "Ağ bekleniyor",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "Bunun için geçiş anahtarınız gerekiyor ve geçiş anahtarları bu bilgisayardaki Lakko uygulamasında çalışmıyor. Bunu telefonunuzdaki Lakko'da veya Lakko web sitesinde yapın.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "Geçiş anahtarları bu bilgisayardaki Lakko uygulamasında çalışmaz. Onları telefonunuzdaki Lakko'da veya Lakko web sitesinde ekleyin, kullanın ya da kaldırın.",
       "status": "machine"
     }
   },

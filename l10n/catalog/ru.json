@@ -25,14 +25,6 @@
       "text": "Перезагрузка...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Чаты, группы, каналы и звонки — со сквозным шифрованием по умолчанию.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "Общение по-вашему. Без номера телефона.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Ваши сообщения — ваши правила.",
       "status": "machine"
@@ -457,28 +449,60 @@
       "text": "Включить камеру без фона",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Рассвет",
+    "call.background.less": {
+      "text": "Свернуть",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Сумерки",
+    "call.background.more": {
+      "text": "Ещё",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Гавань",
+    "call.background.name.office": {
+      "text": "Офис",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Луг",
+    "call.background.name.library": {
+      "text": "Библиотека",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Утро",
+    "call.background.name.kitchen": {
+      "text": "Кухня",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Ночь",
+    "call.background.name.white-wall": {
+      "text": "Белая стена",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Синяя стена",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Кирпичная стена",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Пляж",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Озеро",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Лес",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Парк",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Терраса на Санторини",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Дворик на Санторини",
       "status": "machine"
     },
     "call.background.none": {
@@ -1529,10 +1553,6 @@
       "text": "Фон",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Остальные видят это позади вас. Хранится только на этом устройстве.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Аудио- и видеоустройства",
       "status": "machine"
@@ -2026,7 +2046,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "Вы подписаны. Публикации появятся, когда владелец или администратор в следующий раз откроет Lakko.",
+      "text": "Вы подписаны. Публикации появятся, когда владелец или публикатор в следующий раз откроет Lakko.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2767,6 +2787,14 @@
     },
     "chat.call.voice": {
       "text": "Позвонить",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Звонок завершён: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "Срок действия ссылки на звонок истёк",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5961,6 +5989,10 @@
       "text": "Отправляйте на этот адрес только {coin} в сети {network}. Всё остальное будет потеряно.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "Отправляйте на этот адрес только в сети {network}. Отправленное в другой сети может потеряться.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "Не удалось загрузить способы пожертвования. Проверьте подключение и попробуйте снова.",
       "status": "machine"
@@ -8185,10 +8217,6 @@
       "text": "Готово",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Рекомендуем",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Мы отправим на неё код. Тот, кто может читать этот ящик, сможет войти в ваш аккаунт.",
       "status": "machine"
@@ -8197,16 +8225,92 @@
       "text": "Добавить почту",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "Вход по отпечатку, лицу или блокировке экрана. Пароль помнить не нужно.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "Создать ключ доступа",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "Ключ доступа не добавлен.",
+      "text": "Не включено. Попробуйте ещё раз или выберите другой способ.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "Не удалось включить. Попробуйте ещё раз или выберите другой способ.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Это устройство уже настроено для этого аккаунта.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Включено для входа, но пока не может вернуть ваши чаты. Исправьте это в Настройках, раздел «Ключи доступа».",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Введите пароль, чтобы включить Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Введите пароль, чтобы включить Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Введите пароль, чтобы включить вход по отпечатку пальца.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Введите пароль, чтобы включить разблокировку по лицу.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Введите пароль, чтобы включить Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "Ключ доступа",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "Храните ключ в менеджере паролей.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "Введите пароль, чтобы добавить ключ доступа в менеджер паролей.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Вход: просто посмотрите на экран.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Вход по отпечатку пальца.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Отпечаток пальца",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Вход по отпечатку пальца.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Разблокировка по лицу",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Вход: просто посмотрите на экран.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Вход по лицу, отпечатку пальца или PIN-коду.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -8227,10 +8331,6 @@
     },
     "protect.phrase.title": {
       "text": "Сохранить фразу восстановления",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "Также сохранить фразу восстановления",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -8255,14 +8355,6 @@
     },
     "protect.totp.body": {
       "text": "6-значный код из приложения на телефоне. Если приложение есть только на этом устройстве, вы потеряете его вместе с устройством.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "Необязательно",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "Чтобы продолжить, выберите один из первых трёх способов.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10715,6 +10807,14 @@
     },
     "chat.message.waiting_network": {
       "text": "Ожидание сети",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "Для этого нужен ключ доступа, а в приложении Lakko на этом компьютере ключи доступа не работают. Сделайте это в Lakko на телефоне или на сайте Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "Ключи доступа не работают в приложении Lakko на этом компьютере. Добавлять, использовать и удалять их можно в Lakko на телефоне или на сайте Lakko.",
       "status": "machine"
     },
     "settings.section.devices": {

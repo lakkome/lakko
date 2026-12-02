@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 import LakkoCore
+import LocalAuthentication
 import SwiftUI
 
 // ADR-0075 / docs/ux/identity-recovery.md section 19 — the screens of an
@@ -77,11 +78,13 @@ struct LakkoConfirmDialog: View {
 // MARK: - Protect your account
 
 /// "Protect your account" (UX 19.1a): the three second ways in (a recovery
-/// email, an authenticator app, a passkey), of which one is required, and
-/// the optional recovery phrase. No `Not now`: `Continue` is the only way
-/// off the step and stays disabled until one of the three is done. The same
-/// screen is the Settings entry (no `Continue`) and the step the landing
-/// rule puts in front of the app (19.1c, `required`).
+/// email, an authenticator app, a passkey), of which one is required. No
+/// recovery phrase and no "Your chats depend on your password" here
+/// (2026-11-29, maintainer): the dialog after the step offers the phrase.
+/// No `Not now`: `Continue` is the only way off the step and stays disabled
+/// until one of the three is done. The same screen is the step the landing
+/// rule puts in front of the app (19.1c, `required`); both are drawn by
+/// ``SignupProtectScreen``, whose passkey row runs ``ProtectPasskeyFlow``.
 struct ProtectAccountScreen: View {
     @ObservedObject var center: AccountProtectionCenter
     /// The account has a username (a guest is offered neither the email nor
@@ -89,8 +92,9 @@ struct ProtectAccountScreen: View {
     let hasUsername: Bool
     let onAddEmail: () -> Void
     let onAddAuthenticator: () -> Void
-    let onAddPasskey: () -> Void
-    let onSavePhrase: () -> Void
+    /// A passkey row was tapped (every row runs the same creation; the
+    /// kind names the password screen).
+    let onAddPasskey: (PasskeyRowKind) -> Void
     /// Leave the step (`Continue`); `nil` for the Settings entry.
     var onLeave: (() -> Void)?
     /// The landing rule put the step here: its heading says so.
@@ -101,14 +105,19 @@ struct ProtectAccountScreen: View {
 
     @ObservedObject private var l10n = Localization.shared
 
+    /// The passkey rows on this device (empty: none).
+    private var passkeyRows: [PasskeyRowKind] {
+        // Every iOS version this app runs on can use passkeys.
+        DeviceUnlockProbe.live.passkeyRows(passkeysUsable: hasUsername)
+    }
+
     private var layout: ProtectStep {
         ProtectStep.decide(
             offersEmail: ProtectStep.offersEmail(
                 available: center.status?.available ?? false, hasUsername: hasUsername),
-            // Every iOS version this app runs on can use passkeys.
-            passkeysSupported: hasUsername,
-            done: ProtectStep.done(factors: Self.knownFactors(center), phraseSaved: center.phraseSaved),
-            keepsChats: center.keepsChats,
+            passkeysSupported: !passkeyRows.isEmpty,
+            done: ProtectStep.done(factors: Self.knownFactors(center)),
+            phraseSaved: center.phraseSaved,
             leavable: onLeave != nil,
             required: required)
     }
@@ -139,22 +148,8 @@ struct ProtectAccountScreen: View {
                 AuthHint(text: passkeyNote.text, isError: passkeyNote.isError)
             }
 
-            Text(l10n.t("protect.optional"))
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.lakkoTextMuted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            card([layout.phrase])
-
             if let warning = layout.warning {
                 ProtectWarningNote(text: l10n.t(warning.key))
-            }
-            if layout.showsPasswordOnlyNotice {
-                PasswordOnlyNoticeView(
-                    showsPasskeyNoSeal: PasswordOnlyNotice.showsPasskeyNoSeal(
-                        factors: Self.knownFactors(center), seals: center.seals),
-                    onSavePhrase: onSavePhrase,
-                    onAddPasskey: hasUsername ? onAddPasskey : nil)
             }
 
             if case .continueOn(let enabled) = layout.footer {
@@ -168,11 +163,29 @@ struct ProtectAccountScreen: View {
         .task { await center.refresh() }
     }
 
+    /// One drawn row: a factor row, or one of the passkey rows.
+    private struct DrawnRow {
+        let item: ProtectStep.Item
+        let passkey: PasskeyRowKind?
+    }
+
+    /// The step's items with the passkey factor expanded into its rows. A
+    /// passkey row kept only because it is done reads `Passkey` if the
+    /// device offers none now.
+    private func drawnRows(_ items: [ProtectStep.Item]) -> [DrawnRow] {
+        items.flatMap { item -> [DrawnRow] in
+            guard item.row == .passkey else { return [DrawnRow(item: item, passkey: nil)] }
+            let kinds = passkeyRows.isEmpty ? [PasskeyRowKind.manager] : passkeyRows
+            return kinds.map { DrawnRow(item: item, passkey: $0) }
+        }
+    }
+
     private func card(_ items: [ProtectStep.Item]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                row(item)
-                if index < items.count - 1 {
+        let rows = drawnRows(items)
+        return VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, drawn in
+                row(drawn)
+                if index < rows.count - 1 {
                     Divider().padding(.leading, 56)
                 }
             }
@@ -186,33 +199,32 @@ struct ProtectAccountScreen: View {
     }
 
     @ViewBuilder
-    private func row(_ item: ProtectStep.Item) -> some View {
+    private func row(_ drawn: DrawnRow) -> some View {
+        let item = drawn.item
         switch item.row {
         case .email:
             option(
                 icon: .envelope, title: l10n.t("protect.email.title"),
-                badge: l10n.t("protect.email.badge"), detail: l10n.t("protect.email.body"),
+                detail: l10n.t("protect.email.body"),
                 done: item.done, action: onAddEmail)
         case .authenticator:
             option(
                 icon: .smartphone, title: l10n.t("protect.totp.title"),
-                badge: nil, detail: l10n.t("protect.totp.body"),
+                detail: l10n.t("protect.totp.body"),
                 done: item.done, action: onAddAuthenticator)
         case .passkey:
+            // One of the passkey rows (19.1a, 2026-11-30): every one is
+            // `Done` once the account has a passkey.
+            let kind = drawn.passkey ?? .manager
             option(
-                icon: .passkey, title: l10n.t("protect.passkey.title"),
-                badge: nil, detail: l10n.t("protect.passkey.body"),
-                done: item.done, action: onAddPasskey)
-        case .phrase:
-            option(
-                icon: .key, title: l10n.t("protect.phrase.title_optional"),
-                badge: nil, detail: l10n.t("protect.phrase.body"),
-                done: item.done, action: onSavePhrase)
+                icon: kind.icon, title: l10n.t(kind.titleKey),
+                detail: l10n.t(kind.bodyKey),
+                done: item.done, action: { onAddPasskey(kind) })
         }
     }
 
     private func option(
-        icon: LkIcon, title: String, badge: String?, detail: String, done: Bool,
+        icon: LkIcon, title: String, detail: String, done: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -221,16 +233,9 @@ struct ProtectAccountScreen: View {
                     .frame(width: 28)
                     .foregroundStyle(Color.lakkoAccent)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(title)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Color.lakkoText)
-                        if let badge, !done {
-                            Text(badge)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.lakkoAccent)
-                        }
-                    }
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Color.lakkoText)
                     Text(detail)
                         .font(.footnote)
                         .foregroundStyle(Color.lakkoTextMuted)
@@ -255,6 +260,42 @@ struct ProtectAccountScreen: View {
         .disabled(done)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(done ? "\(title), \(l10n.t("protect.done"))" : title)
+    }
+}
+
+/// The biometry this device reports, as `LAContext` says it (UX 19.1a,
+/// the passkey rows). A seam: the rule itself is
+/// ``PasskeyRowKind/rows(biometry:passkeysUsable:)``.
+struct DeviceUnlockProbe {
+    var biometry: () -> PasskeyRowKind.Biometry
+
+    func passkeyRows(passkeysUsable: Bool) -> [PasskeyRowKind] {
+        PasskeyRowKind.rows(biometry: biometry(), passkeysUsable: passkeysUsable)
+    }
+
+    static let live = DeviceUnlockProbe(biometry: {
+        let context = LAContext()
+        var error: NSError?
+        // A sensor that is fitted but has nothing enrolled cannot be
+        // evaluated: no biometric row.
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+        else { return .none }
+        switch context.biometryType {
+        case .faceID: return .faceID
+        case .touchID: return .touchID
+        default: return .none
+        }
+    })
+}
+
+extension PasskeyRowKind {
+    /// The row's icon (design system): the face, the fingerprint or the key.
+    var icon: LkIcon {
+        switch self {
+        case .faceID: return .faceId
+        case .touchID: return .fingerprint
+        case .manager: return .key
+        }
     }
 }
 
@@ -283,8 +324,8 @@ struct ProtectWarningNote: View {
 }
 
 /// "Your chats depend on your password" (UX 19.1d): one copy, in the warning
-/// colour, with its two actions. Drawn on the sign-up step and at the top of
-/// Settings > Security > Recovery; the once-per-device dialog carries the
+/// colour, with its two actions. Drawn at the top of Settings > Security >
+/// Recovery (never on the sign-up step since 2026-11-29); the once-per-device dialog carries the
 /// same title and body.
 struct PasswordOnlyNoticeView: View {
     /// The account has a passkey and none keeps the chats.
@@ -817,6 +858,22 @@ struct AccountProtectionSection: View {
     /// UX 19.1b — the authenticator set-up, in the app's own sheet.
     @State private var settingUpAuthenticator = false
 
+    @ViewBuilder
+    private var statusActions: some View {
+        Button(l10n.t(PasswordOnlyNotice.savePhraseKey)) { onOpen(.savePhrase) }
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minHeight: 44)
+        if hasUsername {
+            Button(l10n.t(PasswordOnlyNotice.addPasskeyKey)) { onOpen(.passkeys) }
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minHeight: 44)
+        }
+    }
+
     var body: some View {
         if let rows = center.rows {
             Text(l10n.t("protect.title"))
@@ -828,23 +885,22 @@ struct AccountProtectionSection: View {
             if let warning = center.authenticatorOnlyWarning {
                 ProtectWarningNote(text: l10n.t(warning.key))
             }
-            HStack {
-                Label(l10n.t(rows.statusKey), icon: rows.statusIsWarning ? .warning : .lockShield)
-                    .foregroundStyle(rows.statusIsWarning ? Color.lakkoWarning : Color.lakkoText)
-                Spacer()
+            if let statusKey = rows.statusKey {
+                HStack {
+                    Label(l10n.t(statusKey), icon: rows.statusIsWarning ? .warning : .lockShield)
+                        .foregroundStyle(rows.statusIsWarning ? Color.lakkoWarning : Color.lakkoText)
+                    Spacer()
+                }
             }
             if rows.statusIsWarning {
                 // UX 19.1c — the status line of an account kept by its
                 // password only carries the 19.1d actions.
-                HStack(spacing: 16) {
-                    Button(l10n.t(PasswordOnlyNotice.savePhraseKey)) { onOpen(.savePhrase) }
-                        .font(.footnote.weight(.semibold))
-                        .frame(minHeight: 44)
-                    if hasUsername {
-                        Button(l10n.t(PasswordOnlyNotice.addPasskeyKey)) { onOpen(.passkeys) }
-                            .font(.footnote.weight(.semibold))
-                            .frame(minHeight: 44)
-                    }
+                // Side by side when they fit; one under the other in a
+                // narrow column (the Settings list column of a wide window
+                // is 240 to 280 wide), never a label broken letter by letter.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) { statusActions }
+                    VStack(alignment: .leading, spacing: 0) { statusActions }
                 }
                 .buttonStyle(.borderless)
             }
@@ -856,6 +912,7 @@ struct AccountProtectionSection: View {
                     title: l10n.t("recovery_email.title"), icon: .envelope,
                     value: l10n.t("recovery_email.status.off")
                 ) { onOpen(.recoveryEmail(remove: false)) }
+                .modifier(SettingsRowSelection(route: .recoveryEmail(remove: false)))
             case .on:
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -890,6 +947,7 @@ struct AccountProtectionSection: View {
                 valueRow(
                     title: l10n.t("protect.phrase.title"), icon: .key, value: nil
                 ) { onOpen(.savePhrase) }
+                .modifier(SettingsRowSelection(route: .savePhrase))
             case .show:
                 // Shown in place, behind the device's own check.
                 RecoveryPhraseInline(authRepository: authRepository)

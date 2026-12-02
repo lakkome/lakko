@@ -10,14 +10,14 @@ authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish = false
-description = "Camera background for calls: person segmentation, mask smoothing, the frame gate and the built-in backgrounds, ADR-0089"
+description = "Camera background for calls: person segmentation, mask smoothing, the frame gate and the picture presets, ADR-0089"
 
 [lints]
 workspace = true
 
 [features]
 # The segmentation model and its runtime. Off for the FFI crates that only
-# need the stored choice, the gate and the built-in backgrounds
+# need the stored choice, the gate and the preset list
 # (`lakko-ffi-uniffi`, `lakko-ffi-wasm`), so `tract` is linked only where a
 # frame is segmented (`lakko-segment-wasm`, `lakko-sframe-native`).
 default = ["model"]

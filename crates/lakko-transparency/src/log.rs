@@ -19,7 +19,7 @@
 use lakko_crypto::signing;
 
 use crate::error::{Error, Result};
-use crate::merkle::{self, TreeHash};
+use crate::merkle::{self, MerkleLevels, TreeHash};
 
 /// One entry in the key-transparency log.
 ///
@@ -106,15 +106,21 @@ pub struct InclusionProof {
 
 /// In-memory append-only log with a single operator signing key.
 ///
-/// `O(N)` proof generation — fine for tests and Phase-0.5-scale skeletons,
-/// re-implement with a persistent storage layer (append-only segment file
-/// or RocksDB) when wiring into `services/discovery` in Phase 2.
+/// The root, an inclusion proof and a consistency proof cost `O(log n)`
+/// hashes and an append amortised `O(1)` ([`MerkleLevels`], since
+/// 2026-11-30; before, every root and proof rehashed every leaf). Everything
+/// is held in memory: about the leaf bytes plus 64 bytes a leaf, rebuilt by
+/// replaying the leaves at start-up.
 pub struct InMemoryLog {
     /// The identity entry at each index; `None` for a seal-announcement leaf
-    /// (ADR-0101 section 10), whose bytes are only in `leaf_bytes`.
+    /// (ADR-0101 section 10) or a reset-filter leaf (ADR-0078 section 7),
+    /// whose bytes are only in `leaf_bytes`.
     entries: Vec<Option<LogEntry>>,
     /// Pre-computed canonical bytes per entry, used as Merkle leaves.
     leaf_bytes: Vec<Vec<u8>>,
+    /// Every complete subtree's hash, so the root and the proofs cost
+    /// `O(log n)` instead of rehashing every leaf.
+    tree: MerkleLevels,
     operator: signing::SigningKey,
     operator_pub: signing::VerifyingKey,
 }
@@ -127,6 +133,7 @@ impl InMemoryLog {
         Self {
             entries: Vec::new(),
             leaf_bytes: Vec::new(),
+            tree: MerkleLevels::new(),
             operator,
             operator_pub,
         }
@@ -147,6 +154,7 @@ impl InMemoryLog {
     /// Append `entry` to the end of the log. Returns the leaf index.
     pub fn append(&mut self, entry: LogEntry) -> u64 {
         let bytes = entry.canonical_bytes();
+        self.tree.push(&bytes);
         self.entries.push(Some(entry));
         self.leaf_bytes.push(bytes);
         (self.entries.len() - 1) as u64
@@ -157,12 +165,31 @@ impl InMemoryLog {
     /// [`AnnouncementLeaf::canonical_bytes`](crate::AnnouncementLeaf::canonical_bytes);
     /// [`Self::entry`] at its index answers [`Error::NotAnIdentityLeaf`].
     pub fn append_announcement(&mut self, leaf: &crate::reset_seals::AnnouncementLeaf) -> u64 {
+        let bytes = leaf.canonical_bytes();
+        self.tree.push(&bytes);
         self.entries.push(None);
-        self.leaf_bytes.push(leaf.canonical_bytes());
+        self.leaf_bytes.push(bytes);
         (self.entries.len() - 1) as u64
     }
 
-    /// The Merkle leaf bytes at `index`, of either kind.
+    /// Append a reset-filter leaf ([ADR-0078] section 7, as built
+    /// 2026-11-30) to the end of the log. Returns the leaf index. Its bytes
+    /// are [`ResetFilterLeaf::canonical_bytes`](crate::ResetFilterLeaf::canonical_bytes);
+    /// [`Self::entry`] at its index answers [`Error::NotAnIdentityLeaf`].
+    ///
+    /// [ADR-0078]: ../../../docs/adr/0078-servers-cannot-link-accounts.md
+    pub fn append_reset_filter(
+        &mut self,
+        leaf: &crate::reset_filter_batch::ResetFilterLeaf,
+    ) -> u64 {
+        let bytes = leaf.canonical_bytes();
+        self.tree.push(&bytes);
+        self.entries.push(None);
+        self.leaf_bytes.push(bytes);
+        (self.entries.len() - 1) as u64
+    }
+
+    /// The Merkle leaf bytes at `index`, of any kind.
     ///
     /// # Errors
     ///
@@ -202,7 +229,7 @@ impl InMemoryLog {
     /// Current Merkle tree root.
     #[must_use]
     pub fn current_root(&self) -> TreeHash {
-        merkle::root(&self.leaf_bytes)
+        self.tree.root()
     }
 
     /// Produce a signed root for the current log state.
@@ -237,10 +264,37 @@ impl InMemoryLog {
                 size: self.size(),
             });
         }
-        let audit_path = merkle::audit_path(&self.leaf_bytes, i);
+        let audit_path =
+            self.tree
+                .audit_path(i, self.entries.len())
+                .ok_or(Error::IndexOutOfBounds {
+                    index,
+                    size: self.size(),
+                })?;
         Ok(InclusionProof {
             leaf_index: index,
             audit_path,
+        })
+    }
+
+    /// Build an inclusion proof for the leaf at `index` against the tree of
+    /// the first `size` leaves (a root signed earlier, while the log has
+    /// since grown).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::IndexOutOfBounds`] if `size > self.size()` or
+    /// `index >= size`.
+    pub fn prove_inclusion_at(&self, index: u64, size: u64) -> Result<InclusionProof> {
+        let out_of_bounds = || Error::IndexOutOfBounds { index, size };
+        let n = usize::try_from(size).map_err(|_| out_of_bounds())?;
+        let i = usize::try_from(index).map_err(|_| out_of_bounds())?;
+        if n > self.leaf_bytes.len() || i >= n {
+            return Err(out_of_bounds());
+        }
+        Ok(InclusionProof {
+            leaf_index: index,
+            audit_path: self.tree.audit_path(i, n).ok_or_else(out_of_bounds)?,
         })
     }
 
@@ -253,7 +307,9 @@ impl InMemoryLog {
     #[must_use]
     pub fn consistency_proof(&self, old_size: u64) -> Vec<TreeHash> {
         let old = usize::try_from(old_size).unwrap_or(usize::MAX);
-        merkle::consistency_proof(old, &self.leaf_bytes)
+        self.tree
+            .consistency_proof(old, self.leaf_bytes.len())
+            .unwrap_or_default()
     }
 }
 
@@ -487,6 +543,55 @@ mod tests {
             signature: lakko_crypto::signing::Signature::from_bytes(&[0u8; 64]).unwrap(),
         };
         crate::verify_root_consistency(&old, &new, &proof).expect("root consistency");
+    }
+
+    #[test]
+    fn the_incremental_root_and_proofs_match_the_slice_functions() {
+        // Identity, announcement and reset-filter leaves mixed, as the
+        // service's replay appends them.
+        let mut log = InMemoryLog::new(signing::SigningKey::from_seed(&[3; 32]));
+        let mut leaves: Vec<Vec<u8>> = Vec::new();
+        let mut prev = [0u8; 32];
+        for i in 0..37u64 {
+            match i % 3 {
+                0 => {
+                    let e = entry(&format!("u{i}"), 1);
+                    leaves.push(e.canonical_bytes());
+                    log.append(e);
+                },
+                1 => {
+                    let leaf = crate::AnnouncementLeaf::for_announcement([7; 32], i, i, b"a");
+                    leaves.push(leaf.canonical_bytes());
+                    log.append_announcement(&leaf);
+                },
+                _ => {
+                    let leaf = crate::ResetFilterLeaf::for_period(&prev, i, None);
+                    prev = leaf.chain;
+                    leaves.push(leaf.canonical_bytes());
+                    log.append_reset_filter(&leaf);
+                },
+            }
+            let n = leaves.len();
+            assert_eq!(log.current_root(), merkle::root(&leaves));
+            for idx in 0..n {
+                assert_eq!(
+                    log.prove_inclusion(idx as u64).unwrap().audit_path,
+                    merkle::audit_path(&leaves, idx)
+                );
+            }
+            for old in 0..=n {
+                assert_eq!(
+                    log.consistency_proof(old as u64),
+                    merkle::consistency_proof(old, &leaves)
+                );
+                if old > 0 {
+                    assert_eq!(
+                        log.prove_inclusion_at(0, old as u64).unwrap().audit_path,
+                        merkle::audit_path(&leaves[..old], 0)
+                    );
+                }
+            }
+        }
     }
 
     #[test]

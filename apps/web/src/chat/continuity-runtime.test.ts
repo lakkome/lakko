@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   continueConversation,
+  continuityReadsBackNow,
   mayRecheckCompleteness,
   type ContinuityFacts,
   type ContinuityPort,
@@ -180,6 +181,21 @@ describe("a one-to-one whose other person reset (R.7 case 1)", () => {
     w.cursor = 39;
     expect(await continueConversation(port(w), OLD)).toBe("waiting-for-journal");
     expect(w.log).toEqual(["prepare", "claim:S-mine"]);
+  });
+
+  it("a pass over a successor whose steps all ran reports settled, not built (2026-11-29)", async () => {
+    const w = world("chat");
+    await continueConversation(port(w), OLD);
+    w.cursor = 40;
+    expect(await continueConversation(port(w), OLD)).toBe("built");
+    // Every recorded step ran: the port says so from now on.
+    const settledPort: ContinuityPort = { ...port(w), successorSettled: () => true };
+    expect(await continueConversation(settledPort, OLD)).toBe("settled");
+    // Still idempotent: nothing was done twice.
+    expect(w.log.filter((l) => l.startsWith("deliver:"))).toHaveLength(1);
+    expect(w.log.filter((l) => l.startsWith("resend:"))).toHaveLength(1);
+    // Not settled (a step still owed): built, as before.
+    expect(await continueConversation({ ...port(w), successorSettled: () => false }, OLD)).toBe("built");
   });
 
   it("wins when no earlier eligible claim is in the journal, then builds and re-sends", async () => {
@@ -493,5 +509,14 @@ describe("ADR-0101 section 8: the profile comes back with the conversation", () 
     const p: ContinuityPort = { ...port(w), carryProfile: async (_g, s) => void carried.push(s) };
     expect(await continueConversation(p, OLD)).toBe("waiting-for-reach");
     expect(carried).toEqual([]);
+  });
+});
+
+describe("a claim is read back at once (2026-11-30, R3)", () => {
+  it("only after a claim was posted, so the re-run happens once", () => {
+    expect(continuityReadsBackNow("claimed")).toBe(true);
+    for (const step of ["nothing", "adopted", "waiting-for-journal", "built", "settled", "failed", "lost"] as const) {
+      expect(continuityReadsBackNow(step)).toBe(false);
+    }
   });
 });

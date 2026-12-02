@@ -1088,7 +1088,7 @@ public object CoPublisher {
     ): List<String> {
         val finished = ArrayList<String>()
         // 2026-11-20 — a failed entry holds its channel ([PublisherCommitRetry]:
-        // a refusal until the next start, any other failure for a growing
+        // a refusal for 30 minutes or until the next foreground, any other failure for a growing
         // wait), and the channel's later entries wait with it, so a pile of
         // entries costs one request per channel, not one each.
         val entries = store.entries(accountIdB64)

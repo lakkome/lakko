@@ -28,6 +28,7 @@ import { A } from "@solidjs/router";
 
 import { base64Encode } from "../auth/account-id";
 import { callInviteOf } from "../calls/call-invite-link";
+import { callEndedTime, type CallLinkCardView } from "../calls/call-link-card";
 import { ChannelInviteCard, groupLinkOf } from "./ChannelInviteCard";
 import { linkOpening, linkWithoutSecret, openStoredCard } from "./channel-invite-preview";
 import type { OpenedChannelInvite } from "../channels/channel-invites";
@@ -256,6 +257,10 @@ export interface BubbleHost {
   /** ADR-0099 section 2 - `Report` in the destructive group of the menu on
    *  someone else's message. Absent: no Report row. */
   onReport?: ((messageId: number) => void) | undefined;
+  /** `docs/ux/call-links.md` section 3.1 — what a call invitation card of
+   *  the link `slug`, in a message stamped `cardCreatedAt`, shows: live with
+   *  Join, ended with the time, or expired. Reactive. Absent: always live. */
+  callCardOf?: ((slug: string, cardCreatedAt: string | undefined) => CallLinkCardView) | undefined;
 }
 
 export function TimelineBubble(
@@ -387,6 +392,16 @@ export function TimelineBubble(
       // hand-over: consumed at receipt by the chat client and never a bubble.
       // Defensive.
       return null;
+    }
+    if (ev.kind === "callEnded") {
+      // `docs/ux/call-links.md` section 3.1 — drawn only when the chat shows
+      // no card of the link (the view adds it then, the earliest one per
+      // link); a small centred row, no Join and no link.
+      return (
+        <li class="lk-system-row lk-call-ended-row">
+          <span>{t("chat.call_invite.ended_at", { time: callEndedTime(ev.createdAt, new Date(), displayLocale()) })}</span>
+        </li>
+      );
     }
     if (ev.kind === "membershipProposal") {
       // ADR-0045 UX section 10 — a request is not something that HAPPENED to
@@ -1372,22 +1387,39 @@ function ChatBubbleBody(
                   <div class="lk-bubble-deleted">{t("chat.message.unsupported")}</div>
                 </Show>
                 <Show when={callInvite()}>
-                  {(invite) => (
-                    <div class="lk-bubble-call-invite">
-                      <span class="lk-bubble-call-invite-icon" aria-hidden="true">
-                        <Icon name="phone-fill" size={20} />
-                      </span>
-                      <span class="lk-bubble-call-invite-title">
-                        {t("chat.call_invite.title")}
-                      </span>
-                      {/* ADR-0099 step 3: a suspended account joins no call. */}
-                      <Show when={!accountSuspended()}>
-                        <A class="lk-button-link primary" href={invite().href}>
-                          {t("chat.call.join_short")}
-                        </A>
-                      </Show>
-                    </div>
-                  )}
+                  {(invite) => {
+                    // Section 3.1: after the call the card says so and
+                    // offers no Join; the menu still copies the link.
+                    const card = (): CallLinkCardView =>
+                      props.callCardOf?.(invite().slug, props.createdAt) ?? { state: "live" };
+                    const after = (): string | null => {
+                      const c = card();
+                      if (c.state === "ended") return t("chat.call_invite.ended_at", { time: c.endedAt });
+                      if (c.state === "expired") return t("chat.call_invite.expired");
+                      return null;
+                    };
+                    return (
+                      <div class="lk-bubble-call-invite">
+                        <span class="lk-bubble-call-invite-icon" aria-hidden="true">
+                          <Icon name="phone-fill" size={20} />
+                        </span>
+                        <span class="lk-bubble-call-invite-text">
+                          <span class="lk-bubble-call-invite-title">
+                            {t("chat.call_invite.title")}
+                          </span>
+                          <Show when={after()}>
+                            {(line) => <span class="lk-bubble-call-invite-status">{line()}</span>}
+                          </Show>
+                        </span>
+                        {/* ADR-0099 step 3: a suspended account joins no call. */}
+                        <Show when={!accountSuspended() && card().state === "live"}>
+                          <A class="lk-button-link primary" href={invite().href}>
+                            {t("chat.call.join_short")}
+                          </A>
+                        </Show>
+                      </div>
+                    );
+                  }}
                 </Show>
                 <Show when={callInvite() === null ? storedInvite() : null}>
                   {(o) => <ChannelInviteCard opened={o()} />}

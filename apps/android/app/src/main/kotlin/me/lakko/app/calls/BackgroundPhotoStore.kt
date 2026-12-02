@@ -27,7 +27,7 @@ import me.lakko.app.avatar.KeystoreAvatarSeal
  * [me.lakko.app.account.AccountLocalWipe]).
  *
  * A photo's id carries the moment it was added (`t<millis base 36>_<hex>`),
- * which is what orders the strip newest first; the id is what the stored
+ * which is what orders the picker newest first; the id is what the stored
  * choice names (`photo:<id>`), so it satisfies the core's photo-id rule
  * (`[A-Za-z0-9_-]`, 1 to 64).
  */
@@ -177,7 +177,7 @@ internal class BackgroundPhotoStore(
             null
         }
 
-        /** A small copy of an encoded photo for the strip. */
+        /** A small copy of an encoded photo for the picker tile. */
         fun decodeThumbnail(jpeg: ByteArray, side: Int): Bitmap? = try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, bounds)
@@ -205,10 +205,10 @@ internal class BackgroundPhotoStore(
 }
 
 /**
- * The account wipe's step for the camera background (ADR-0089 section 5):
- * every own photo of [accountIdB64] removed, and a stored choice that
- * names one of them set back to no background, so the next account on
- * this device does not inherit a choice of a photo it cannot see.
+ * The account wipe's step for the camera background (ADR-0089 section 5,
+ * UX section 8): every own photo of [accountIdB64] removed and the
+ * account's stored choice forgotten, so nothing of it stays on this device
+ * and the next account does not inherit a choice of a photo it cannot see.
  */
 internal fun wipeBackgroundPhotos(context: Context, accountIdB64: String) {
     CameraBackgroundSetting.attach(context)
@@ -221,8 +221,6 @@ internal fun wipeBackgroundPhotosIn(
     holder: BackgroundChoiceHolder,
     accountIdB64: String,
 ) {
-    val chosen = holder.current()
-    val namesOwnPhoto = chosen is BackgroundSelection.Photo && chosen.id in store.list(accountIdB64)
     store.deleteAccount(accountIdB64)
-    if (namesOwnPhoto) holder.select(BackgroundSelection.None)
+    holder.forget(accountIdB64)
 }

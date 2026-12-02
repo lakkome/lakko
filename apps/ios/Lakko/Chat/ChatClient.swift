@@ -1168,6 +1168,24 @@ public final class ChatClient {
                 return .contentOp(
                     messageId: messageId, parsed: parsed, envelope: data, senderKey: senderKey,
                     createdAt: createdAt)
+            case .callEnded:
+                // `docs/ux/call-links.md` section 3.1 — a call link's call
+                // ended. Never a bubble, a notification or unread: the
+                // repository files it as a system row the call invitation
+                // card reads its end from. A body without a well-formed link
+                // id is dropped like an unreadable service envelope.
+                guard let linkId = parsed.callEndedLinkId, CallLinkEnd.isValidLinkId(linkId) else {
+                    return .serviceEnvelope(messageId: messageId, createdAt: createdAt)
+                }
+                return .op(
+                    messageId: messageId,
+                    op: .callEnded(linkId: linkId),
+                    target: 0,
+                    text: "",
+                    emoji: nil,
+                    senderKey: senderKey,
+                    createdAt: createdAt
+                )
             case .unsupported:
                 // ADR-0061 section 6 — a chat envelope from a newer wire
                 // version. The core leaves `text` empty and carries the
@@ -1883,6 +1901,10 @@ public enum OpKind: Equatable {
     /// watermark (the highest messageId the sender has read). Advances a
     /// monotone per-leaf watermark; never renders a bubble.
     case readReceipt
+    /// `docs/ux/call-links.md` section 3.1 — the call of the `/c/` link with
+    /// this short id ended. Filed as a system row (``CallLinkEnd``); never a
+    /// bubble, a notification or unread.
+    case callEnded(linkId: String)
 }
 
 /// Kind discriminator for ``IncomingChatEvent/system(messageId:systemKind:createdAt:)``.

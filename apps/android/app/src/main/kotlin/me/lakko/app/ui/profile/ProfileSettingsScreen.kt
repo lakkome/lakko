@@ -117,7 +117,9 @@ public fun ProfileSettingsScreen(
     username: String?,
     repository: AuthRepository,
     deps: ProfileSaveDeps,
-    onBack: () -> Unit,
+    /** Back to the section list, or `null` when this screen is the filler of
+     *  the wide Settings content column (`navigation.md` 9.2: no back icon). */
+    onBack: (() -> Unit)?,
     viewModel: ProfileEditViewModel = viewModel(),
     /** `docs/ux/settings.md` section 3 — Log out, below the editor; `null`
      *  hides the card. */
@@ -149,7 +151,7 @@ public fun ProfileSettingsScreen(
         ProfileLeaveGuard.ask = { proceed -> currentRequestLeave(proceed) }
         onDispose { ProfileLeaveGuard.ask = null }
     }
-    BackHandler { requestLeave(onBack) }
+    BackHandler(enabled = onBack != null) { onBack?.let(requestLeave) }
 
     var menuOpen by remember { mutableStateOf(false) }
     var confirmingLogout by remember { mutableStateOf(false) }
@@ -173,8 +175,10 @@ public fun ProfileSettingsScreen(
             TopAppBar(
                 title = { Text(t("settings.section.profile")) },
                 navigationIcon = {
-                    IconButton(onClick = { requestLeave(onBack) }) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                    if (onBack != null && me.lakko.app.ui.shell.showsBackIcon()) {
+                        IconButton(onClick = { requestLeave(onBack) }) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                        }
                     }
                 },
             )

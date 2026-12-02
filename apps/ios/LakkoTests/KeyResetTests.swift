@@ -55,6 +55,38 @@ final class KeyResetLandingTests: XCTestCase {
         XCTAssertEqual(decide(.present(signaturePubkey: nil, keyGeneration: 1), generation: 1), .mismatch)
         XCTAssertEqual(decide(.present(signaturePubkey: nil, keyGeneration: 3), generation: 1), .staleKeys)
     }
+
+    // Brief 3 (2026-11-28) — the device that reset holds an owed publish.
+
+    private func decideOwed(
+        _ observed: KeyResetLanding.Observation, owed: UInt64, generation: UInt64 = 2
+    ) -> KeyResetLanding.Verdict {
+        KeyResetLanding.decide(
+            observed: observed, derivedSignaturePubkey: ours, ownKeyGeneration: generation, uploads: false,
+            owedResetGeneration: owed)
+    }
+
+    func testTheKeysOfBeforeWhileThePublishIsOwedAreThisDevicesOwnReset() {
+        // The directory still serves the old key at the old generation, or at
+        // the same one (the walk of 2026-11-28).
+        XCTAssertEqual(decideOwed(.present(signaturePubkey: theirs, keyGeneration: 1), owed: 2), .publishOwed)
+        XCTAssertEqual(decideOwed(.present(signaturePubkey: theirs, keyGeneration: 2), owed: 2), .publishOwed)
+        XCTAssertEqual(decideOwed(.present(signaturePubkey: nil, keyGeneration: 2), owed: 2), .publishOwed)
+        XCTAssertEqual(decideOwed(.absent, owed: 2), .publishOwed)
+        XCTAssertEqual(decideOwed(.unreachable, owed: 2), .land(publish: .skip))
+        XCTAssertEqual(
+            decideOwed(.present(signaturePubkey: ours, keyGeneration: 2), owed: 2), .land(publish: .skip),
+            "the owed publish landed")
+    }
+
+    func testAHigherGenerationThanTheOwedAttestationStillWipes() {
+        XCTAssertEqual(decideOwed(.present(signaturePubkey: theirs, keyGeneration: 3), owed: 2), .staleKeys)
+        XCTAssertEqual(decideOwed(.present(signaturePubkey: nil, keyGeneration: 3), owed: 2), .staleKeys)
+    }
+
+    func testWithoutAnOwedRecordTheSameGenerationStillBlocks() {
+        XCTAssertEqual(decide(.present(signaturePubkey: theirs, keyGeneration: 2), generation: 2), .mismatch)
+    }
 }
 
 // MARK: - The token rules (section 3.3)
@@ -508,6 +540,21 @@ final class KeysSignOutTests: XCTestCase {
         }
     }
 
+    /// The attestation of an owed reset, accepted as naming generation 1
+    /// (the tests' owed record); no JWKS is fetched.
+    private final class OwedVerifier: KeyResetAttestationVerifying {
+        func verify(
+            attestation: Data, accountId: Data, newSignaturePubkey: Data, nowMs: Int64, maxAgeMs: Int64?
+        ) async throws -> KeyResetClaims {
+            KeyResetClaims(keyGeneration: 1, signedAtMs: 900_000)
+        }
+    }
+
+    /// Discovery's cool-down refusal of an unproven key change.
+    private static let coolDown = DiscoveryClientError.http(
+        status: 429, endpoint: "/discovery/identity",
+        body: #"{"error":"identity-changed-too-recently","retry_after_secs":1620}"#)
+
     private final class WipeLog {
         private(set) var accounts: [String] = []
         func note(_ account: String) { accounts.append(account) }
@@ -543,7 +590,8 @@ final class KeysSignOutTests: XCTestCase {
         refresh: Result<SessionPair, Error>? = nil,
         directory: Directory = Directory(),
         holdsKeys: Bool = true,
-        bindingMarks: X25519BindingConfirmedMarks? = nil
+        bindingMarks: X25519BindingConfirmedMarks? = nil,
+        owed: KeyResetPublishRecord? = nil
     ) -> Harness {
         let store = SessionStore(defaults: defaults("keys-signout"))
         store.save(PersistedSession(accountIdB64: accountIdB64, username: "alice"))
@@ -562,8 +610,13 @@ final class KeysSignOutTests: XCTestCase {
             accountDirectory: directory,
             loginHandleBinds: LoginHandleBindLedger(),
             restoreDirectory: directory,
-            markers: RecoveryMarkers(defaults: defaults("keys-signout-markers")),
+            markers: {
+                let markers = RecoveryMarkers(defaults: defaults("keys-signout-markers"))
+                if let owed { markers.markPublishOwed(owed, accountIdB64: accountIdB64) }
+                return markers
+            }(),
             tokenProvider: tokens,
+            attestationVerifier: OwedVerifier(),
             wipeAfterKeyReset: { account in wiped.note(account) },
             recallRecords: recalls,
             recallOperations: .unreachable,
@@ -654,6 +707,45 @@ final class KeysSignOutTests: XCTestCase {
         let wiped = await waitUntil { h.repository.keysSignOut == .removed }
         XCTAssertTrue(wiped)
         XCTAssertEqual(h.wiped.accounts, [accountIdB64])
+    }
+
+    /// Brief 3 (2026-11-28) — a relaunch while this device's own reset is
+    /// still owed (the directory's cool-down): the directory serves the keys
+    /// of before; the account is kept, nothing is wiped, and the owed
+    /// record stays for the publish to run with the same attestation.
+    func testARelaunchDuringTheOwedWindowKeepsTheAccount() async {
+        let directory = Directory()
+        directory.published = (Data(repeating: 0xBB, count: 32), 1)
+        let owed = KeyResetPublishRecord(
+            attestation: Data(repeating: 0x01, count: 145), keyGeneration: 1, signedAtMs: 900_000,
+            newSignaturePubkey: try! Identity.fromSeed(seed: seed).signaturePublicKey())
+        directory.uploadError = Self.coolDown
+        let h = restoredSession(directory: directory, owed: owed)
+        let waiting = await waitUntil { h.repository.keyResetPublishWait != nil }
+        XCTAssertTrue(waiting, "the owed publish ran with the same attestation and met the cool-down")
+        XCTAssertEqual(h.directory.lastUpload?.keyResetAttest, owed.attestation)
+        XCTAssertNil(h.repository.keysSignOut, "never the keys-were-reset or blocking screen")
+        XCTAssertNil(h.repository.recall)
+        XCTAssertTrue(h.wiped.accounts.isEmpty)
+        XCTAssertEqual(h.repository.state, .session(SessionAccount(accountIdB64: accountIdB64, username: "alice")))
+        XCTAssertTrue(h.repository.keyResetPublishOwed(accountIdB64: accountIdB64), "the owed record is kept")
+    }
+
+    /// The same relaunch, but another device reset the account after this
+    /// one: the directory publishes a HIGHER generation than the owed
+    /// attestation's. This device's keys are stale; the staged wipe runs.
+    func testAHigherGenerationThanTheOwedResetStillWipes() async {
+        let directory = Directory()
+        directory.published = (Data(repeating: 0xBB, count: 32), 2)
+        directory.uploadError = Self.coolDown
+        let owed = KeyResetPublishRecord(
+            attestation: Data(repeating: 0x01, count: 145), keyGeneration: 1, signedAtMs: 900_000,
+            newSignaturePubkey: try! Identity.fromSeed(seed: seed).signaturePublicKey())
+        let h = restoredSession(directory: directory, owed: owed)
+        let shown = await waitUntil { h.repository.recall != nil }
+        XCTAssertTrue(shown)
+        let wiped = await waitUntil { h.wiped.accounts == [self.accountIdB64] }
+        XCTAssertTrue(wiped)
     }
 
     func testOurOwnPublishedKeyLandsAndASilentRestoreUploadsNothing() async {

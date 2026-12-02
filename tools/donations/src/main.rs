@@ -11,7 +11,7 @@
 //! - `sign [--key <seedfile>] --in <methods.json> [--out <signed.json>]` - read
 //!   the plain methods file (the format discovery read before signing:
 //!   `id`, `kind`, `link`, `qr_file`, `phone`, `coin`, `network`, `address`,
-//!   `countries`, and on a crypto method `icon`: `btc`, `eth` or `ton`, the
+//!   `countries`, and on a crypto method `icon`: `btc`, `eth`, `ton` or `trx`, the
 //!   coin mark the client draws in the centre of the address's QR), sign one method statement per method and one phone
 //!   statement per phone, embed each QR image, and write the signed file
 //!   discovery loads as one systemd credential:
@@ -279,7 +279,7 @@ fn sign_file(
             None => DonationIcon::None,
             Some(name) => DonationIcon::from_name(&name).ok_or_else(|| {
                 fail(format!(
-                    "unknown icon `{name}` (btc, eth or ton, or leave it out)"
+                    "unknown icon `{name}` (btc, eth, ton or trx, or leave it out)"
                 ))
             })?,
         };

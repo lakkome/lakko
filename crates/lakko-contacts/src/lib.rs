@@ -125,6 +125,7 @@ pub mod avatar;
 pub mod call_invite;
 pub mod call_kp_forward;
 pub mod call_welcome;
+pub mod carried_profile;
 pub mod channel_admission_mark;
 pub mod channel_epoch_seeds;
 pub mod channel_read_key;
@@ -149,6 +150,7 @@ pub mod group_photo;
 pub mod group_reactions;
 pub mod handle;
 pub mod handle_record;
+pub mod history_answer;
 pub mod history_request;
 pub mod incoming_envelope;
 pub mod introduction;
@@ -224,6 +226,7 @@ pub use call_welcome::{
     try_unwrap_call_welcome, wrap_call_welcome, CallWelcomeError, CALL_WELCOME_ENVELOPE_DOMAIN_V1,
     CALL_WELCOME_MIN_PAYLOAD_LEN,
 };
+pub use carried_profile::{carried_profile_index, carried_profile_key, RetiredProfile};
 pub use channel_admission_mark::{
     compose_channel_admission_mark, decode_channel_admission_mark,
     try_unwrap_channel_admission_mark, ChannelAdmissionMark, ChannelAdmissionMarkError,
@@ -352,6 +355,10 @@ pub use handle_record::{
     HandleRecordKind, HandleRecordPayload, SearchRecord, HANDLE_RECORD_KNOCK_VERSION_LEN,
     HANDLE_RECORD_PAYLOAD_MAX_LEN, HANDLE_RECORD_PAYLOAD_MIN_LEN, HANDLE_RECORD_PAYLOAD_VERSION_V3,
     MAX_SIZE_BAND,
+};
+pub use history_answer::{
+    history_answer_segments, history_page_rows, history_row_author, HistoryCandidate,
+    HistorySegment, HISTORY_PAGE_SIZE,
 };
 pub use history_request::{
     compose_history_request, decode_history_request, try_unwrap_history_request, HistoryRequest,

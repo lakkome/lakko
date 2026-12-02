@@ -45,6 +45,12 @@ futures = "0.3"
 # surface of iOS and Android.
 lakko-transport = { path = "../../../crates/lakko-transport" }
 lakko-crypto = { path = "../../../crates/lakko-crypto" }
+# Passkeys through the operating system (ADR-0085 amendment of 2026-12-01):
+# the only crate of the desktop app with `unsafe`, so this one can keep
+# forbidding it.
+lakko-desktop-passkeys = { path = "../passkeys" }
+# The main window's native handle, for the passkey sheet.
+raw-window-handle = "0.6"
 
 [dev-dependencies]
 lakko-svc-obfs-proxy = { path = "../../../services/obfs-proxy" }

@@ -125,9 +125,7 @@ public fun DonationsScreen(
             TopAppBar(
                 title = { Text(t("donate.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },
@@ -330,7 +328,14 @@ private fun CryptoCard(crypto: DonateCrypto) {
             )
         }
         Text(
-            t("donate.crypto_warning", mapOf("coin" to crypto.coin, "network" to crypto.network)),
+            // Bitcoin carries only its coin; Ethereum, TON and Tron also carry tokens
+            // to the same address, so there only the network is named
+            // (donations.md 2.2, maintainer 2026-12-02).
+            if (crypto.icon == DonateIcon.BTC) {
+                t("donate.crypto_warning", mapOf("coin" to crypto.coin, "network" to crypto.network))
+            } else {
+                t("donate.crypto_warning_network", mapOf("network" to crypto.network))
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -345,6 +350,7 @@ private fun markDrawable(icon: DonateIcon): Int? = when (icon) {
     DonateIcon.BTC -> R.drawable.ic_donate_mark_btc
     DonateIcon.ETH -> R.drawable.ic_donate_mark_eth
     DonateIcon.TON -> R.drawable.ic_donate_mark_ton
+    DonateIcon.TRX -> R.drawable.ic_donate_mark_trx
 }
 
 /**

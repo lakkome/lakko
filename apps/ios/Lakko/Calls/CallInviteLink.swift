@@ -27,6 +27,9 @@ enum CallInviteLink {
         let href: String
         /// The whole link, as the app's `/c/` link handling takes it.
         let url: URL
+        /// The link's short id (the ledger id), what a `call ended` message
+        /// names (`docs/ux/call-links.md` section 3.1).
+        let slug: String
     }
 
     private static let token: Set<Character> = Set(
@@ -66,7 +69,7 @@ enum CallInviteLink {
 
         let href = "\(CallInviteUrl.urlPrefix)\(slug)#\(secret)"
         guard let url = URL(string: trimmed) else { return nil }
-        return Target(href: href, url: url)
+        return Target(href: href, url: url, slug: String(slug))
     }
 
     /// The origin of `value` (`scheme://host[:port]`), lower-cased, or `nil`

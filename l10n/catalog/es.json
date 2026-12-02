@@ -25,14 +25,6 @@
       "text": "Recargando...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "Chats, grupos, canales y llamadas, con cifrado de extremo a extremo por defecto.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "Comunícate a tu manera. Sin número de teléfono.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "Tus mensajes, tus reglas.",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "Encender la cámara sin fondo",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "Alba",
+    "call.background.less": {
+      "text": "Menos",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "Atardecer",
+    "call.background.more": {
+      "text": "Más",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "Puerto",
+    "call.background.name.office": {
+      "text": "Oficina",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "Pradera",
+    "call.background.name.library": {
+      "text": "Biblioteca",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "Mañana",
+    "call.background.name.kitchen": {
+      "text": "Cocina",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "Noche",
+    "call.background.name.white-wall": {
+      "text": "Pared blanca",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "Pared azul",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "Pared de ladrillo",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "Playa",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "Lago",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "Bosque",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "Parque",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "Terraza en Santorini",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "Patio en Santorini",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "Fondo",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Los demás ven esto detrás de ti. Se queda en este dispositivo.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Dispositivos",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "Suscrito. Las publicaciones aparecerán cuando el propietario o un administrador abra Lakko.",
+      "text": "Suscrito. Las publicaciones aparecerán cuando el propietario o un editor abra Lakko.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "Llamar",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "Llamada finalizada: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "El enlace de la llamada caducó",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "Envía a esta dirección solo {coin} en la red {network}. Cualquier otra cosa se perderá.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "Envía a esta dirección solo en la red {network}. Lo que envíes en otra red puede perderse.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "No se pudieron cargar las formas de donar. Comprueba tu conexión e inténtalo de nuevo.",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "Hecho",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "Recomendado",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "Enviamos un código a esa dirección. Cualquiera que pueda leer ese buzón puede entrar en tu cuenta.",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "Añadir un correo",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "Inicia sesión con tu huella, tu rostro o el bloqueo de pantalla. Sin contraseña que recordar.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "Crear una llave de acceso",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "No se añadió ninguna llave de acceso.",
+      "text": "No se activó. Inténtalo de nuevo o elige otra forma.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "No se pudo activar. Inténtalo de nuevo o elige otra forma.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "Este dispositivo ya está configurado para esta cuenta.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "Activado para iniciar sesión, pero aún no puede recuperar tus chats. Arréglalo en Ajustes, Llaves de acceso.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "Escribe tu contraseña para activar Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "Escribe tu contraseña para activar Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "Escribe tu contraseña para activar la huella digital.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "Escribe tu contraseña para activar el desbloqueo facial.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "Escribe tu contraseña para activar Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "Llave de acceso",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "Guarda una llave en tu gestor de contraseñas.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "Escribe tu contraseña para añadir una llave de acceso a tu gestor de contraseñas.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "Vuelve a entrar mirando la pantalla.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "Vuelve a entrar con tu huella.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "Huella digital",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "Vuelve a entrar con tu huella.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "Desbloqueo facial",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "Vuelve a entrar mirando la pantalla.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "Vuelve a entrar con tu rostro, tu huella o tu PIN.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "Guardar una frase de recuperación",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "Guardar también una frase de recuperación",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "Un código de 6 dígitos de una app en tu teléfono. Si la app solo está en este dispositivo, la pierdes con el dispositivo.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "Opcional",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "Elige una de las tres primeras opciones para continuar.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "Esperando red",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "Esto necesita tu llave de acceso, y las llaves de acceso no funcionan en la app de Lakko en este ordenador. Hazlo en Lakko en tu teléfono o en el sitio web de Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "Las llaves de acceso no funcionan en la app de Lakko en este ordenador. Añádelas, úsalas o elimínalas en Lakko en tu teléfono o en el sitio web de Lakko.",
       "status": "machine"
     }
   },

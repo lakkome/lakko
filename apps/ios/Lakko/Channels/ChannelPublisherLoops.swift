@@ -85,18 +85,27 @@ final class ChannelPublisherLoops {
         ChannelOwnerRepair.reset()
     }
 
+    /// Fired to run a pass now (R3, 2026-11-30: an accepted reset sends its
+    /// channel returns at once, not at the next 60 s pass).
+    let wakeSignal = NetworkReturnSignal()
+
+    /// A pass now.
+    func passNow() { wakeSignal.fire() }
+
     func runLoop(
         channels: ChannelsUiState, client: ChannelsClient = ChannelsClient(),
         accountIdentitySeed: () -> Data?
     ) async {
         while !Task.isCancelled {
+            // Read before the pass: a wake during it runs the next one at once.
+            let since = wakeSignal.current
             if UIApplication.shared.applicationState != .background, let seed = accountIdentitySeed() {
                 await pass(channels: channels, client: client, seed: seed)
             }
             let wait = identityNotReady ? Self.notReadyIntervalSeconds : Self.intervalSeconds
             // `docs/ux/connection-state.md` section 3 — a pass runs at once
-            // when the network comes back.
-            await ConnectionState.sleepUnlessNetworkReturns(ms: wait * 1_000)
+            // when the network comes back, and when asked (``passNow()``).
+            await ConnectionState.sleepUnlessWoken(ms: wait * 1_000, wake: wakeSignal, wakeSince: since)
         }
     }
 
@@ -254,9 +263,13 @@ final class ChannelPublisherLoops {
               // A recorded commit of the channel reseals it itself; a channel
               // whose reseal was refused or failed waits out its hold.
               !Self.hasOwedCommit(
-                channelId: channelId, entries: PublisherCommitStore.shared.entries(accountIdB64: accountIdB64)),
-              PublisherCommitRetry.shared.mayAttempt(accountIdB64: accountIdB64, channelIdHex: channelId),
-              let mls = try? group.epoch(),
+                channelId: channelId, entries: PublisherCommitStore.shared.entries(accountIdB64: accountIdB64))
+        else { return }
+        guard PublisherCommitRetry.shared.mayAttempt(accountIdB64: accountIdB64, channelIdHex: channelId) else {
+            HoldSkipLog.note("reseal takeover")
+            return
+        }
+        guard let mls = try? group.epoch(),
               let server = try? await client.fetchEpoch(channelIdHex: channelId) else { return }
         let groupEpoch = UInt64(ChannelDeviceAdmission.channelEpoch(
             mls: mls, offset: channels.extras(channelId).epochOffset))
@@ -289,7 +302,7 @@ final class ChannelPublisherLoops {
                 accountIdB64: accountIdB64, channelIdHex: channelId, error: error)
             NSLog("[channels] the reseal takeover did not complete (%@); %@",
                   PublisherCommitFailure.logLabel(error),
-                  hold.refused ? "not tried again until the next start" : "tried again after a wait")
+                  hold.refused ? "held for 30 minutes" : "tried again after a wait")
         }
     }
 

@@ -203,7 +203,7 @@ describe("planReadmission (ADR-0050 section 2.4)", () => {
 
 // ---- ADR-0073 R.2: the wider lookup ----------------------------------------
 
-import { lookupStanding, readmissionCandidates } from "./device-readmission";
+import { lookupStanding, readmissionCandidates, readmissionFetchesIdentity } from "./device-readmission";
 
 describe("readmissionCandidates (ADR-0073 R.2)", () => {
   const HEX_A = "0123456789abcdef0123456789abcdef";
@@ -232,6 +232,28 @@ describe("readmissionCandidates (ADR-0073 R.2)", () => {
         profileAccountIdHexOf: (k) => (k === "anna" ? HEX_B : "not-hex"),
       }),
     ).toEqual([{ rosterKeyB64: "anna", accountIdHex: HEX_A }]);
+  });
+  it("a person whose old devices already left is still looked up while awaited (R.7 case 2)", () => {
+    const HEX_C = "c".repeat(32);
+    expect(
+      readmissionCandidates({
+        rosterPersonKeysB64: ["me", "bob"],
+        ownPersonKeyB64: "me",
+        contacts: [],
+        profileAccountIdHexOf: (k) => (k === "bob" ? HEX_B : null),
+        awaitedRetiredKeys: new Map([
+          [HEX_A, "anna-old"],
+          // Already followed through the roster: not twice.
+          [HEX_B, "bob-old"],
+          // Not a key a reset retired for that account: ignored.
+          [HEX_C, "eve-key"],
+        ]),
+        accountHexOfRetiredKey: (k) => ({ "anna-old": HEX_A, "bob-old": HEX_B })[k] ?? null,
+      }),
+    ).toEqual([
+      { rosterKeyB64: "bob", accountIdHex: HEX_B },
+      { rosterKeyB64: "anna-old", accountIdHex: HEX_A },
+    ]);
   });
 });
 
@@ -309,5 +331,13 @@ describe("readmissionRunsHere (ADR-0050 section 2.4, the open chat)", () => {
     expect(plan.admit).toEqual([restored]);
     // Another account's stale leaf is its own devices' to retire, never ours.
     expect(plan.retire).toEqual([]);
+  });
+});
+
+describe("the arm no longer re-checks a held identity (2026-11-30, R2)", () => {
+  it("fetches only an account this device holds neither a pin nor a binding for", () => {
+    expect(readmissionFetchesIdentity({ pinned: false, bound: false })).toBe(true);
+    expect(readmissionFetchesIdentity({ pinned: true, bound: false })).toBe(false);
+    expect(readmissionFetchesIdentity({ pinned: false, bound: true })).toBe(false);
   });
 });

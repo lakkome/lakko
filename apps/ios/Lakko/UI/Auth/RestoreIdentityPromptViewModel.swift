@@ -315,6 +315,11 @@ public final class RestoreIdentityPromptViewModel: ObservableObject {
                     return
                 }
                 NSLog("[restore] WARN key reset failed: \(error)")
+                if error is ResetSealUnreadable {
+                    // Brief 5 — nothing was reset; the section's own line says why.
+                    self.errorText = .key(ResetSealLine.unreadableKey)
+                    return
+                }
                 if error is FreshPhraseKeep.NotStored {
                     // Refused before anything was sent (ADR-0077 decision 3).
                     resetRetryAfterSecs = nil

@@ -248,7 +248,7 @@ class BackgroundStageTest {
 
     @Test
     fun `a picture still loading drops the frame`() {
-        val s = Setup(BackgroundSelection.Builtin("dawn"))
+        val s = Setup(BackgroundSelection.Preset("beach"))
         s.compositor.notReady = true
         s.feed(5)
         assertEquals(0, s.rawSeen + s.processedSeen)

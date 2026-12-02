@@ -293,7 +293,10 @@ struct FolderEditorScreen: View {
                 ]
             }
             .sheet(item: $picker) { mode in
-                pickerSheet(for: mode)
+                Group {
+                    pickerSheet(for: mode)
+                }
+                .lakkoSheetWidth()
             }
         }
     }
@@ -622,13 +625,16 @@ struct ChatFoldersSettingsScreen: View {
         }
         .environment(\.editMode, $editMode)
         .sheet(item: $editor) { request in
-            FolderEditorScreen(
-                request: request,
-                listedFolderIds: folders.map(\.folderId),
-                onSave: { changes in try await sync.applyFolderChanges(changes) },
-                onDelete: { folder in
-                    publish(ChatFolders.remove(folderId: folder.folderId, hlc: sync.mintHlc()))
-                })
+            Group {
+                FolderEditorScreen(
+                    request: request,
+                    listedFolderIds: folders.map(\.folderId),
+                    onSave: { changes in try await sync.applyFolderChanges(changes) },
+                    onDelete: { folder in
+                        publish(ChatFolders.remove(folderId: folder.folderId, hlc: sync.mintHlc()))
+                    })
+            }
+            .lakkoSheetWidth()
         }
     }
 

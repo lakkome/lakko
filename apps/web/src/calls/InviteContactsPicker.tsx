@@ -16,7 +16,7 @@
  */
 import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 
-import { loadAccepted, type AcceptedContact } from "../contacts/local-store";
+import { loadPickerContacts, type AcceptedContact } from "../contacts/local-store";
 import { t } from "../l10n";
 import { keyedErrorText } from "../l10n/keyed-error";
 import { createLiveText } from "../l10n/live-text";
@@ -54,7 +54,8 @@ export function InviteContactsPicker(props: {
     setBusyKey(null);
     setOutcomes(new Map());
     setError(null);
-    setContacts(loadAccepted());
+    // UX 16.11: a contact who started over is not offered.
+    setContacts(loadPickerContacts());
   });
 
   const rows = createMemo((): InviteContactRow[] =>

@@ -61,7 +61,12 @@ public fun NewChatScreen(
     onOpenContacts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by contactsRepository.state.collectAsStateWithLifecycle()
+    val rawState by contactsRepository.state.collectAsStateWithLifecycle()
+    // UX 16.11 - an account that started over is offered in no picker.
+    val startedOverKeys by contactsRepository.startedOverKeys.collectAsStateWithLifecycle()
+    val state = remember(rawState, startedOverKeys) {
+        rawState.copy(accepted = me.lakko.app.contacts.pickableContacts(rawState.accepted, startedOverKeys))
+    }
     val appContext = LocalContext.current.applicationContext
     val directory = remember(appContext) { ProfileDirectory.get(appContext) }
     val nameVersion by directory.version.collectAsStateWithLifecycle()

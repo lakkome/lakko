@@ -305,6 +305,58 @@ class ResetSealsTest {
     }
 
     @Test
+    fun `a reset proven by this run's sign-in keeps the key that lets the new keys announce`() = runTest {
+        // Walk of 2026-11-28: the reset was proven with the password of the
+        // sign-in of this run, not typed again. The stored key of that
+        // sign-in is kept as produced this run, so the attested publish is
+        // followed by an announcement for the new generation.
+        assertEquals(
+            ResetExportKeySource.STORED_THIS_RUN,
+            resetExportKeySource(proofPresent = false, storedProducedThisRun = true, parkedPresent = true),
+        )
+        assertEquals(
+            ResetExportKeySource.PROOF,
+            resetExportKeySource(proofPresent = true, storedProducedThisRun = true, parkedPresent = true),
+        )
+        assertEquals(
+            ResetExportKeySource.PARKED,
+            resetExportKeySource(proofPresent = false, storedProducedThisRun = false, parkedPresent = true),
+        )
+        assertEquals(
+            ResetExportKeySource.NONE,
+            resetExportKeySource(proofPresent = false, storedProducedThisRun = false, parkedPresent = false),
+        )
+        // After the reset's attested publish: generation 2 has no
+        // announcement yet, the previous one is generation 1's.
+        val directory = FakeDirectory(bundle(previous = view(password("old"), generation = 1, seq = 6)))
+        val outcome = announceSeals(
+            account,
+            SealMaterial("pw", null, passwordFromThisRun = true),
+            FakeCore(),
+            directory,
+            seqFloor = 6,
+            nowMs = 70,
+        )
+        val published = (outcome as AnnounceOutcome.Published).view
+        assertEquals(2L, published.keyGeneration)
+        assertEquals(7L, published.seq)
+        assertEquals(listOf(password("pw")), published.entries)
+        // The same key demoted to cached (the defect) announced nothing.
+        assertEquals(
+            AnnounceOutcome.NoPasswordSeal,
+            announceSeals(account, SealMaterial("pw", null, passwordFromThisRun = false), FakeCore(), FakeDirectory(bundle()), 6, 70),
+        )
+    }
+
+    @Test
+    fun `a row with no announcement says no phrase is saved, no row says nothing`() {
+        assertEquals(false, phraseSavedFromPublished(rowPresent = true, announcement = null))
+        assertEquals(false, phraseSavedFromPublished(rowPresent = true, announcement = view(password("pw"))))
+        assertEquals(true, phraseSavedFromPublished(rowPresent = true, announcement = view(password("pw"), phrase("ph"))))
+        assertEquals(null, phraseSavedFromPublished(rowPresent = false, announcement = null))
+    }
+
+    @Test
     fun `a device that never held the password and finds none announced waits`() = runTest {
         val directory = FakeDirectory(bundle())
         assertEquals(

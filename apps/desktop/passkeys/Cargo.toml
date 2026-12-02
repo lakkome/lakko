@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Lakko Contributors
+
+# Passkeys through the operating system for the desktop host (ADR-0085,
+# amendment of 2026-12-01): macOS AuthenticationServices, Windows
+# webauthn.dll. The only code of the desktop app that calls the OS through
+# `unsafe` FFI; the host (`../src-tauri`) keeps `unsafe_code = "forbid"`.
+#
+# A workspace of its own, like the host, so `cargo` never absorbs it into
+# the root workspace.
+
+[package]
+name = "lakko-desktop-passkeys"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+description = "Passkeys through the operating system for the Lakko desktop host"
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+base64 = "0.22"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "objc2"] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSData",
+    "NSError",
+    "NSObject",
+    "NSProcessInfo",
+    "NSString",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSResponder",
+    "NSView",
+    "NSWindow",
+] }
+objc2-authentication-services = { version = "0.3", default-features = false, features = [
+    "std",
+    "ASAuthorization",
+    "ASAuthorizationController",
+    "ASAuthorizationCredential",
+    "ASAuthorizationError",
+    "ASAuthorizationPlatformPublicKeyCredentialAssertion",
+    "ASAuthorizationPlatformPublicKeyCredentialAssertionRequest",
+    "ASAuthorizationPlatformPublicKeyCredentialDescriptor",
+    "ASAuthorizationPlatformPublicKeyCredentialProvider",
+    "ASAuthorizationPlatformPublicKeyCredentialRegistration",
+    "ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest",
+    "ASAuthorizationProvider",
+    "ASAuthorizationPublicKeyCredentialAssertion",
+    "ASAuthorizationPublicKeyCredentialAssertionRequest",
+    "ASAuthorizationPublicKeyCredentialConstants",
+    "ASAuthorizationPublicKeyCredentialDescriptor",
+    "ASAuthorizationPublicKeyCredentialPRFAssertionInput",
+    "ASAuthorizationPublicKeyCredentialPRFAssertionOutput",
+    "ASAuthorizationPublicKeyCredentialPRFRegistrationInput",
+    "ASAuthorizationPublicKeyCredentialPRFRegistrationOutput",
+    "ASAuthorizationPublicKeyCredentialRegistration",
+    "ASAuthorizationPublicKeyCredentialRegistrationRequest",
+    "ASAuthorizationRequest",
+    "ASFoundation",
+    "ASPublicKeyCredential",
+] }
+objc2-local-authentication = { version = "0.3", default-features = false, features = [
+    "std",
+    "LABiometryType",
+    "LAContext",
+] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Networking_WindowsWebServices",
+] }
+
+# Same lint posture as the root workspace, with `unsafe_code` denied (not
+# forbidden): the platform modules allow it item by item, each block with a
+# `// SAFETY:` comment.
+[lints.rust]
+unsafe_code = "deny"
+unreachable_pub = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+needless_pass_by_value = "allow"
+doc_markdown = "allow"

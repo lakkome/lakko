@@ -1721,6 +1721,12 @@ public final class ChatViewModel: ObservableObject {
     /// ADR-0099 — the other person's account key in a one-to-one, or `nil`.
     var oneToOnePeerKey: Data? { repository.oneToOnePeerSignatureKey(groupIdHex: groupIdHex) }
 
+    /// ADR-0073 R.2 — opening a one-to-one checks the other person's
+    /// identity when its check is due (2026-11-29, web and Android parity).
+    func checkPeerIdentityOnOpen() async {
+        await repository.checkOneToOnePeerIdentityIfDue(groupIdHex: groupIdHex)
+    }
+
     /// ADR-0099 — whether a message's menu offers Report: someone else's
     /// landed message whose author resolved.
     func canReport(_ message: ChatMessage) -> Bool {
@@ -3247,8 +3253,12 @@ public final class ChatViewModel: ObservableObject {
     ) -> [ConversationListRow] {
         let rows = ChatListScreen.chatRows(
             viewModel: forwardListModel, flags: flags, readCursors: readCursors)
+        // UX 16.11 — the closed one-to-one of a person who started over is
+        // no target.
         return ConversationList.sorted(
-            rows.filter { $0.endedLine == nil }, pinOrder: PinOrder.storedIds(order))
+            StartedOverPicker.forwardRows(
+                rows.filter { $0.endedLine == nil }, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()),
+            pinOrder: PinOrder.storedIds(order))
     }
 
     /// Section 5.1 — what the timeline calls the ORIGINAL author of

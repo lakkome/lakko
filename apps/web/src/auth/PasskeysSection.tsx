@@ -83,8 +83,15 @@ import { loadWasm } from "../wasm";
 import { Icon } from "../ui/icons";
 import { t, type L10nArgs } from "../l10n";
 import { displayLocale } from "../l10n/display-locale";
+import { isDesktop } from "../platform";
 
 const SUPPORTED = WebauthnClient.isWebauthnAvailable();
+// A desktop app whose host cannot make passkeys (Linux, a Mac build without
+// the associated-domains entitlement; docs/ux/desktop.md 9.1, ADR-0085
+// amendment of 2026-12-01): the list is shown so the person sees what the
+// account has, with nothing that would need a passkey ceremony (add, remove,
+// turn on keys). Those are done on a phone or on the website.
+const READ_ONLY = !SUPPORTED && isDesktop();
 
 export default function PasskeysSection(): JSX.Element {
   const auth = useAuth();
@@ -395,8 +402,11 @@ export default function PasskeysSection(): JSX.Element {
       <h2>{t("settings.passkeys.title")}</h2>
       <p class="lk-card-desc">{t("settings.passkeys.lede_device")}</p>
 
+      <Show when={READ_ONLY}>
+        <p class="form-info">{t("settings.passkeys.desktop")}</p>
+      </Show>
       <Show
-        when={SUPPORTED}
+        when={SUPPORTED || READ_ONLY}
         fallback={
           <p class="form-error">{t("settings.passkeys.unsupported_browser")}</p>
         }
@@ -444,7 +454,7 @@ export default function PasskeysSection(): JSX.Element {
                             })}
                       </span>
                     </div>
-                    <Show when={offersRepair(cred)}>
+                    <Show when={!READ_ONLY && offersRepair(cred)}>
                       <button
                         type="button"
                         class="ghost small lk-card-row-action"
@@ -454,15 +464,17 @@ export default function PasskeysSection(): JSX.Element {
                         {t("settings.passkeys.keys.turn_on")}
                       </button>
                     </Show>
-                    <button
-                      type="button"
-                      class="ghost small lk-card-row-action"
-                      style={{ color: "var(--danger)" }}
-                      disabled={busy()}
-                      onClick={() => void onDelete(cred)}
-                    >
-                      {t("common.remove")}
-                    </button>
+                    <Show when={!READ_ONLY}>
+                      <button
+                        type="button"
+                        class="ghost small lk-card-row-action"
+                        style={{ color: "var(--danger)" }}
+                        disabled={busy()}
+                        onClick={() => void onDelete(cred)}
+                      >
+                        {t("common.remove")}
+                      </button>
+                    </Show>
                   </div>
                 )}
               </For>
@@ -491,6 +503,7 @@ export default function PasskeysSection(): JSX.Element {
             )}
           </Show>
 
+          <Show when={!READ_ONLY}>
           <ProofBlock gate={gate} />
           <form onSubmit={onAdd} class="lk-actions" style={{ "flex-wrap": "nowrap" }}>
             <input
@@ -507,6 +520,7 @@ export default function PasskeysSection(): JSX.Element {
               {busy() ? t("common.adding") : t("settings.passkeys.add")}
             </button>
           </form>
+          </Show>
         </Show>
 
         <Show when={message()}>

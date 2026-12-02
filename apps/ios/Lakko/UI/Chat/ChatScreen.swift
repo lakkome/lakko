@@ -109,6 +109,9 @@ public struct ChatScreen: View {
     /// ADR-0099 step 3 — a suspended account reads its chats: no composer,
     /// no call controls.
     @Environment(\.accountSuspended) private var accountSuspended
+    /// `docs/ux/navigation.md` section 9.2 — the bottom of the content column
+    /// of a wide window.
+    @Environment(\.lakkoIsContentRoot) private var isContentRoot
     /// ADR-0047 §4 — the open picker, if any.
     @State private var picker: PickerRequest?
 
@@ -284,43 +287,49 @@ public struct ChatScreen: View {
             }
             .onDisappear { media.chatHidden() }
             .sheet(item: $picker) { request in
-                MediaPickerSheet(
-                    mode: request.mode,
-                    media: media,
-                    onEmoji: { emoji in
-                        if let message = request.message {
-                            viewModel.reactFromPicker(to: message, emoji: emoji)
-                            picker = nil
-                        } else {
-                            let end = ComposerCaret.insert(emoji, into: &viewModel.draft, at: caret.utf16Range)
-                            caret.utf16Range = end..<end
+                Group {
+                    MediaPickerSheet(
+                        mode: request.mode,
+                        media: media,
+                        onEmoji: { emoji in
+                            if let message = request.message {
+                                viewModel.reactFromPicker(to: message, emoji: emoji)
+                                picker = nil
+                            } else {
+                                let end = ComposerCaret.insert(emoji, into: &viewModel.draft, at: caret.utf16Range)
+                                caret.utf16Range = end..<end
+                            }
+                        },
+                        onClose: { picker = nil },
+                        reactionOnly: request.message == nil ? nil : {
+                            if case .only(let list) = viewModel.allowedReactions { return list }
+                            return nil
+                        }(),
+                        reactionEnabled: { emoji in
+                            guard let message = request.message else { return true }
+                            let verdict = ReactionRules.verdict(
+                                emoji: emoji, message: message, own: viewModel.ownIdentity,
+                                allowed: viewModel.allowedReactions)
+                            return verdict == .add || verdict == .remove
+                        },
+                        reactionNote: request.message.flatMap { message in
+                            viewModel.reactionRow(for: message).capReached
+                                ? Localization.text("chat.reaction.cap_reached") : nil
                         }
-                    },
-                    onClose: { picker = nil },
-                    reactionOnly: request.message == nil ? nil : {
-                        if case .only(let list) = viewModel.allowedReactions { return list }
-                        return nil
-                    }(),
-                    reactionEnabled: { emoji in
-                        guard let message = request.message else { return true }
-                        let verdict = ReactionRules.verdict(
-                            emoji: emoji, message: message, own: viewModel.ownIdentity,
-                            allowed: viewModel.allowedReactions)
-                        return verdict == .add || verdict == .remove
-                    },
-                    reactionNote: request.message.flatMap { message in
-                        viewModel.reactionRow(for: message).capReached
-                            ? Localization.text("chat.reaction.cap_reached") : nil
-                    }
-                )
-                .presentationDetents([.medium, .large])
+                    )
+                    .presentationDetents([.medium, .large])
+                }
+                .lakkoSheetWidth()
             }
             .sheet(item: $reactorsRequest) { request in
-                ReactionsListSheet(
-                    rows: reactorRows(request.message),
-                    emojiOrder: viewModel.reactionChips(for: request.message).chips.map(\.emoji),
-                    selected: request.emoji,
-                    onOpenPerson: nil)
+                Group {
+                    ReactionsListSheet(
+                        rows: reactorRows(request.message),
+                        emojiOrder: viewModel.reactionChips(for: request.message).chips.map(\.emoji),
+                        selected: request.emoji,
+                        onOpenPerson: nil)
+                }
+                .lakkoSheetWidth()
             }
             // ADR-0099 / UX 2.2 — the report sheet; the checked follow-up
             // (Also block / Leave the group) applies when the report goes.
@@ -430,6 +439,20 @@ public struct ChatScreen: View {
                     onOpenGroupInfo()
                 }
             }
+            // The timeline must not touch the top edge of the safe area. On
+            // iOS 27 a scroll view that does is given the navigation bar's
+            // height again as a top inset while the screen is pushed, on top
+            // of starting below the bar: seen on a simulator (27.0 and 27.2),
+            // a short conversation drew about 120 pt low for the push and then
+            // jumped up under the header, and once stayed low (reported on a
+            // phone the other way round: drawn under the header, then
+            // lower). iOS 26.4 does not do it. A line of nothing above the
+            // list keeps the scroll view off that edge, so the first frame is
+            // already the final position. `ignoresSafeArea` on the scroll view
+            // is not the fix: it extends the list under the bar.
+            Color.clear
+                .frame(height: 1)
+                .accessibilityHidden(true)
             messagesList
                 // `docs/ux/settings.md` section 7.2 — the chat background,
                 // behind the message area only.
@@ -452,7 +475,10 @@ public struct ChatScreen: View {
         // ADR-0099 step 4 — ask about the other person when the one-to-one
         // opens (and when its roster first names them).
         .task(id: viewModel.oneToOnePeerKey) {
-            if let peer = viewModel.oneToOnePeerKey { _ = await suspensions.standing(peer) }
+            guard let peer = viewModel.oneToOnePeerKey else { return }
+            _ = await suspensions.standing(peer)
+            // ADR-0073 R.2 — and its identity, when the check is due.
+            await viewModel.checkPeerIdentityOnOpen()
         }
         .onReceive(Self.affordanceClock) { date in
             // The time input of the call affordances (banner + toolbar
@@ -529,36 +555,42 @@ public struct ChatScreen: View {
                 set: { open in if !open { viewModel.cancelForward() } }
             )
         ) {
-            if let message = viewModel.forwardingMessage {
-                ForwardPickerScreen(
-                    rows: viewModel.forwardTargets(
-                        flags: deviceGroupSync.flags,
-                        readCursors: deviceGroupSync.readCursors,
-                        order: deviceGroupSync.order),
-                    onPick: { row in
-                        viewModel.forward(message, to: row.id)
-                        onOpenConversation(row.id, nil)
-                    },
-                    onCancel: { viewModel.cancelForward() }
-                )
+            Group {
+                if let message = viewModel.forwardingMessage {
+                    ForwardPickerScreen(
+                        rows: viewModel.forwardTargets(
+                            flags: deviceGroupSync.flags,
+                            readCursors: deviceGroupSync.readCursors,
+                            order: deviceGroupSync.order),
+                        onPick: { row in
+                            viewModel.forward(message, to: row.id)
+                            onOpenConversation(row.id, nil)
+                        },
+                        onCancel: { viewModel.cancelForward() }
+                    )
+                }
             }
+            .lakkoSheetWidth()
         }
         // Section 8 — the same picker, titled the same, one target, opened
         // from the selection's action bar. Picking sends one forward per
         // selected message, oldest first; Cancel returns to the selection as
         // it was.
         .sheet(isPresented: $bulkForwardOpen) {
-            ForwardPickerScreen(
-                rows: viewModel.forwardTargets(
-                    flags: deviceGroupSync.flags,
-                    readCursors: deviceGroupSync.readCursors,
-                    order: deviceGroupSync.order),
-                onPick: { row in
-                    bulkForwardOpen = false
-                    runBulkForward(to: row.id)
-                },
-                onCancel: { bulkForwardOpen = false }
-            )
+            Group {
+                ForwardPickerScreen(
+                    rows: viewModel.forwardTargets(
+                        flags: deviceGroupSync.flags,
+                        readCursors: deviceGroupSync.readCursors,
+                        order: deviceGroupSync.order),
+                    onPick: { row in
+                        bulkForwardOpen = false
+                        runBulkForward(to: row.id)
+                    },
+                    onCancel: { bulkForwardOpen = false }
+                )
+            }
+            .lakkoSheetWidth()
         }
         // Section 8 — a bulk delete is irreversible and multiplied, so it
         // confirms where the single delete asks nothing.
@@ -576,27 +608,33 @@ public struct ChatScreen: View {
                 set: { request in if request == nil { viewModel.cancelPinSheet() } }
             )
         ) { request in
-            PinScopeSheet(
-                options: request.options,
-                onChoose: { choice in viewModel.choosePin(choice, for: request.message) },
-                onCancel: { viewModel.cancelPinSheet() }
-            )
+            Group {
+                PinScopeSheet(
+                    options: request.options,
+                    onChoose: { choice in viewModel.choosePin(choice, for: request.message) },
+                    onCancel: { viewModel.cancelPinSheet() }
+                )
+            }
+            .lakkoSheetWidth()
         }
         // Section 4.1 — every pin as rows; a row jumps to its message and
         // closes the list.
         .sheet(isPresented: $viewModel.pinListOpen) {
-            PinnedListSheet(
-                entries: viewModel.pinnedEntries,
-                lines: { viewModel.pinnedLines(for: $0) },
-                onPick: { entry in
-                    viewModel.pinListOpen = false
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(350))
-                        jumpToQuoted(entry.messageId)
-                    }
-                },
-                onClose: { viewModel.pinListOpen = false }
-            )
+            Group {
+                PinnedListSheet(
+                    entries: viewModel.pinnedEntries,
+                    lines: { viewModel.pinnedLines(for: $0) },
+                    onPick: { entry in
+                        viewModel.pinListOpen = false
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(350))
+                            jumpToQuoted(entry.messageId)
+                        }
+                    },
+                    onClose: { viewModel.pinListOpen = false }
+                )
+            }
+            .lakkoSheetWidth()
         }
         .navigationTitle(headline)
         .navigationBarTitleDisplayMode(.inline)
@@ -605,7 +643,9 @@ public struct ChatScreen: View {
         // trailing. Back is hidden rather than left beside Cancel, because
         // section 8 says Cancel leaves the mode and Back would leave the
         // conversation.
-        .navigationBarBackButtonHidden(selection != nil)
+        // `docs/ux/navigation.md` section 9.2 — beside the list in a wide
+        // window the conversation covers nothing and carries no back icon.
+        .navigationBarBackButtonHidden(selection != nil || isContentRoot)
         .toolbar {
             if let selection {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -746,12 +786,15 @@ public struct ChatScreen: View {
         // picked row runs once the sheet has gone, so a picker it presents is
         // not refused by the dismissal still in flight.
         .sheet(isPresented: $attachActionSheetPresented, onDismiss: runPendingMenuItem) {
-            AttachmentMenuSheet(rows: viewModel.attachmentMenuRows(
-                hasCamera: ContentDevice.hasCamera, hasLocation: ContentDevice.hasLocation)
-            ) { item in
-                pendingMenuItem = item
-                attachActionSheetPresented = false
+            Group {
+                AttachmentMenuSheet(rows: viewModel.attachmentMenuRows(
+                    hasCamera: ContentDevice.hasCamera, hasLocation: ContentDevice.hasLocation)
+                ) { item in
+                    pendingMenuItem = item
+                    attachActionSheetPresented = false
+                }
             }
+            .lakkoSheetWidth()
         }
         .fullScreenCover(item: $contentScreen) { request in
             contentScreenView(request)
@@ -832,19 +875,22 @@ public struct ChatScreen: View {
                 set: { open in if !open { previewImageData = nil } }
             )
         ) {
-            if let data = previewImageData,
-               let image = UIImage(data: data) {
-                NavigationStack {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button(l10n.t("common.done")) { previewImageData = nil }
+            Group {
+                if let data = previewImageData,
+                   let image = UIImage(data: data) {
+                    NavigationStack {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button(l10n.t("common.done")) { previewImageData = nil }
+                                }
                             }
-                        }
+                    }
                 }
             }
+            .lakkoSheetWidth()
         }
         // ADR-0023 — edit sheet. Presented when the context menu's
         // "Edit" sets `editingMessage`; pre-filled with the current
@@ -855,10 +901,13 @@ public struct ChatScreen: View {
                 set: { open in if !open { viewModel.cancelEdit() } }
             )
         ) {
-            EditMessageSheet(
-                text: $viewModel.editText,
-                onCancel: { viewModel.cancelEdit() },
-                onSave: { viewModel.commitEdit() })
+            Group {
+                EditMessageSheet(
+                    text: $viewModel.editText,
+                    onCancel: { viewModel.cancelEdit() },
+                    onSave: { viewModel.commitEdit() })
+            }
+            .lakkoSheetWidth()
         }
     }
 
@@ -900,12 +949,15 @@ public struct ChatScreen: View {
     /// system rows and the deleted messages (`docs/ux/message-actions.md`
     /// section 9: only one in its 2-second going is still drawn), laid out
     /// into days and runs (UX spec section 5.2) over what remains.
-    private var timelineEntries: [ChatTimeline.Entry] {
+    private func timelineEntries(callLinkEnds: CallLinkEnd.Summary) -> [ChatTimeline.Entry] {
         let held = viewModel.heldDeletedIds
         return ChatTimeline.layout(
             messages: viewModel.messages.filter {
                 DeletedRows.isDrawn($0, held: held)
-                    && !ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                    && (!ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                        // `docs/ux/call-links.md` section 3.1 — a `call ended`
+                        // row is drawn only when its card is not.
+                        || callLinkEnds.standaloneRowIds.contains($0.messageId))
             },
             nowMs: ChatRepository.nowMs(),
             calendar: .current,
@@ -939,10 +991,22 @@ public struct ChatScreen: View {
 
     private var lastDrawnMessageId: Int64? {
         let held = viewModel.heldDeletedIds
+        let standalone = callLinkEnds.standaloneRowIds
         return viewModel.messages.last(where: {
             DeletedRows.isDrawn($0, held: held)
-                && !ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                && (!ChatTimeline.isHiddenSystemRow($0, isGroup: viewModel.presentsAsGroup)
+                    || standalone.contains($0.messageId))
         })?.messageId
+    }
+
+    /// `docs/ux/call-links.md` section 3.1 — the ends of the call links this
+    /// chat holds, over the rows it draws.
+    private var callLinkEnds: CallLinkEnd.Summary {
+        let held = viewModel.heldDeletedIds
+        return CallLinkEnd.summary(
+            viewModel.messages.filter { DeletedRows.isDrawn($0, held: held) },
+            ownOrigin: CallInviteUrl.defaultOrigin,
+            parseMs: ChatRepository.parseDsTimestampMs)
     }
 
     /// See `messagesList`.
@@ -1019,7 +1083,8 @@ public struct ChatScreen: View {
                     if !viewModel.messages.contains(where: viewModel.isDrawn) {
                         if !viewModel.isAloneInGroup { emptyHint }
                     } else {
-                        let entries = timelineEntries
+                        let linkEnds = callLinkEnds
+                        let entries = timelineEntries(callLinkEnds: linkEnds)
                         ForEach(entries, id: \.message.id) { entry in
                             if let dateLabel = entry.dateLabel {
                                 DateSeparator(label: dateLabel)
@@ -1063,6 +1128,7 @@ public struct ChatScreen: View {
                                 // the timeline width.
                                 maxBubbleWidth: width * 0.78,
                                 conversationIdHex: viewModel.groupIdHex,
+                                callLinkEndedAtMs: linkEnds.endedAtMs,
                                 reactorNames: { emoji in
                                     entry.message.heldReactions
                                         .filter { $0.emoji == emoji }
@@ -1649,6 +1715,7 @@ public struct ChatScreen: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
         .accessibilityIdentifier("selection-action-bar")
     }
@@ -1828,6 +1895,7 @@ public struct ChatScreen: View {
                 .foregroundStyle(Color.lakkoAccent)
         }
         .padding(12)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color(.systemBackground))
     }
 
@@ -1974,6 +2042,10 @@ public struct ChatScreen: View {
         .animation(.easeInOut(duration: 0.15), value: media.hint)
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
+        // The send / microphone button stays clear of the window's rounded
+        // corner and resize grabber in an iPad window (the bar's background
+        // still reaches the edge).
+        .lakkoClearOfWindowCorners(.horizontal)
         // The bar spans the screen whatever its content measures.
         .frame(maxWidth: .infinity)
         .background(Color.lakkoSurface)
@@ -2268,7 +2340,10 @@ public struct ChatScreen: View {
     /// UX section 10.1 — the person's contacts, with the username their own
     /// profile carries (none = disabled).
     private var contactCandidates: [ContactCardCandidate] {
-        contacts.repositoryState.accepted.map { c in
+        // UX 16.11 — a contact whose account started over is not offered.
+        StartedOverPicker.contacts(
+            contacts.repositoryState.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()
+        ).map { c in
             ContactCardCandidate.make(
                 accountKey: c.request.fromPubkey,
                 name: viewModel.personName(signatureKeyB64: c.request.fromPubkey.base64EncodedString())
@@ -2417,7 +2492,29 @@ private struct TimelineBottomAnchor: ViewModifier {
 struct DateSeparator: View {
     let label: String
 
+#if DEBUG
+    /// Set by ``ChatOpenFixture`` only: told where a separator is drawn on
+    /// screen (its top, in screen points) at every layout, so a UI test can
+    /// see a timeline that moves after first layout. `nil` everywhere else,
+    /// where nothing is observed.
+    @MainActor static var debugPositionProbe: ((CGFloat) -> Void)?
+#endif
+
     var body: some View {
+#if DEBUG
+        if let probe = Self.debugPositionProbe {
+            separator.onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).minY
+            } action: { probe($0) }
+        } else {
+            separator
+        }
+#else
+        separator
+#endif
+    }
+
+    private var separator: some View {
         Text(label)
             .font(.caption)
             .fontWeight(.medium)
@@ -2429,6 +2526,7 @@ struct DateSeparator: View {
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 8)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("timeline-date-separator")
     }
 }
 
@@ -2542,6 +2640,9 @@ struct MessageRow: View {
     /// The conversation the row is in (per-message state such as a channel
     /// invitation card is kept under it).
     var conversationIdHex: String? = nil
+    /// `docs/ux/call-links.md` section 3.1 — per call link id, when the
+    /// chat's earliest `call ended` message for it arrived (DS time).
+    var callLinkEndedAtMs: [String: Int64] = [:]
     /// ADR-0048 — the resolved names of who reacted with an emoji.
     var reactorNames: (String) -> [String] = { _ in [] }
     /// ADR-0045 UX §6.2.5 — whether Edit / Delete / React are offered at all.
@@ -2878,6 +2979,16 @@ struct MessageRow: View {
         case .system:
             if let call = ChatTimeline.callRow(message) {
                 callRow(call)
+            } else if CallLinkEnd.linkId(of: message) != nil {
+                // `docs/ux/call-links.md` section 3.1 — a call ended whose
+                // invitation this chat does not show: one small row, no
+                // `Join`, no link (the screen draws only the earliest).
+                Text(l10n.t("chat.call_invite.ended_at", texts: ["time": callEndedTimeText]))
+                    .font(.caption)
+                    .foregroundStyle(Color.lakkoTextMuted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 4)
             } else if ChatTimeline.reentryGapRow(message) != nil {
                 // ADR-0091 phase 2, `docs/ux/conversation-rejoin.md` 2.4 —
                 // styled as the date separators, local to this device.
@@ -2911,6 +3022,14 @@ struct MessageRow: View {
                     .padding(.vertical, 4)
             }
         }
+    }
+
+    /// `docs/ux/call-links.md` section 3.1 — `{time}` of a standalone
+    /// `call ended` row: its DS time, the time alone today.
+    private var callEndedTimeText: String {
+        guard let ms = ChatRepository.parseDsTimestampMs(message.createdAt) else { return timeLabel ?? "" }
+        return CallLinkEnd.endedTimeLabel(
+            ms: ms, nowMs: ChatRepository.nowMs(), calendar: .current, locale: l10n.locale)
     }
 
     /// `docs/ux/calls.md` section 6 — a finished call, centred like the other
@@ -3370,7 +3489,13 @@ struct MessageRow: View {
                         // whole text is one call link of this deployment is an
                         // invitation with a `Join` button, never a line of
                         // characters to copy.
-                        CallInvitationCard(outgoing: isOutgoing) {
+                        // Section 3.1 — after the call ended, or once the
+                        // link is too old, the card says so and has no `Join`.
+                        CallInvitationCard(
+                            outgoing: isOutgoing,
+                            sentAtMs: ChatRepository.parseDsTimestampMs(message.createdAt),
+                            endedAtMs: callLinkEndedAtMs[invite.slug]
+                        ) {
                             onJoinCallInvite(invite.url)
                         }
                     } else if !message.text.isEmpty {

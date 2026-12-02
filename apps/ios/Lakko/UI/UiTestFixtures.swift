@@ -93,6 +93,12 @@ enum UiTestFixture: String {
     /// pins, so a test can hold a pinned row and drag it, or hold and lift.
     case pinReorder
 
+    /// The production conversation screen over a short canned conversation
+    /// (a voice message and a video note), pushed from a list when its row is
+    /// tapped, so a test can see where the timeline is drawn during and after
+    /// the push.
+    case chatOpen
+
     /// The launch argument that selects a fixture. Passed by the UI test as
     /// `["-LakkoUITestFixture", "voiceBubble"]`.
     static let launchArgument = "-LakkoUITestFixture"
@@ -145,6 +151,8 @@ struct UiTestFixtureRoot: View {
             DiscoverPickTopicsFixture()
         case .pinReorder:
             PinReorderFixture()
+        case .chatOpen:
+            ChatOpenFixture()
         }
     }
 }
@@ -385,9 +393,12 @@ private struct AttachmentMenuFixture: View {
         Color.lakkoBackground
             .ignoresSafeArea()
             .sheet(isPresented: $open) {
-                AttachmentMenuSheet(rows: attachmentMenu(
-                    kind: .group, role: .member, hasCamera: true, hasLocation: true, callHoldsCamera: false)
-                ) { _ in }
+                Group {
+                    AttachmentMenuSheet(rows: attachmentMenu(
+                        kind: .group, role: .member, hasCamera: true, hasLocation: true, callHoldsCamera: false)
+                    ) { _ in }
+                }
+                .lakkoSheetWidth()
             }
     }
 }
@@ -475,13 +486,16 @@ private struct MessageActionsFixture: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .sheet(isPresented: $editing) {
-            EditMessageSheet(
-                text: $editText,
-                onCancel: { editing = false },
-                onSave: {
-                    savedEdit = editText
-                    editing = false
-                })
+            Group {
+                EditMessageSheet(
+                    text: $editText,
+                    onCancel: { editing = false },
+                    onSave: {
+                        savedEdit = editText
+                        editing = false
+                    })
+            }
+            .lakkoSheetWidth()
         }
     }
 

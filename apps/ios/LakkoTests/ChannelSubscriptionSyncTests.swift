@@ -567,8 +567,8 @@ final class ChannelSubscriptionSyncTests: XCTestCase {
     }
 
     /// 2026-11-20 — a refused registration (`401 owner-proof-required`) is
-    /// not tried again before the next start, however long the app runs.
-    func testARefusedReaderKeyRegistrationWaitsForTheNextStart() async {
+    /// held; since 2026-11-29 for 30 minutes, not until the next start.
+    func testARefusedReaderKeyRegistrationIsHeldForThirtyMinutes() async {
         ChannelAccountReaderKey.reset()
         let channels = ChannelsUiState()
         let id = hex(idA)
@@ -587,13 +587,20 @@ final class ChannelSubscriptionSyncTests: XCTestCase {
             handCurrentSeed: { _, _ in })
         await ChannelAccountReaderKey.ensure(channelId: id, state: channels, keyHex: key, ports: refused, nowMs: 1_000)
         XCTAssertTrue(ChannelAccountReaderKey.isRefused(channelId: id))
+        // 2026-11-29 — held for 30 minutes, then tried again.
+        let hold = UInt64(PublisherCommitHold.refusedHoldMs)
         await ChannelAccountReaderKey.ensure(
-            channelId: id, state: channels, keyHex: key, ports: refused, nowMs: 1_000 + 86_400_000)
+            channelId: id, state: channels, keyHex: key, ports: refused, nowMs: 1_000 + hold - 1)
         XCTAssertEqual(calls, 1)
+        await ChannelAccountReaderKey.ensure(
+            channelId: id, state: channels, keyHex: key, ports: refused, nowMs: 1_000 + hold)
+        XCTAssertEqual(calls, 2)
+        // A reset (a new start, the foreground, the network back) ends the
+        // hold at once.
         ChannelAccountReaderKey.reset()
         await ChannelAccountReaderKey.ensure(
-            channelId: id, state: channels, keyHex: key, ports: refused, nowMs: 2_000 + 86_400_000)
-        XCTAssertEqual(calls, 2)
+            channelId: id, state: channels, keyHex: key, ports: refused, nowMs: 2_000 + hold)
+        XCTAssertEqual(calls, 3)
     }
 
     /// A channel whose flag is not known yet registers nothing this pass (a

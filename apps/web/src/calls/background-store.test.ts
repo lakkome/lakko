@@ -18,13 +18,16 @@ import { resetAccountStoreGateForTests, sealAccountStoresForWipe } from "../auth
 import { FakeIndexedDb, MemoryStorage } from "../test/fake-storage";
 import { wasmSync } from "../wasm";
 import {
-  BACKGROUND_STORAGE_KEY,
   backgroundChoice,
+  backgroundStorageKey,
+  bindBackgroundChoiceAccount,
   choiceForCall,
+  clearBackgroundChoice,
   onBackgroundChoiceChange,
   readBackgroundChoice,
   resetBackgroundChoiceForTest,
   setBackgroundChoice,
+  setPicturesAllowedForTest,
 } from "./background-choice";
 import {
   BackgroundPhotoStore,
@@ -34,8 +37,18 @@ import {
   photosToEvict,
   scaledPhotoSize,
 } from "./background-photos";
-import { isSelectedItem, nextStripIndex, stripItems } from "./background-strip";
-import { backgroundPath } from "./background-support";
+import {
+  FALLBACK_ROW_LEN,
+  hasMore,
+  isSelectedItem,
+  nextGridIndex,
+  openSheetOrder,
+  pickerItems,
+  pickerRowLen,
+  shownItems,
+} from "./background-picker";
+import { bundledPresetFiles, presetIds, presetPictureUrl, presetThumbUrl } from "./background-presets";
+import { backgroundPath, backgroundPicturesAllowed, isPhone } from "./background-support";
 
 beforeAll(async () => {
   const wasmPath = fileURLToPath(new URL("../../wasm/lakko_ffi_wasm_bg.wasm", import.meta.url));
@@ -43,30 +56,36 @@ beforeAll(async () => {
 });
 
 describe("the stored choice", () => {
-  const store = (value: string | null): MemoryStorage => {
+  const ACCT = "QUNDVA==";
+  const store = (value: string | null, account = ACCT): MemoryStorage => {
     const s = new MemoryStorage();
-    if (value !== null) s.setItem(BACKGROUND_STORAGE_KEY, value);
+    if (value !== null) s.setItem(backgroundStorageKey(account), value);
     return s;
   };
 
-  it("nothing stored is none", () => {
-    expect(readBackgroundChoice(store(null))).toEqual({ kind: "none" });
-    expect(readBackgroundChoice(null)).toEqual({ kind: "none" });
+  it("nothing stored, or nobody signed in, is none", () => {
+    expect(readBackgroundChoice(ACCT, store(null))).toEqual({ kind: "none" });
+    expect(readBackgroundChoice(ACCT, null)).toEqual({ kind: "none" });
+    expect(readBackgroundChoice(null, store("blur"))).toEqual({ kind: "none" });
   });
 
   it("reads every valid choice through the Rust rule", () => {
-    expect(readBackgroundChoice(store("none"))).toEqual({ kind: "none" });
-    expect(readBackgroundChoice(store(""))).toEqual({ kind: "none" });
-    expect(readBackgroundChoice(store("blur"))).toEqual({ kind: "blur", strong: false });
-    expect(readBackgroundChoice(store("strong-blur"))).toEqual({ kind: "blur", strong: true });
-    expect(readBackgroundChoice(store("builtin:dusk"))).toEqual({ kind: "builtin", id: "dusk" });
-    expect(readBackgroundChoice(store("photo:a1B2_c-3"))).toEqual({ kind: "photo", id: "a1B2_c-3" });
+    expect(readBackgroundChoice(ACCT, store("none"))).toEqual({ kind: "none" });
+    expect(readBackgroundChoice(ACCT, store(""))).toEqual({ kind: "none" });
+    expect(readBackgroundChoice(ACCT, store("blur"))).toEqual({ kind: "blur", strong: false });
+    expect(readBackgroundChoice(ACCT, store("strong-blur"))).toEqual({ kind: "blur", strong: true });
+    expect(readBackgroundChoice(ACCT, store("builtin:beach"))).toEqual({ kind: "preset", id: "beach" });
+    expect(readBackgroundChoice(ACCT, store("photo:a1B2_c-3"))).toEqual({ kind: "photo", id: "a1B2_c-3" });
   });
 
-  it("an unreadable value is blur, toward hiding the room", () => {
-    for (const bad of ["photo:../etc", "builtin:nowhere", "blurry", "photo:", "{json}", "builtin:"]) {
-      expect(readBackgroundChoice(store(bad)), bad).toEqual({ kind: "blur", strong: false });
+  it("an unreadable value, or a picture that is no longer a preset, is blur", () => {
+    for (const bad of ["photo:../etc", "builtin:nowhere", "builtin:dawn", "blurry", "photo:", "{json}", "builtin:"]) {
+      expect(readBackgroundChoice(ACCT, store(bad)), bad).toEqual({ kind: "blur", strong: false });
     }
+  });
+
+  it("is filed per account: another account's choice is not read", () => {
+    expect(readBackgroundChoice("T1RIRVI=", store("strong-blur"))).toEqual({ kind: "none" });
   });
 
   it("a storage that throws reads as none", () => {
@@ -75,8 +94,9 @@ describe("the stored choice", () => {
         throw new Error("denied");
       },
       setItem: (): void => undefined,
+      removeItem: (): void => undefined,
     };
-    expect(readBackgroundChoice(broken)).toEqual({ kind: "none" });
+    expect(readBackgroundChoice(ACCT, broken)).toEqual({ kind: "none" });
   });
 
   it("without the core loaded, anything but none reads as blur", () => {
@@ -90,27 +110,74 @@ describe("the stored choice", () => {
         return stored.trim() === "" || stored.trim() === "none" ? "none" : "blur";
       }
     };
-    expect(readBackgroundChoice(store("builtin:dawn"), fallback)).toEqual({ kind: "blur", strong: false });
+    expect(readBackgroundChoice(ACCT, store("builtin:beach"), fallback)).toEqual({ kind: "blur", strong: false });
   });
 
   it("a selected photo whose file is missing or unreadable is blur at call time", () => {
     expect(choiceForCall({ kind: "photo", id: "x" }, false)).toEqual({ kind: "blur", strong: false });
     expect(choiceForCall({ kind: "photo", id: "x" }, true)).toEqual({ kind: "photo", id: "x" });
-    expect(choiceForCall({ kind: "builtin", id: "dawn" }, false)).toEqual({ kind: "builtin", id: "dawn" });
+    expect(choiceForCall({ kind: "preset", id: "beach" }, false)).toEqual({ kind: "preset", id: "beach" });
   });
 
-  it("a set is stored, remembered and told, also when the same choice is picked again", () => {
+  it("a set is stored under the account, remembered and told, also when picked again", () => {
     resetBackgroundChoiceForTest();
     const s = new MemoryStorage();
+    bindBackgroundChoiceAccount(ACCT, s);
     const heard: string[] = [];
     const off = onBackgroundChoiceChange((c) => heard.push(c.kind));
-    setBackgroundChoice({ kind: "builtin", id: "night" }, s);
-    setBackgroundChoice({ kind: "builtin", id: "night" }, s);
-    expect(s.getItem(BACKGROUND_STORAGE_KEY)).toBe("builtin:night");
-    expect(backgroundChoice()).toEqual({ kind: "builtin", id: "night" });
-    expect(heard).toEqual(["builtin", "builtin"]);
+    setBackgroundChoice({ kind: "preset", id: "lake" }, s);
+    setBackgroundChoice({ kind: "preset", id: "lake" }, s);
+    expect(s.getItem(backgroundStorageKey(ACCT))).toBe("builtin:lake");
+    expect(backgroundChoice()).toEqual({ kind: "preset", id: "lake" });
+    expect(heard).toEqual(["preset", "preset"]);
     off();
     resetBackgroundChoiceForTest();
+  });
+
+  it("switching accounts reads the other account's choice and tells the subscribers", () => {
+    resetBackgroundChoiceForTest();
+    const s = new MemoryStorage();
+    s.setItem(backgroundStorageKey("T1RIRVI="), "strong-blur");
+    bindBackgroundChoiceAccount(ACCT, s);
+    setBackgroundChoice({ kind: "blur", strong: false }, s);
+    const heard: string[] = [];
+    const off = onBackgroundChoiceChange((c) => heard.push(JSON.stringify(c)));
+    bindBackgroundChoiceAccount("T1RIRVI=", s);
+    expect(backgroundChoice()).toEqual({ kind: "blur", strong: true });
+    bindBackgroundChoiceAccount(null, s);
+    expect(backgroundChoice()).toEqual({ kind: "none" });
+    expect(heard).toEqual([JSON.stringify({ kind: "blur", strong: true }), JSON.stringify({ kind: "none" })]);
+    off();
+    resetBackgroundChoiceForTest();
+  });
+
+  it("nobody signed in: held for the page, written nowhere", () => {
+    resetBackgroundChoiceForTest();
+    const s = new MemoryStorage();
+    setBackgroundChoice({ kind: "blur", strong: true }, s);
+    expect(backgroundChoice()).toEqual({ kind: "blur", strong: true });
+    expect(s.length).toBe(0);
+    resetBackgroundChoiceForTest();
+  });
+
+  it("a sealed account's choice is not written", () => {
+    resetBackgroundChoiceForTest();
+    resetAccountStoreGateForTests();
+    const s = new MemoryStorage();
+    bindBackgroundChoiceAccount("U0VBTEVE", s);
+    sealAccountStoresForWipe(["U0VBTEVE"]);
+    setBackgroundChoice({ kind: "blur", strong: false }, s);
+    expect(s.getItem(backgroundStorageKey("U0VBTEVE"))).toBeNull();
+    resetAccountStoreGateForTests();
+    resetBackgroundChoiceForTest();
+  });
+
+  it("Forget device removes the account's choice and nobody else's", () => {
+    const s = store("blur");
+    s.setItem(backgroundStorageKey("T1RIRVI="), "none");
+    clearBackgroundChoice(ACCT, s);
+    expect(s.getItem(backgroundStorageKey(ACCT))).toBeNull();
+    expect(s.getItem(backgroundStorageKey("T1RIRVI="))).toBe("none");
   });
 });
 
@@ -213,40 +280,170 @@ describe("the photo store", () => {
   });
 });
 
-describe("the strip", () => {
-  const ids = ["dawn", "morning", "meadow", "harbor", "dusk", "night"];
+describe("the presets", () => {
+  it("the core names twelve, and the build carries a picture and a thumbnail of each", () => {
+    const ids = presetIds();
+    expect(ids).toHaveLength(12);
+    for (const id of ids) {
+      expect(presetPictureUrl(id), id).toBeTypeOf("string");
+      expect(presetThumbUrl(id), id).toBeTypeOf("string");
+    }
+    expect(bundledPresetFiles()).toEqual(ids.flatMap((id) => [id, `${id}-thumb`]).sort());
+  });
+});
 
-  it("None, Blur, Strong blur, the six, own photos newest first, then Add photo", () => {
-    const items = stripItems(ids, [
-      { id: "new", addedAt: 2 },
-      { id: "old", addedAt: 1 },
-    ]);
-    expect(items.map((i) => i.key)).toEqual([
+describe("the grid", () => {
+  const photos = [
+    { id: "new", addedAt: 2 },
+    { id: "old", addedAt: 1 },
+  ];
+  const keys = (selected: Parameters<typeof pickerItems>[0]): string[] =>
+    pickerItems(selected, photos).map((i) => i.key);
+
+  it("None, Blur, Strong blur, the presets, own photos newest first, then Add photo", () => {
+    expect(keys({ kind: "none" })).toEqual([
       "none",
       "blur",
       "strong-blur",
-      ...ids.map((id) => `builtin:${id}`),
+      ...presetIds().map((id) => `builtin:${id}`),
       "photo:new",
       "photo:old",
-      "add",
+      "add-photo",
     ]);
-    expect(ids).toEqual(wasmSync().backgroundBuiltinIds());
+    expect(keys({ kind: "blur", strong: true })).toEqual(keys({ kind: "none" }));
   });
 
-  it("exactly one item is selected", () => {
-    const items = stripItems(ids, []);
-    expect(items.filter((i) => isSelectedItem(i, { kind: "builtin", id: "dusk" }))).toHaveLength(1);
+  it("a selected picture comes fourth, the rest keep their order", () => {
+    const ids = presetIds();
+    const last = ids[ids.length - 1] as string;
+    const preset = keys({ kind: "preset", id: last });
+    expect(preset.slice(0, 4)).toEqual(["none", "blur", "strong-blur", `builtin:${last}`]);
+    expect(preset).toHaveLength(keys({ kind: "none" }).length);
+    const photo = keys({ kind: "photo", id: "old" });
+    expect(photo[3]).toBe("photo:old");
+    expect(photo.indexOf("photo:new")).toBeLessThan(photo.indexOf("add-photo"));
+  });
+
+  it("picking a tile while the sheet is open moves only the selection ring", () => {
+    const order = openSheetOrder({ kind: "none" });
+    const before = order(photos).map((i) => i.key);
+    // The person picks the last preset, then an own photo.
+    const ids = presetIds();
+    for (const picked of [
+      { kind: "preset", id: ids[ids.length - 1] as string },
+      { kind: "photo", id: "old" },
+    ] as const) {
+      const items = order(photos);
+      expect(items.map((i) => i.key)).toEqual(before);
+      expect(items.filter((i) => isSelectedItem(i, picked))).toHaveLength(1);
+    }
+    // The next time the sheet opens, the stored picture comes fourth.
+    expect(openSheetOrder({ kind: "photo", id: "old" })(photos)[3]?.key).toBe("photo:old");
+  });
+
+  it("while open, a removed photo leaves its place and an added one comes after the presets", () => {
+    const opened = { kind: "preset", id: presetIds()[5] as string } as const;
+    const order = openSheetOrder(opened);
+    const before = order(photos).map((i) => i.key);
+    expect(before[3]).toBe(`builtin:${opened.id}`);
+    const removed = order([{ id: "old", addedAt: 1 }]).map((i) => i.key);
+    expect(removed).toEqual(before.filter((k) => k !== "photo:new"));
+    const added = order([{ id: "newest", addedAt: 3 }, ...photos]).map((i) => i.key);
+    const lastPreset = added.lastIndexOf(added.filter((k) => k.startsWith("builtin:")).at(-1) as string);
+    expect(added[3]).toBe(`builtin:${opened.id}`);
+    expect(added[lastPreset + 1]).toBe("photo:newest");
+    expect(added.filter((k) => k !== "photo:newest")).toEqual(before);
+  });
+
+  it("exactly one tile is selected", () => {
+    const items = pickerItems({ kind: "preset", id: "beach" }, []);
+    expect(items.filter((i) => isSelectedItem(i, { kind: "preset", id: "beach" }))).toHaveLength(1);
     expect(items.filter((i) => isSelectedItem(i, { kind: "none" }))).toHaveLength(1);
   });
 
-  it("arrow keys move along it, mirrored right to left", () => {
-    expect(nextStripIndex(0, "ArrowRight", 5)).toBe(1);
-    expect(nextStripIndex(4, "ArrowRight", 5)).toBe(4);
-    expect(nextStripIndex(0, "ArrowLeft", 5)).toBe(0);
-    expect(nextStripIndex(2, "ArrowLeft", 5, true)).toBe(3);
-    expect(nextStripIndex(2, "End", 5)).toBe(4);
-    expect(nextStripIndex(2, "Home", 5)).toBe(0);
-    expect(nextStripIndex(2, "Enter", 5)).toBeNull();
+  it("collapsed shows one row of six; More only when there is more", () => {
+    const rowLen = pickerRowLen();
+    expect(rowLen).toBe(6);
+    const items = pickerItems({ kind: "none" }, []);
+    expect(shownItems(items, false, rowLen)).toHaveLength(6);
+    expect(shownItems(items, true, rowLen)).toHaveLength(items.length);
+    expect(hasMore(items.length, rowLen)).toBe(true);
+    expect(hasMore(6, rowLen)).toBe(false);
+  });
+
+  it("without the core, the three fixed tiles and Add photo, six to a row", () => {
+    const failing = (): string[] => {
+      throw new Error("not loaded");
+    };
+    expect(pickerItems({ kind: "none" }, photos, true, failing).map((i) => i.key)).toEqual([
+      "none",
+      "blur",
+      "strong-blur",
+      "add-photo",
+    ]);
+    expect(pickerRowLen(() => {
+      throw new Error("not loaded");
+    })).toBe(FALLBACK_ROW_LEN);
+  });
+
+  it("arrow keys move in reading order and by a row, mirrored right to left", () => {
+    // 15 tiles, six to a row: rows 0-5, 6-11, 12-14.
+    expect(nextGridIndex(0, "ArrowRight", 15, 6)).toBe(1);
+    expect(nextGridIndex(5, "ArrowRight", 15, 6)).toBe(6);
+    expect(nextGridIndex(14, "ArrowRight", 15, 6)).toBe(14);
+    expect(nextGridIndex(0, "ArrowLeft", 15, 6)).toBe(0);
+    expect(nextGridIndex(2, "ArrowLeft", 15, 6, true)).toBe(3);
+    expect(nextGridIndex(2, "ArrowDown", 15, 6)).toBe(8);
+    expect(nextGridIndex(10, "ArrowDown", 15, 6)).toBe(14);
+    expect(nextGridIndex(13, "ArrowDown", 15, 6)).toBeNull();
+    expect(nextGridIndex(8, "ArrowUp", 15, 6)).toBe(2);
+    expect(nextGridIndex(2, "ArrowUp", 15, 6)).toBeNull();
+    expect(nextGridIndex(2, "End", 15, 6)).toBe(14);
+    expect(nextGridIndex(2, "Home", 15, 6)).toBe(0);
+    expect(nextGridIndex(2, "Enter", 15, 6)).toBeNull();
+    // The collapsed row: down goes nowhere.
+    expect(nextGridIndex(2, "ArrowDown", 6, 6)).toBeNull();
+  });
+});
+
+describe("phones offer no picture backgrounds (maintainer 2026-12-01)", () => {
+  it("a phone: the browser says so, or a finger on a screen under 600 px", () => {
+    // Chrome on an Android phone.
+    expect(isPhone({ uaMobile: true, coarsePointer: true, shortSidePx: 412 })).toBe(true);
+    // Safari on an iPhone (no userAgentData).
+    expect(isPhone({ uaMobile: null, coarsePointer: true, shortSidePx: 390 })).toBe(true);
+    // A phone asking for the desktop site still has a finger and a small screen.
+    expect(isPhone({ uaMobile: false, coarsePointer: true, shortSidePx: 390 })).toBe(true);
+    // Tablets: a finger on a bigger screen.
+    expect(isPhone({ uaMobile: false, coarsePointer: true, shortSidePx: 800 })).toBe(false);
+    expect(isPhone({ uaMobile: null, coarsePointer: true, shortSidePx: 744 })).toBe(false);
+    // A computer, the desktop app: a mouse or a trackpad.
+    expect(isPhone({ uaMobile: false, coarsePointer: false, shortSidePx: 900 })).toBe(false);
+    expect(isPhone({ uaMobile: null, coarsePointer: false, shortSidePx: 400 })).toBe(false);
+    expect(isPhone({ uaMobile: null, coarsePointer: true, shortSidePx: null })).toBe(false);
+    expect(backgroundPicturesAllowed({ uaMobile: null, coarsePointer: true, shortSidePx: 390 })).toBe(false);
+  });
+
+  it("on a phone the grid is None, Blur, Strong blur, nothing more", () => {
+    const items = pickerItems({ kind: "preset", id: "beach" }, [{ id: "p", addedAt: 1 }], false);
+    expect(items.map((i) => i.key)).toEqual(["none", "blur", "strong-blur"]);
+    expect(hasMore(items.length, pickerRowLen())).toBe(false);
+  });
+
+  it("on a phone a stored picture reads as Blur, and a picture cannot be set", () => {
+    resetBackgroundChoiceForTest();
+    setPicturesAllowedForTest(() => false);
+    const s = new MemoryStorage();
+    s.setItem(backgroundStorageKey("QUNDVA=="), "builtin:beach");
+    bindBackgroundChoiceAccount("QUNDVA==", s);
+    expect(backgroundChoice()).toEqual({ kind: "blur", strong: false });
+    // The stored value is left as it is.
+    expect(s.getItem(backgroundStorageKey("QUNDVA=="))).toBe("builtin:beach");
+    setBackgroundChoice({ kind: "photo", id: "abc" }, s);
+    expect(backgroundChoice()).toEqual({ kind: "blur", strong: false });
+    setBackgroundChoice({ kind: "blur", strong: true }, s);
+    expect(backgroundChoice()).toEqual({ kind: "blur", strong: true });
+    resetBackgroundChoiceForTest();
   });
 });
 

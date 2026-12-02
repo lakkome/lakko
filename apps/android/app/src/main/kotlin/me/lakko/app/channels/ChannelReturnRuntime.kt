@@ -9,6 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.lakko.app.contacts.sealFor
@@ -66,7 +67,13 @@ public object ChannelReturnRuntime {
 
     /** The mailbox kept a channel return. */
     public fun notifyHeld() {
-        _wakes.value = _wakes.value + 1
+        _wakes.update { it + 1 }
+    }
+
+    /** R3 (2026-11-30) — this device accepted a contact's sealed reset: the
+     *  returns it owes that person go now, not at the next 60 s pass. */
+    public fun notifyResetAccepted() {
+        _wakes.update { it + 1 }
     }
 
     private val mutex = Mutex()
@@ -260,7 +267,7 @@ public object ChannelReturnRuntime {
         val dest = me.lakko.app.reach.ReachManager.get(context).continuityDestFor(newKey) ?: return false
         val invitation: ByteArray = when (r.role) {
             ChannelReturnRoleName.SUBSCRIBER ->
-                ChannelInviteLinks.mintFull(context, state, client, handle, public = handle.sharedListed, oneUse = true).card
+                ChannelInviteLinks.mintFull(context, state, client, handle, public = handle.sharedListed, oneUse = true, card = true).card
                     ?: return false
             // A one-use publisher invitation, recorded so the request it
             // brings is approved without asking (the owner's "Add publisher").
@@ -270,12 +277,13 @@ public object ChannelReturnRuntime {
         val held = HashMap<UInt, ByteArray>(state.subscribedSeeds(handle.id))
         for ((epoch, seed) in state.heldEpochSeeds(handle.id)) held.putIfAbsent(epoch, seed)
         val seeds = newestSeeds(held.map { HeldSeed(it.key, it.value) })
-        // ADR-0101 section 8 - the newest profile this device holds for the
-        // person, verbatim (signed by their previous key).
-        val retired = contacts.supersededKeys().filter { it.value == r.accountIdB64 }.keys.sorted()
-        val profile = me.lakko.app.profile.newestHeldEnvelope(retired) {
+        // ADR-0101 section 8 - the profile this device holds for the person
+        // under their most recently retired key, verbatim (signed by their
+        // previous key; G2, 2026-11-29: retirement order, not the stamp).
+        val retired = contacts.supersededKeys().filter { it.value == r.accountIdB64 }.keys.toList()
+        val profile = me.lakko.app.profile.carriedHeldEnvelope(retired, {
             me.lakko.app.profile.ProfileDirectory.get(context).heldEnvelopeOf(it)
-        }
+        })
         val envelope = uniffi.lakko_ffi_uniffi.composeChannelReturnEnvelope(
             FfiChannelReturn(
                 channelId = ChannelsComposer.channelIdFromHex(handle.id),
@@ -415,6 +423,8 @@ public object ChannelReturnRuntime {
             }
             ChannelReturnAction.ADD_SEEDS -> {
                 addSeeds()
+                // F2 (2026-11-29) — a card under the current key, at once.
+                if (role == ChannelReturnRoleName.SUBSCRIBER) ChannelMemberCards.uploadReaderCardSoon(context, state, client, idHex)
                 RecoveryOutcome.OWNED
             }
             ChannelReturnAction.SUBSCRIBE -> {
@@ -430,6 +440,9 @@ public object ChannelReturnRuntime {
                     return RecoveryOutcome.RETRY
                 }
                 addSeeds()
+                // F2 (2026-11-29) — the card goes now, sealed under the
+                // carried seed, so a later reset finds a card under this key.
+                ChannelMemberCards.uploadReaderCardSoon(context, state, client, idHex)
                 RecoveryOutcome.OWNED
             }
             ChannelReturnAction.ACCEPT_PUBLISHER -> {

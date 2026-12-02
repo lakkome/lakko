@@ -192,6 +192,8 @@ How the counts were taken:
 | `key` | Recovery phrase | `key` (8) | `Filled.Key@phrase` (4), `AutoMirrored.Filled.Notes` (2) | `key` (~7) |
 | `lock` | Password | `lock` (1) | `Filled.Password@password` (1) | `lock` (~13) |
 | `lock-fill` | End-to-end encrypted call; recording lock | `lock.fill` (5) | `Filled.Lock` (4) | none |
+| `face-id` | Passkey row named Face ID or Face unlock on the protect step (2026-11-30) | `faceid` (1) | none | none |
+| `fingerprint` | Passkey row named Touch ID or Fingerprint on the protect step (2026-11-30) | `touchid` (1) | none | none |
 | `lock-slash-fill` | Call not end-to-end encrypted | `lock.slash.fill` (1) | none | none |
 | `lock-rotation` | Authenticator code | `lock.rotation` (2) | `Filled.Password@totp` (2) | none |
 | `lock-shield` | Protection status | `lock.shield` (1) | `Filled.Shield@protection` (2) | none |

@@ -153,23 +153,26 @@ struct LanguageButton: View {
         .accessibilityLabel(l10n.t("auth.language.button"))
         .accessibilityValue(l10n.ownName(of: l10n.language))
         .sheet(isPresented: $presented) {
-            NavigationStack {
-                LanguageScreen()
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                presented = false
-                            } label: {
-                                LkIconView(.xmark, size: 24)
+            Group {
+                NavigationStack {
+                    LanguageScreen()
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    presented = false
+                                } label: {
+                                    LkIconView(.xmark, size: 24)
+                                }
+                                .accessibilityLabel(l10n.t("common.close"))
                             }
-                            .accessibilityLabel(l10n.t("common.close"))
                         }
-                    }
+                }
+                // A sheet is its own presentation; carry the language in.
+                .environment(\.locale, l10n.locale)
+                .environment(\.layoutDirection, l10n.layoutDirection)
+                .presentationDragIndicator(.visible)
             }
-            // A sheet is its own presentation; carry the language in.
-            .environment(\.locale, l10n.locale)
-            .environment(\.layoutDirection, l10n.layoutDirection)
-            .presentationDragIndicator(.visible)
+            .lakkoSheetWidth()
         }
     }
 }

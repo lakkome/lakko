@@ -548,10 +548,11 @@ final class ChannelConversationModel: ObservableObject {
             let ticket = try signer.sealTicket(
                 admissionPublicKey: admissionPublicKey, admissionVersion: admissionVersion,
                 channelId: id, subscriberPk: keys.publicKey)
-            let proof = try signer.signProof(channelId: id, subscriberPk: keys.publicKey)
+            // A fresh proof per attempt (a proof's nonce is single use).
             _ = try await client.subscribePrivate(
                 channelIdHex: channelId, subscriberPubkeyHex: ChannelsComposer.bytesToHex(keys.publicKey),
-                inviteProof: proof, sealedTicket: ticket)
+                inviteProof: { try signer.signProof(channelId: id, subscriberPk: keys.publicKey) },
+                sealedTicket: ticket)
         } catch let token as AnonTokenUnavailable {
             access = .failed(AnonTokenUnavailable.isQuotaExhausted(token)
                 ? .key("tokens.subscribe_allowance_used") : .key("channels.subscribe.error.network"))

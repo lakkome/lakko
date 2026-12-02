@@ -18,6 +18,15 @@ final class PendingContactsTests: XCTestCase {
             username: username, addedAtMs: at, linkId: Data(repeating: 7, count: 16))
     }
 
+    /// 2026-11-29 — the link list drops a link the ledger says is spent or
+    /// gone, and keeps one it could not ask about.
+    func testTheLinkListDropsALinkTheLedgerSaysIsSpent() {
+        XCTAssertTrue(LedgerLinkAnswer.keeps(.live))
+        XCTAssertTrue(LedgerLinkAnswer.keeps(.unknown))
+        XCTAssertFalse(LedgerLinkAnswer.keeps(.usedUp))
+        XCTAssertFalse(LedgerLinkAnswer.keeps(.gone))
+    }
+
     func testAPersonAddedThroughTheirLinkIsHeldByKeyOrAccountId() {
         let invited = [contact("aa", key: 1)]
         XCTAssertTrue(PendingContacts.holds(

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 import CoreGraphics
+import CryptoKit
+import ImageIO
 import CoreVideo
 import LakkoCore
 import WebRTC
@@ -72,6 +74,17 @@ private final class RecordingSource: NSObject, RTCVideoCapturerDelegate {
 /// ADR-0089 section 3: while a background is selected, a frame the background
 /// was not applied to never reaches a camera source, whatever goes wrong.
 final class CameraBackgroundTests: XCTestCase {
+
+    /// A small picture, for an effect that needs one.
+    static func anyPicture() -> CGImage {
+        let context = CGContext(
+            data: nil, width: 16, height: 9, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        context.setFillColor(CGColor(red: 0.5, green: 0.3, blue: 0.1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 16, height: 9))
+        return context.makeImage()!
+    }
 
     static func makeFrame() -> RTCVideoFrame {
         var buffer: CVPixelBuffer?
@@ -160,7 +173,7 @@ final class CameraBackgroundTests: XCTestCase {
 
     func testAModelThatNeverProducesAMaskSendsNothing() {
         let (rig, failures) = rig(FakeSegmenter(frame: .starting, run: .failed))
-        rig.stage.setEffect(.builtin(id: "dawn"))
+        rig.stage.setEffect(.preset(id: "office", image: Self.anyPicture()))
         let raw = feed(rig, 20)
         assertNoRawFrameReached(rig, raw: raw)
         XCTAssertTrue(rig.main.frames.isEmpty)
@@ -303,8 +316,9 @@ final class CameraBackgroundPipelineTests: XCTestCase {
         let state = segmenter.run(bgra: input, nowMs: start + 10, mask: &mask)
         XCTAssertEqual(state, .working)
 
+        let lake = try XCTUnwrap(BackgroundPresets.image(id: "lake"))
         for effect in [BackgroundEffect.blur(strong: false), .blur(strong: true),
-                       .builtin(id: "night")] {
+                       .preset(id: "lake", image: lake)] {
             let out = try XCTUnwrap(compositor.composite(frame, mask: mask, effect: effect))
             XCTAssertEqual(out.rotation, ._0)
             XCTAssertEqual(out.width, 720)
@@ -409,11 +423,202 @@ final class CameraBackgroundStoreTests: XCTestCase {
     func testAStoredPhotoIsApplied() throws {
         let store = BackgroundPhotoStore(root: root)
         let photo = try store.add(picture(), accountIdB64: account, selectedId: nil)
-        let effect = BackgroundResolution.effect(stored: "photo:\(photo.id)") {
+        let effect = BackgroundResolution.effect(
+            stored: "photo:\(photo.id)", picturesAllowed: true
+        ) {
             store.load(id: $0, accountIdB64: self.account)
         }
         XCTAssertEqual(effect.key, "photo:\(photo.id)")
         XCTAssertTrue(backgroundIsPhotoId(id: photo.id))
+    }
+
+    func testAPresetIsAppliedFromTheBundle() {
+        let effect = BackgroundResolution.effect(
+            stored: "builtin:beach", picturesAllowed: true) { _ in nil }
+        XCTAssertEqual(effect.key, "builtin:beach")
+        guard case .preset(let id, let image) = effect else {
+            return XCTFail("a preset resolves to its picture")
+        }
+        XCTAssertEqual(id, "beach")
+        XCTAssertEqual(image.width, 1672)
+        XCTAssertEqual(image.height, 941)
+    }
+
+    /// The code-drawn built-ins of before 2026-12-01 are gone: a stored
+    /// choice naming one hides the room (UX section 5).
+    func testARemovedBuiltinReadsAsBlur() {
+        for old in ["dawn", "morning", "meadow", "harbor", "dusk", "night"] {
+            let effect = BackgroundResolution.effect(
+                stored: "builtin:\(old)", picturesAllowed: true) { _ in nil }
+            XCTAssertEqual(effect.key, "blur", old)
+        }
+    }
+
+    func testAPresetWhosePictureIsMissingHidesTheRoom() {
+        let effect = BackgroundResolution.effect(
+            stored: "builtin:forest", picturesAllowed: true,
+            loadPreset: { _ in nil }, loadPhoto: { _ in nil })
+        XCTAssertEqual(effect.key, "blur")
+    }
+
+    /// Every preset the core names ships in the bundle, the picture and its
+    /// tile, at the sizes UX section 5 gives.
+    func testEveryPresetIsBundled() throws {
+        let ids = backgroundPresetIds()
+        XCTAssertEqual(ids.count, 12)
+        for id in ids {
+            let full = try XCTUnwrap(BackgroundPresets.image(id: id), id)
+            XCTAssertEqual(full.width, 1672, id)
+            XCTAssertEqual(full.height, 941, id)
+            let thumb = try XCTUnwrap(BackgroundPresets.thumbnail(id: id), id)
+            XCTAssertEqual(thumb.width, 320, id)
+            XCTAssertEqual(thumb.height, 180, id)
+        }
+    }
+
+    /// UX section 2.1: a selected picture comes fourth; with a blur the
+    /// order is the usual one.
+    func testTheGridPutsASelectedPictureFourth() {
+        let photos = ["p2-b", "p1-a"]
+        let usual = backgroundPickerTiles(selected: "blur", ownPhotoIds: photos)
+        XCTAssertEqual(usual.map(\.kind).prefix(4), [.none, .blur, .strongBlur, .preset])
+        XCTAssertEqual(usual[3].id, backgroundPresetIds()[0])
+        XCTAssertEqual(usual.last?.kind, .addPhoto)
+        XCTAssertEqual(usual.count, 3 + 12 + photos.count + 1)
+
+        let preset = backgroundPickerTiles(selected: "builtin:lake", ownPhotoIds: photos)
+        XCTAssertEqual(preset[3], BackgroundTile(kind: .preset, id: "lake"))
+        let photo = backgroundPickerTiles(selected: "photo:p1-a", ownPhotoIds: photos)
+        XCTAssertEqual(photo[3], BackgroundTile(kind: .photo, id: "p1-a"))
+        XCTAssertEqual(Int(backgroundPickerRowLen()), 6)
+    }
+
+    /// Maintainer, 2026-12-01: picking a tile while the sheet is open moves
+    /// only the selection ring; the picked picture comes fourth next time.
+    func testPickingInTheOpenSheetDoesNotReorder() {
+        let photos = ["p2-b", "p1-a"]
+        let before = BackgroundPictures.openSheetTiles(
+            openedWith: "blur", ownPhotoIds: photos, allowed: true)
+        // The sheet keeps its opening choice whatever is picked in it.
+        for _ in ["builtin:lake", "photo:p1-a"] {
+            XCTAssertEqual(
+                BackgroundPictures.openSheetTiles(
+                    openedWith: "blur", ownPhotoIds: photos, allowed: true),
+                before)
+        }
+        let next = BackgroundPictures.openSheetTiles(
+            openedWith: "photo:p1-a", ownPhotoIds: photos, allowed: true)
+        XCTAssertEqual(next[3], BackgroundTile(kind: .photo, id: "p1-a"))
+    }
+
+    /// While open, a removed photo leaves its place and an added one comes
+    /// right after the presets; a picture selected at opening stays fourth.
+    func testPhotosAddedOrRemovedInTheOpenSheet() {
+        let photos = ["p2-b", "p1-a"]
+        let before = BackgroundPictures.openSheetTiles(
+            openedWith: "builtin:lake", ownPhotoIds: photos, allowed: true)
+        XCTAssertEqual(before[3], BackgroundTile(kind: .preset, id: "lake"))
+        let removed = BackgroundPictures.openSheetTiles(
+            openedWith: "builtin:lake", ownPhotoIds: ["p1-a"], allowed: true)
+        XCTAssertEqual(removed, before.filter { $0 != BackgroundTile(kind: .photo, id: "p2-b") })
+        let added = BackgroundPictures.openSheetTiles(
+            openedWith: "builtin:lake", ownPhotoIds: ["p3-c"] + photos, allowed: true)
+        let newTile = BackgroundTile(kind: .photo, id: "p3-c")
+        XCTAssertEqual(added[3], BackgroundTile(kind: .preset, id: "lake"))
+        let lastPreset = added.lastIndex { $0.kind == .preset } ?? -1
+        XCTAssertEqual(added[lastPreset + 1], newTile)
+        XCTAssertEqual(added.filter { $0 != newTile }, before)
+    }
+
+    /// `call-backgrounds.md` section 2.4 (amended 2026-12-01): pictures
+    /// follow the window's wide rule, not the device. A large phone held
+    /// sideways is regular wide but compact tall, so it stays without
+    /// pictures; an iPad (and the iPhone Duo's inner screen) offers them.
+    func testOnlyAWideWindowOffersPictures() {
+        XCTAssertTrue(BackgroundPictures.allowed(wide: true))
+        XCTAssertFalse(BackgroundPictures.allowed(wide: false))
+        XCTAssertTrue(BackgroundPictures.allowed(
+            wide: WindowLayout.isWide(horizontal: .regular, vertical: .regular)))
+        XCTAssertFalse(BackgroundPictures.allowed(
+            wide: WindowLayout.isWide(horizontal: .regular, vertical: .compact)))
+        XCTAssertFalse(BackgroundPictures.allowed(
+            wide: WindowLayout.isWide(horizontal: .compact, vertical: .regular)))
+    }
+
+    /// The window turning narrow during a call reads a stored picture as
+    /// `Blur` at once; widening brings the picture back. The stored choice is
+    /// never rewritten.
+    @MainActor
+    func testTheWindowWidthDecidesWhatAStoredPictureReadsAs() {
+        let before = BackgroundPictures.allowed
+        defer { CameraBackground.shared.windowWidthChanged(wide: before) }
+        CameraBackground.shared.windowWidthChanged(wide: true)
+        XCTAssertTrue(CameraBackground.shared.picturesAllowed)
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "builtin:beach") { _ in nil }.key, "builtin:beach")
+        CameraBackground.shared.windowWidthChanged(wide: false)
+        XCTAssertFalse(CameraBackground.shared.picturesAllowed)
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "builtin:beach") { _ in nil }.key, "blur")
+        CameraBackground.shared.windowWidthChanged(wide: true)
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "builtin:beach") { _ in nil }.key, "builtin:beach")
+    }
+
+    func testWithoutPicturesTheGridIsTheThreeFixedTiles() {
+        for selected in ["none", "blur", "builtin:lake", "photo:p1-a"] {
+            let tiles = BackgroundPictures.tiles(
+                selected: selected, ownPhotoIds: ["p1-a"], allowed: false)
+            XCTAssertEqual(tiles.map(\.kind), [.none, .blur, .strongBlur], selected)
+        }
+        let full = BackgroundPictures.tiles(
+            selected: "blur", ownPhotoIds: ["p1-a"], allowed: true)
+        XCTAssertEqual(full.count, 3 + 12 + 1 + 1)
+    }
+
+    /// Without pictures a stored preset or own photo reads as `Blur`, so it
+    /// still hides the room, in the effect and in what the grid marks.
+    func testWithoutPicturesAStoredPictureReadsAsBlur() throws {
+        let store = BackgroundPhotoStore(root: root, sealer: .fixed(SymmetricKey(size: .bits256)))
+        let photo = try store.add(picture(), accountIdB64: account, selectedId: nil)
+        for stored in ["builtin:beach", "photo:\(photo.id)"] {
+            let effect = BackgroundResolution.effect(stored: stored, picturesAllowed: false) {
+                store.load(id: $0, accountIdB64: self.account)
+            }
+            XCTAssertEqual(effect.key, "blur", stored)
+            let choice = BackgroundPictures.effective(
+                backgroundChoiceFromStored(stored: stored), allowed: false)
+            XCTAssertEqual(choice.kind, .blur, stored)
+        }
+        XCTAssertEqual(
+            BackgroundResolution.effect(stored: "strong-blur", picturesAllowed: false) { _ in nil }.key,
+            "strong-blur")
+        XCTAssertEqual(
+            BackgroundPictures.effective(
+                backgroundChoiceFromStored(stored: "none"), allowed: false).kind,
+            BackgroundKind.none)
+    }
+
+    /// UX section 8: an own photo is sealed under the device key, never a
+    /// plain picture on disk, and does not open under another key.
+    func testAPhotoIsSealedOnDisk() throws {
+        let key = SymmetricKey(size: .bits256)
+        let store = BackgroundPhotoStore(root: root, sealer: .fixed(key))
+        let photo = try store.add(picture(), accountIdB64: account, selectedId: nil)
+        let files = try FileManager.default.contentsOfDirectory(
+            at: store.directory(accountIdB64: account), includingPropertiesForKeys: nil)
+        let sealed = try XCTUnwrap(files.first { $0.lastPathComponent == "\(photo.id).sealed" })
+        XCTAssertFalse(files.contains { $0.pathExtension == "jpg" }, "no plain picture")
+        let bytes = try Data(contentsOf: sealed)
+        XCTAssertNotEqual(Array(bytes.prefix(2)), [0xFF, 0xD8], "not a JPEG")
+        XCTAssertNil(CGImageSourceCreateWithData(bytes as CFData, nil).flatMap {
+            CGImageSourceCreateImageAtIndex($0, 0, nil)
+        })
+        XCTAssertNotNil(store.load(id: photo.id, accountIdB64: account))
+        XCTAssertNotNil(store.thumbnail(id: photo.id, accountIdB64: account))
+
+        let other = BackgroundPhotoStore(root: root, sealer: .fixed(SymmetricKey(size: .bits256)))
+        XCTAssertNil(other.load(id: photo.id, accountIdB64: account))
     }
 
     func testTheChoiceIsStoredPerAccount() {

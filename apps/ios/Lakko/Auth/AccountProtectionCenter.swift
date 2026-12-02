@@ -153,7 +153,7 @@ final class AccountProtectionCenter: ObservableObject {
 
     /// The rows of Settings > Account, or `nil` while nothing is known.
     var rows: ProtectionRows? {
-        status.map { ProtectionRows.decide($0, seals: seals) }
+        status.map { ProtectionRows.decide($0, seals: seals, phraseSavedHere: phraseSaved) }
     }
 
     /// Whether the account's phrase was saved: its published protection
@@ -370,7 +370,14 @@ final class AccountProtectionCenter: ObservableObject {
         factorStepRequired = false
         // A sign-up's landing can run before the account's first directory
         // row exists: the account's protection is looked at again here.
-        Task { [weak self] in await self?.readSeals(.landing) }
+        // Then the once-per-device dialog of 19.1d is decided by its normal
+        // rule: the step offers no phrase (2026-11-29, maintainer), the
+        // dialog does. While the step was up it was held back.
+        evaluateLanding()
+        Task { [weak self] in
+            await self?.readSeals(.landing)
+            self?.evaluateLanding()
+        }
     }
 
     /// An enrolment finished on this device for `address` (normalised): the

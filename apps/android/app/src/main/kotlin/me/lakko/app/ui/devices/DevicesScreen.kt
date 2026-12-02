@@ -1781,6 +1781,7 @@ internal fun RotatedPhraseScreen(
             dismissOnClickOutside = false,
         ),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
             val words = phrase
             if (withheld) {
@@ -1836,6 +1837,7 @@ internal fun RotatedPhraseScreen(
                     Text(t("common.loading"))
                 }
             }
+        }
         }
     }
 }

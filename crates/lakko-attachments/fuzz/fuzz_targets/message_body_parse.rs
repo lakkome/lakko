@@ -30,13 +30,17 @@
 //! fields and the vote / close / tick / add-item ops are decoded strictly;
 //! `fuzz_api::content_within_bounds` asserts that every one that survives
 //! parse re-composes and parses back to the same body.
+//!
+//! ADR-0032 (amendment of 2026-12-01): the `call_ended` op survives only
+//! with an 8-character call link id, and re-composes to the same id
+//! (`fuzz_api::call_ended_within_bounds`).
 
 #![no_main]
 
 use lakko_attachments::fuzz_api::{
-    channel_invite_within_bounds, content_within_bounds, forward_within_bounds,
-    media_metadata_within_bounds, parse_message_body, reaction_within_bounds, reply_within_bounds,
-    resend_within_bounds,
+    call_ended_within_bounds, channel_invite_within_bounds, content_within_bounds,
+    forward_within_bounds, media_metadata_within_bounds, parse_message_body,
+    reaction_within_bounds, reply_within_bounds, resend_within_bounds,
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -62,4 +66,6 @@ fuzz_target!(|data: &[u8]| {
     assert!(reaction_within_bounds(data));
     // ADR-0092: a new content kind or op that survives parse is canonical.
     assert!(content_within_bounds(data));
+    // ADR-0032 (2026-12-01): a call-ended op names a call link id only.
+    assert!(call_ended_within_bounds(data));
 });

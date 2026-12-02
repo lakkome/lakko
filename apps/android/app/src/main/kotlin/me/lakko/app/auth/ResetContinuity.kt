@@ -82,6 +82,29 @@ public fun acceptsChannelReturns(record: ResetContinuity?): Boolean = record?.se
 public fun announcementOwed(record: ResetContinuity?, nowMs: Long): Boolean =
     record != null && !record.announced && nowMs < record.expiresAtMs
 
+/** R4 (2026-11-30) — how long after its reset a device reads its continuity
+ *  mailbox and the history-answer rendezvous fast (chosen, not measured). */
+public const val RESET_FAST_WINDOW_MS: Long = 10L * 60L * 1_000L
+
+/** R4 — the fast cadence inside [RESET_FAST_WINDOW_MS] while the app is in
+ *  front (chosen, not measured). */
+public const val RESET_FAST_POLL_MS: Long = 5_000L
+
+/**
+ * R4 (2026-11-30) — whether [nowMs] is inside the first [RESET_FAST_WINDOW_MS]
+ * after this device's SEALED reset (the record's expiry minus the continuity
+ * window is the reset's signing time). Before it the reset device read its
+ * continuity mailbox once per 30 s long poll and the history answers at most
+ * once a minute; the returns its contacts send right after accepting the
+ * reset land within seconds now. An unsealed reset gets nothing back, so it
+ * reads at the normal cadence. A clock before the reset reads as outside.
+ */
+public fun resetFastWindowOpen(record: ResetContinuity?, nowMs: Long): Boolean {
+    if (record == null || !record.sealed) return false
+    val resetAtMs = record.expiresAtMs - RESET_CONTINUITY_WINDOW_MS
+    return nowMs >= resetAtMs && nowMs - resetAtMs < RESET_FAST_WINDOW_MS
+}
+
 /** Whether the continuity mailbox is read at [nowMs]. */
 public fun continuityMailboxReadable(expiresAtMs: Long?, nowMs: Long): Boolean =
     expiresAtMs != null && nowMs < expiresAtMs

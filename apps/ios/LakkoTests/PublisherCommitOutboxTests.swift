@@ -309,8 +309,9 @@ final class PublisherCommitOutboxTests: XCTestCase {
     }
 
     /// The storm seen on an iPhone: 172 entries of one channel, each refused
-    /// `401`, tried back to back. Now one request, then none until a reset.
-    func testAPileOfRefusedEntriesCostsOneRequestAndIsHeldUntilTheNextStart() async {
+    /// `401`, tried back to back. Now one request, then none for 30 minutes
+    /// or until a reset (2026-11-29: a refusal no longer lasts the process).
+    func testAPileOfRefusedEntriesCostsOneRequestAndIsHeldForThirtyMinutes() async {
         var now: Int64 = 1_000_000
         let retry = PublisherCommitRetry(clock: { now })
         let channel = String(repeating: "11", count: 16)
@@ -322,12 +323,18 @@ final class PublisherCommitOutboxTests: XCTestCase {
         }
         XCTAssertEqual(calls, 1)
         XCTAssertEqual(retry.hold(accountIdB64: "acct", channelIdHex: channel)?.refused, true)
-        // Held for the rest of the process, however long it runs.
-        now += 24 * 3_600_000
+        // Held for 30 minutes.
+        now += PublisherCommitHold.refusedHoldMs - 1
         await retry.replay(entries, accountIdB64: "acct") { _ in calls += 1 }
         XCTAssertEqual(calls, 1)
         XCTAssertFalse(retry.mayAttempt(accountIdB64: "acct", channelIdHex: channel))
-        // The next start (or a new binding) tries once more.
+        // Then it is tried once more.
+        now += 1
+        XCTAssertTrue(retry.mayAttempt(accountIdB64: "acct", channelIdHex: channel))
+        // A reset (the next start, a new binding, the foreground, the
+        // network back) ends the hold at once.
+        retry.noteFailure(accountIdB64: "acct", channelIdHex: channel, error: refusal)
+        XCTAssertFalse(retry.mayAttempt(accountIdB64: "acct", channelIdHex: channel))
         retry.reset()
         await retry.replay(entries, accountIdB64: "acct") { _ in calls += 1 }
         XCTAssertEqual(calls, 1 + entries.count)
@@ -377,6 +384,33 @@ final class PublisherCommitOutboxTests: XCTestCase {
         await retry.replay(entries, accountIdB64: "acct") { _ in calls += 1 }
         XCTAssertNil(retry.hold(accountIdB64: "acct", channelIdHex: channel))
         XCTAssertEqual(calls, 4)
+    }
+
+    func testASkipOfAHeldChannelLogsAtMostOncePerTenMinutes() {
+        XCTAssertTrue(HoldSkipLog.shouldLog(lastMs: nil, nowMs: 5))
+        XCTAssertFalse(HoldSkipLog.shouldLog(lastMs: 1_000, nowMs: 1_000 + HoldSkipLog.intervalMs - 1))
+        XCTAssertTrue(HoldSkipLog.shouldLog(lastMs: 1_000, nowMs: 1_000 + HoldSkipLog.intervalMs))
+        // A clock that went back logs.
+        XCTAssertTrue(HoldSkipLog.shouldLog(lastMs: 1_000, nowMs: 10))
+    }
+
+    /// A return to the foreground (after the background) and a return of
+    /// the network drop every refusal hold of the device.
+    func testTheForegroundAndTheNetworkClearTheRefusalHolds() {
+        let channel = String(repeating: "11", count: 16)
+        let account = "acct-holds"
+        PublisherCommitRetry.shared.noteFailure(accountIdB64: account, channelIdHex: channel, error: refusal)
+        SubscriberAdmission.retry.noteFailure(accountIdB64: account, channelIdHex: channel, error: refusal)
+        XCTAssertTrue(ChannelOwnerRepair.isRefused(accountIdB64: account, channelId: channel))
+        // Active without a background in between: nothing changes.
+        ChannelRefusalHolds.noteActive()
+        XCTAssertTrue(ChannelOwnerRepair.isRefused(accountIdB64: account, channelId: channel))
+        ChannelRefusalHolds.noteBackground()
+        ChannelRefusalHolds.noteActive()
+        XCTAssertFalse(ChannelOwnerRepair.isRefused(accountIdB64: account, channelId: channel))
+        SubscriberAdmission.retry.noteFailure(accountIdB64: account, channelIdHex: channel, error: refusal)
+        ChannelRefusalHolds.noteNetworkReturned()
+        XCTAssertTrue(SubscriberAdmission.retry.mayAttempt(accountIdB64: account, channelIdHex: channel))
     }
 
     func testNoRotationIsStagedWhileARecordedCommitOfTheChannelIsOwed() {

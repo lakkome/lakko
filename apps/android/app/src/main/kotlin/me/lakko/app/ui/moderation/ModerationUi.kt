@@ -278,7 +278,7 @@ private fun ReportSheet(
         runCatching { uniffi.lakko_ffi_uniffi.reportReasonCodes().map { it.toUByte() } }.getOrDefault(emptyList())
     }
 
-    ModalBottomSheet(
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), 
         onDismissRequest = { if (state.phase != ReportPhase.SENDING) onClose() },
         sheetState = sheetState,
     ) {
@@ -597,9 +597,7 @@ public fun BlockedPeopleScreen(contactsRepository: ContactsRepository, onBack: (
             TopAppBar(
                 title = { Text(t("block.list.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        me.lakko.app.ui.components.LkIcon(me.lakko.app.R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },
@@ -656,9 +654,7 @@ public fun YourReportsScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(t("report.list.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        me.lakko.app.ui.components.LkIcon(me.lakko.app.R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },

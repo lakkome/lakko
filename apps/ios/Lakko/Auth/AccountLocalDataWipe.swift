@@ -206,6 +206,7 @@ enum AccountLocalDataWipe {
             HistoryReturnStore(defaults: standard).clear(accountIdB64: accountIdB64)
             ResendOriginLog(defaults: standard).clear(accountIdB64: accountIdB64)
             HistoryServedStore(defaults: standard).clear(accountIdB64: accountIdB64)
+            ResetFilterHeadStore(defaults: standard).clear(accountIdB64: accountIdB64)
             ProfileCarriedStore(defaults: standard).clear(accountIdB64: accountIdB64)
         }
         step("predecessor-inbox-cursor") {

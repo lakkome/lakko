@@ -332,6 +332,57 @@ pub fn avatar_initials(name: String) -> String {
     lakko_ui_rules::initials::avatar_initials(&name)
 }
 
+/// The list column's width in the wide layout of `windowWidth` (whole points
+/// or dp), at most `max`: `clamp(240, window - 72 - 380, max)`, never below
+/// 240 even when the window is too narrow for both columns or `max` is below
+/// 240 (`docs/ux/navigation.md` 9.2). See
+/// [`lakko_ui_rules::split_layout::split_list_width`].
+#[uniffi::export]
+#[must_use]
+pub fn split_list_width(window_width: u32, max: u32) -> u32 {
+    lakko_ui_rules::split_layout::split_list_width(window_width, max)
+}
+
+/// Width of the navigation rail in the wide layout
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_rail_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_RAIL_WIDTH
+}
+
+/// The width the content column keeps while the list column can still give
+/// way (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_content_min_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_CONTENT_MIN_WIDTH
+}
+
+/// The narrowest the list column ever is (`docs/ux/navigation.md` 9.2).
+/// Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_list_min_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_LIST_MIN_WIDTH
+}
+
+/// The list column's width when there is room, for Chats and Contacts
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_list_max_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_LIST_MAX_WIDTH
+}
+
+/// The list column's width when there is room, for the Settings section list
+/// (`docs/ux/navigation.md` 9.2). Chosen.
+#[uniffi::export]
+#[must_use]
+pub fn split_settings_max_width() -> u32 {
+    lakko_ui_rules::split_layout::SPLIT_SETTINGS_MAX_WIDTH
+}
+
 /// The two flags of one ordered conversation row the archived split reads
 /// (`docs/ux/navigation.md` 2.2 step 3). See
 /// [`lakko_ui_rules::archived_section`].
@@ -2589,6 +2640,61 @@ pub fn photo_max_longest_side_px() -> u32 {
     lakko_ui_rules::attachment_menu::PHOTO_MAX_LONGEST_SIDE_PX
 }
 
+// ============================================================================
+// Call invitation card (docs/ux/call-links.md section 3.1, ADR-0032
+// amendment of 2026-12-01)
+// ============================================================================
+
+/// What a call invitation card in a chat shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CallLinkCard {
+    /// `Call invitation` with `Join`.
+    Live,
+    /// `Call ended at <time>`, the time of the earliest `call_ended` message
+    /// for this link in the chat; no `Join`.
+    Ended,
+    /// `Call link expired`, no time, no `Join`.
+    Expired,
+}
+
+/// What the card of a message sent at `cardSentAtMs` shows at `nowMs`,
+/// given the DS time of the EARLIEST `call_ended` message for the same link
+/// in this chat (`null` when none is held). Both message times are the DS
+/// rows' server times. An end message wins at any age; without one, a card
+/// at least the link lifetime old is expired.
+#[uniffi::export]
+#[must_use]
+pub const fn call_link_card(
+    card_sent_at_ms: u64,
+    earliest_end_at_ms: Option<u64>,
+    now_ms: u64,
+) -> CallLinkCard {
+    match lakko_ui_rules::call_link_card::call_link_card(
+        card_sent_at_ms,
+        earliest_end_at_ms,
+        now_ms,
+    ) {
+        lakko_ui_rules::call_link_card::CallLinkCard::Live => CallLinkCard::Live,
+        lakko_ui_rules::call_link_card::CallLinkCard::Ended => CallLinkCard::Ended,
+        lakko_ui_rules::call_link_card::CallLinkCard::Expired => CallLinkCard::Expired,
+    }
+}
+
+/// Fold one more `call_ended` row time into the earliest held for a link:
+/// the earliest message decides the time, the rest change nothing.
+#[uniffi::export]
+#[must_use]
+pub const fn earliest_call_end(held: Option<u64>, arrived_at_ms: u64) -> u64 {
+    lakko_ui_rules::call_link_card::earliest_call_end(held, arrived_at_ms)
+}
+
+/// How long a call link lives, in milliseconds (the `Expired` threshold).
+#[uniffi::export]
+#[must_use]
+pub const fn call_link_lifetime_ms() -> u64 {
+    lakko_ui_rules::call_link_card::call_link_lifetime_ms()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3185,6 +3291,16 @@ mod tests {
     }
 
     #[test]
+    fn the_split_list_width_crosses_the_boundary_intact() {
+        assert_eq!(split_list_width(1024, split_list_max_width()), 340);
+        assert_eq!(split_list_width(744, split_list_max_width()), 292);
+        assert_eq!(split_list_width(744, split_settings_max_width()), 280);
+        assert_eq!(split_list_width(600, split_list_max_width()), 240);
+        assert_eq!(split_list_width(2000, 0), split_list_min_width());
+        assert_eq!((split_rail_width(), split_content_min_width()), (72, 380));
+    }
+
+    #[test]
     fn the_speaking_rule_crosses_the_boundary_intact() {
         assert_eq!(
             (
@@ -3262,5 +3378,16 @@ mod tests {
         );
         let handle = suggest_handle("Book Club".into(), HandleKind::Group, false, 0);
         assert!(handle.starts_with("book_club"), "{handle}");
+    }
+
+    #[test]
+    fn the_call_link_card_rule_crosses_the_boundary() {
+        let t = 1_800_000_000_000_u64;
+        let life = call_link_lifetime_ms();
+        assert_eq!(call_link_card(t, None, t + 1), CallLinkCard::Live);
+        assert_eq!(call_link_card(t, Some(t + 9), t + 10), CallLinkCard::Ended);
+        assert_eq!(call_link_card(t, None, t + life), CallLinkCard::Expired);
+        assert_eq!(earliest_call_end(Some(5), 9), 5);
+        assert_eq!(earliest_call_end(None, 9), 9);
     }
 }

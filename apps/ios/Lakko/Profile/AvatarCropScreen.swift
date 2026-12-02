@@ -30,6 +30,9 @@ struct AvatarCropScreen: View {
 
     @ObservedObject private var l10n = Localization.shared
     @State private var geometry: AvatarCropGeometry?
+    /// The crop area's viewport as the geometry reader last measured it,
+    /// so a frame that loads after the reader laid out is fitted to it.
+    @State private var measuredViewport: CGFloat?
     @State private var dragStart: CGSize?
     @State private var pinchStart: CGFloat?
     @State private var shown: CGImage?
@@ -41,28 +44,16 @@ struct AvatarCropScreen: View {
     var body: some View {
         // The black ground fills the screen; the controls keep to the safe
         // area. Found on an iPhone Air: the bar was drawn under the clock and
-        // the Dynamic Island and `Use` took no tap. The bar's top inset is
-        // now read and applied explicitly, the bar is drawn above the crop
-        // area, and the crop area's gesture is confined to its own frame.
-        let insets = Self.windowSafeArea()
+        // the Dynamic Island and `Use` took no tap, because the whole content
+        // ignored the safe area. Only the black ground ignores it now, so the
+        // content keeps to this view's own safe area on every edge (a side
+        // inset included, which the window's top and bottom alone missed);
+        // the bar is drawn above the crop area, and the crop area's gesture
+        // is confined to its own frame.
         content()
-            .padding(.top, insets.top)
-            .padding(.bottom, insets.bottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black)
-            .ignoresSafeArea()
+            .background(Color.black.ignoresSafeArea())
             .task { await loadInitialFrame() }
-    }
-
-    /// The key window's safe-area insets: the cover lays itself out over the
-    /// whole screen and keeps its controls out of these by its own padding,
-    /// whatever the presenting view did with its safe area.
-    private static func windowSafeArea() -> UIEdgeInsets {
-        let window = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first { $0.isKeyWindow }
-        return window?.safeAreaInsets ?? UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
     }
 
     private func content() -> some View {
@@ -203,6 +194,7 @@ struct AvatarCropScreen: View {
     // MARK: - Set-up and Use
 
     private func setUp(viewport: CGFloat) {
+        measuredViewport = viewport
         guard let shown else { return }
         let old = geometry
         var next = AvatarCropGeometry(
@@ -231,8 +223,7 @@ struct AvatarCropScreen: View {
             }
         }
         // The viewport is known once the geometry reader laid out.
-        if geometry == nil, let shown {
-            let side = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height) - 32
+        if geometry == nil, let shown, let side = measuredViewport {
             geometry = AvatarCropGeometry(
                 imageWidth: CGFloat(shown.width), imageHeight: CGFloat(shown.height), viewport: side)
         }

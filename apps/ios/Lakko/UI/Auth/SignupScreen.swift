@@ -194,7 +194,9 @@ public struct SignupScreen: View {
 /// `Add an email`, `Use an authenticator app` or `Create a passkey`. Each
 /// runs its flow and returns here with its row marked done; `Continue` is
 /// the only way off the step and is enabled once one of the three is done.
-/// `Also save a recovery phrase` is an optional extra and returns here too.
+/// The recovery phrase is not on the step (2026-11-29, maintainer): the
+/// "Your chats depend on your password" dialog opens after `Continue` by its
+/// normal rule and offers it.
 /// The passkey row runs the existing passkey creation under sign-up's fresh
 /// grant; the keys are then stored for the passkey with nothing to choose,
 /// wherever the platform can carry them (UX `docs/ux/identity-recovery.md`
@@ -210,22 +212,12 @@ struct SignupProtectScreen: View {
         case protect
         case email
         case authenticator
-        case phrase
-        case passkey
-        /// The result line of the passkey step, then back to the step.
-        case result(UiText)
     }
 
     @State private var step: Step = .protect
-    @State private var busy = false
-    @State private var error: UiText?
-    /// The sheet of the passkey row was dismissed: one plain line under the
-    /// row, until the row is used again.
-    @State private var passkeyCancelled = false
-    /// UX 17.1 — the proof block of the passkey step, the same one Settings
-    /// > Passkeys draws. Absent while the proof of the signup finish is
-    /// live; on screen once the step sat open past its ten minutes.
-    @StateObject private var proof: FreshAuthProofModel
+    /// The passkey row (UX 19.1a, "Tapping a row"): the system sheet at
+    /// once, the password screen only without a live grant.
+    @StateObject private var passkey: ProtectPasskeyFlow
     @ObservedObject private var l10n = Localization.shared
 
     init(
@@ -238,8 +230,8 @@ struct SignupProtectScreen: View {
         self.center = center
         self.required = required
         self.onDone = onDone
-        self._proof = StateObject(
-            wrappedValue: FreshAuthProofModel(surface: .addPasskey, repository: authRepository))
+        self._passkey = StateObject(
+            wrappedValue: ProtectPasskeyFlow(authRepository: authRepository, center: center))
     }
 
     private var account: SessionAccount? {
@@ -247,31 +239,23 @@ struct SignupProtectScreen: View {
         return account
     }
 
-    /// Back to the step with the passkey row marked done.
-    private func passkeyDone() {
-        center.passkeyAdded()
-        step = .protect
-    }
-
     var body: some View {
         switch step {
         case .protect:
-            ProtectAccountScreen(
-                center: center,
-                hasUsername: account?.username.isEmpty == false,
-                onAddEmail: { step = .email },
-                onAddAuthenticator: { step = .authenticator },
-                onAddPasskey: {
-                    error = nil
-                    passkeyCancelled = false
-                    step = .passkey
-                },
-                onSavePhrase: { step = .phrase },
-                onLeave: onDone,
-                required: required,
-                passkeyNote: passkeyCancelled
-                    ? (text: l10n.t(SignupPasskeyStep.cancelledKey), isError: false) : nil
-            )
+            if passkey.asksPassword {
+                ProtectPasskeyPasswordScreen(flow: passkey, proof: passkey.proof)
+            } else {
+                ProtectAccountScreen(
+                    center: center,
+                    hasUsername: account?.username.isEmpty == false,
+                    onAddEmail: { step = .email },
+                    onAddAuthenticator: { step = .authenticator },
+                    onAddPasskey: passkey.rowTapped,
+                    onLeave: onDone,
+                    required: required,
+                    passkeyNote: passkey.note.map { (text: $0.text.text, isError: $0.isError) }
+                )
+            }
         case .email:
             // Sign-up counts as the proof: nothing more is asked here.
             VStack(spacing: 0) {
@@ -286,104 +270,159 @@ struct SignupProtectScreen: View {
                 authRepository: authRepository, atSignUp: true,
                 onSetUp: { center.authenticatorAdded() },
                 onClose: { step = .protect })
-        case .phrase:
-            // Saving a phrase changes no key (UX 19.5): the words the device
-            // holds are shown and confirmed, and the step is returned to.
-            VStack(spacing: 0) {
-                SavePhraseScreen(
-                    authRepository: authRepository, center: center,
-                    onDone: { step = .protect })
-                AuthLinkRow(title: l10n.t("common.back"), action: { step = .protect })
-                    .padding(.bottom, 16)
-            }
-            .background(Color.lakkoBackground.ignoresSafeArea())
-        case .passkey:
-            AuthScreen {
-                AuthTitle(
-                    title: l10n.t("protect.passkey.title"),
-                    subtitle: l10n.t("protect.passkey.body"))
-                FreshAuthBlock(model: proof, onSubmit: addPasskey)
-                if let error {
-                    AuthHint(text: error.text, isError: true)
-                }
-                AuthPrimaryButton(
-                    title: l10n.t("auth.signup.passkey.add"),
-                    busy: busy,
-                    busyTitle: l10n.t(
-                        SignupPasskeyStep.busyTitleKey(checkingProof: proof.layout.working)),
-                    disabled: !proof.layout.ready,
-                    action: addPasskey
-                )
-                AuthLinkRow(title: l10n.t("common.back"), disabled: busy, action: { step = .protect })
-            }
-            .task { await proof.opened() }
-            .onDisappear { proof.closed() }
-        case .result(let line):
-            AuthScreen {
-                AuthTitle(title: l10n.t("protect.passkey.title"))
-                AuthHint(text: line.text)
-                AuthPrimaryButton(title: l10n.t("protect.continue"), action: passkeyDone)
-            }
+        }
+    }
+}
+
+/// The passkey row of "Protect your account" (UX 19.1a, "Tapping a row"),
+/// on the step after sign-up and at a landing (19.1c). No screen of it says
+/// "passkey": the row runs the existing passkey creation (the system sheet)
+/// at once when a fresh-auth grant is live (a sign-up or a password sign-in
+/// in the last ten minutes), and otherwise first asks for the password on a
+/// screen titled by the row. Every outcome lands back on the step: the row
+/// `Done`, or one line under it.
+@MainActor
+final class ProtectPasskeyFlow: ObservableObject {
+    /// The proof of the password screen.
+    let proof: FreshAuthProofModel
+    @Published private(set) var busy = false
+    /// The password screen is up.
+    @Published private(set) var asksPassword = false
+    /// The line under the row, until the row is used again.
+    @Published private(set) var note: (text: UiText, isError: Bool)?
+
+    private let authRepository: AuthRepository
+    private let center: AccountProtectionCenter
+
+    init(authRepository: AuthRepository, center: AccountProtectionCenter) {
+        self.authRepository = authRepository
+        self.center = center
+        self.proof = FreshAuthProofModel(surface: .addPasskey, repository: authRepository)
+    }
+
+    /// The row the person tapped last: it names the password screen.
+    @Published private(set) var kind: PasskeyRowKind = .manager
+
+    func rowTapped(_ kind: PasskeyRowKind) {
+        guard !busy else { return }
+        self.kind = kind
+        note = nil
+        proof.refresh()
+        switch SignupPasskeyStep.onTap(proofLive: proof.proofLive) {
+        case .openSheet:
+            turnOn()
+        case .askPassword:
+            NSLog("[protect] no live fresh-auth grant, asking for the password")
+            asksPassword = true
         }
     }
 
-    private func addPasskey() {
+    /// Back from the password screen.
+    func back() {
+        guard !busy else { return }
+        asksPassword = false
+    }
+
+    /// `Continue` on the password screen: the password is checked, then the
+    /// system sheet opens. A failed check stays in the block.
+    func continueWithPassword() {
         guard !busy, proof.layout.ready else { return }
-        guard let account, let secrets = authRepository.identitySecrets else {
-            error = .key("common.error.session_not_ready")
+        busy = true
+        Task {
+            let proven = await proof.ensure()
+            busy = false
+            guard proven else { return }
+            turnOn()
+        }
+    }
+
+    private func land(_ line: (text: UiText, isError: Bool)?) {
+        note = line
+        asksPassword = false
+    }
+
+    private func turnOn() {
+        guard !busy else { return }
+        guard case .session(let account) = authRepository.state,
+              let secrets = authRepository.identitySecrets else {
+            land((.key("common.error.session_not_ready"), true))
+            return
+        }
+        guard let freshGrant = authRepository.liveFreshGrant() else {
+            // The grant ran out on the way: the password screen.
+            proof.proofExpired()
+            asksPassword = true
             return
         }
         busy = true
-        error = nil
+        let nickname = Localization.text("auth.signup.passkey.default_name")
         Task {
             defer { busy = false }
-            // The fresh-auth proof first: the proof of the signup finish is
-            // live here, and nothing is asked. Past its ten minutes the
-            // block is on screen and its password is checked now; a failure
-            // stays in the block.
-            guard await proof.ensure(), let freshGrant = authRepository.liveFreshGrant() else {
-                if proof.proofLive { proof.proofExpired() }
-                return
-            }
             let client = WebauthnClient()
-            // The proof may have rotated the session.
+            // A password check on the way may have rotated the session.
             client.setSessionToken(authRepository.identitySecrets?.sessionToken ?? secrets.sessionToken)
             do {
                 let added = try await PasskeyAdder.add(
                     client: client,
                     registration: WebauthnRegistration(),
                     userName: account.username,
-                    nickname: l10n.t("auth.signup.passkey.default_name"),
+                    nickname: nickname,
                     account: (accountIdBytes: secrets.accountId, accountIdB64: account.accountIdB64),
                     freshGrant: freshGrant,
                     presentationAnchor: currentPresentationAnchor()
                 )
-                // The passkey is added; its keys are stored with nothing to
-                // choose (UX 10.2 steps 2 and 3).
+                // The keys are stored for it with nothing to choose (UX 10.2
+                // steps 2 and 3).
                 let outcome = await PasskeyKeysEnrollment
                     .live(authRepository: authRepository, client: client)
                     .storeAfterAdd(added)
-                step = .result(outcome.message(nickname: added.nickname))
+                center.passkeyAdded()
+                land(SignupPasskeyStep.keysNoteKey(outcome)
+                    .map { (.key($0), false) })
             } catch {
-                switch SignupPasskeyStep.failure(error) {
-                case .stay:
-                    // The system sheet was dismissed: back on the step, one
-                    // plain line under the passkey row.
-                    passkeyCancelled = true
-                    step = .protect
+                let failure = SignupPasskeyStep.failure(error)
+                switch failure {
                 case .proofNeeded:
-                    // The proof ran out between the two calls: the block
-                    // appears, with no error styling. Nothing was added.
+                    // The grant ran out between the two calls: the password
+                    // screen, with no error styling. Nothing was added.
                     authRepository.dropFreshAuth()
                     proof.proofExpired()
-                case .alreadyExists:
-                    self.error = .key("settings.passkeys.error.already_exists")
-                case .error:
-                    NSLog("[signup] WARN adding a passkey failed")
-                    self.error = .key("auth.signup.passkey.error")
+                    asksPassword = true
+                case .stay, .alreadyExists, .error:
+                    if failure == .error { NSLog("[protect] WARN turning on the passkey row failed") }
+                    if let key = SignupPasskeyStep.noteKey(failure) {
+                        land((.key(key), failure != .stay))
+                    }
                 }
             }
         }
+    }
+}
+
+/// The password screen in front of the system sheet, shown only without a
+/// live fresh-auth grant: titled by the row, "Enter your password to turn
+/// on Face ID.", `Continue`.
+struct ProtectPasskeyPasswordScreen: View {
+    @ObservedObject var flow: ProtectPasskeyFlow
+    @ObservedObject var proof: FreshAuthProofModel
+    @ObservedObject private var l10n = Localization.shared
+
+    var body: some View {
+        let kind = flow.kind
+        AuthScreen {
+            AuthTitle(title: l10n.t(kind.titleKey), subtitle: l10n.t(kind.passwordKey))
+            FreshAuthBlock(model: proof, showsHelp: false, onSubmit: flow.continueWithPassword)
+            AuthPrimaryButton(
+                title: l10n.t("protect.continue"),
+                busy: flow.busy,
+                busyTitle: l10n.t("common.checking"),
+                disabled: !proof.layout.ready,
+                action: flow.continueWithPassword
+            )
+            AuthLinkRow(title: l10n.t("common.back"), disabled: flow.busy, action: flow.back)
+        }
+        .task { await proof.opened() }
+        .onDisappear { proof.closed() }
     }
 }
 
@@ -413,9 +452,41 @@ enum SignupPasskeyStep {
         return .error
     }
 
-    /// The button's working word: the password check of the proof block,
-    /// then the platform's passkey sheet.
-    static func busyTitleKey(checkingProof: Bool) -> String {
-        checkingProof ? "common.checking" : "recovery.passkey.waiting"
+    /// The line under the row after a failure, or `nil` for none.
+    static func noteKey(_ failure: Failure) -> String? {
+        switch failure {
+        case .stay: return cancelledKey
+        case .alreadyExists: return "protect.passkey.already"
+        case .error: return "protect.passkey.failed"
+        case .proofNeeded: return nil
+        }
+    }
+
+    /// The line under the row (still `Done`) when the passkey was made but
+    /// its keys were not stored and can be (the second system sheet closed,
+    /// another passkey answered it, the server or the network failed, no
+    /// phrase on this device): it signs in, but cannot bring back the chats
+    /// until fixed in Settings > Passkeys.
+    static func keysNoteKey(_ outcome: PasskeyKeysAddOutcome) -> String? {
+        switch outcome {
+        // Stored, or a passkey that cannot carry keys at all (nothing to
+        // fix): no line, as on web and Android.
+        case .stored, .noPrf: return nil
+        case .phraseMissing, .cancelled, .otherPasskey, .unavailable, .keysFailed:
+            return "protect.passkey.no_keys"
+        }
+    }
+
+    /// What tapping the row does (UX 19.1a, "Tapping a row").
+    enum Tap: Equatable {
+        /// The system sheet at once: a fresh-auth grant is live (sign-up,
+        /// or a password sign-in in the last ten minutes).
+        case openSheet
+        /// The password screen first.
+        case askPassword
+    }
+
+    static func onTap(proofLive: Bool) -> Tap {
+        proofLive ? .openSheet : .askPassword
     }
 }

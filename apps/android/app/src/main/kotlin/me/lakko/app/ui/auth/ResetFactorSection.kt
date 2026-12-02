@@ -295,6 +295,24 @@ public class ResetFactorController(private val repo: AuthRepository) {
         }
     }
 
+    /** A seal read is running (`Try again` under the unreadable line). */
+    public var rereading: Boolean by mutableStateOf(false)
+        private set
+
+    /** Brief 5: `Try again` under [SealPrediction.Unreadable] reads the
+     *  account's published protection again; the confirmed factor is kept
+     *  while it is valid. A factor that ran out opens the section again. */
+    public suspend fun retrySealRead() {
+        if (rereading) return
+        rereading = true
+        try {
+            val next = repo.retryResetSealRead()
+            if (next == null) reopen() else confirmed = next
+        } finally {
+            rereading = false
+        }
+    }
+
     /** The reset found the confirmation gone, or the server refused it: the
      *  section opens again, nothing else changes, no error. */
     public fun reopen() {
@@ -416,6 +434,16 @@ public fun ResetFactorSection(controller: ResetFactorController, modifier: Modif
                         },
                     )
                     controller.lines[FactorKind.Passkey]?.let { (text, error) -> RowLine(text, error) }
+                }
+                // Brief 5: not read, nothing predicted; the reset waits for a
+                // read that succeeds.
+                SealPrediction.Unreadable -> {
+                    Text(t(sealPredictionKey(confirmed.prediction)), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { scope.launch { controller.retrySealRead() } },
+                        enabled = !controller.rereading,
+                    ) { Text(t("common.try_again")) }
                 }
             }
             return@Column

@@ -182,16 +182,54 @@ class ChannelsPublisherProofTest {
     }
 
     @Test
-    fun `a known role is signed once and a refusal forgets it`() = runTest {
+    fun `a known role refused twice with fresh proofs forgets it`() = runTest {
         val seen = mutableListOf<Seen>()
         val roles = ChannelPublisherRoles().apply { remember("owner-key-hex", ChannelPublisherRole.OWNER) }
         val proofs = FakeProofs()
-        client(listOf(HttpStatusCode.Unauthorized to refused), seen, roles).use {
+        client(listOf(HttpStatusCode.Unauthorized to refused, HttpStatusCode.Unauthorized to refused), seen, roles).use {
             val error = expectApiError { it.publishPost(channelId, byteArrayOf(1), proofs) }
             assertEquals(PUBLISHER_REFUSED, error.code)
             assertEquals("channels.error.publisher_refused", channelsErrorCodeKey(error.code))
         }
-        assertEquals(1, seen.size)
+        assertEquals(2, seen.size)
+        // The second attempt carries a proof of its own (F4, 2026-11-29).
+        assertEquals(listOf("proof-1", "proof-2"), seen.map { it.ownerProof })
+        assertNull(roles["owner-key-hex"])
+    }
+
+    @Test
+    fun `one refusal is answered under a fresh proof and the role is kept`() = runTest {
+        val seen = mutableListOf<Seen>()
+        val roles = ChannelPublisherRoles().apply { remember("owner-key-hex", ChannelPublisherRole.OWNER) }
+        val proofs = FakeProofs()
+        val list = client(
+            listOf(HttpStatusCode.Unauthorized to refused, HttpStatusCode.OK to """{"subscribers":["aa"]}"""),
+            seen,
+            roles,
+        ).use { it.listSubscribersAsPublisher(channelId, proofs) }
+        assertEquals(listOf("aa"), list)
+        assertEquals(listOf("proof-1", "proof-2"), seen.map { it.ownerProof })
+        assertEquals(ChannelPublisherRole.OWNER, roles["owner-key-hex"])
+    }
+
+    @Test
+    fun `an unknown role refused under both keys tries one more round before it throws`() = runTest {
+        val seen = mutableListOf<Seen>()
+        val roles = ChannelPublisherRoles()
+        val proofs = FakeProofs()
+        client(List(4) { HttpStatusCode.Unauthorized to refused }, seen, roles).use {
+            val error = expectApiError { it.commitRotation(channelId, 4u, proofs) }
+            assertEquals(PUBLISHER_REFUSED, error.code)
+        }
+        assertEquals(
+            listOf(
+                ChannelPublisherRole.OWNER,
+                ChannelPublisherRole.COPUBLISHER,
+                ChannelPublisherRole.OWNER,
+                ChannelPublisherRole.COPUBLISHER,
+            ),
+            proofs.calls.map { it.role },
+        )
         assertNull(roles["owner-key-hex"])
     }
 

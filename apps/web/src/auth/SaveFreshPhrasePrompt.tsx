@@ -140,7 +140,16 @@ export default function SaveFreshPhrasePrompt(): JSX.Element {
       <Show
         when={!auth.freshPublishOwed()}
         fallback={
-          <>
+          <Show
+            when={!auth.freshPublishInFlight()}
+            fallback={
+              /* UX 15.1 / 15.4: the reset's own publish is still running;
+                 the "could not finish" form is only for one that failed. */
+              <p class="form-info" role="status" aria-live="polite">
+                {t("restore_identity.reset.resetting")}
+              </p>
+            }
+          >
             {/* ADR-0075 (alignment P): an account that is not phrase-protected
                 is told its keys changed and the change is finishing, with no
                 mention of words; it was never shown any. */}
@@ -172,7 +181,7 @@ export default function SaveFreshPhrasePrompt(): JSX.Element {
             <button type="button" class="ghost" disabled={retryBusy()} onClick={() => void auth.logout()}>
               {t("restore_identity.log_out")}
             </button>
-          </>
+          </Show>
         }
       >
       <Show

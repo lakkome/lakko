@@ -100,6 +100,8 @@ internal fun AddMembersScreen(
     val directory = remember(appContext) { ProfileDirectory.get(appContext) }
     val nameVersion by directory.version.collectAsStateWithLifecycle()
     val contactsState by contactsRepository.state.collectAsStateWithLifecycle()
+    // UX 16.11 - an account that started over is offered in no picker.
+    val startedOverKeys by contactsRepository.startedOverKeys.collectAsStateWithLifecycle()
     val members by viewModel.members.collectAsStateWithLifecycle()
     val pendingRequests by viewModel.pendingRequests.collectAsStateWithLifecycle()
     val requestedAddKeys by viewModel.requestedAddKeys.collectAsStateWithLifecycle()
@@ -131,8 +133,16 @@ internal fun AddMembersScreen(
             )
         }
     }
-    val contactRows = remember(candidates, memberKeys, waitingKeys, query) {
-        addContactRows(candidates, memberKeys, waitingKeys, ownKeyB64 = null, query = query, normalize = normalize)
+    val contactRows = remember(candidates, memberKeys, waitingKeys, query, startedOverKeys) {
+        addContactRows(
+            candidates,
+            memberKeys,
+            waitingKeys,
+            ownKeyB64 = null,
+            query = query,
+            normalize = normalize,
+            startedOverKeysB64 = startedOverKeys,
+        )
     }
     val networkView = session?.view?.collectAsState()?.value
     val shown = networkView?.shown?.takeIf { networkView.asks }

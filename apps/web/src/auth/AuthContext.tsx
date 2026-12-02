@@ -176,6 +176,7 @@ import {
   landingMayUpload,
   landingSignsOut,
   landingVerdict,
+  owedResetViewOf,
   type LandingVerdict,
 } from "./landing-rule";
 import { fetchDeviceAttestKey, pinnedDeviceAttestKey } from "./device-attest-key";
@@ -270,6 +271,7 @@ import {
   createResetGrantHolder,
   ResetFactorRefusedError,
   ResetFactorRequiredError,
+  SealUnreadableError,
   CODE_FACTOR_REFUSED,
   type ResetFactorKind,
 } from "./seal/reset-factor";
@@ -311,6 +313,7 @@ import {
   directoryCooldownSecs,
   directoryResetOutcome,
   isKeyResetOwed,
+  owedPublishRetryDelayMs,
   readKeyResetOwed,
   remainingKeyResetSteps,
   withDirectoryWait,
@@ -785,6 +788,12 @@ export interface AuthApi {
    *  again" instead of the words; `retryFreshPublish` repeats only the
    *  publishing steps and never resets again. */
   readonly freshPublishOwed: Accessor<boolean>;
+  /** `true` while the FIRST publish of a key reset runs, right after the
+   *  server step (UX 15.1: still "Resetting..."). The "could not finish"
+   *  form of 15.4 is for a publish that failed; drawn during the attempt it
+   *  flashed an error and "Try again" on every successful reset (seen on
+   *  iOS on the test stack, 2026-12-02; the same order here). */
+  readonly freshPublishInFlight: Accessor<boolean>;
   /** The stored reset is older than the client-side bound and this page
    *  has not seen an explicit sign-in: the phrase screen asks for one
    *  ("Sign in again to finish publishing your new keys."). */
@@ -2978,7 +2987,16 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
               keyGeneration: BigInt(current.key_generation),
             },
       ownKeyGeneration,
+      // ADR-0073 "publish owed" (walk of 2026-11-28): this device's own reset
+      // whose directory step has not landed is never read as a reset made
+      // elsewhere. The record is consulted BEFORE any block or wipe.
+      owedResetViewOf(readKeyResetOwed(plainStorage(), accountIdB64), canonical.signaturePublicKey),
     );
+    if (verdict === "publish-owed") {
+      // eslint-disable-next-line no-console
+      console.info("the directory still serves the keys from before this device's reset; its publish is owed");
+      return verdict;
+    }
     if (verdict === "superseded") {
       void signOutAfterKeyReset(accountIdB64);
       return verdict;
@@ -3714,13 +3732,36 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
       } catch (err) {
         // eslint-disable-next-line no-console
         console.warn(
-          "owed key-reset publish failed; it is retried at the next session start",
+          "owed key-reset publish failed; it is retried when the directory's wait ends and at the next session start",
           err instanceof Error ? err.name : "unknown",
         );
+        scheduleOwedPublishRetry(accountIdB64, accountIdBytes);
       } finally {
         seed.fill(0);
       }
     })();
+  }
+
+  /**
+   * UX 15.4 "Waiting for the directory" while the page is open, whatever is
+   * on screen (walk of 2026-11-28: after a reload nothing retried until the
+   * next session start). When the record names the directory's cool-down,
+   * the owed publish is tried again once it ends, with the seed of the
+   * session still signed in to the same account; a sign-out, another
+   * account or a finished publish drops the timer.
+   */
+  let owedPublishRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  function scheduleOwedPublishRetry(accountIdB64: string, accountIdBytes: Uint8Array): void {
+    const record = readKeyResetOwed(plainStorage(), accountIdB64);
+    const delay = owedPublishRetryDelayMs(record, Date.now());
+    if (delay === null) return;
+    if (owedPublishRetryTimer !== null) clearTimeout(owedPublishRetryTimer);
+    owedPublishRetryTimer = setTimeout(() => {
+      owedPublishRetryTimer = null;
+      const secrets = identitySecrets();
+      if (secrets === null || base64Encode(secrets.accountId) !== accountIdB64) return;
+      settleOwedKeyResetPublish(accountIdB64, accountIdBytes, secrets.accountIdentitySeed);
+    }, delay);
   }
 
   /** The person asked to finish publishing (the phrase screen, Settings):
@@ -6224,6 +6265,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
   // The "publish owed" facts of the parked fresh phrase, re-read from the
   // record on every access (the record moves as steps land).
   const [owedVersion, setOwedVersion] = createSignal(0);
+  const [freshPublishInFlight, setFreshPublishInFlight] = createSignal(false);
   const freshOwedRecord = (): KeyResetOwed | null => {
     owedVersion();
     const pending = pendingFreshPhrase();
@@ -6410,6 +6452,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
     // DeviceGroup journal (the attested reset). A failure leaves the
     // record for "Try again" and the next session start; the screen says
     // what happened.
+    setFreshPublishInFlight(true);
     try {
       await retryKeyResetPublish(
         ctx.accountIdB64,
@@ -6424,6 +6467,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
         err instanceof Error ? err.name : "unknown",
       );
     } finally {
+      setFreshPublishInFlight(false);
       setOwedVersion((v) => v + 1);
     }
   }
@@ -7228,6 +7272,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
     identitySecrets,
     freshPhrase: () => pendingFreshPhrase()?.phrase ?? null,
     freshPublishOwed: () => freshOwedRecord() !== null,
+    freshPublishInFlight,
     freshPublishWaitUntilMs: () => freshOwedRecord()?.waitUntilMs ?? null,
     freshPublishSignInNeeded: () => {
       const record = freshOwedRecord();
@@ -8997,8 +9042,19 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
       // unsealed and starts the account over (UX 15.1c told the person).
       let sealing: { readonly sealB64: string; readonly secret: SealSecret } | null;
       const heldSecrets = resetSealSecrets(pending.accountIdB64);
+      let seals: OpenedSeals | null;
       try {
-        const seals = await ownPublishedSeals(wasm, pending.accountIdBytes);
+        seals = await ownPublishedSeals(wasm, pending.accountIdBytes);
+      } catch {
+        // Brief of 2026-11-28 (seen on Android): the published protection
+        // could not be read. That is not "no announcement": the reset is
+        // refused here, before anything changed, and no unsealed reset is
+        // made in its place.
+        accountIdentitySeed.fill(0);
+        serverHalf.fill(0);
+        throw new SealUnreadableError();
+      }
+      try {
         const secret = chooseSealSecret(wasm, seals, heldSecrets);
         sealing =
           secret !== null && seals !== null && seals.keyGeneration === pending.session.keyGeneration

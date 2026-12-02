@@ -221,7 +221,12 @@ struct ChannelConversationScreen: View {
             }
             .onChange(of: onScreen) { _, _ in markNewestRead() }
             .onDisappear { media.chatHidden() }
-            .sheet(item: $picker) { request in pickerSheet(request) }
+            .sheet(item: $picker) { request in
+                Group {
+                    pickerSheet(request)
+                }
+                .lakkoSheetWidth()
+            }
             // ADR-0099 / UX 2.3 — `Unsubscribe`, when checked, goes with the
             // report.
             .reportSheet($reportRequest) { follow in
@@ -231,28 +236,34 @@ struct ChannelConversationScreen: View {
                 onEnded()
             }
             .sheet(item: $editing) { item in
-                EditMessageSheet(
-                    text: $editText,
-                    onCancel: { editing = nil },
-                    onSave: {
-                        let text = editText
-                        editing = nil
-                        Task { await model.edit(item, text: text) }
-                    })
+                Group {
+                    EditMessageSheet(
+                        text: $editText,
+                        onCancel: { editing = nil },
+                        onSave: {
+                            let text = editText
+                            editing = nil
+                            Task { await model.edit(item, text: text) }
+                        })
+                }
+                .lakkoSheetWidth()
             }
             .sheet(isPresented: Binding(
                 get: { previewImageData != nil }, set: { if !$0 { previewImageData = nil } }
             )) {
-                if let data = previewImageData, let image = UIImage(data: data) {
-                    NavigationStack {
-                        Image(uiImage: image).resizable().scaledToFit()
-                            .toolbar {
-                                ToolbarItem(placement: .topBarTrailing) {
-                                    Button(l10n.t("common.done")) { previewImageData = nil }
+                Group {
+                    if let data = previewImageData, let image = UIImage(data: data) {
+                        NavigationStack {
+                            Image(uiImage: image).resizable().scaledToFit()
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        Button(l10n.t("common.done")) { previewImageData = nil }
+                                    }
                                 }
-                            }
+                        }
                     }
                 }
+                .lakkoSheetWidth()
             }
             .lakkoDialog(
                 isPresented: $anonymousNote, title: l10n.t("channels.reactions.anonymous")
@@ -260,14 +271,17 @@ struct ChannelConversationScreen: View {
             // ADR-0092 / UX section 2 — the same menu as a conversation; in
             // a channel only the owner and publishers have a paperclip.
             .sheet(isPresented: $attachSheet, onDismiss: runPendingMenuItem) {
-                AttachmentMenuSheet(rows: attachmentMenu(
-                    kind: .channel, role: model.isPublisher ? .owner : .member,
-                    hasCamera: ContentDevice.hasCamera, hasLocation: ContentDevice.hasLocation,
-                    callHoldsCamera: false)
-                ) { item in
-                    pendingMenuItem = item
-                    attachSheet = false
+                Group {
+                    AttachmentMenuSheet(rows: attachmentMenu(
+                        kind: .channel, role: model.isPublisher ? .owner : .member,
+                        hasCamera: ContentDevice.hasCamera, hasLocation: ContentDevice.hasLocation,
+                        callHoldsCamera: false)
+                    ) { item in
+                        pendingMenuItem = item
+                        attachSheet = false
+                    }
                 }
+                .lakkoSheetWidth()
             }
             .fullScreenCover(item: $contentScreen) { request in channelContentScreen(request) }
             .background(Color.clear.fileImporter(
@@ -720,6 +734,7 @@ struct ChannelConversationScreen: View {
         .tint(Color.lakkoAccent)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
         .overlay(alignment: .top) { Rectangle().fill(Color.lakkoBorder).frame(height: 1) }
     }
@@ -737,6 +752,7 @@ struct ChannelConversationScreen: View {
             }
         }
         .padding(12)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
         .overlay(alignment: .top) { Rectangle().fill(Color.lakkoBorder).frame(height: 1) }
     }
@@ -786,6 +802,9 @@ struct ChannelConversationScreen: View {
             }
         }
         .padding(8)
+        // The send button keeps off the window's rounded corner (the chat
+        // composer's rule, ``lakkoClearOfWindowCorners(_:)``).
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
     }
 

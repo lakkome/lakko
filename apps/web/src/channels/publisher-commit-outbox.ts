@@ -425,9 +425,20 @@ export function publisherCommitBackoffMs(failures: number): number {
   return delay;
 }
 
+/** How long a refused channel waits before it is tried again (2026-11-29,
+ *  chosen, not measured). Before, a refusal held the channel until the next
+ *  start, so one refusal of a genuine owner (a proof that reached the service
+ *  late or twice, seen live on 2026-11-29) stopped subscriber admission for
+ *  the rest of the process with nothing shown. A refusal is noted only after
+ *  two `401`s under two fresh proofs (`sendWithFreshProof` in `./api`); the
+ *  holds are also cleared when the page comes back to the foreground and
+ *  when the network returns (`ChannelPublisherLoops.tsx`). */
+export const REFUSED_HOLD_MS = 30 * 60_000;
+
 /** One channel's hold after a failure. */
 export interface PublisherCommitHold {
-  /** A refusal: no try before the holds are reset (the next start). */
+  /** A refusal: no try for {@link REFUSED_HOLD_MS}, or until the holds are
+   *  reset (the foreground, the network back, a new session). */
   readonly refused: boolean;
   /** Consecutive failures, at least 1. */
   readonly failures: number;
@@ -438,32 +449,87 @@ export interface PublisherCommitHold {
 /** Whether a hold lets the channel be tried at `nowMs`. A clock that went
  *  back past the failure allows it. Pure. */
 export function holdAllows(hold: PublisherCommitHold, nowMs: number): boolean {
-  if (hold.refused) return false;
-  return nowMs >= hold.failedAtMs + publisherCommitBackoffMs(hold.failures) || nowMs < hold.failedAtMs;
+  const wait = hold.refused ? REFUSED_HOLD_MS : publisherCommitBackoffMs(hold.failures);
+  return nowMs >= hold.failedAtMs + wait || nowMs < hold.failedAtMs;
+}
+
+/** The words a log line uses for what follows a hold. */
+export function holdNextTryText(hold: PublisherCommitHold): string {
+  return hold.refused
+    ? `tried again in ${REFUSED_HOLD_MS / 60_000} minutes, or when the app comes back to the foreground or the network returns`
+    : `tried again in ${publisherCommitBackoffMs(hold.failures) / 1000} s`;
+}
+
+/** How often a pass that skips a held channel may say so (chosen). */
+export const HOLD_SKIP_LOG_INTERVAL_MS = 10 * 60_000;
+
+/**
+ * A rate-limited log of passes skipping a held channel (2026-11-29: the skip
+ * was silent, so a channel held for hours left no trace after its one
+ * failure line). At most one line per {@link HOLD_SKIP_LOG_INTERVAL_MS} per
+ * instance; the line names what was skipped and how many skips it covers,
+ * never a channel.
+ */
+export class HoldSkipLog {
+  private lastLoggedAtMs: number | null = null;
+  private skipped = 0;
+
+  constructor(
+    private readonly what: string,
+    private readonly clock: () => number = () => Date.now(),
+    private readonly log: (line: string) => void = (line) => {
+      // eslint-disable-next-line no-console
+      console.info(line);
+    },
+  ) {}
+
+  /** Note one skip of a channel held by `hold`. */
+  note(hold: PublisherCommitHold | undefined): void {
+    this.skipped += 1;
+    const now = this.clock();
+    if (this.lastLoggedAtMs !== null && now >= this.lastLoggedAtMs && now < this.lastLoggedAtMs + HOLD_SKIP_LOG_INTERVAL_MS) {
+      return;
+    }
+    this.lastLoggedAtMs = now;
+    const kind = hold?.refused === true ? "refused" : "failing";
+    this.log(`[channels] ${this.what} skipped a ${kind} channel while its hold lasts (${this.skipped} skip(s) since the last line)`);
+    this.skipped = 0;
+  }
 }
 
 /**
  * The per-channel holds of the recorded PublisherGroup commits, in memory
- * (the tab's life). A refusal holds the channel until {@link reset} (a reload,
- * a new account): the entries are KEPT, since their commit merged and is on
+ * (the tab's life). A refusal holds the channel for {@link REFUSED_HOLD_MS},
+ * or until {@link reset} (the foreground, the network back, a reload, a new
+ * account): the entries are KEPT, since their commit merged and is on
  * the journal, so the reseal (and an approve's Welcome) are still owed for
  * the channel to be consistent, and a refusal that clears (an owner handover
- * that landed, a fixed clock) lets the next start finish them. A transient
+ * that landed, a fixed clock) lets a later try finish them. A transient
  * failure waits {@link publisherCommitBackoffMs}. While a channel holds an
  * owed entry no new rotation of it is staged ({@link hasOwedPublisherCommit}).
  */
 export class PublisherCommitRetry {
   private readonly holds = new Map<string, PublisherCommitHold>();
+  private readonly skipLog: HoldSkipLog;
 
-  constructor(private readonly clock: () => number = () => Date.now()) {}
+  constructor(
+    private readonly clock: () => number = () => Date.now(),
+    what = "a publisher pass",
+  ) {
+    this.skipLog = new HoldSkipLog(what, clock);
+  }
 
   hold(channelIdHex: string): PublisherCommitHold | undefined {
     return this.holds.get(channelIdHex.toLowerCase());
   }
 
+  /** Whether the channel may be tried now. A held channel is skipped, and
+   *  the skip is logged, rate-limited, with no identifier. */
   mayAttempt(channelIdHex: string): boolean {
     const hold = this.hold(channelIdHex);
-    return hold === undefined || holdAllows(hold, this.clock());
+    if (hold === undefined || holdAllows(hold, this.clock())) return true;
+    this.skipLog.note(hold);
+    return false;
   }
 
   noteFailure(channelIdHex: string, err: unknown): PublisherCommitHold {
@@ -533,8 +599,8 @@ export class PublisherCommitRetry {
       // eslint-disable-next-line no-console
       console.warn(
         hold.refused
-          ? `G-50: a recorded PublisherGroup commit was refused by the channels service (${publisherCommitFailureLabel(failure)}); kept, not tried again until the next start`
-          : `G-50: a recorded PublisherGroup commit did not finish (${publisherCommitFailureLabel(failure)}); tried again in ${publisherCommitBackoffMs(hold.failures) / 1000} s`,
+          ? `G-50: a recorded PublisherGroup commit was refused by the channels service (${publisherCommitFailureLabel(failure)}); kept, ${holdNextTryText(hold)}`
+          : `G-50: a recorded PublisherGroup commit did not finish (${publisherCommitFailureLabel(failure)}); ${holdNextTryText(hold)}`,
       );
     }
   }

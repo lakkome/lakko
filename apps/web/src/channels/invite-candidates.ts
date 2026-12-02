@@ -13,15 +13,20 @@
  * (14.1: they can be invited and see `Open`).
  */
 import type { AcceptedContact } from "../contacts/local-store";
+import { pickerRowsWithoutStartedOver, type LeftBehindKeys } from "../contacts/started-over";
 
 /** `accepted` with every contact whose account key (current or an earlier
  *  one) is in `inChannelKeysB64` left out, in the order given. */
 export function channelInviteCandidates(
   accepted: readonly AcceptedContact[],
   inChannelKeysB64: ReadonlySet<string>,
+  /** UX 16.11 (2026-11-28): keys accounts left behind by an unsealed reset;
+   *  their rows are not offered (`offeredInPickers`). */
+  leftBehindKeysB64: LeftBehindKeys = new Set(),
 ): AcceptedContact[] {
-  if (inChannelKeysB64.size === 0) return [...accepted];
-  return accepted.filter((c) => {
+  const offered = pickerRowsWithoutStartedOver(accepted, (c) => c.signaturePubkeyB64, leftBehindKeysB64);
+  if (inChannelKeysB64.size === 0) return offered;
+  return offered.filter((c) => {
     if (inChannelKeysB64.has(c.signaturePubkeyB64)) return false;
     return !(c.previousSignaturePubkeysB64 ?? []).some((k) => inChannelKeysB64.has(k));
   });

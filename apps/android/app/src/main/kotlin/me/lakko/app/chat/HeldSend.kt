@@ -3,6 +3,8 @@
 
 package me.lakko.app.chat
 
+import kotlinx.coroutines.launch
+
 /*
  * ADR-0073 R.7 case 1 / UX 16.4 - the HELD send of a one-to-one whose other
  * person reset their keys.
@@ -151,3 +153,62 @@ public fun replyTargetForSend(replyTarget: Long?, composedInGroupHex: String?, s
  *  interval. */
 public fun identityCheckDue(lastCheckedAtMs: Long?, nowMs: Long, intervalMs: Long): Boolean =
     lastCheckedAtMs == null || nowMs - lastCheckedAtMs >= intervalMs
+
+/** R2 (2026-11-30) — how long a send into a one-to-one waits for the peer's
+ *  identity check before it goes ahead (as web and iOS). Chosen: long enough
+ *  for one directory fetch, short enough to be unnoticed. */
+public const val SEND_IDENTITY_CHECK_WAIT_MS: Long = 3_000L
+
+/**
+ * Run [block] in [scope] and wait for it at most [waitMs]. The work is not
+ * cancelled when the wait ends: its result still takes effect. Returns
+ * whether it finished within the wait. Never throws but for the caller's
+ * cancellation.
+ */
+public suspend fun boundedWait(
+    scope: kotlinx.coroutines.CoroutineScope,
+    waitMs: Long,
+    block: suspend () -> Unit,
+): Boolean {
+    val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+    scope.launch {
+        try {
+            block()
+        } catch (cause: kotlinx.coroutines.CancellationException) {
+            throw cause
+        } catch (_: Throwable) {
+            // The caller goes ahead either way.
+        } finally {
+            done.complete(Unit)
+        }
+    }
+    return kotlinx.coroutines.withTimeoutOrNull(waitMs) { done.await() } != null
+}
+
+/**
+ * R2 (2026-11-30) — whether the ADR-0050 re-admission arm runs the identity
+ * check of a roster account: only when this device holds no pin for it yet
+ * (the first observation). Every later re-check is the reset filter's
+ * (ADR-0078 section 7) and the lazy triggers', not a directory fetch per
+ * person per chat every 10 minutes.
+ */
+public fun armRunsIdentityCheck(pinHeld: Boolean): Boolean = !pinHeld
+
+/**
+ * R2 (2026-11-30) — the one before-send identity check every one-to-one send
+ * path runs (the composer's send, the outbox delivery of a waiting, retried
+ * or media message, a poll or checklist op): the peer's check, waited for at
+ * most [waitMs] and never cancelled ([boundedWait]). A group is let through
+ * at once. Returns whether the check finished within the wait.
+ */
+public class OneToOneSendCheck(
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val isOneToOne: (groupIdHex: String) -> Boolean,
+    private val waitMs: Long = SEND_IDENTITY_CHECK_WAIT_MS,
+    private val check: suspend (groupIdHex: String) -> Unit,
+) {
+    public suspend fun beforeSend(groupIdHex: String): Boolean {
+        if (!isOneToOne(groupIdHex)) return true
+        return boundedWait(scope, waitMs) { check(groupIdHex) }
+    }
+}

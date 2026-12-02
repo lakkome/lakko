@@ -280,6 +280,53 @@ extension ChatRepository {
         }
     }
 
+    // MARK: - R.2: opening a one-to-one, before a send
+
+    /// How long a send waits for the other person's identity check before
+    /// it goes ahead (web `SEND_IDENTITY_CHECK_WAIT_MS`). Chosen: long enough
+    /// for one directory fetch, short enough to be unnoticed.
+    static let sendIdentityCheckWaitMs: UInt64 = 3_000
+
+    /// ADR-0073 R.2 (2026-11-29, web `one-to-one-send-gate.ts`, Android
+    /// `runIdentityCheckOfPeer`) — put the other person of a one-to-one
+    /// through the identity check when the conversation is opened and before
+    /// a send, when the last such check is older than the re-admission
+    /// interval (or `force`). An accepted reset re-pins and starts the
+    /// conversation's move at once instead of up to ten minutes later.
+    /// Silent whatever it answers; a group is left to the re-admission arm.
+    func checkOneToOnePeerIdentityIfDue(groupIdHex: String, force: Bool = false) async {
+        guard isOneToOne(groupIdHex: groupIdHex) else { return }
+        let now = Self.nowMs()
+        guard force || HeldSend.identityCheckDue(
+            lastCheckedAtMs: peerIdentityCheckedAtMs[groupIdHex], nowMs: now,
+            intervalMs: DeviceReadmission.intervalMs)
+        else { return }
+        peerIdentityCheckedAtMs[groupIdHex] = now
+        await checkRosterIdentities(groupIdHex: groupIdHex)
+    }
+
+    /// ``checkOneToOnePeerIdentityIfDue(groupIdHex:force:)`` waited for at
+    /// most ``sendIdentityCheckWaitMs``; a later answer still takes effect.
+    func awaitPeerIdentityCheckBeforeSend(groupIdHex: String) async {
+        guard isOneToOne(groupIdHex: groupIdHex),
+              HeldSend.identityCheckDue(
+                lastCheckedAtMs: peerIdentityCheckedAtMs[groupIdHex], nowMs: Self.nowMs(),
+                intervalMs: DeviceReadmission.intervalMs)
+        else { return }
+        let once = PeerCheckWait()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            once.continuation = continuation
+            Task { @MainActor [weak self] in
+                await self?.checkOneToOnePeerIdentityIfDue(groupIdHex: groupIdHex)
+                once.finish()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: Self.sendIdentityCheckWaitMs * 1_000_000)
+                once.finish()
+            }
+        }
+    }
+
     /// Put every roster person whose account id this device knows (or was
     /// told) through the identity gate. Refusals, inconclusive checks and
     /// network failures change nothing.
@@ -350,7 +397,7 @@ extension ChatRepository {
     }
 
     /// One continuity pass over one group this device holds.
-    private func continueFor(oldGroupIdHex: String) async {
+    private func continueFor(oldGroupIdHex: String, afterImmediateRead: Bool = false) async {
         guard let record = groups[oldGroupIdHex], !continuityInFlight.contains(oldGroupIdHex) else {
             return
         }
@@ -359,9 +406,28 @@ extension ChatRepository {
         let port = RepositoryContinuityPort(repository: self)
         let step = await ContinuityRuntime.continueConversation(
             port: port, oldGroupIdB64: base64Encode(record.groupId))
-        if step != .nothing && step != .adopted {
+        // A settled build did nothing: not logged (2026-11-29).
+        if step != .nothing && step != .adopted && step != .settled {
             NSLog("ADR-0073 continuity: \(step)")
         }
+        // R3 (2026-11-30) — a claim just posted is judged once this device
+        // has read the old journal up to it: read it now and take the next
+        // step, instead of waiting for the next poll of a conversation that
+        // is often not open.
+        // Once per claim: a second immediate read never chains another.
+        if !afterImmediateRead, Self.readsOldJournalAtOnce(after: step) {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                try? await self.pollGroup(groupIdHex: oldGroupIdHex)
+                await self.continueFor(oldGroupIdHex: oldGroupIdHex, afterImmediateRead: true)
+            }
+        }
+    }
+
+    /// R3 — whether a continuity step reads the old journal at once: after
+    /// the claim was posted. Pure.
+    nonisolated static func readsOldJournalAtOnce(after step: ContinuityStep) -> Bool {
+        step == .claimed
     }
 
     /// The conversation `oldGroupIdHex` belongs to has a successor on this
@@ -1207,8 +1273,8 @@ final class RepositoryContinuityPort: ContinuityPort {
     }
 
     func carryProfile(oldGroupIdB64: String, successorGroupIdB64: String, accountIdB64: String) async throws {
-        // ADR-0101 section 8: the reset person's newest profile this device
-        // holds, verbatim (signed by their previous key), posted once into
+        // ADR-0101 section 8: the reset person's profile this device holds,
+        // verbatim (signed by their previous key), posted once into
         // the delivered successor. Their device keeps it only if it verifies
         // under its own previous key; nobody else files it (not signed by
         // the sender).
@@ -1216,9 +1282,12 @@ final class RepositoryContinuityPort: ContinuityPort {
         guard let own = repository.currentAccountIdB64, repository.groups[successorHex] != nil else { return }
         let carried = ProfileCarriedStore()
         guard !carried.carried(accountIdB64: own, successorGroupIdB64: successorGroupIdB64) else { return }
-        let keys = pins.loadSupersededKeys().filter { $0.value == accountIdB64 }.map(\.key).sorted()
-        if let envelope = ProfileReturn.newestHeldEnvelope(
-            keysB64: keys, heldEnvelopeOf: { ProfileDirectory.shared.heldEnvelope(signatureKeyB64: $0) }) {
+        // G2 (2026-11-29) — the envelope under the most recently retired
+        // key holding a set profile: the one the reset device can verify.
+        let keys = pins.loadSupersededKeys().filter { $0.value == accountIdB64 }.map(\.key)
+        if let envelope = ProfileReturn.carriedEnvelope(
+            keysB64: keys, rank: pins.supersededKeyRanks(),
+            heldEnvelopeOf: { ProfileDirectory.shared.heldEnvelope(signatureKeyB64: $0) }) {
             try await repository.publishApplicationMessage(groupIdHex: successorHex, plaintextBytes: envelope)
         }
         carried.mark(accountIdB64: own, successorGroupIdB64: successorGroupIdB64)
@@ -1344,6 +1413,14 @@ final class RepositoryContinuityPort: ContinuityPort {
         }
     }
 
+    func isBuildSettled(oldGroupIdB64: String, successorGroupIdB64: String) -> Bool {
+        repository.continuitySettledBuilds.contains(oldGroupIdB64 + "|" + successorGroupIdB64)
+    }
+
+    func noteBuildSettled(oldGroupIdB64: String, successorGroupIdB64: String) {
+        repository.continuitySettledBuilds.insert(oldGroupIdB64 + "|" + successorGroupIdB64)
+    }
+
     func resendOwnMessages(oldGroupIdB64: String, successorGroupIdB64: String, accountIdB64: String) async throws {
         try await repository.resendOwnMessages(
             oldGroupIdHex: try hex(oldGroupIdB64), successorGroupIdB64: successorGroupIdB64,
@@ -1401,5 +1478,17 @@ enum ContinuityWelcome: Equatable {
         if error is MailboxUnknown { return true }
         if case .wrapped(_, let inner)? = error as? ChatError { return isUnreachable(inner) }
         return false
+    }
+}
+
+/// The first of the identity check and its time bound resumes the send
+/// (``ChatRepository/awaitPeerIdentityCheckBeforeSend(groupIdHex:)``).
+@MainActor
+final class PeerCheckWait {
+    var continuation: CheckedContinuation<Void, Never>?
+
+    func finish() {
+        continuation?.resume()
+        continuation = nil
     }
 }

@@ -287,9 +287,8 @@ public class ChannelsClient(
      *  service path (never the `/channels` prefix nginx strips). */
     public suspend fun listSubscribers(channelIdHex: String, owner: ChannelOwnerSigner): List<String> {
         val path = "/v1/channels/$channelIdHex/subscribers"
-        val proof = owner.sign("GET", path, "", ByteArray(0))
-        val response: HttpResponse = client.get("$baseUrl$path") {
-            header(channelOwnerProofHeaderName(), proof)
+        val response = ownerSigned(HttpMethod.Get, path, ByteArray(0), null) {
+            owner.sign("GET", path, "", ByteArray(0))
         }
         if (!response.status.isSuccess()) {
             throw decodeError(response, "list subscribers")
@@ -339,12 +338,8 @@ public class ChannelsClient(
     ) {
         val method = if (appoint) HttpMethod.Put else HttpMethod.Delete
         val path = channelCopublisherPath(channelIdBytes(channelIdHex), copublisherKey)
-        val proof = ownerSigner(accountIdentity, channelIdHex).use {
-            it.sign(method.value, path, "", ByteArray(0))
-        }
-        val response: HttpResponse = client.request("$baseUrl$path") {
-            this.method = method
-            header(channelOwnerProofHeaderName(), proof)
+        val response = ownerSigner(accountIdentity, channelIdHex).use { signer ->
+            ownerSigned(method, path, ByteArray(0), null) { signer.sign(method.value, path, "", ByteArray(0)) }
         }
         if (!response.status.isSuccess()) {
             throw decodeError(response, "co-publisher appointment")
@@ -377,12 +372,8 @@ public class ChannelsClient(
      *  (owner-signed; [listing] is the canonical `composeChannelListing` bytes). */
     public suspend fun putListing(channelIdHex: String, owner: ChannelOwnerSigner, listing: ByteArray) {
         val path = "/v1/channels/$channelIdHex/listing"
-        val proof = owner.sign("PUT", path, "", listing)
-        val response: HttpResponse = client.request("$baseUrl$path") {
-            method = HttpMethod.Put
-            header(channelOwnerProofHeaderName(), proof)
-            contentType(ContentType.Application.OctetStream)
-            setBody(listing)
+        val response = ownerSigned(HttpMethod.Put, path, listing, ContentType.Application.OctetStream) {
+            owner.sign("PUT", path, "", listing)
         }
         if (!response.status.isSuccess()) throw decodeError(response, "put listing")
     }
@@ -416,12 +407,8 @@ public class ChannelsClient(
      */
     public suspend fun putRecoveryKey(channelIdHex: String, owner: ChannelOwnerSigner, recoveryPk: ByteArray) {
         val path = "/v1/channels/$channelIdHex/recovery-key"
-        val proof = owner.sign("PUT", path, "", recoveryPk)
-        val response: HttpResponse = client.request("$baseUrl$path") {
-            method = HttpMethod.Put
-            header(channelOwnerProofHeaderName(), proof)
-            contentType(ContentType.Application.OctetStream)
-            setBody(recoveryPk)
+        val response = ownerSigned(HttpMethod.Put, path, recoveryPk, ContentType.Application.OctetStream) {
+            owner.sign("PUT", path, "", recoveryPk)
         }
         if (!response.status.isSuccess()) throw decodeError(response, "put recovery key")
     }
@@ -449,10 +436,8 @@ public class ChannelsClient(
      *  idempotent). */
     public suspend fun deleteListing(channelIdHex: String, owner: ChannelOwnerSigner) {
         val path = "/v1/channels/$channelIdHex/listing"
-        val proof = owner.sign("DELETE", path, "", ByteArray(0))
-        val response: HttpResponse = client.request("$baseUrl$path") {
-            method = HttpMethod.Delete
-            header(channelOwnerProofHeaderName(), proof)
+        val response = ownerSigned(HttpMethod.Delete, path, ByteArray(0), null) {
+            owner.sign("DELETE", path, "", ByteArray(0))
         }
         if (!response.status.isSuccess()) throw decodeError(response, "delete listing")
     }
@@ -756,23 +741,58 @@ public class ChannelsClient(
         val key = proofs.roleKey
         val known = publisherRoles[key]
         if (known != null) {
-            val response = attempt(known)
+            // Fix 2026-11-29 (F4) — a 401 is answered once more with a FRESH
+            // proof (new timestamp, new nonce) before it counts: a proof that
+            // arrived outside the server's window (a device asleep between
+            // signing and sending) or whose nonce a transport re-send spent
+            // heals at once; a real mismatch is refused twice.
+            var response = attempt(known)
+            if (response.status.value == 401) response = attempt(known)
             if (response.status.isSuccess()) return response
             if (response.status.value == 401) publisherRoles.forget(key)
             throw decodeError(response, action)
         }
-        val asOwner = attempt(ChannelPublisherRole.OWNER)
-        if (asOwner.status.isSuccess()) {
-            publisherRoles.remember(key, ChannelPublisherRole.OWNER)
-            return asOwner
+        var last: HttpResponse? = null
+        repeat(PUBLISHER_PROOF_ROUNDS) {
+            val asOwner = attempt(ChannelPublisherRole.OWNER)
+            if (asOwner.status.isSuccess()) {
+                publisherRoles.remember(key, ChannelPublisherRole.OWNER)
+                return asOwner
+            }
+            if (asOwner.status.value != 401) throw decodeError(asOwner, action)
+            val asCopublisher = attempt(ChannelPublisherRole.COPUBLISHER)
+            if (asCopublisher.status.isSuccess()) {
+                publisherRoles.remember(key, ChannelPublisherRole.COPUBLISHER)
+                return asCopublisher
+            }
+            if (asCopublisher.status.value != 401) throw decodeError(asCopublisher, action)
+            last = asCopublisher
         }
-        if (asOwner.status.value != 401) throw decodeError(asOwner, action)
-        val asCopublisher = attempt(ChannelPublisherRole.COPUBLISHER)
-        if (asCopublisher.status.isSuccess()) {
-            publisherRoles.remember(key, ChannelPublisherRole.COPUBLISHER)
-            return asCopublisher
+        throw decodeError(checkNotNull(last), action)
+    }
+
+    /**
+     * One owner-signed request: [sign] is called once per attempt (a proof
+     * is good for one request), and a `401` is sent once more under a fresh
+     * proof before it is returned (F4, 2026-11-29; see [sendAsPublisher]).
+     */
+    private suspend fun ownerSigned(
+        method: HttpMethod,
+        path: String,
+        body: ByteArray,
+        bodyType: ContentType?,
+        sign: () -> String,
+    ): HttpResponse {
+        suspend fun attempt(): HttpResponse {
+            val proof = sign()
+            return client.request("$baseUrl$path") {
+                this.method = method
+                header(channelOwnerProofHeaderName(), proof)
+                if (bodyType != null) setBody(ByteArrayContent(body, bodyType))
+            }
         }
-        throw decodeError(asCopublisher, action)
+        val first = attempt()
+        return if (first.status.value == 401) attempt() else first
     }
 
     // -----------------------------------------------------------------
@@ -788,11 +808,8 @@ public class ChannelsClient(
     public suspend fun setAccess(channelIdHex: String, owner: ChannelOwnerSigner, private: Boolean) {
         val path = "/v1/channels/$channelIdHex/access"
         val body = jsonCodec.encodeToString(AccessReq.serializer(), AccessReq(private)).toByteArray(Charsets.UTF_8)
-        val proof = owner.sign("PUT", path, "", body)
-        val response: HttpResponse = client.request("$baseUrl$path") {
-            method = HttpMethod.Put
-            header(channelOwnerProofHeaderName(), proof)
-            setBody(ByteArrayContent(body, ContentType.Application.Json))
+        val response = ownerSigned(HttpMethod.Put, path, body, ContentType.Application.Json) {
+            owner.sign("PUT", path, "", body)
         }
         if (!response.status.isSuccess()) throw decodeError(response, "set access")
     }
@@ -996,12 +1013,20 @@ public class ChannelsClient(
     /** Subscribe to a PRIVATE channel (section 7): the sealed admission
      *  ticket in the body and the invite proof in its header; one
      *  `channel-subscribe` token. Every invite refusal is `401
-     *  invite-proof-required`. */
+     *  invite-proof-required`.
+     *
+     *  [inviteProof] signs a proof and is called once per attempt (fix
+     *  2026-11-29): the service spends a proof's nonce before it reads the
+     *  token, so the token pool's retry after a token refusal must carry a
+     *  proof of its own, or it is refused as a replay. */
     public suspend fun subscribeWithInvite(
         channelIdHex: String,
         subscriberPubkeyHex: String,
         sealedTicket: ByteArray,
-        inviteProof: String,
+        /** The proof's header name (a parameter for the host tests, which
+         *  have no native library). */
+        inviteProofHeader: String = uniffi.lakko_ffi_uniffi.channelInviteProofHeaderName(),
+        inviteProof: () -> String,
     ): String {
         val url = "$baseUrl/v1/channels/$channelIdHex/subscribers"
         val ticketB64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(sealedTicket)
@@ -1009,7 +1034,7 @@ public class ChannelsClient(
             anonClient.request(url) {
                 method = HttpMethod.Post
                 header(name, value)
-                header(uniffi.lakko_ffi_uniffi.channelInviteProofHeaderName(), inviteProof)
+                header(inviteProofHeader, inviteProof())
                 contentType(ContentType.Application.Json)
                 setBody(SubscribeTicketReq(subscriberPubkeyHex, ticketB64))
             }
@@ -1195,12 +1220,8 @@ public class ChannelsClient(
      *  channel-deleted`. A `410` here is done already. */
     public suspend fun deleteChannel(channelIdHex: String, accountIdentity: Identity) {
         val path = "/v1/channels/$channelIdHex"
-        val proof = ownerSigner(accountIdentity, channelIdHex).use {
-            it.sign("DELETE", path, "", ByteArray(0))
-        }
-        val response: HttpResponse = client.request("$baseUrl$path") {
-            method = HttpMethod.Delete
-            header(channelOwnerProofHeaderName(), proof)
+        val response = ownerSigner(accountIdentity, channelIdHex).use { signer ->
+            ownerSigned(HttpMethod.Delete, path, ByteArray(0), null) { signer.sign("DELETE", path, "", ByteArray(0)) }
         }
         if (!response.status.isSuccess() && response.status.value != 410) throw decodeError(response, "delete channel")
     }

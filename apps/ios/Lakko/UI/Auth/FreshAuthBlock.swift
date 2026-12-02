@@ -408,6 +408,9 @@ final class FreshAuthProofModel: ObservableObject {
 /// The proof block (UX 17.1). Draws nothing while a proof is live.
 struct FreshAuthBlock: View {
     @ObservedObject var model: FreshAuthProofModel
+    /// Whether the helper naming the action stands under the field; `false`
+    /// where the surface's own line already says it.
+    var showsHelp = true
     /// The surface's own submit, run by the field's return key.
     var onSubmit: () -> Void = {}
 
@@ -436,8 +439,8 @@ struct FreshAuthBlock: View {
                         submitLabel: .go,
                         onSubmit: onSubmit
                     )
-                    .accessibilityHint(layout.helpKey.map { l10n.t($0) } ?? "")
-                    if let helpKey = layout.helpKey {
+                    .accessibilityHint(showsHelp ? layout.helpKey.map { l10n.t($0) } ?? "" : "")
+                    if showsHelp, let helpKey = layout.helpKey {
                         AuthHint(text: l10n.t(helpKey))
                     }
                 }

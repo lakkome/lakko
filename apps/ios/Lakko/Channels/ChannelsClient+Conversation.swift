@@ -71,6 +71,27 @@ extension ChannelsClient {
         return resp.invite_keys.compactMap { ChannelsClient.hexToData($0.invite_pk_hex) }
     }
 
+    /// One registered invite key with the service's use count.
+    public struct InviteKeyUse: Equatable, Sendable {
+        public let pkHex: String
+        public let usedCount: UInt32
+    }
+
+    /// `GET /v1/channels/:id/invite-keys` with each key's use count
+    /// (2026-11-29: the link list shows a link's uses left and hides a used
+    /// up one).
+    public func inviteKeyUses(channelIdHex: String, accountIdentity: Identity) async throws -> [InviteKeyUse] {
+        struct Resp: Decodable {
+            struct Key: Decodable { let invite_pk_hex: String; let used_count: UInt32? }
+            let invite_keys: [Key]
+        }
+        let resp: Resp = try await sendAsPublisher(
+            signing: IdentityPublisherSigning(accountIdentity: accountIdentity, channelIdHex: channelIdHex),
+            method: "GET", path: "/v1/channels/\(channelIdHex)/invite-keys",
+            query: "", body: Data(), contentType: nil)
+        return resp.invite_keys.map { InviteKeyUse(pkHex: $0.invite_pk_hex, usedCount: $0.used_count ?? 0) }
+    }
+
     /// One row of the paged subscriber list (section 7).
     public struct SubscriberRow: Equatable, Sendable, Identifiable {
         public var id: String { pubkeyHex }
@@ -129,9 +150,14 @@ extension ChannelsClient {
 
     /// `POST /v1/channels/:id/subscribers` on a private channel: one
     /// `channel-subscribe` token, the invite proof and the sealed ticket.
+    ///
+    /// `inviteProof` is called once per attempt (2026-11-29): the service
+    /// spends a proof's nonce before it looks at the token, so the attempt a
+    /// refused token is retried with needs a proof of its own, else it is
+    /// refused as a replay (`401 invite-proof-required`).
     @discardableResult
     public func subscribePrivate(
-        channelIdHex: String, subscriberPubkeyHex: String, inviteProof: String, sealedTicket: Data
+        channelIdHex: String, subscriberPubkeyHex: String, inviteProof: () throws -> String, sealedTicket: Data
     ) async throws -> String {
         struct Req: Encodable { let subscriber_pubkey_hex: String; let sealed_ticket_b64: String }
         struct Resp: Decodable { let subscriber_id: String }
@@ -139,16 +165,14 @@ extension ChannelsClient {
         let body = try encoder.encode(Req(
             subscriber_pubkey_hex: subscriberPubkeyHex,
             sealed_ticket_b64: base64UrlEncodeNoPad(sealedTicket)))
-        let anonymousSession = self.anonymousSession
         let (data, http) = try await AnonTokenRoute.send(context: .channelSubscribe, tokens: tokens) { tokenHeader in
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue(tokenHeader, forHTTPHeaderField: AnonTokenRoute.headerName)
-            request.setValue(inviteProof, forHTTPHeaderField: channelInviteProofHeaderName())
+            request.setValue(try inviteProof(), forHTTPHeaderField: channelInviteProofHeaderName())
             request.httpBody = body
-            let (data, response) = try await channelsPerform(
-                request, session: anonymousSession, config: .current)
+            let (data, response) = try await anonymousPerform(request)
             guard let http = response as? HTTPURLResponse else {
                 throw ChannelsApiError(status: -1, code: "no-http-response", detail: "non-HTTP response")
             }

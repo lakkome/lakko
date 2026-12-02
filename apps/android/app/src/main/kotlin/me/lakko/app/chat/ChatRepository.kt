@@ -5123,6 +5123,10 @@ public class ChatRepository(
         pendingFiles: List<PendingAttachment> = emptyList(),
     ): Unit =
         forSession {
+            // R2 (2026-11-30) — a send into a one-to-one checks the peer first
+            // (bounded): a sealed reset accepted now holds the message for
+            // the successor instead of sending it to removed devices.
+            checkPeerIdentityBeforeSend(groupIdHex)
             sendMessageOnMlsThread(
                 groupIdHex = groupIdHex,
                 plaintext = plaintext,
@@ -5247,6 +5251,9 @@ public class ChatRepository(
         forSession { retrySendOnMlsThread(groupIdHex, localId) }
 
     private suspend fun retrySendOnMlsThread(groupIdHex: String, localId: Long) {
+        // R2 (2026-11-30) — a Retry checks the peer first (bounded), so a
+        // reset accepted now holds the message rather than sending it.
+        checkPeerIdentityBeforeSend(groupIdHex)
         // docs/ux/connection-state.md section 7 — an outbox entry: a waiting
         // row starts its conversation's pass, a "Not sent" one goes again
         // behind the waiting ones.
@@ -5569,6 +5576,11 @@ public class ChatRepository(
         val localId = entry.localId
         val record = groups[groupIdHex] ?: return DeliverOutcome.Dropped
         val row = record.snapshot().firstOrNull { it.localId == localId } ?: return DeliverOutcome.Dropped
+        // R2 (2026-11-30) — every outbox delivery (a waiting message, a
+        // Retry, a media or tray message, sent now or after a restart)
+        // checks a one-to-one's peer first, bounded; throttled per chat, so a
+        // queue of waiting messages waits once.
+        checkPeerIdentityBeforeSend(groupIdHex)
         // ADR-0073 R.7 case 1 — never into a dead one-to-one. An automatic
         // send leaves it "Not sent"; the person's Retry holds it for the
         // successor (the held queue owns it from there).
@@ -5766,6 +5778,9 @@ public class ChatRepository(
             ?: throw IllegalStateException("ChatRepository not bootstrapped")
         val record = groups[groupIdHex]
             ?: throw ChatError("no live Group handle for $groupIdHex", IllegalStateException("unknown group"))
+        // R2 (2026-11-30) — a poll or checklist op in a one-to-one checks the
+        // peer first, bounded.
+        checkPeerIdentityBeforeSend(groupIdHex)
         if (deadOneToOne(groupIdHex)) throw deadSessionError()
         // Walk 3, W3-R5 — refused while behind, before anything is folded.
         requirePersonActionAllowed(groupIdHex)
@@ -5800,6 +5815,72 @@ public class ChatRepository(
                     attachments = attachments,
                 ),
             )
+            persistMessageLogBestEffort()
+            publishThreadList()
+        }
+    }
+
+    // ---------------------------------------- ADR-0032 amendment 2026-12-01
+
+    /** `(chat, link)` pairs this device has already said ended in; at most
+     *  once each per process. */
+    private val callEndedSent: MutableSet<Pair<String, String>> =
+        Collections.synchronizedSet(mutableSetOf())
+
+    /**
+     * `docs/ux/call-links.md` section 3.1 — this device left a link call last,
+     * or its starter ended it for everyone: say so in every conversation this
+     * device holds in which a message is an invitation card of one of
+     * [linkIds]. Nothing into a conversation without such a card, or one this
+     * device is no longer in. Each failure is logged and the rest go on.
+     * Never throws.
+     */
+    public suspend fun postCallEnded(linkIds: Set<String>) {
+        val ids = linkIds.filterTo(LinkedHashSet(), ::isCallEndedLinkId)
+        if (ids.isEmpty()) return
+        val threads = synchronized(groups) { groups.mapValues { (_, record) -> record.snapshot() } }
+        val targets = conversationsWithCallLink(threads, ids, me.lakko.app.calls.CALL_INVITE_DEFAULT_ORIGIN)
+        for ((groupIdHex, held) in targets) {
+            val record = groups[groupIdHex] ?: continue
+            if (readIsActive { record.group.isActive() } == false) continue
+            for (linkId in held) {
+                if (!callEndedSent.add(groupIdHex to linkId)) continue
+                try {
+                    sendCallEnded(groupIdHex, linkId)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    callEndedSent.remove(groupIdHex to linkId)
+                    throw cancel
+                } catch (error: Throwable) {
+                    callEndedSent.remove(groupIdHex to linkId)
+                    android.util.Log.w("ChatRepository", "call ended message not sent: ${error.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
+    /** Publish one `call ended` message for [linkId] into [groupIdHex] and
+     *  file it at once (the DS never echoes an own message back). */
+    private suspend fun sendCallEnded(groupIdHex: String, linkId: String): Unit = forSession {
+        val identity = canonicalIdentity.get()
+            ?: throw IllegalStateException("ChatRepository not bootstrapped")
+        val record = groups[groupIdHex]
+            ?: throw ChatError("no live Group handle for $groupIdHex", IllegalStateException("unknown group"))
+        if (deadOneToOne(groupIdHex)) throw deadSessionError()
+        requirePersonActionAllowed(groupIdHex)
+        val envelope = uniffi.lakko_ffi_uniffi.composeCallEndedEnvelope(linkId)
+        groupLock(groupIdHex).sessionLock {
+            val prepared = providerLock.sessionLock {
+                chatClient.prepareSend(
+                    identity = identity,
+                    group = record.group,
+                    plaintext = envelope,
+                    persistRatchet = { persistSnapshotDurableOrThrow() },
+                    // ADR-0099 section 1 — a chat envelope, attested like any.
+                    attest = true,
+                )
+            }
+            val result = withPublishEvidence(groupIdHex) { chatClient.publishPreparedSend(prepared, wake = null) }
+            record.appendCallEndedRow(result.messageId, linkId, result.createdAt)
             persistMessageLogBestEffort()
             publishThreadList()
         }
@@ -9416,6 +9497,32 @@ public class ChatRepository(
         }
     }
 
+    /**
+     * ADR-0073 R.7 case 2 - the people of [groupIdHex] whose superseded
+     * devices left it and whose new devices have not arrived (the swap
+     * memory of [suppressMembersChangedRow]), each with ONE key a sealed
+     * reset retired for it: account id -> retired key, both base64. Read by
+     * the re-admission arm so the `Add` of the new devices is proposed after
+     * the `Remove` of the old leaves was swept.
+     */
+    private fun awaitedRetiredKeys(groupIdHex: String, movable: Map<String, String>): Map<String, String> {
+        val account = currentAccountIdB64.get() ?: return emptyMap()
+        val awaited = try {
+            continuityStore.row(account).swapping[groupIdHex].orEmpty()
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+        if (awaited.isEmpty()) return emptyMap()
+        val now = System.currentTimeMillis()
+        val out = LinkedHashMap<String, String>()
+        for ((accountId, sinceMs) in awaited) {
+            if (now - sinceMs >= DEVICE_SWAP_PAIR_WINDOW_MS) continue
+            val key = movable.entries.firstOrNull { it.value == accountId }?.key ?: continue
+            out[accountId] = key
+        }
+        return out
+    }
+
     /** The unrepairable key of each group as last computed (empty = none). */
     private val unrepairableCache = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<String>>()
 
@@ -10034,6 +10141,17 @@ public class ChatRepository(
     public fun checkResetsOnOpen(groupIdHex: String) {
         if (conversationKindOf(groupKind(groupIdHex)) == ConversationKind.Chat) {
             DeviceReadmission.clearSlot(groupIdHex)
+            // R2 (2026-11-30) — opening the one-to-one checks the peer now
+            // (throttled per conversation), not at the next arm pass.
+            pushScope.launch {
+                try {
+                    withContext(mlsDispatcher) { runIdentityCheckOfPeer(groupIdHex) }
+                } catch (cause: kotlinx.coroutines.CancellationException) {
+                    throw cause
+                } catch (cause: Throwable) {
+                    android.util.Log.w("ChatRepository", "ADR-0073: the peer check on open failed (${errorLogTag(cause)})")
+                }
+            }
         }
         scheduleResetRepair(groupIdHex)
     }
@@ -10614,9 +10732,9 @@ public class ChatRepository(
      */
     private suspend fun continuityPass(groupIdHex: String) {
         val account = currentAccountIdB64.get() ?: return
-        // A one-to-one whose peer this device has no verdict on yet: the
-        // identity check is one of the rule's triggers and may accept a reset.
-        runIdentityCheckOfPeer(groupIdHex)
+        // R2 (2026-11-30): the peer's identity check no longer runs on this
+        // schedule; the reset filter (ADR-0078 section 7) triggers it, and
+        // so do opening the one-to-one and a send ([checkPeerIdentityLazily]).
         rejudgePendingClaims(groupIdHex)
         val key = groupIdHex.lowercase()
         if (continuityInFlight.add(key)) {
@@ -10634,7 +10752,7 @@ public class ChatRepository(
                     }
                     step = continueConversation(continuityPort, key)
                 }
-                if (step != ContinuityStep.NOTHING && step != ContinuityStep.ADOPTED) {
+                if (step != ContinuityStep.NOTHING && step != ContinuityStep.ADOPTED && step != ContinuityStep.SETTLED) {
                     android.util.Log.i("ChatRepository", "ADR-0073 continuity: $step")
                 }
             } finally {
@@ -10678,8 +10796,28 @@ public class ChatRepository(
     public var lineageRecorder: (suspend (successorGroupId: ByteArray, rootConversationId: ByteArray) -> Boolean)? = null
 
     /** R.2 "Triggers" — the identity check of the other person of a
-     *  one-to-one, at most once per [DeviceReadmission.INTERVAL_MS]. */
+     *  one-to-one, at most once per [DeviceReadmission.INTERVAL_MS]. Run on
+     *  the lazy triggers only (opening the one-to-one, before a send); the
+     *  scheduled re-check is the reset filter's (R2, 2026-11-30). */
     private val peerCheckedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * R2 (2026-11-30) — before a send into a one-to-one: the peer's identity
+     * check when due, waited for at most [SEND_IDENTITY_CHECK_WAIT_MS] (as web
+     * and iOS). The check goes on after the wait; a later answer still takes
+     * effect (an accepted reset re-pins and moves the conversation).
+     */
+    private suspend fun checkPeerIdentityBeforeSend(groupIdHex: String) {
+        oneToOneSendCheck.beforeSend(groupIdHex)
+    }
+
+    /** The before-send check every one-to-one send path shares ([OneToOneSendCheck]). */
+    private val oneToOneSendCheck: OneToOneSendCheck by lazy {
+        OneToOneSendCheck(
+            scope = pushScope,
+            isOneToOne = { conversationKindOf(groupKind(it)) == ConversationKind.Chat },
+        ) { hex -> withContext(mlsDispatcher) { runIdentityCheckOfPeer(hex) } }
+    }
 
     private suspend fun runIdentityCheckOfPeer(groupIdHex: String) {
         if (conversationKindOf(groupKind(groupIdHex)) != ConversationKind.Chat) return
@@ -11040,7 +11178,12 @@ public class ChatRepository(
     /** The concrete port of [continueConversation]. Mirror of the web port
      *  in `chat/BackgroundReceiveContext.tsx`. Every function takes the locks
      *  it needs itself; the pass holds none. */
+    /** F3 (2026-11-29) — [ContinuityPort.workCount] of [continuityPort]. */
+    private val continuityWork = java.util.concurrent.atomic.AtomicLong()
+
     private val continuityPort: ContinuityPort = object : ContinuityPort {
+        override fun workCount(): Long = continuityWork.get()
+
         override fun ownPersonKeyB64(): String? = this@ChatRepository.ownPersonKeyB64()
 
         override fun supersededKeys(): Map<String, String> = this@ChatRepository.supersededKeys()
@@ -11206,6 +11349,7 @@ public class ChatRepository(
             // Write-once: a register this device already holds is not
             // written (or sent to the other devices) again at every pass.
             if (lineage.conversationOf(successorGroupIdHex) == root) return
+            continuityWork.incrementAndGet()
             lineageRecorder?.invoke(successorBytes, rootBytes)
         }
 
@@ -11226,6 +11370,7 @@ public class ChatRepository(
             // conversation, a group only this account was in, and every
             // message sent there was read by nobody.
             if (!prepared.delivered) {
+                continuityWork.incrementAndGet()
                 val welcome = prepared.welcomeB64?.let {
                     try {
                         java.util.Base64.getDecoder().decode(it)
@@ -11272,6 +11417,7 @@ public class ChatRepository(
                 } ?: return SuccessorDelivery.NOT_READY
             }
             if (groups[successorGroupIdHex] == null) {
+                continuityWork.incrementAndGet()
                 val successorBytes = hexToBytes(successorGroupIdHex) ?: return SuccessorDelivery.NOT_READY
                 // A restart between the claim and the delivery: the successor
                 // is in the MLS snapshot the creation persisted.
@@ -11301,10 +11447,14 @@ public class ChatRepository(
             val record = groups[successorGroupIdHex] ?: return
             val carried = me.lakko.app.profile.CarriedProfileStore.onDevice(applicationContext)
             if (carried.carriedInto(account, successorGroupIdHex)) return
+            continuityWork.incrementAndGet()
             // ADR-0101 section 11: never a profile of a relationship that
             // ended with an unsealed reset.
-            val keys = movableSupersededKeys().filter { it.value == accountIdB64 }.keys.sorted()
-            val envelope = me.lakko.app.profile.newestHeldEnvelope(keys) { profileDirectory.heldEnvelopeOf(it) }
+            // G2 (2026-11-29): the keys in retirement order, oldest first (the
+            // ledger's order); the most recently retired one holding a set
+            // profile is carried.
+            val keys = movableSupersededKeys().filter { it.value == accountIdB64 }.keys.toList()
+            val envelope = me.lakko.app.profile.carriedHeldEnvelope(keys, { profileDirectory.heldEnvelopeOf(it) })
             if (envelope != null) {
                 try {
                     broadcastControlToGroup(
@@ -11335,6 +11485,7 @@ public class ChatRepository(
             val carried = me.lakko.app.profile.CarriedProfileStore.namesOnDevice(applicationContext)
             if (carried.carriedInto(account, successorGroupIdHex)) return
             val stored = groupName(oldGroupIdHex) ?: return
+            continuityWork.incrementAndGet()
             val already = groupName(successorGroupIdHex)
             when (successorNameStep(stored.updatedAtMs, already?.updatedAtMs)) {
                 SuccessorNameStep.DONE -> {
@@ -11366,6 +11517,7 @@ public class ChatRepository(
         }
 
         override suspend fun addPerson(successorGroupIdHex: String, personKeyB64: String): Boolean {
+            continuityWork.incrementAndGet()
             if (groups[successorGroupIdHex] == null) return false
             val (accountId, _) = verifiedAccountIdOf(personKeyB64) ?: return false
             return try {
@@ -11395,6 +11547,7 @@ public class ChatRepository(
             val have = continuityFactsOf(successorGroupIdHex)?.adminKeysB64.orEmpty()
             // One role change per sweep (C-65): one admin per pass.
             val next = adminKeysB64.firstOrNull { it !in have } ?: return
+            continuityWork.incrementAndGet()
             try {
                 setMemberAdminOnMlsThread(
                     groupIdHex = successorGroupIdHex,
@@ -11417,6 +11570,7 @@ public class ChatRepository(
         }
 
         override suspend fun transferOwnership(successorGroupIdHex: String, newOwnerKeyB64: String, stayAdmin: Boolean) {
+            continuityWork.incrementAndGet()
             try {
                 transferGroupOwnershipOnMlsThread(
                     groupIdHex = successorGroupIdHex,
@@ -11444,6 +11598,7 @@ public class ChatRepository(
             if (prepared == null || prepared.successorGroupIdHex != successorGroupIdHex) return
             if (key in continuityStore.row(account).resent) return
             val signedAtMs = resetLedgerStore.loadAll(account)[accountIdB64]?.resetSignedAtMs ?: return
+            continuityWork.incrementAndGet()
             val rows = old.snapshot()
             val byId = rows.filter { it.messageId > 0 }.associateBy { it.messageId }
             val ids = messagesToResend(
@@ -13275,6 +13430,7 @@ public class ChatRepository(
             profileAccountIdB64Of = { key ->
                 directory.profiles.get(key)?.accountIdHex?.let { hex -> hexToBytes(hex)?.let { outboxB64(it) } }
             },
+            awaitedRetiredKeysB64 = awaitedRetiredKeys(groupIdHex, movable),
         )
         val pins = me.lakko.app.contacts.PeerPinStore.forBoundAccount(applicationContext)
         // The key a looked-up account's devices must be bound to, per person
@@ -13292,20 +13448,37 @@ public class ChatRepository(
             // still learns of a reset within the interval. An accepted reset
             // re-pins there; its answer is read back from the stores it
             // writes.
-            val identityCheck = contactIdentityCheck?.let { check ->
-                try {
-                    check(id, candidate.rosterKeyB64)
-                } catch (cause: kotlinx.coroutines.CancellationException) {
-                    throw cause
-                } catch (_: Throwable) {
-                    // best-effort
-                    null
-                }
-            }
-            val pin = try {
+            // R2 (2026-11-30): only the FIRST observation of an account is
+            // checked here (the first pin); its later re-checks are the reset
+            // filter's (ADR-0078 section 7) and the lazy triggers', not a
+            // directory fetch per person per chat every 10 minutes.
+            val heldPin = try {
                 pins?.readPin(candidate.accountIdB64)
             } catch (_: Throwable) {
                 null
+            }
+            val identityCheck = if (!armRunsIdentityCheck(pinHeld = heldPin != null)) {
+                null
+            } else {
+                contactIdentityCheck?.let { check ->
+                    try {
+                        check(id, candidate.rosterKeyB64)
+                    } catch (cause: kotlinx.coroutines.CancellationException) {
+                        throw cause
+                    } catch (_: Throwable) {
+                        // best-effort
+                        null
+                    }
+                }
+            }
+            val pin = if (identityCheck == null) {
+                heldPin
+            } else {
+                try {
+                    pins?.readPin(candidate.accountIdB64)
+                } catch (_: Throwable) {
+                    null
+                }
             }
             // Read after the check above: the conversation link it may just
             // have recorded (ADR-0074 section 3.7) counts in this same round.
@@ -17338,6 +17511,9 @@ public class ChatRepository(
     /** The requester's per-conversation paging state. */
     private val historyReturns: HistoryReturnStore by lazy { HistoryReturnStore.onDevice(applicationContext) }
 
+    /** F1 (2026-11-29) — the core's answer rules ([historyAnswerPage]). */
+    internal var historyAnswerRules: HistoryAnswerRules = CoreHistoryAnswerRules
+
     /** D3 — the re-sends this device drew ([DrawnResendStore]). */
     private val resendOrigins: DrawnResendStore by lazy { DrawnResendStore.onDevice(applicationContext) }
 
@@ -17381,8 +17557,8 @@ public class ChatRepository(
 
     /**
      * ADR-0101 section 9 — the answerer: one page for a reset person's request
-     * ([historyAnswerAllowed] decides who answers): the earlier group's rows
-     * below `before`, [HISTORY_PAGE_SIZE] at most, sealed to the request's gap
+     * ([historyAnswerAllowed] decides who answers): the rows of every earlier
+     * segment the core serves ([historyAnswerPage]) below `before`, the core's page size at most, sealed to the request's gap
      * key for the successor and posted to its rendezvous. An empty page is
      * posted too. Never throws but for cancellation.
      */
@@ -17401,43 +17577,62 @@ public class ChatRepository(
             val reset = runCatching { reach.acceptedResetOf?.invoke(senderBytes) }.getOrNull()
             // ADR-0101 section 11: only keys a SEALED reset retired.
             val retired = if (reset == null) emptySet() else movableSupersededKeys().filter { it.value == reset.accountIdB64 }.keys
-            // The conversation's earlier group the requester's retired key was in.
+            // F1 (2026-11-29) — the conversation's lineage, oldest first, each
+            // segment with whether this device holds it and whether the
+            // requester's retired key was in its roster; the core serves every
+            // such earlier segment (before it, one segment only).
             val lineage = lineageNow()
             val segments = lineage.segmentsOf(lineage.conversationOf(groupIdHex))
-            val earlierHex = segments.takeWhile { it != groupIdHex }.reversed().firstOrNull { hex ->
-                val earlier = groups[hex] ?: return@firstOrNull false
-                val roster = try {
-                    providerLock.sessionLock { earlier.group.members() }
-                } catch (ended: me.lakko.app.StaleBindingException) {
-                    throw ended
-                } catch (cause: kotlinx.coroutines.CancellationException) {
-                    throw cause
-                } catch (_: Throwable) {
-                    return@firstOrNull false
+            val earlier = segments.takeWhile { it != groupIdHex }.toSet()
+            val facts = segments.map { hex ->
+                val held = groups[hex]
+                val wasMember = if (held == null || hex !in earlier || retired.isEmpty()) {
+                    false
+                } else {
+                    try {
+                        personKeysOf(providerLock.sessionLock { held.group.members() }).any { it in retired }
+                    } catch (ended: me.lakko.app.StaleBindingException) {
+                        throw ended
+                    } catch (cause: kotlinx.coroutines.CancellationException) {
+                        throw cause
+                    } catch (_: Throwable) {
+                        false
+                    }
                 }
-                personKeysOf(roster).any { it in retired }
+                HistorySegmentFact(groupIdHex = hex, held = held != null, requesterWasMember = wasMember)
             }
+            val served = facts.any { it.groupIdHex in earlier && it.held && it.requesterWasMember }
             val role = ownRole(groupIdHex)
             val allowed = historyAnswerAllowed(
                 fromSelf = senderKeyB64 in ownKeys,
                 requesterResetAccepted = reset != null,
-                requesterWasInEarlierGroup = earlierHex != null,
-                earlierGroupHeld = earlierHex != null,
+                requesterWasInEarlierGroup = served,
+                earlierGroupHeld = served,
                 kind = if (groupKind(groupIdHex) == GroupKind.ONE_TO_ONE) ConversationKind.Chat else ConversationKind.Group,
                 ownIsOwnerOrAdmin = role == Role.OWNER || role == Role.ADMIN,
             )
-            if (!allowed || earlierHex == null) return
+            if (!allowed) return
             val ownKey = providerLock.sessionLock { ownIdentity(record.group) }
             persistMessageLogBestEffort()
+            val page = historyAnswerPage(
+                lineage = facts,
+                requestGroupIdHex = groupIdHex,
+                beforeMessageId = request.beforeMessageId,
+                rules = historyAnswerRules,
+                rowsOf = { hex -> me.lakko.app.devices.HistoryBundleCodec.historyRowsOf(applicationContext, accountIdB64, hex) },
+                idOf = { it.messageId },
+                // Android files no re-send it holds the original of, and a
+                // stored row carries no origin: nothing to drop here.
+                resendOriginOf = { null },
+            ) ?: return
             var pageRows = -1
             val sealed = me.lakko.app.devices.HistoryBundleCodec.buildHistoryPage(
-                applicationContext,
-                accountIdB64,
-                sourceSlotHex = earlierHex,
                 targetGroupIdHex = groupIdHex,
-                beforeMessageId = request.beforeMessageId,
-                pageSize = HISTORY_PAGE_SIZE,
+                page = page,
                 ownAuthorKeyB64 = ownKey,
+                // G1 (2026-11-29) — a row the requester wrote under a key its
+                // resets retired goes out under its current key.
+                incomingAuthor = me.lakko.app.devices.HistoryBundleCodec.historyRowAuthorMapper(retired, senderKeyB64),
                 onPage = { pageRows = it },
             ) { groupsIn, maxHlc ->
                 uniffi.lakko_ffi_uniffi.sealGapHistoryStructured(identity, request.gapKeyPub, record.groupId, groupsIn, maxHlc)
@@ -17841,6 +18036,31 @@ public class ChatRepository(
         }
     }
 
+    /** R4 (2026-11-30) — whether this device is inside the first minutes
+     *  after its own sealed reset ([me.lakko.app.auth.resetFastWindowOpen]). */
+    private fun resetFastWindowNow(accountIdB64: String): Boolean =
+        try {
+            me.lakko.app.auth.resetFastWindowOpen(
+                me.lakko.app.auth.ResetContinuityStore.onDevice(applicationContext).load(accountIdB64),
+                System.currentTimeMillis(),
+            )
+        } catch (_: Throwable) {
+            false
+        }
+
+    /** R4 (2026-11-30) — one look for every conversation whose gap or
+     *  history answer this device waits for, launched (the fast loop of the
+     *  first minutes after a sealed reset). Each is throttled by its record. */
+    public fun lookForAllGapHistoryNow() {
+        val accountIdB64 = currentAccountIdB64.get() ?: return
+        val held = try {
+            gapLookStore.load(accountIdB64).keys.toList()
+        } catch (_: Throwable) {
+            return
+        }
+        for (hex in held) pushScope.launchSession { lookForGapHistoryBestEffort(hex) }
+    }
+
     /** Section 7 — one look for [groupIdHex]'s gap bundle, launched (the
      *  chat opened). Throttled by the record itself. */
     internal fun lookForGapHistoryOnOpen(groupIdHex: String) {
@@ -17883,6 +18103,9 @@ public class ChatRepository(
             gapHistoryLooker.lookIfDue(
                 accountIdB64 = accountIdB64,
                 groupIdHex = hex,
+                // R4 (2026-11-30) — every 5 s in the first minutes after this
+                // device's sealed reset, else once a minute.
+                intervalMs = if (resetFastWindowNow(accountIdB64)) me.lakko.app.auth.RESET_FAST_POLL_MS else GAP_HISTORY_LOOK_INTERVAL_MS,
                 read = { rendezvous ->
                     // The whole rendezvous, page by page (2026-11-21): a
                     // member who saw the request can post rows there, and
@@ -19928,6 +20151,15 @@ public data class ChatMessage(
      * `Not sent`). `null` for every other row, and once the message is sent.
      */
     val localMedia: LocalMediaPreview? = null,
+    /**
+     * ADR-0032 amendment of 2026-12-01 (`docs/ux/call-links.md` section 3.1)
+     * — set when this row is a `call ended` message: the ledger id of the call
+     * link whose call ended. Always a [Direction.System] row, so it is never a
+     * preview, never unread and never the target of an op; its DS [createdAt]
+     * is the end time the invitation cards of that link show. `null` for
+     * every other row.
+     */
+    val callEndedLinkId: String? = null,
 ) {
     /** Whether this is a read-only row of an older segment. */
     val isHistory: Boolean get() = historyOf != null
@@ -20506,6 +20738,11 @@ private class GroupRecord(
                     ),
                 )
                 is IncomingChatEvent.ContentOp -> applyContentOp(event)
+                // ADR-0032 amendment of 2026-12-01 — a `call ended` row: a
+                // system row the cards of that link read their end time from.
+                is IncomingChatEvent.CallEnded -> addUnlessFromBundle(
+                    callEndedRow(event.messageId, event.linkId, event.createdAt),
+                )
                 is IncomingChatEvent.OpenItems -> acceptOpenItems(event)
                 is IncomingChatEvent.PollBallotRow -> attachBallot(event.messageId, event.createdAt, event.row)
                 is IncomingChatEvent.Op -> applyOpInternal(
@@ -21319,6 +21556,16 @@ private class GroupRecord(
             messages.add(at, ownCommitRow(messageId, createdAt, change))
             true
         }
+
+    /** ADR-0032 amendment of 2026-12-01 — this device's own `call ended`
+     *  row, after its publish returned the DS id and time (the DS never
+     *  echoes an own application message back). */
+    fun appendCallEndedRow(messageId: Long, linkId: String, createdAt: String) {
+        synchronized(messages) {
+            if (messages.any { it.messageId == messageId }) return
+            messages.add(callEndedRow(messageId, linkId, createdAt))
+        }
+    }
 
     fun appendLocalSystemRow(text: me.lakko.app.l10n.UiText) {
         synchronized(messages) {

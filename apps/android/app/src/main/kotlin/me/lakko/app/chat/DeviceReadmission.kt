@@ -162,6 +162,17 @@ public object DeviceReadmission {
         accountOfRetiredKey: (String) -> String?,
         /** The account id (base64) a member's own profile claims, or `null`. */
         profileAccountIdB64Of: (String) -> String?,
+        /**
+         * ADR-0073 R.7 case 2 — the people whose superseded devices already
+         * LEFT this group and whose new devices have not arrived (the
+         * group's awaited swaps, account ids base64), each with a key an
+         * accepted reset retired for it. The `Remove` of the old leaves and
+         * the `Add` of the new devices are two proposals; when the `Remove`
+         * is swept first the person is no longer in the roster, and without
+         * this the `Add` is never proposed (seen on the test stack
+         * 2026-12-02: a group member who reset was never re-added).
+         */
+        awaitedRetiredKeysB64: Map<String, String> = emptyMap(),
     ): List<LookupCandidate> {
         val out = ArrayList<LookupCandidate>()
         val seen = HashSet<String>()
@@ -173,6 +184,16 @@ public object DeviceReadmission {
             val accountId = row?.accountIdB64 ?: retiredFor ?: profileAccountIdB64Of(rosterKey) ?: continue
             if (!isAccountIdB64(accountId)) continue
             out += LookupCandidate(rosterKey, accountId)
+        }
+        val followed = out.map { it.accountIdB64 }.toHashSet()
+        for ((accountId, retiredKey) in awaitedRetiredKeysB64) {
+            if (accountId in followed || retiredKey == ownPersonKeyB64 || !seen.add(retiredKey)) continue
+            if (!isAccountIdB64(accountId)) continue
+            // Only a key an accepted reset retired for THIS account: the
+            // standing check then reads it as the reset identity.
+            if (accountOfRetiredKey(retiredKey) != accountId) continue
+            followed += accountId
+            out += LookupCandidate(retiredKey, accountId)
         }
         return out
     }

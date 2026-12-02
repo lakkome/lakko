@@ -111,6 +111,23 @@ public fun withSessionUsername(current: OwnProfile?, username: String?, nowMs: L
     )
 }
 
+/**
+ * G5 (2026-11-29) — the own profile after the account's username changed on
+ * this device's marker (a rename here, or one adopted from another device),
+ * or `null` when nothing changed. A device that holds NO profile yet creates
+ * one at stamp 0 ([withSessionUsername]), never a fresh stamp: a reset device
+ * whose username arrived before its first profile was saved stamped a
+ * nameless profile "now", and then refused every returned name (older stamp,
+ * [me.lakko.app.profile.adoptsReturnedProfile]), so the person's name never
+ * came back. A record that exists moves its stamp, as before.
+ */
+public fun ownUsernameChange(current: OwnProfile?, username: String?, nowMs: Long): OwnProfile? =
+    if (current == null) {
+        withSessionUsername(null, username, nowMs)
+    } else {
+        applyOwnNameChange(current, current.displayName, username, nowMs)
+    }
+
 public fun nextProfileStamp(previousMs: Long?, nowMs: Long): Long =
     if (previousMs == null) nowMs else maxOf(nowMs, previousMs + 1)
 

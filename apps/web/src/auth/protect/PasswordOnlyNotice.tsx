@@ -3,10 +3,11 @@
 
 /**
  * "Your chats depend on your password" (docs/ux/identity-recovery.md 19.1d):
- * the one notice, drawn in its three places and nowhere else: the "Protect
- * your account" step, the top of Settings > Security > Recovery, and once
- * after a sign-in on a device as the app's own dialog (`PasswordOnlyDialog`
- * in `AccountNotices.tsx`). Whether it applies is `password-only.ts`; this
+ * the one notice, drawn in one place: once after a sign-in or a sign-up on
+ * a device as the app's own dialog (`AccountNotices.tsx`). Never on the
+ * "Protect your account" step (maintainer, 2026-11-29); Settings > Security
+ * says the same in its status line (`ProtectionCard.tsx`; the Recovery page
+ * is gone, docs/ux/settings.md 5). Whether it applies is `password-only.ts`; this
  * file holds markup only.
  *
  * In the warning colour with the warning icon (not the danger colour:

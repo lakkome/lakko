@@ -15,7 +15,7 @@ import { base64Encode } from "../auth/account-id";
 import { useChats } from "../chat/ChatContext";
 import { copyMessageText } from "../chat/copy-message";
 import { handleRandom, handleWellFormed } from "../chat/group-handle";
-import { loadAccepted, subscribeAcceptedChanged, type AcceptedContact } from "../contacts/local-store";
+import { loadAccepted, loadStartedOverKeys, subscribeAcceptedChanged, type AcceptedContact } from "../contacts/local-store";
 import { appLanguage, languageLabel, languageOptions } from "../discover/languages";
 import { topicLabel } from "../discover/topic-names";
 import { HANDLE_CHECK_DEBOUNCE_MS, handleTaken as askHandleTaken } from "../discovery/handle-check";
@@ -814,7 +814,8 @@ function ContactPicker(props: {
     const off = subscribeAcceptedChanged(() => setAll(loadAccepted()));
     return off;
   });
-  const accepted = (): AcceptedContact[] => channelInviteCandidates(all(), props.inChannel?.() ?? new Set());
+  const accepted = (): AcceptedContact[] =>
+    channelInviteCandidates(all(), props.inChannel?.() ?? new Set(), loadStartedOverKeys());
   const [picked, setPicked] = createSignal<ReadonlySet<string>>(new Set());
   const labelOf = (c: AcceptedContact): string => memberNameOf(profiles.resolve(c.signaturePubkeyB64), "the channel contact picker");
   const toggle = (key: string): void => {

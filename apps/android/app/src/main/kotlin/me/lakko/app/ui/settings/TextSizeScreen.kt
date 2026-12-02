@@ -62,7 +62,7 @@ internal fun TextSizeSettingsRow(onClick: () -> Unit) {
             LkIcon(R.drawable.ic_lk_text_size, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
         },
         trailingContent = { Text(t(size.labelKey), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = settingsRowColors(SettingsSectionRoutes.TEXT_SIZE),
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
@@ -77,9 +77,7 @@ public fun TextSizeScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             TopAppBar(
                 title = { Text(t("settings.text_size.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
+                    me.lakko.app.ui.shell.LakkoBackButton(onClick = onBack, contentDescription = t("common.back"))
                 },
             )
         },

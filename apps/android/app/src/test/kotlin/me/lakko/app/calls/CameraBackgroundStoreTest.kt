@@ -17,8 +17,8 @@ import org.junit.Test
 
 /**
  * The camera background's stores (`docs/ux/call-backgrounds.md` sections
- * 2.3 and 8, ADR-0089 section 5): the stored choice, what a selected photo
- * that is gone is drawn as, the twelve-photo limit, the account store gate
+ * 2.3 and 8, ADR-0089 section 5): the stored choice per account, what a
+ * selected photo that is gone is drawn as, the twelve-photo limit, the account store gate
  * and the wipe.
  *
  * The stored text is read by the Rust core; the host JVM cannot run it, so
@@ -37,7 +37,7 @@ class CameraBackgroundStoreTest {
                 stored.isEmpty() || stored == "none" -> BackgroundSelection.None
                 stored == "blur" -> BackgroundSelection.Blur(false)
                 stored == "strong-blur" -> BackgroundSelection.Blur(true)
-                stored.startsWith("builtin:") -> BackgroundSelection.Builtin(stored.removePrefix("builtin:"))
+                stored.startsWith("builtin:") -> BackgroundSelection.Preset(stored.removePrefix("builtin:"))
                 stored.startsWith("photo:") -> BackgroundSelection.Photo(stored.removePrefix("photo:"))
                 else -> BackgroundSelection.Blur(false)
             }
@@ -45,7 +45,7 @@ class CameraBackgroundStoreTest {
         override fun write(selection: BackgroundSelection): String = when (selection) {
             BackgroundSelection.None -> "none"
             is BackgroundSelection.Blur -> if (selection.strong) "strong-blur" else "blur"
-            is BackgroundSelection.Builtin -> "builtin:${selection.id}"
+            is BackgroundSelection.Preset -> "builtin:${selection.id}"
             is BackgroundSelection.Photo -> "photo:${selection.id}"
         }
     }
@@ -58,7 +58,23 @@ class CameraBackgroundStoreTest {
         override fun write(text: String) {
             this.text = text
         }
+        override fun clear() {
+            text = null
+        }
     }
+
+    /** A holder over one storage per account, signed in as [signedIn]. */
+    private inner class Accounts {
+        var signedIn: String? = account
+        val stores = HashMap<String, MemoryStorage>()
+        fun of(acct: String) = stores.getOrPut(acct) { MemoryStorage() }
+        fun holder(codec: BackgroundChoiceCodec = RuleCodec()) =
+            BackgroundChoiceHolder(codec, account = { signedIn }, storage = { of(it) })
+    }
+
+    /** A holder for [account] over one [storage]. */
+    private fun holderOver(storage: BackgroundChoiceStorage?, codec: BackgroundChoiceCodec = RuleCodec()) =
+        BackgroundChoiceHolder(codec, account = { account }, storage = { storage })
 
     private object XorSeal : AvatarSeal {
         override fun seal(plaintext: ByteArray): ByteArray = plaintext.map { (it.toInt() xor 0x5a).toByte() }.toByteArray()
@@ -94,20 +110,20 @@ class CameraBackgroundStoreTest {
 
     @Test
     fun `nothing stored reads as no background`() {
-        val holder = BackgroundChoiceHolder(RuleCodec()) { MemoryStorage(null) }
+        val holder = holderOver(MemoryStorage(null))
         assertEquals(BackgroundSelection.None, holder.current())
     }
 
     @Test
     fun `an unreadable stored text reads as blur`() {
-        val holder = BackgroundChoiceHolder(RuleCodec()) { MemoryStorage("photo") }
+        val holder = holderOver(MemoryStorage("photo"))
         assertEquals(BackgroundSelection.Blur(false), holder.current())
     }
 
     @Test
     fun `storage that cannot be read reads as blur, not as no background`() {
         val codec = RuleCodec()
-        val holder = BackgroundChoiceHolder(codec) { MemoryStorage(throwOnRead = true) }
+        val holder = holderOver(MemoryStorage(throwOnRead = true), codec)
         assertEquals(BackgroundSelection.Blur(false), holder.current())
         // The client handed the core something that is neither empty nor `none`.
         assertTrue(codec.asked.none { it.isEmpty() || it == "none" })
@@ -116,24 +132,109 @@ class CameraBackgroundStoreTest {
     @Test
     fun `a choice is stored, survives a new process and bumps the generation`() {
         val storage = MemoryStorage()
-        val holder = BackgroundChoiceHolder(RuleCodec()) { storage }
+        val holder = holderOver(storage)
         val before = holder.generation
-        holder.select(BackgroundSelection.Builtin("dusk"))
-        assertEquals("builtin:dusk", storage.text)
+        holder.select(BackgroundSelection.Preset("beach"))
+        assertEquals("builtin:beach", storage.text)
         assertEquals(before + 1, holder.generation)
-        holder.select(BackgroundSelection.Builtin("dusk"))
+        holder.select(BackgroundSelection.Preset("beach"))
         assertEquals(before + 2, holder.generation)
-        val next = BackgroundChoiceHolder(RuleCodec()) { storage }
-        assertEquals(BackgroundSelection.Builtin("dusk"), next.current())
+        val next = holderOver(storage)
+        assertEquals(BackgroundSelection.Preset("beach"), next.current())
     }
 
     @Test
     fun `no storage yet reads again once there is one`() {
         var storage: BackgroundChoiceStorage? = null
-        val holder = BackgroundChoiceHolder(RuleCodec()) { storage }
+        val holder = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { storage })
         assertEquals(BackgroundSelection.None, holder.current())
         storage = MemoryStorage("strong-blur")
         assertEquals(BackgroundSelection.Blur(true), holder.current())
+    }
+
+    @Test
+    fun `the choice is filed under the signed-in account`() {
+        val accounts = Accounts()
+        val holder = accounts.holder()
+        holder.select(BackgroundSelection.Blur(strong = true))
+        assertEquals("strong-blur", accounts.of(account).text)
+        assertNull(accounts.of(other).text)
+
+        // Another account signs in on this device: its own choice, none yet.
+        accounts.signedIn = other
+        assertEquals(BackgroundSelection.None, holder.current())
+        holder.select(BackgroundSelection.Preset("forest"))
+        assertEquals("builtin:forest", accounts.of(other).text)
+        assertEquals("strong-blur", accounts.of(account).text)
+
+        // Back to the first account: its choice again.
+        accounts.signedIn = account
+        assertEquals(BackgroundSelection.Blur(true), holder.current())
+        assertEquals(BackgroundSelection.Blur(true), holder.selection.value)
+    }
+
+    @Test
+    fun `with nobody signed in nothing is read or written`() {
+        val accounts = Accounts()
+        accounts.of(account).text = "blur"
+        accounts.signedIn = null
+        val holder = accounts.holder()
+        assertEquals(BackgroundSelection.None, holder.current())
+        holder.select(BackgroundSelection.Blur(strong = false))
+        assertEquals(BackgroundSelection.Blur(false), holder.current())
+        assertEquals("blur", accounts.of(account).text)
+        assertEquals(setOf(account), accounts.stores.keys)
+    }
+
+    @Test
+    fun `pictures follow the wide window, not the device`() {
+        assertFalse(backgroundPicturesAllowed(false))
+        assertTrue(backgroundPicturesAllowed(true))
+    }
+
+    @Test
+    fun `in a narrow window a stored picture reads as blur and the stored choice is kept`() {
+        val accounts = Accounts()
+        accounts.of(account).text = "builtin:beach"
+        val phone = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { accounts.of(it) }, picturesAllowed = { false })
+        assertEquals(BackgroundSelection.Blur(false), phone.current())
+        // Reading does not rewrite what is stored.
+        assertEquals("builtin:beach", accounts.of(account).text)
+
+        // A photo picked before the window narrowed is saved as picked and
+        // reads as the blur while narrow.
+        phone.select(BackgroundSelection.Photo("t1_aa"))
+        assertEquals(BackgroundSelection.Blur(false), phone.current())
+        assertEquals("photo:t1_aa", accounts.of(account).text)
+
+        phone.select(BackgroundSelection.Blur(strong = true))
+        assertEquals(BackgroundSelection.Blur(true), phone.current())
+
+        accounts.of(account).text = "photo:t1_aa"
+        val tablet = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { accounts.of(it) }, picturesAllowed = { true })
+        assertEquals(BackgroundSelection.Photo("t1_aa"), tablet.current())
+    }
+
+    @Test
+    fun `a width change switches picture and blur without touching the stored choice`() {
+        val accounts = Accounts()
+        accounts.of(account).text = "builtin:lake"
+        var wide = true
+        val holder = BackgroundChoiceHolder(RuleCodec(), account = { account }, storage = { accounts.of(it) }, picturesAllowed = { wide })
+        assertEquals(BackgroundSelection.Preset("lake"), holder.current())
+        val generation = holder.generation
+
+        wide = false
+        holder.refresh()
+        assertEquals(BackgroundSelection.Blur(false), holder.selection.value)
+        assertEquals(BackgroundSelection.Blur(false), holder.current())
+
+        wide = true
+        holder.refresh()
+        assertEquals(BackgroundSelection.Preset("lake"), holder.selection.value)
+        // Not a choice: the processing is not restarted, nothing is written.
+        assertEquals(generation, holder.generation)
+        assertEquals("builtin:lake", accounts.of(account).text)
     }
 
     @Test
@@ -152,7 +253,7 @@ class CameraBackgroundStoreTest {
     fun `a present photo and the other choices are drawn as chosen`() {
         assertEquals(BackgroundLook.Photo("t1_aa"), backgroundLookFor(BackgroundSelection.Photo("t1_aa")) { true })
         assertEquals(BackgroundLook.Blur(true), backgroundLookFor(BackgroundSelection.Blur(true)) { false })
-        assertEquals(BackgroundLook.Builtin("night"), backgroundLookFor(BackgroundSelection.Builtin("night")) { false })
+        assertEquals(BackgroundLook.Preset("lake"), backgroundLookFor(BackgroundSelection.Preset("lake")) { false })
         assertNull(backgroundLookFor(BackgroundSelection.None) { true })
     }
 
@@ -212,8 +313,8 @@ class CameraBackgroundStoreTest {
         val mine = addAt(store, 1_000)
         clock = 2_000
         val theirs = store.add(other, byteArrayOf(9), null)!!
-        val storage = MemoryStorage()
-        val holder = BackgroundChoiceHolder(RuleCodec()) { storage }
+        val accounts = Accounts()
+        val holder = accounts.holder()
         holder.select(BackgroundSelection.Photo(mine))
 
         wipeBackgroundPhotosIn(store, holder, account)
@@ -222,16 +323,23 @@ class CameraBackgroundStoreTest {
         assertFalse(File(root, BackgroundPhotoStore.accountDirName(account)).exists())
         assertEquals(listOf(theirs), store.list(other))
         assertEquals(BackgroundSelection.None, holder.current())
-        assertEquals("none", storage.text)
+        assertNull(accounts.of(account).text)
     }
 
     @Test
-    fun `the wipe keeps a choice that names no photo of the account`() {
+    fun `the wipe forgets the account's choice and keeps another account's`() {
         val store = store()
         addAt(store, 1_000)
-        val holder = BackgroundChoiceHolder(RuleCodec()) { MemoryStorage() }
+        val accounts = Accounts()
+        val holder = accounts.holder()
         holder.select(BackgroundSelection.Blur(strong = true))
+        accounts.signedIn = other
+        holder.select(BackgroundSelection.Preset("park"))
+
         wipeBackgroundPhotosIn(store, holder, account)
-        assertEquals(BackgroundSelection.Blur(true), holder.current())
+
+        assertNull(accounts.of(account).text)
+        assertEquals("builtin:park", accounts.of(other).text)
+        assertEquals(BackgroundSelection.Preset("park"), holder.current())
     }
 }

@@ -125,6 +125,7 @@ pub mod reaction_rules;
 pub mod recovery_email;
 pub mod recovery_payload;
 pub mod release;
+pub mod reset_filter;
 pub mod reset_return;
 pub mod reset_seal;
 pub mod scoped_discovery;

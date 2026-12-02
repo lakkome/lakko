@@ -103,8 +103,17 @@ public object AppCallHost {
             onSlotChanged = { occupied -> instance.setOtherCallActive(LINK_SLOT_KEY, occupied) },
             notifyEndedForEveryone = { name -> endedForEveryone.show(name) },
             recordHistory = ::recordLinkCallHistory,
+            reportCallEnded = { linkIds -> callEndedSink?.invoke(linkIds) },
         )
     }
+
+    /**
+     * `docs/ux/call-links.md` section 3.1 — where the link host's "this call
+     * ended" goes: the current repository, which says so in the
+     * conversations holding a card of the link. Set by [attach].
+     */
+    @Volatile
+    private var callEndedSink: ((Set<String>) -> Unit)? = null
 
     /** The application context the Calls-list rows are filed with; set by [attach]. */
     @Volatile
@@ -188,6 +197,7 @@ public object AppCallHost {
         repository.groupCallEndedForEveryone = group::onEndedForEveryone
         group.attach(ChatRepositoryGroupCallPort(applicationContext, repository, scope, sessionTokenProvider))
         link.attach(MultiJoinerLinkCallPort(applicationContext, scope))
+        callEndedSink = { linkIds -> scope.launch(Dispatchers.IO) { repository.postCallEnded(linkIds) } }
         idleSubscription?.invoke()
         // G-18 / ADR-0029 — the hosted group call rekeys whenever its group's
         // MLS work settles, whichever receive path applied it.

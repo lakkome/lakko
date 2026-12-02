@@ -215,6 +215,8 @@ extension ChatRepository {
                 return settleAutomaticFailure(groupIdHex: groupIdHex, localId: localId, error: error)
             }
         }
+        // ADR-0073 R.2 — the other person's identity first, when due.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — a one-to-one whose successor does not exist
         // yet holds the message instead; the held queue sends it.
         if sendRoute(groupIdHex: groupIdHex) == .hold {

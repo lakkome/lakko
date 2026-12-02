@@ -64,6 +64,17 @@ export interface ReadmissionPlan {
   readonly retire: readonly string[];
 }
 
+/**
+ * ADR-0078 section 7 (2026-11-30): whether the re-admission arm fetches a
+ * person's identity. Only for an account this device holds neither a pin nor
+ * a verified binding for (its first binding); the scheduled re-check of an
+ * account it already holds is replaced by the reset filter, and opening a
+ * one-to-one and a send still check lazily. Pure.
+ */
+export function readmissionFetchesIdentity(input: { readonly pinned: boolean; readonly bound: boolean }): boolean {
+  return !input.pinned && !input.bound;
+}
+
 /** How often one chat is re-checked, per account in it. */
 export const READMISSION_INTERVAL_MS = 10 * 60_000;
 
@@ -244,6 +255,18 @@ export function readmissionCandidates(input: {
   /** `profiles.accountIdHexOf`: the account id a member's own profile
    *  claims, or `null`. */
   readonly profileAccountIdHexOf: (personKeyB64: string) => string | null;
+  /**
+   * ADR-0073 R.7 case 2 — the people whose superseded devices already LEFT
+   * this group and whose new devices have not arrived (the group's awaited
+   * swaps): account id hex -> a key an accepted reset retired for it. The
+   * `Remove` of the old leaves and the `Add` of the new devices are two
+   * proposals; once the `Remove` is swept the person is no longer in the
+   * roster, and without this the `Add` is never proposed (seen on the test
+   * stack 2026-12-02 on Android; the same lookup here). The entry counts
+   * only when `accountHexOfRetiredKey` names the same account for the key.
+   */
+  readonly awaitedRetiredKeys?: ReadonlyMap<string, string>;
+  readonly accountHexOfRetiredKey?: (keyB64: string) => string | null;
 }): LookupCandidate[] {
   const out: LookupCandidate[] = [];
   const seen = new Set<string>();
@@ -259,6 +282,21 @@ export function readmissionCandidates(input: {
     if (accountIdHex === null || accountIdHex === undefined) continue;
     if (!/^[0-9a-f]{32}$/i.test(accountIdHex)) continue;
     out.push({ rosterKeyB64, accountIdHex: accountIdHex.toLowerCase() });
+  }
+  const followed = new Set(out.map((c) => c.accountIdHex));
+  const awaited = input.awaitedRetiredKeys;
+  if (awaited !== undefined) {
+    for (const accountIdHex of [...awaited.keys()].sort()) {
+      const retiredKeyB64 = awaited.get(accountIdHex);
+      if (retiredKeyB64 === undefined) continue;
+      const id = accountIdHex.toLowerCase();
+      if (!/^[0-9a-f]{32}$/.test(id) || followed.has(id)) continue;
+      if (retiredKeyB64 === input.ownPersonKeyB64 || seen.has(retiredKeyB64)) continue;
+      if (input.accountHexOfRetiredKey?.(retiredKeyB64)?.toLowerCase() !== id) continue;
+      seen.add(retiredKeyB64);
+      followed.add(id);
+      out.push({ rosterKeyB64: retiredKeyB64, accountIdHex: id });
+    }
   }
   return out;
 }

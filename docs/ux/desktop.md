@@ -301,6 +301,73 @@ goes out directly. While the connection is being set up, or when it could not
 be, requests fail until it works or the switch is turned off. A build made
 without the setting says so, and stays direct.
 
+### 9.1 Passkeys, per OS (2026-12-01, maintainer's decision)
+
+Replaces the rule of 2026-11-30 ("No passkeys") on macOS and Windows; on
+Linux that rule stays. Built on 2026-12-01
+([ADR-0085](../adr/0085-desktop-client.md) section 17). Walked the same day
+on a Mac with Touch ID (macOS 27.2) against the test stack: the "Protect
+your account" step showed `Touch ID` and `Passkey`, `Touch ID` (after the
+password screen) opened the system sheet and made the passkey, and after
+signing out, `Use passkey` with Touch ID signed back in. Not walked: whether
+that passkey keeps keys, the actions that need a passkey (removing a
+passkey, deleting the account), a Mac without Touch ID, and anything on
+Windows. A Mac build behaves as Linux unless it is signed with the
+Associated Domains entitlement and an embedded provisioning profile.
+
+Why the page alone cannot: it is served from the app's own scheme
+(`lakkoapp://localhost` on macOS, `http://lakkoapp.localhost` on Windows and
+Linux), not from the Lakko domain, and WebAuthn refuses a relying-party id
+that is not the page's own domain; the auth server also checks the origin.
+So the desktop app asks the operating system instead, as the phone apps do.
+
+**Per OS.**
+
+- **macOS (a build signed for passkeys) and Windows:** the same passkey
+  controls as a browser on that computer. The "Protect your account" step
+  shows `Touch ID` when the Mac has Touch ID, `Windows Hello` when this
+  Windows computer can make a passkey with Windows Hello, and then always
+  `Passkey` ([`identity-recovery.md`](identity-recovery.md) 19.1a); sign-in
+  has `Use passkey`; the recovery screen, the restore prompt, the reset
+  factors and the password proof offer the passkey; Settings > Passkeys
+  has `Add passkey`, `Remove` and `Restore keys with this passkey`, with no
+  desktop line above the list; an action that needs the passkey asks for it.
+  Tapping a control opens the system sheet attached to the Lakko window
+  (not a separate window), where the person picks iCloud Keychain, Windows
+  Hello or a password manager and confirms. Outcomes are the browser's:
+  closing the sheet, a passkey this account already has in that manager,
+  and any other failure each show what the web client shows for the same
+  outcome (the host reports cancelled, already there, unsupported or
+  failed, and the page maps them as it maps a browser's errors). One sheet
+  at a time: a second request while one is open fails. Two differences from
+  a browser: there is no passkey suggestion in the sign-in field (autofill),
+  only the `Use passkey` button; and where the system cannot give a passkey
+  keys (macOS before 15, a Windows whose passkey API is older than version
+  6), the passkey is made without them, the outcome a browser without that
+  support already has. Below macOS 13 the app has no passkeys, as on Linux.
+  On a Mac before 14.4 the system takes no list of the account's existing
+  passkeys, so adding one does not refuse a manager that already holds one
+  (what the sheet then does is not verified).
+- **Linux, a Mac build not signed for passkeys, and any build whose server
+  address is not `https` on the default port (a local development server):**
+  no passkey control, as below.
+
+Where passkeys are unavailable, no passkey control is shown:
+
+- no passkey row on the "Protect your account" step, no `Use passkey` on
+  sign-in, no passkey row on the recovery screen, in the restore prompt, among
+  the reset factors or in the password proof;
+- Settings > Passkeys lists the account's passkeys with no `Add passkey`, `Remove`
+  or `Restore keys with this passkey`, under the line "Passkeys don't work in the Lakko app
+  on this computer. Add, use or remove them in Lakko on your phone or on the
+  Lakko website.";
+- an action that needs the passkey (deleting an account that has one,
+  removing a device under the attested-removal policy, a reset whose only
+  second factor is a passkey) says "This needs your passkey, and passkeys
+  don't work in the Lakko app on this computer. Do it in Lakko on your phone
+  or on the Lakko website." in place of a button that would fail. Neither line says
+  "browser" (section 2.2).
+
 ## 10. Signing out and forgetting this device
 
 Same as the other clients: Settings > Account. "Forget this device" also
@@ -328,6 +395,9 @@ already read:
   available (Linux).
 - **Permission state** for microphone, camera and notifications, and whether
   "Open settings" can be offered.
+- **Passkey availability** (9.1, added 2026-12-01): whether this build can
+  run passkeys at all, which system method to name (`Touch ID`, `Windows
+  Hello` or none), and whether passkeys made here can carry keys (PRF).
 
 Messages are decrypted in the window's page, never in the host (ADR-0085
 section 4): a notification has text only when the page could run while the

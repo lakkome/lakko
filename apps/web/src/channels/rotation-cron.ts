@@ -301,8 +301,9 @@ export async function runRecordedPublisherCommit(
     if (outcome !== "owed") publisherCommitRetry.noteSuccess(entry.channelIdHex);
     return outcome;
   } catch (err) {
-    // A step after the journal failed: the channel is held (a refusal: until
-    // the next start), and the replay waits that out.
+    // A step after the journal failed: the channel is held (a refusal: 30
+    // minutes, or until the foreground or the network returns), and the
+    // replay waits that out.
     let after: PublisherCommitEntry = entry;
     try {
       after = channelsActions.pendingPublisherCommits().find((e) => e.id === entry.id) ?? entry;

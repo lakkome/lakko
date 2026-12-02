@@ -164,7 +164,8 @@ public fun SettingsScreen(
     // UX 17.5 — the device list is part of this screen now, so showing it
     // is what counts as having seen a new device.
     me.lakko.app.ui.devices.DevicesSeenWhileShown()
-    var confirmingForget by remember { mutableStateOf(false) }
+    // navigation.md 9.4 — kept across a width change (the list may move).
+    var confirmingForget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val headerName = displayName?.takeIf { it.isNotBlank() }
         ?: username?.let { "@$it" }
         ?: t("settings.me.guest")
@@ -184,6 +185,9 @@ public fun SettingsScreen(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(t("nav.settings")) }) },
     ) { padding ->
+        // The wide layout's Settings list column can be as narrow as 240
+        // (navigation.md 9.2); the theme cards and the background tiles
+        // wrap or shrink with it.
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -195,16 +199,17 @@ public fun SettingsScreen(
                     SettingsSection.PROFILE -> ProfileHeader(headerName, username, ownAvatar, onOpenProfile)
                     SettingsSection.PRIVACY -> {
                         SectionLabel(t(section.titleKey))
-                        SettingsRow(t("who_can_find_me.title"), R.drawable.ic_lk_person_2_gear, onOpenWhoCanFindMe)
+                        SettingsRow(t("who_can_find_me.title"), R.drawable.ic_lk_person_2_gear, onOpenWhoCanFindMe, route = SettingsSectionRoutes.WHO_CAN_FIND_ME)
                         ShowCityRow()
-                        SettingsRow(t("block.list.title"), R.drawable.ic_lk_nosign, onOpenBlockedPeople)
-                        SettingsRow(t("report.list.title"), R.drawable.ic_lk_flag, onOpenYourReports)
+                        SettingsRow(t("block.list.title"), R.drawable.ic_lk_nosign, onOpenBlockedPeople, route = SettingsSectionRoutes.BLOCKED_PEOPLE)
+                        SettingsRow(t("report.list.title"), R.drawable.ic_lk_flag, onOpenYourReports, route = SettingsSectionRoutes.YOUR_REPORTS)
                         SubLabel(t("settings.data.title"))
                         SettingsRow(
                             t("settings.data.export"),
                             R.drawable.ic_lk_download,
                             onOpenExport,
                             supporting = t("settings.data.row_sub"),
+                            route = SettingsSectionRoutes.EXPORT,
                         )
                     }
                     SettingsSection.SECURITY -> {
@@ -217,15 +222,17 @@ public fun SettingsScreen(
                                 R.drawable.ic_lk_lock,
                                 onOpenPassword,
                                 supporting = t("settings.password.change"),
+                                route = SettingsSectionRoutes.PASSWORD,
                             )
                         }
-                        SettingsRow(t("settings.passkeys.title"), R.drawable.ic_lk_passkey, onOpenPasskeys)
+                        SettingsRow(t("settings.passkeys.title"), R.drawable.ic_lk_passkey, onOpenPasskeys, route = SettingsSectionRoutes.PASSKEYS)
                         // The natives' anti-censorship row; on the desktop
                         // it is also under Security.
                         SettingsRow(
                             t("settings.anti_censorship.title"),
                             R.drawable.ic_lk_network_shield,
                             onOpenAntiCensorship,
+                            route = SettingsSectionRoutes.ANTI_CENSORSHIP,
                         )
                     }
                     SettingsSection.DEVICES -> {
@@ -258,7 +265,7 @@ public fun SettingsScreen(
                     }
                     SettingsSection.CHAT_FOLDERS -> {
                         SectionLabel(t(section.titleKey))
-                        SettingsRow(t("settings.section.folders"), R.drawable.ic_lk_folder, onOpenChatFolders)
+                        SettingsRow(t("settings.section.folders"), R.drawable.ic_lk_folder, onOpenChatFolders, route = SettingsSectionRoutes.FOLDERS)
                     }
                     SettingsSection.APPEARANCE -> {
                         SectionLabel(t(section.titleKey))
@@ -350,9 +357,15 @@ private fun ProfileHeader(
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             // A name keeps its own direction (FSI); a bare @username is LTR.
+            // In a narrow list column (navigation.md 9.2) a name wraps by
+            // words over two lines and an @username, one word, is cut with
+            // an ellipsis rather than broken mid-word.
+            val bareUsername = headerName.startsWith("@")
             Text(
-                if (headerName.startsWith("@")) "⁦$headerName⁩" else "⁨$headerName⁩",
+                if (bareUsername) "⁦$headerName⁩" else "⁨$headerName⁩",
                 style = MaterialTheme.typography.titleLarge,
+                maxLines = if (bareUsername) 1 else 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             username?.let {
                 // A username is always laid out LTR (docs/ux/localization.md
@@ -361,6 +374,8 @@ private fun ProfileHeader(
                     "⁦@$it⁩",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
         }
@@ -391,7 +406,7 @@ private fun AboutSection(supportersVisible: Boolean, onOpenSupport: () -> Unit, 
     )
     TranslationsUpdatedRow()
     // docs/ux/donations.md section 4 - the app's own donations screen.
-    SettingsRow(t("settings.about.support"), R.drawable.ic_lk_heart, onOpenSupport)
+    SettingsRow(t("settings.about.support"), R.drawable.ic_lk_heart, onOpenSupport, route = SettingsSectionRoutes.DONATIONS)
     InfoRow(
         title = t("settings.about.licence"),
         value = t("settings.about.licence_body", mapOf("licence" to "AGPL-3.0-or-later")),
@@ -405,7 +420,12 @@ private fun AboutSection(supportersVisible: Boolean, onOpenSupport: () -> Unit, 
     // `docs/ux/supporters.md` section 2.1: after "How Lakko protects you",
     // only for a checked list with a name in it.
     if (supportersVisible) {
-        SettingsRow(title = t("settings.about.supporters"), icon = R.drawable.ic_lk_star, onClick = onOpenSupporters)
+        SettingsRow(
+            title = t("settings.about.supporters"),
+            icon = R.drawable.ic_lk_star,
+            onClick = onOpenSupporters,
+            route = SettingsSectionRoutes.SUPPORTERS,
+        )
     }
     // docs/ux/legal-pages.md section 2 item 3.
     SettingsRow(
@@ -513,6 +533,9 @@ private fun SettingsRow(
     supporting: String? = null,
     /** The accessible name of the attention badge (UX 17.5); `null`: no badge. */
     attention: String? = null,
+    /** The route this row opens ([SettingsSectionRoutes]), drawn selected
+     *  while it is open in the wide content column. */
+    route: String? = null,
 ) {
     val tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     ListItem(
@@ -528,7 +551,7 @@ private fun SettingsRow(
         },
         supportingContent = supporting?.let { { Text(it) } },
         leadingContent = { LkIcon(icon, contentDescription = null, tint = tint, size = LkIconSize.Row) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = settingsRowColors(route),
         modifier = Modifier.clickable(onClick = onClick),
     )
 }

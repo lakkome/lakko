@@ -58,6 +58,7 @@
  * fetch-path verify in `contacts/client.ts`. A pin is the VIEWING account's
  * trust decision, so it lives in that account's row too.
  */
+import { pickerRowsWithoutStartedOver } from "./started-over";
 import { base64Encode } from "../auth/account-id";
 import { adoptOneToOnePeer, type OneToOnePeer } from "./adopt-one-to-one";
 import { afterProvenRotation, afterReset, type AccountKeys } from "./predecessor";
@@ -674,6 +675,13 @@ export function readPin(accountIdB64: string, owner?: string): AccountPubkeyPin 
   return load(ownerOf(owner)).pins[accountIdB64];
 }
 
+/** The account ids (standard base64) this device holds a pin for
+ *  (contacts, and the people of held conversations whose identity it
+ *  pinned). The reset filter tests each of them (ADR-0078 section 7). */
+export function pinnedAccountIdsB64(owner?: string): string[] {
+  return Object.keys(load(ownerOf(owner)).pins);
+}
+
 /** Outcome of a [`setPin`] call. `"set"` covers both a first-time
  *  TOFU-pin and a monotonic forward re-pin; `"rejected-backward"`
  *  signals the marker would have moved backwards (ADR-0016 rule
@@ -1173,6 +1181,15 @@ export function loadStartedOverKeys(owner?: string): Map<string, string> {
     for (const k of pin.startedOverKeysB64 ?? []) out.set(k, accountIdB64);
   }
   return out;
+}
+
+/**
+ * UX 16.11 (2026-11-28): the contact rows a people picker offers, every
+ * accepted contact but the row of an account that started over
+ * (`started-over.ts` `offeredInPickers`).
+ */
+export function loadPickerContacts(owner?: string): AcceptedContact[] {
+  return pickerRowsWithoutStartedOver(loadAccepted(owner), (c) => c.signaturePubkeyB64, loadStartedOverKeys(owner));
 }
 
 /**

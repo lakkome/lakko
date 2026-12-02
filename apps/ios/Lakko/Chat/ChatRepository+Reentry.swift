@@ -816,11 +816,13 @@ extension ChatRepository {
     /// (``RendezvousRead``) and tries its rows newest first; the first row
     /// that opens and files ends the look and narrows the gap line; a failed
     /// read, no row, or rows that do not open keep it.
-    func lookForReentryGapHistory(groupIdHex: String) async {
+    func lookForReentryGapHistory(
+        groupIdHex: String, lookIntervalMs: UInt64 = ConversationReentryRules.gapHistoryLookIntervalMs
+    ) async {
         guard let accountIdB64 = currentAccountIdB64, !reentryHistoryReading.contains(groupIdHex),
               let look = reentryGapLooks.load(accountIdB64: accountIdB64, groupIdHex: groupIdHex) else { return }
         let now = nowU64
-        switch ConversationReentryRules.gapLookVerdict(look, nowMs: now) {
+        switch ConversationReentryRules.gapLookVerdict(look, nowMs: now, intervalMs: lookIntervalMs) {
         case .wait:
             return
         case .drop:
@@ -912,6 +914,18 @@ extension ChatRepository {
     nonisolated static func gapLookCandidates(_ rows: [MailboxMessage]) -> [MailboxMessage] {
         rows.reversed().filter {
             !RecoveryPayload.isRecoveryRow($0.payload) && !StateBundle.isStateRow($0.payload)
+        }
+    }
+}
+
+extension ChatRepository {
+    /// R4 (2026-11-30) — inside the fast-read window after this device's own
+    /// reset: every held conversation's history look runs at the fast-read
+    /// interval. A look not due, or none, costs nothing.
+    func fastResetHistoryLooks() async {
+        for hex in Array(groups.keys).sorted() {
+            await lookForReentryGapHistory(
+                groupIdHex: hex, lookIntervalMs: ResetContinuityRules.fastReadIntervalMs)
         }
     }
 }

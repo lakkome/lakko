@@ -112,8 +112,16 @@ sent by the server.
   the centre when the method names one (section 2.4).
 - The address in a monospace field that wraps, never cut, and a **Copy
   address** button.
-- One warning line, because it is something the person acts on: "Send only
-  USDT on the TRON network to this address. Anything else is lost."
+- One warning line, because it is something the person acts on. On a
+  Bitcoin card (the method's icon is `btc`), which takes only its coin:
+  "Send only BTC on the Bitcoin network to this address. Anything else is
+  lost." (`donate.crypto_warning`). On every other card, whose network also
+  carries tokens to the same address (Ethereum, TON, TRON), only the network
+  is named, since the coin is in the card's title: "Send only on the
+  Ethereum network to this address. Anything sent on another network may be
+  lost." (`donate.crypto_warning_network`; maintainer, 2026-12-02: "Anything
+  else is lost" was untrue there, USDT on Ethereum arrives at an ETH
+  address).
 
 ### 2.3 States
 
@@ -139,6 +147,8 @@ iOS and Android: section 4).
   - `btc`: an orange circle with a white Bitcoin "B";
   - `eth`: the white Ethereum octahedron on a blue (`#627EEA`) circle;
   - `ton`: a blue circle with the white TON diamond;
+  - `trx`: a red (`#FF0013`) circle with the white faceted TRON triangle
+    (maintainer, 2026-12-02);
   - `none`: a plain QR, no centre mark.
   One small SVG per coin, authored by hand as simple geometry, the SAME
   artwork on web (inline SVG strings), iOS (asset-catalog SVG or SwiftUI
@@ -176,9 +186,9 @@ country sees); it cannot change one.
   - `kind`: `sbp` | `revolut` | `bmc` | `crypto` (the client picks the
     description line and the group by kind);
   - `icon`: the coin mark in the centre of a crypto QR (section 2.4); on
-    wasm the string `"none"` | `"btc"` | `"eth"` | `"ton"`, on UniFFI the enum
-    `DonationIcon` (`.none` / `.btc` / `.eth` / `.ton`, Kotlin `NONE` /
-    `BTC` / `ETH` / `TON`). Always `none` for a payment method; a closed list
+    wasm the string `"none"` | `"btc"` | `"eth"` | `"ton"` | `"trx"`, on UniFFI the
+    enum `DonationIcon` (`.none` / `.btc` / `.eth` / `.ton` / `.trx`, Kotlin
+    `NONE` / `BTC` / `ETH` / `TON` / `TRX`, `trx` appended last). Always `none` for a payment method; a closed list
     the statement signs (an unknown value does not verify);
   - `link` (optional): the payment URL, `https://` only;
   - `qrSha256` (optional, 32 bytes): a QR image exists, and its SHA-256;
@@ -272,7 +282,7 @@ One screen, the same on every client: the page of section 2 with its states
    the client from the verified `address` per section 2.4 (error correction
    H, the coin mark of `icon` in the centre, never the Lakko logo, so not the
    device-pairing `BrandedQr`), the address in a monospace, selectable, wrapping field,
-   **Copy address**, and the `donate.crypto_warning` line.
+   **Copy address**, and the warning line (`donate.crypto_warning` on a Bitcoin card, `donate.crypto_warning_network` on the others).
 8. **Copy.** Writes to the system clipboard; the button reads **Copied** for
    two seconds. The native clipboard is always writable, so the web
    "Copy failed" state does not exist on the phones.
@@ -299,6 +309,7 @@ reflows the cards, and the address wraps instead of shrinking.
 | `donate.crypto_network` | Network: {network} |
 | `donate.crypto_copy` | Copy address |
 | `donate.crypto_warning` | Send only {coin} on the {network} network to this address. Anything else is lost. |
+| `donate.crypto_warning_network` | Send only on the {network} network to this address. Anything sent on another network may be lost. |
 | `donate.none` | No way to donate is available in your country right now. |
 | `donate.error` | Couldn't load the ways to donate. Check your connection and try again. |
 | `donate.phone_error` | Couldn't show the number. Try again. |

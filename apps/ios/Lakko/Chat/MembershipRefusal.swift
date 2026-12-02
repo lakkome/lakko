@@ -493,6 +493,8 @@ public func membershipRefusalReason(of error: Error) -> FfiRefusalReason? {
                 .Content, .Ballot, .AnonCred, .OpenItems,
                 // ADR-0099 message attestation and reports.
                 .Moderation,
+                // ADR-0078 section 7 (2026-11-30) the reset filter.
+                .ResetFilter,
                 // docs/ux/settings.md section 9 — the data export archive.
                 .Export:
                 return nil

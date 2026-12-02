@@ -101,6 +101,7 @@ import { deleteTranslationRows } from "../translation/result-idb";
 import { deleteReadWatermarkRow } from "../chat/read-watermark-idb";
 import { clearSelectedTab } from "../chat/folders/selected-tab";
 import { deleteCallLogRow } from "../calls/call-log-idb";
+import { clearBackgroundChoice } from "../calls/background-choice";
 import { deleteBackgroundPhotos } from "../calls/background-photos";
 import { clearGroupCallsForAccount } from "../calls/group-call-store";
 import { dropTraysForAccount } from "../chat/tray-store";
@@ -115,6 +116,7 @@ import { deleteProfileRow } from "../profile/profile-idb";
 import { deleteAvatarCache } from "../profile/avatar-cache-idb";
 import { deleteAccountKv } from "../storage/account-kv";
 import { clearOwnProfile } from "../profile/own-profile";
+import { clearResetFilterHead } from "../contacts/reset-filter";
 import { clearMemberBaselinesForAccount } from "../profile/membership-baseline";
 import { clearProfileRequestsForAccount } from "../profile/profile-request";
 import { clearGrantSignatures } from "../profile/grant-signatures";
@@ -280,6 +282,9 @@ export function accountWipeSteps(accountIdB64: string): WipeStep[] {
     { name: "call-backgrounds", run: () => deleteBackgroundPhotos(accountIdB64) },
     // docs/ux/settings.md 7.2: the chat background choice and photo.
     { name: "chat-background", run: () => deleteChatBackground(accountIdB64) },
+    // ADR-0089 / UX call-backgrounds.md section 8: the background chosen on
+    // this device, filed under the account.
+    { name: "call-background-choice", run: () => clearBackgroundChoice(accountIdB64, storage ?? null) },
     { name: "device-sync", run: () => deleteSyncState(accountIdB64) },
     { name: "minted-links", run: () => deleteMintedLinksForAccount(accountIdB64) },
     // The intro text of the unanswered contact requests this device sent,
@@ -509,6 +514,8 @@ export function accountWipeSteps(accountIdB64: string): WipeStep[] {
     { name: "folder-tab", run: () => clearSelectedTab(accountIdB64) },
     { name: "feed-selection", run: () => clearFeedSelection(accountIdB64) },
     { name: "own-profile", run: () => clearOwnProfile(accountIdB64) },
+    // ADR-0078 section 7: the reset filter's held head.
+    { name: "reset-filter-head", run: () => clearResetFilterHead(globalThis.localStorage, accountIdB64) },
     { name: "member-baseline", run: () => clearMemberBaselinesForAccount(accountIdB64) },
     { name: "profile-requests", run: () => clearProfileRequestsForAccount(accountIdB64) },
     { name: "profile-grants", run: () => clearGrantSignatures(accountIdB64) },

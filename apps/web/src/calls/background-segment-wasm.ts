@@ -31,8 +31,6 @@ interface SegmentExports {
   lakko_seg_blur_radius(strength: number, frameHeight: number): number;
   lakko_seg_cover_rect(sw: number, sh: number, dw: number, dh: number): number;
   lakko_seg_model_input_rect(frameWidth: number, frameHeight: number): number;
-  lakko_seg_builtin_count(): number;
-  lakko_seg_builtin_render(index: number, width: number, height: number): number;
 }
 
 const REQUIRED = [
@@ -49,8 +47,6 @@ const REQUIRED = [
   "lakko_seg_blur_radius",
   "lakko_seg_cover_rect",
   "lakko_seg_model_input_rect",
-  "lakko_seg_builtin_count",
-  "lakko_seg_builtin_render",
 ] as const;
 
 /** Blur parameters for one frame height (`lakko_segment::blur_parameters`). */
@@ -68,9 +64,6 @@ export interface CompositeRules {
   /** `[x, y, w, h]` in model pixels where a `frameW` x `frameH` frame is
    *  drawn into the model input (whole, shape kept, centred). */
   modelInputRect(frameW: number, frameH: number): [number, number, number, number];
-  /** Built-in background `index` drawn at `width` x `height` (RGBA, a copy),
-   *  or `null`. */
-  builtin(index: number, width: number, height: number): Uint8Array | null;
 }
 
 export class SegmentInstance implements FrameSegmenter, CompositeRules {
@@ -137,10 +130,4 @@ export class SegmentInstance implements FrameSegmenter, CompositeRules {
     return [v[0] ?? 0, v[1] ?? 0, v[2] ?? SEG_INPUT_WIDTH, v[3] ?? SEG_INPUT_HEIGHT];
   }
 
-  builtin(index: number, width: number, height: number): Uint8Array | null {
-    if (index < 0 || index >= this.ex.lakko_seg_builtin_count()) return null;
-    const at = this.ex.lakko_seg_builtin_render(index, width, height);
-    if (at === 0) return null;
-    return new Uint8Array(this.ex.memory.buffer, at, width * height * 4).slice();
-  }
 }

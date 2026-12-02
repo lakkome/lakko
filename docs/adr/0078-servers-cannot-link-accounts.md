@@ -857,6 +857,108 @@ not walked live, not deployed. Indexed as C-79 (ids) and C-82 (G-50).
   (identity, mailbox address, a KeyPackage), so no second request names the
   account.
 
+#### As built 2026-11-30: the reset filter (core and `services/transparency`)
+
+Built in `crates/lakko-transparency` (`reset_filter.rs`,
+`reset_filter_batch.rs`, both with a `.sc.md`), `services/transparency`
+(migration `0007`, `src/reset_filters.rs`, three routes) and both FFI
+surfaces; host-tested, the service tests run against a local MariaDB. No
+client calls it yet and nothing is deployed. The maintainer set the goal the
+same day: after a sealed reset, chats, groups and channels come back within 3
+minutes (3 to 13 minutes measured live; the dominant cost was each contact's
+device learning of the reset from its own 10-minute per-chat identity check).
+
+- **Period: 60 seconds.** Chosen, not measured. Period `p` is
+  `floor(unix_secs / 60)`; the service closes a period within about 5 s of
+  its end (`CLOSE_INTERVAL`, chosen) and never skips one: after a stop it
+  closes the missed periods, the first with the resets appended meanwhile,
+  the rest empty. A period's filter holds the resets appended between the
+  previous period's leaf and its own, by position in the log. The first
+  period a log closes is empty: resets logged before the filters began are in
+  no filter.
+- **Commitment: one leaf per period in the KT log, empty periods included,
+  chained.** The leaf is `"lakko/transparency/reset-filter-leaf/v1\0" ‖
+  period ‖ count ‖ filter_hash ‖ chain` (116 bytes), `chain = BLAKE3(domain ‖
+  previous chain ‖ period ‖ count ‖ filter_hash)`. Chosen over folding the
+  filter hashes into the operator's signed payload, which the witnesses do not
+  co-sign (they bind only `(tree_root, log_size)`, ADR-0020 / ADR-0039), so it
+  would have needed a new co-signature format and a witness that understands
+  filters; a leaf is covered by the witnesses as they are, and the service's
+  leaf kinds already share one index sequence (the ADR-0101 announcement
+  leaf). The chain lets one inclusion proof (of a batch's last period) bind
+  every filter in the batch, and makes a period single-valued for a client:
+  the client keeps the chain value of the last period it verified and every
+  later batch must reproduce it. The leaf for an empty period is what lets a
+  client tell "nothing happened" from "nothing was served": a client trusts
+  no miss when its newest verified period lags its own clock by more than 10
+  periods (`RESET_FILTER_MAX_HEAD_LAG_PERIODS`, chosen). The cost is a leaf a
+  minute, 525 600 a year, in the tree and in `log_reset_filters`.
+- **What the commitment does not give.** (1) Completeness: `is_reset` is the
+  operator's flag beside the identity leaf, not in its bytes, so a filter
+  that leaves out a reset verifies; it does so for every client alike, and a
+  monitor holding the flags sees it. A device that reset can check that its
+  own `username_hash` hits the next period's filter (not built in any
+  client). (2) Single-valuedness against an operator that appends two leaves
+  for one period and keeps two chains going for every later period: both are
+  in the one witnessed log and visible to any monitor reading it, as with the
+  identity leaves; a client is pinned to the chain it first verified. (3)
+  Promptness: the operator can withhold new leaves; the client sees it only
+  as staleness.
+- **Filter: binary fuse, 3-wise, 32-bit fingerprints, built in-house** (no
+  filter crate is in the dependency tree; no dependency added). The ADR text
+  above assumed 8-bit fingerprints and daily periods. With 60-second periods
+  a client tests each person it knows 1440 times a day, so the false-positive
+  rate per test decides how many fetches name a person who did not reset:
+  at 150 known people about 840 a day with 8 bits, about 3.3 a day with 16
+  bits (over months most of a contact list), about 5 * 10^-5 a day with 32
+  bits (arithmetic, not measured). The false-positive rate is 2^-32 per test
+  of a non-member; there are no false negatives (property-tested through the
+  whole pipeline). Sizes are integer-only so every platform agrees: 48 slots
+  (192 bytes) for 19 entries, about 38 bits an entry at the 65 536-entry
+  bound (`RESET_FILTER_MAX_ENTRIES`, chosen; a reset append is refused with
+  `503` while the open period holds that many). Download at the assumed rate
+  of the text above (a billion accounts, 1% a year, about 19 a minute): about
+  280 KB a day per client, against the "tens of KB" the text expected; a
+  sorted list of 32-bit hash prefixes would be about 110 KB a day at a comparable
+  false-positive rate, not chosen because section 7 decided a filter (a
+  question for the maintainer). The seed is the first of 0 to 63 that builds;
+  across set sizes 1 to 700 and four larger ones none needed a seed above 7
+  (test `few_attempts_suffice`).
+- **Batch and bounds.** One wire form (`ResetFilterBatch`): the root with its
+  co-signatures, the chain value before the range, the range, the newest
+  closed period, the inclusion proof of the range's last leaf, and the
+  non-empty periods' filters. At most 1440 periods and 16 MiB of filters per
+  batch (chosen); bounded, fail-closed decode (fuzz `reset_filter_open`). A
+  client verifies the operator signature, the witness quorum when it pins
+  witnesses (log `Kt`), the chain against its held head (`rollback`, `gap`,
+  `forkedChain`) and the inclusion (`notIncluded`), and gets the filters of the
+  periods after its head. No rollback check against roots seen elsewhere: a
+  batch is cacheable and its root may be up to 30 s older than one the client
+  fetched from `/transparency/root`.
+- **Absence bound: 7 days** (`RESET_FILTER_MAX_ABSENCE_PERIODS` = 10 080,
+  chosen). A client back after a longer absence checks every person it knows
+  once (one identity fetch each, naming them) and starts again at the head;
+  within the bound it downloads at most 7 batches.
+- **Routes** (open, no account in the request): `GET
+  /transparency/reset-filters/latest` (the newest period alone, for a client
+  holding no head), `GET /transparency/reset-filters/since/{period}` (from the
+  held period, served again so the client can check its chain value, to the
+  newest, bounded), both `{batch_b64, from_period, to_period, head_period}`
+  with `Cache-Control: public, max-age=30`; `GET
+  /transparency/reset-filters/period/{period}` (one closed period's row,
+  `immutable`). Metrics: `lakko_transparency_reset_filter_periods_total{state}`,
+  `..._entries_total`, `..._head_period`, the `reset_filter_close` job
+  heartbeat, and append outcome `busy`.
+- **Not built:** the clients (polling cadence, held head, the hit -> identity
+  fetch, removing the 10-minute per-chat re-check), the nginx/CDN cache in
+  front of the routes, the self-check of a device that reset, a monitor that
+  compares filters with the `is_reset` flags, and the "reset person carries
+  the proof" primary path above. Detection then costs up to one period plus
+  the close delay plus the client's poll interval; the other waits on the
+  return path (continuity sweep 30 s, the reset device's 25-30 s mailbox long
+  poll, history re-ask 10 min, channel-return pass 60 s, foreground-only
+  loops) are unchanged and listed in the build report of this date.
+
 ### 8. Anonymous tokens decoupled from spending (finding 9)
 
 - Refill on a randomised schedule independent of spending, in batches

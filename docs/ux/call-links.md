@@ -140,9 +140,72 @@ not a new one.
 client draws a message that is exactly one call link of its own deployment as
 an invitation: a phone glyph, `Call invitation`, and a `Join` button that opens
 the call inside the app. A link to another host, or a link with other text
-around it, stays ordinary text. No new wire field: a client that predates this
-shows the link. **It does not ring the invited person**; they see a message.
+around it, stays ordinary text. No new wire field for the invitation itself: a
+client that predates this shows the link (the `call ended` message of section
+3.1 is a new op field, read as an empty message by a client that predates it). **It does not ring the invited person**; they see a message.
 Ringing an invited contact is not built.
+
+### 3.1 The invitation after the call ended (added 2026-12-01)
+
+The maintainer's decision of 2026-12-01
+([ADR-0032](../adr/0032-multi-joiner-call-links.md), amendment of that date).
+Before it a card offered `Join` for the link's whole life, and a person learned
+the call was over only after tapping it.
+
+**The card has three states**, decided by one shared rule
+(`lakko_ui_rules::call_link_card`) from two times the device already holds,
+with no network:
+
+| State | When | What it shows |
+|---|---|---|
+| Live | No `call ended` message for this link in the chat, and the card's message is less than 12 hours old | Phone glyph, `Call invitation`, `Join` (unchanged). |
+| Ended | The chat holds a `call ended` message for this link, whatever the card's age | Phone glyph, `Call invitation`, and under it `Call ended at <time>` in secondary text. No `Join`. |
+| Expired | No `call ended` message for this link, and the card's message is at least 12 hours old (the link's lifetime, `CALL_INVITE_LIFETIME_MS`) | Phone glyph, `Call invitation`, and under it `Call link expired`. No time, no `Join`. |
+
+`<time>` is when the call ended: the server time of the earliest `call ended`
+message for this link in this chat, never a time someone typed. Shown as the
+timeline shows times: the time alone (`14:32`) when it is today, else a short
+date and the time (`28 Nov, 14:32`), and a short date with the year and the
+time (`28 Nov 2025, 14:32`) when the end is in another year than today, in the
+interface language (web and Android do the year). Several
+messages for one call (two devices both left last) change nothing after the
+first: the earliest decides.
+
+The card stays a message: its menu keeps `Copy`, which copies the link, and
+`Delete`. A person who believes a call marked ended is still on can copy the
+link and open it; the link page asks the call server for the room's real
+state (section 5).
+
+**Who tells the chat.** The device that leaves a link call last (nobody else
+is in the call when it leaves), or the starter's device when the starter
+presses `End call for everyone` ([`calls.md`](calls.md) section 4.1.2), sends
+one `call ended` message into every chat on that device in which a message
+carries this call's link. Nothing is sent into a chat the device is not in,
+and nothing when it holds no such chat. The message is end-to-end encrypted
+like any other; it carries the link's short id, never its secret.
+
+**The message on its own.** A `call ended` message is never a bubble, a
+notification, the chat list's preview line or an unread count. It is drawn
+only when the chat, as this device holds it, shows no card of that link (the
+card was deleted, or it is further back than what is loaded): then the
+earliest one is a small centered row, `Call ended at <time>`, with no `Join`
+and no link, styled like the chat's other system rows. When the card is later
+loaded, the row goes and the card shows the ended state.
+
+**When nobody reports the end.** If nobody from the chat was in the call at
+the end, or the last device died or lost its network as it left, no message
+comes. The card then keeps `Join` until it is 12 hours old and shows `Call
+link expired` after that, which is when the link stops working at the latest.
+
+Copy: `chat.call_invite.ended_at` ("Call ended at {time}"),
+`chat.call_invite.expired` ("Call link expired"); `chat.call_invite.title`
+and `chat.call.join_short` as before.
+
+**Known limits.** Any member of the chat could send a `call ended` message
+for a call still in progress; the card loses `Join` and the link stays
+copyable, as above. A card younger than 12 hours of a call whose end nobody
+reported keeps `Join`; tapping it shows `The call has ended.` on the link
+page, as before.
 
 The first use of `Invite` in a call is what mints the capability
 ([ADR-0032](../adr/0032-multi-joiner-call-links.md)), which costs a network
@@ -210,8 +273,9 @@ defaults that fed them. Whatever survives is only what section 4 needs.
 
 ## 7. What the data has to provide
 
-Nothing new. `CallInviteCapability` already carries every field, and minting
-already reports failure. What changes is when it is minted, by whom, and that
+Nothing new for the link. `CallInviteCapability` already carries every field,
+and minting already reports failure. Section 3.1 adds the `call_ended` op of
+the chat envelope (the link's 8-character id) and the shared card rule. What changes is when it is minted, by whom, and that
 four of its fields stop being questions.
 
 ## 8. One model, three implementations

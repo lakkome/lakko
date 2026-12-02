@@ -62,6 +62,15 @@ describe("forwardPickerRows", () => {
     expect(rows.map((r) => r.id)).toEqual(["live"]);
   });
 
+  it("does not offer the closed one-to-one of a contact who started over (UX 16.11)", () => {
+    const { rules } = fakeRules();
+    const rows = forwardPickerRows(
+      [candidate({ groupIdB64: "new-anna" }), candidate({ groupIdB64: "old-anna", closed: true })],
+      rules,
+    );
+    expect(rows.map((r) => r.id)).toEqual(["new-anna"]);
+  });
+
   it("hands the rule the same six fields the Chats list does, and applies its order", () => {
     const { rules, seen } = fakeRules([1, 0]);
     const rows = forwardPickerRows(

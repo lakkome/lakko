@@ -288,13 +288,18 @@ export function ProfileProvider(props: { children: JSX.Element }): JSX.Element {
   const unsubscribeStore = store.subscribe(bump);
   /** The held profile's stamp for a key (`profile-key.ts`). */
   const stampOf = (k: string): bigint | undefined => store.get(k)?.updatedAtMs;
+  /** Whether the held profile for a key carries a display name (G3). */
+  const namedOf = (k: string): boolean => {
+    const name = store.get(k)?.displayName;
+    return typeof name === "string" && name.length > 0;
+  };
   // ADR-0084 — the one avatar component looks a person's photo up here.
   setAvatarLookup((keyB64) => {
     const own = chats.identity();
     if (keyB64 === OWN_AVATAR_KEY || (own !== null && isOwnKeyB64(own, keyB64))) {
       return untrack(ownProfile).avatar;
     }
-    const profileKey = profileKeyFor(keyB64, untrack(aliases), stampOf);
+    const profileKey = profileKeyFor(keyB64, untrack(aliases), stampOf, namedOf);
     return profileKey === undefined ? null : store.avatarOf(profileKey);
   });
   onCleanup(() => setAvatarLookup(null));
@@ -967,7 +972,7 @@ export function ProfileProvider(props: { children: JSX.Element }): JSX.Element {
       // and the row key, while its new identity sent no profile yet, through
       // the profile a retired key sent (`profile-key.ts`, UX 16.3).
       const canonical = aliases().get(keyB64) ?? keyB64;
-      const profileKey = profileKeyFor(keyB64, aliases(), stampOf);
+      const profileKey = profileKeyFor(keyB64, aliases(), stampOf, namedOf);
       const profile = profileKey === undefined ? undefined : store.get(profileKey);
       // ADR-0079 — with no received profile, a pending contact's invite
       // link states the inviter's name and username (signed by their
@@ -993,7 +998,7 @@ export function ProfileProvider(props: { children: JSX.Element }): JSX.Element {
       version();
       // A pending contact's link-stated username is a claim like a
       // profile's (ADR-0079), used only when no profile was received.
-      const profileKey = profileKeyFor(keyB64, aliases(), stampOf);
+      const profileKey = profileKeyFor(keyB64, aliases(), stampOf, namedOf);
       const received = profileKey === undefined ? undefined : store.get(profileKey);
       const username =
         received !== undefined
@@ -1005,7 +1010,7 @@ export function ProfileProvider(props: { children: JSX.Element }): JSX.Element {
       version();
       // A card names the person by their account key; a profile filed under
       // a retired key of theirs answers for them too (ADR-0073 R.2).
-      const profileKey = profileKeyFor(keyB64, aliases(), stampOf);
+      const profileKey = profileKeyFor(keyB64, aliases(), stampOf, namedOf);
       return profileCardShareable(profileKey === undefined ? undefined : store.get(profileKey));
     },
     ingest(senderKeyB64, profile, context) {

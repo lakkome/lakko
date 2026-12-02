@@ -51,6 +51,15 @@ pub(crate) const WITNESSES_ANSWERED: &str = "lakko_transparency_witnesses_answer
 /// co-signature of the wrong length).
 pub(crate) const WITNESS_COSIGNS_TOTAL: &str = "lakko_transparency_witness_cosigns_total";
 
+/// Reset-filter periods closed (ADR-0078 section 7), by `state`: `empty`
+/// (no reset) or `filled`.
+pub(crate) const RESET_FILTER_PERIODS_TOTAL: &str = "lakko_transparency_reset_filter_periods_total";
+/// Resets put into a closed period's filter (distinct accounts per period).
+pub(crate) const RESET_FILTER_ENTRIES_TOTAL: &str = "lakko_transparency_reset_filter_entries_total";
+/// The newest closed reset-filter period (minutes since the Unix epoch).
+/// Behind the clock by more than a couple of minutes: the closer is stuck.
+pub(crate) const RESET_FILTER_HEAD_PERIOD: &str = "lakko_transparency_reset_filter_head_period";
+
 /// How an append ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AppendOutcome {
@@ -66,6 +75,8 @@ pub(crate) enum AppendOutcome {
     Refused,
     /// The store failed.
     Error,
+    /// A reset refused because the open reset-filter period is full.
+    Busy,
 }
 
 impl AppendOutcome {
@@ -77,6 +88,7 @@ impl AppendOutcome {
             Self::LeafAuthMissing => "leaf_auth_missing",
             Self::Refused => "refused",
             Self::Error => "error",
+            Self::Busy => "busy",
         }
     }
 }
@@ -111,6 +123,18 @@ impl CosignOutcome {
 /// Count an append answer.
 pub(crate) fn append(outcome: AppendOutcome) {
     lakko_metrics::metrics::counter!(APPENDS_TOTAL, "outcome" => outcome.as_str()).increment(1);
+}
+
+/// Count a closed reset-filter period holding `entries` resets.
+pub(crate) fn reset_filter_closed(entries: u32) {
+    let state = if entries == 0 { "empty" } else { "filled" };
+    lakko_metrics::metrics::counter!(RESET_FILTER_PERIODS_TOTAL, "state" => state).increment(1);
+    lakko_metrics::metrics::counter!(RESET_FILTER_ENTRIES_TOTAL).increment(u64::from(entries));
+}
+
+/// Set the newest closed reset-filter period.
+pub(crate) fn reset_filter_head(period: u64) {
+    lakko_metrics::metrics::gauge!(RESET_FILTER_HEAD_PERIOD).set(gauge_value(period));
 }
 
 /// Set the head size.
@@ -162,13 +186,14 @@ fn unix_now() -> f64 {
 mod tests {
     use super::*;
 
-    const APPENDS: [AppendOutcome; 6] = [
+    const APPENDS: [AppendOutcome; 7] = [
         AppendOutcome::Appended,
         AppendOutcome::Unchanged,
         AppendOutcome::Invalid,
         AppendOutcome::LeafAuthMissing,
         AppendOutcome::Refused,
         AppendOutcome::Error,
+        AppendOutcome::Busy,
     ];
     const COSIGNS: [CosignOutcome; 5] = [
         CosignOutcome::Ok,
@@ -191,6 +216,9 @@ mod tests {
         cosigned(5, true);
         witnesses_configured(3);
         witnesses_answered(2);
+        reset_filter_closed(0);
+        reset_filter_closed(3);
+        reset_filter_head(29_000_000);
 
         let text = metrics.render();
         lakko_metrics::exposition::assert_clean(&text, &[], &[]);
@@ -211,6 +239,10 @@ mod tests {
             format!("{WITNESSES_CONFIGURED} 3"),
             format!("{WITNESSES_ANSWERED} 2"),
             format!("{COSIGNED_TIMESTAMP_SECONDS} "),
+            format!(r#"{RESET_FILTER_PERIODS_TOTAL}{{state="empty"}} 1"#),
+            format!(r#"{RESET_FILTER_PERIODS_TOTAL}{{state="filled"}} 1"#),
+            format!("{RESET_FILTER_ENTRIES_TOTAL} 3"),
+            format!("{RESET_FILTER_HEAD_PERIOD} 29000000"),
         ] {
             assert!(text.contains(&line), "missing {line}:\n{text}");
         }

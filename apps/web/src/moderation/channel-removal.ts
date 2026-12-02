@@ -25,6 +25,7 @@
 import { createSignal } from "solid-js";
 
 import { writeGuardedFetch } from "../auth/suspension-state";
+import { fetchWithTimeout } from "../channels/fetch-timeout";
 
 import { MIN_REUSE_MS, suspensionMarks, type StandingResult } from "./suspension-marks";
 
@@ -239,7 +240,9 @@ async function codeOf(resp: Response): Promise<string | null> {
 }
 
 /** {@link channelServiceFetch} over the suspension guard: the `fetch` every
- *  channels client uses. */
+ *  channels client uses. Every request is time-bounded (2026-11-29,
+ *  `channels/fetch-timeout.ts`), so one that never settles cannot hold the
+ *  publisher pass. */
 export function guardedChannelFetch(input: string, init?: RequestInit): Promise<Response> {
-  return channelServiceFetch((u, i) => writeGuardedFetch(u, i), input, init);
+  return channelServiceFetch((u, i) => fetchWithTimeout((uu, ii) => writeGuardedFetch(uu, ii), u, i), input, init);
 }

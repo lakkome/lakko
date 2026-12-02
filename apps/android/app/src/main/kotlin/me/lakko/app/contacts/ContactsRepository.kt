@@ -445,6 +445,8 @@ public class ContactsRepository(
         } catch (cause: Throwable) {
             Log.w(TAG, "ADR-0073: chat layer not told: ${cause.javaClass.simpleName}")
         }
+        // R3 (2026-11-30) — the channel returns owed the person run now.
+        me.lakko.app.channels.ChannelReturnRuntime.notifyResetAccepted()
     }
 
     /**
@@ -1088,12 +1090,38 @@ public class ContactsRepository(
                 } catch (cause: Throwable) {
                     Log.w(TAG, "ADR-0073: silent ack to an existing contact failed: ${cause.javaClass.simpleName}")
                 }
+                recordKnownContactLinkUse(request)
             }
             KnownRequestVerdict.DROP -> Log.w(TAG, "contacts inbox: a request from a contact's account was dropped")
         }
         // Answered or dropped: it waits no longer.
         dropWaiting(request.messageId)
         return true
+    }
+
+    /**
+     * Fix 2026-11-29 (F5) — a request through one of this account's invite
+     * links from a person who is already a contact ("already in your
+     * contacts" -> Open chat) spent a ledger use on the requester's side, but
+     * never reached the link inbox whose restore step records it, so a
+     * single-use link stayed listed although it was used up
+     * (`docs/ux/contact-invite-link.md`: a live link records its use). The
+     * same rule as the restore step: only a link whose answer is still
+     * ACCEPT (live, the secret right) records the use. Best effort.
+     */
+    private suspend fun recordKnownContactLinkUse(request: IncomingContactRequest) {
+        val answer = request.linkAnswer ?: return
+        val sync = deviceGroupSync ?: return
+        try {
+            val pressedAtMs = request.createdAtMs?.toULong() ?: ULong.MAX_VALUE
+            val verdict = sync.linkAnswerVerdictAt(answer.linkId, answer.linkSecret, request.fromPubkey, pressedAtMs)
+            if (verdict == uniffi.lakko_ffi_uniffi.LinkAnswerVerdict.ACCEPT) {
+                sync.recordLinkUse(answer.linkId, request.fromPubkey)
+            }
+        } catch (e: Throwable) {
+            me.lakko.app.rethrowIfCancelled(e)
+            Log.w(TAG, "ADR-0079: a contact's link use was not recorded (${e.javaClass.simpleName})")
+        }
     }
 
     /** The listed requests from contacts that asked for a chat
@@ -4325,7 +4353,7 @@ public class ContactsRepository(
                     createdAtMs = record.mintedAtMs.toLong(),
                 )
             }
-            return me.lakko.app.discovery.ListInvitesResult.List(rows)
+            return me.lakko.app.discovery.ListInvitesResult.List(dropSpentOwnLinks(rows, { it.blobIdSlug }, ::ownLinkLedgerState))
         }
         val rows = ownLinkStore.all(accountB64)
             .filter { it.kind == OwnLink.KIND_CONTACT && !it.isExpired(nowMs) }
@@ -4340,7 +4368,25 @@ public class ContactsRepository(
                     createdAtMs = link.mintedAtMs,
                 )
             }
-        return me.lakko.app.discovery.ListInvitesResult.List(rows)
+        return me.lakko.app.discovery.ListInvitesResult.List(dropSpentOwnLinks(rows, { it.blobIdSlug }, ::ownLinkLedgerState))
+    }
+
+    /** What the ledger says about the own link [slug] ([OwnLinkLedgerState]).
+     *  Deliberately the bare client: no session token is attached, and the
+     *  ledger row names no owner (ADR-0078 section 10). */
+    private suspend fun ownLinkLedgerState(slug: String): OwnLinkLedgerState {
+        val blobId = me.lakko.app.discovery.decodeInviteBlobId(slug) ?: return OwnLinkLedgerState.UNKNOWN
+        return try {
+            val row = discoveryClientFactory().use { discovery -> discovery.fetchInviteRow(blobId) }
+            when {
+                row == null -> OwnLinkLedgerState.GONE
+                row.usedUp -> OwnLinkLedgerState.USED_UP
+                else -> OwnLinkLedgerState.LIVE
+            }
+        } catch (e: Throwable) {
+            me.lakko.app.rethrowIfCancelled(e)
+            OwnLinkLedgerState.UNKNOWN
+        }
     }
 
     /**
@@ -4457,6 +4503,14 @@ public class ContactsRepository(
         return expiresAtMs != null && now < expiresAtMs
     }
 
+    /** R4 (2026-11-30) — one read of the continuity mailbox now (the fast
+     *  loop of the first minutes after this device's sealed reset). Never
+     *  throws but for cancellation. */
+    public suspend fun pollContinuityMailboxNow() {
+        val secrets = authRepo.identitySecrets.value ?: return
+        pollContinuityMailbox(secrets.accountId, secrets.accountIdentitySeed)
+    }
+
     /**
      * ADR-0101 section 5 - read the account's continuity mailbox once when its
      * window is open: the successor Welcomes a peer that accepted the reset
@@ -4466,6 +4520,19 @@ public class ContactsRepository(
      * cancellation.
      */
     private suspend fun pollContinuityMailbox(accountId: ByteArray, accountIdentitySeed: ByteArray) {
+        // R4 (2026-11-30): the fast loop and the inbox pass both read it; one
+        // read at a time, so no row is taken twice under one cursor.
+        if (!continuityMailboxLock.tryLock()) return
+        try {
+            pollContinuityMailboxLocked(accountId, accountIdentitySeed)
+        } finally {
+            continuityMailboxLock.unlock()
+        }
+    }
+
+    private val continuityMailboxLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun pollContinuityMailboxLocked(accountId: ByteArray, accountIdentitySeed: ByteArray) {
         val context = appCtx ?: return
         val chat = chatRepo
         if (chat != null && !chat.isReadyFor(accountId)) return

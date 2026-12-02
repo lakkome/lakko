@@ -378,6 +378,10 @@ public final class ChatRepository: ObservableObject {
     var preparedLinkGroups: [String: Group] = [:]
     /// Old groups with a continuity pass in flight.
     var continuityInFlight: Set<String> = []
+    /// ADR-0073 R.7 — the successor builds this process found complete
+    /// (`old|successor`, base64): the pass returns ``ContinuityStep/settled``
+    /// for them (2026-11-29).
+    var continuitySettledBuilds: Set<String> = []
     /// When every held group was last offered a continuity pass, UNIX ms.
     var lastContinuitySweepAtMs: Int64 = 0
     /// One flush of the held messages at a time.
@@ -401,6 +405,10 @@ public final class ChatRepository: ObservableObject {
     /// When the roster identities of a group were last re-checked because a
     /// claim was kept pending, UNIX ms.
     var claimIdentityCheckedAtMs: [String: Int64] = [:]
+    /// ADR-0073 R.2 — when the other person of a one-to-one was last put
+    /// through the identity check on opening it or before a send, UNIX ms
+    /// (``checkOneToOnePeerIdentityIfDue(groupIdHex:force:)``).
+    var peerIdentityCheckedAtMs: [String: Int64] = [:]
     /// ADR-0073 R.7 case 1 — how the held-message queue is sealed at rest:
     /// under the Keychain wrap key the message log uses (a held message is
     /// message plaintext). Injectable for a test host with no Keychain.
@@ -4686,6 +4694,10 @@ public final class ChatRepository: ObservableObject {
             return
         }
         guard row.ack == .failed else { return }
+        // ADR-0073 R.2 — the other person's identity first, when its check
+        // is due (bounded): an accepted reset re-pins, so the route below
+        // holds the message rather than sending it to removed devices.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — a retry in a dead one-to-one holds the
         // message again: the ordinary retry of the ordinary failed state. A
         // media row uploads first (``sendUnsentNow``).
@@ -4832,6 +4844,10 @@ public final class ChatRepository: ObservableObject {
         guard let record = groups[groupIdHex] else {
             throw ChatError.argument("no live Group handle for \(groupIdHex)")
         }
+        // ADR-0073 R.2 — the other person's identity first, when its check
+        // is due (bounded): an accepted reset re-pins, so the route below
+        // holds the message rather than sending it to removed devices.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — nothing is sent into a one-to-one whose other
         // person's reset this device accepted (only removed devices would get
         // it). The message is HELD: the bubble shows the ordinary sending
@@ -7006,6 +7022,24 @@ public final class ChatRepository: ObservableObject {
     ///
     /// A one-to-one, an owned group and a group with no role table are not
     /// repaired here (R.7 cases 1, 3 and 4).
+    /// ADR-0073 R.7 case 2 — the people of a group whose superseded devices
+    /// left it and whose new devices have not arrived (the device-swap
+    /// memory of the membership rows), each with ONE key a reset retired for
+    /// it: account id -> retired key, both base64.
+    func awaitedRetiredKeys(groupIdHex: String, retired: [String: String]) -> [String: String] {
+        guard let groupIdB64 = groupIdB64(ofHex: groupIdHex) else { return [:] }
+        let awaited = continuityStore.awaitedSwaps(groupIdB64: groupIdB64)
+        guard !awaited.isEmpty else { return [:] }
+        let now = Self.nowMs()
+        var out: [String: String] = [:]
+        for (accountIdB64, sinceMs) in awaited where now - sinceMs < ResetRepair.deviceSwapPairWindowMs {
+            if let key = retired.filter({ $0.value == accountIdB64 }).keys.sorted().first {
+                out[accountIdB64] = key
+            }
+        }
+        return out
+    }
+
     func repairResetMember(
         groupIdHex: String, supersededKeyB64: String, newKeyB64: String, accountId: Data
     ) async {
@@ -7098,6 +7132,13 @@ public final class ChatRepository: ObservableObject {
         await sweepIfCommitter(groupIdHex: groupIdHex)
     }
 
+    /// R2 (2026-11-30) — whether the re-admission arm puts each roster
+    /// person through the identity check: only where the reset filter does
+    /// not run. Pure.
+    nonisolated static func readmissionChecksIdentity(resetFilterRuns: Bool) -> Bool {
+        !resetFilterRuns
+    }
+
     /// ADR-0050 section 2.4 — re-check the device lists of the accounts in
     /// `groupIdHex` against its roster: propose an Add for a listed device with
     /// no leaf, and — for this account only — a Remove for a leaf whose
@@ -7127,11 +7168,15 @@ public final class ChatRepository: ObservableObject {
         // against the directory through the verified binding, and
         // `lookupStanding` decides whether the id is followed to devices.
         let people = roster.map { $0.personKeyB64 }
+        // Only keys a SEALED reset retired (ADR-0101 section 11).
+        let retired = readmissionPins().loadSupersededKeysOfSealedResets()
         let candidates = DeviceReadmission.readmissionCandidates(
             rosterPersonKeysB64: people,
             ownPersonKeyB64: ownPerson,
             contacts: readmissionContactsProvider(),
-            profileAccountIdOf: { ProfileDirectory.shared.accountId(signatureKeyB64: $0) })
+            profileAccountIdOf: { ProfileDirectory.shared.accountId(signatureKeyB64: $0) },
+            awaitedRetiredKeysB64: awaitedRetiredKeys(groupIdHex: groupIdHex, retired: retired),
+            accountOfRetiredKey: { retired[$0] })
         // The roster, the lookups and the plan are this binding's.
         let bound = binding.capture()
         var accounts: [DeviceReadmission.AccountDevices] = []
@@ -7147,13 +7192,23 @@ public final class ChatRepository: ObservableObject {
             accounts.append(DeviceReadmission.AccountDevices(personKeyB64: ownPerson, devices: nil))
         }
         var resetRepairs: [(supersededKeyB64: String, newKeyB64: String, accountId: Data)] = []
+        // R2 (2026-11-30) — the scheduled identity re-check of every roster
+        // person is gone where the reset filter runs (``ResetFilterWatch``):
+        // a reset is found by the filter, and opening a one-to-one or a send
+        // still checks. The arm judges each person from what this device
+        // already holds; devices are added only when bound to a key it
+        // trusts (``expectedPersonDevices``). A build with no transparency
+        // service keeps the old per-chat check.
+        let identityChecks = Self.readmissionChecksIdentity(resetFilterRuns: ResetFilterWatch.isConfigured)
         for candidate in candidates {
             // One of the acceptance rule's triggers. A refusal, an
             // inconclusive check and a network failure all end the same way
             // here: nothing is proposed for this person on this pass.
-            guard (try? await identityGateClient().checkContactIdentity(
-                accountId: candidate.accountId, heldKeyB64: candidate.rosterKeyB64)) != nil
-            else { continue }
+            if identityChecks {
+                guard (try? await identityGateClient().checkContactIdentity(
+                    accountId: candidate.accountId, heldKeyB64: candidate.rosterKeyB64)) != nil
+                else { continue }
+            }
             let accountIdB64 = base64Encode(candidate.accountId)
             let pin = readmissionPins().readPin(accountIdB64: accountIdB64)
             let standing = DeviceReadmission.lookupStanding(
@@ -7176,7 +7231,9 @@ public final class ChatRepository: ObservableObject {
                 // its proven chain) are theirs.
                 guard let rosterKey = base64Decode(candidate.rosterKeyB64) else { continue }
                 do {
-                    // The gate for this account ran a few lines up.
+                    // The gate for this account ran a few lines up, or (R2)
+                    // the reset filter stands in for it; either way only
+                    // devices bound to a key this device trusts are taken.
                     let list = try await expectedPersonDevices(
                         accountId: candidate.accountId, expectedKey: rosterKey, gateAlreadyRan: true)
                     accounts.append(DeviceReadmission.AccountDevices(
@@ -10108,10 +10165,12 @@ public final class ChatRepository: ObservableObject {
         // A rotation or a setting change changed the grants the profiles
         // carry: republish them.
         ReachCenter.shared.onGrantsChanged = { [weak self] in
+            // Read now, while the handler runs for the change (G5).
+            let byPerson = ReachCenter.shared.grantsChangedByPerson
             Task { @MainActor in
                 // ADR-0092 section 7 — a move to or from `Nobody` changes the
                 // card-sharing flag: a new stamp, or receivers keep the old one.
-                ProfileDirectory.shared.restampIfCardShareableChanged()
+                ProfileDirectory.shared.restampIfCardShareableChanged(byPerson: byPerson)
                 await self?.publishOwnProfileToAllGroups()
                 await self?.sendIntroductions()
             }
@@ -11752,6 +11811,14 @@ final class GroupRecord {
         appendLocalRow(text: text, messageId: messageId, createdAt: createdAt)
     }
 
+    /// `docs/ux/call-links.md` section 3.1 — a `call ended` message as its
+    /// system row (``CallLinkEnd/marker(linkId:)``). The same DS row seen
+    /// twice is one row.
+    func putCallEndedRow(linkId: String, messageId: Int64, createdAt: String) {
+        if messages.contains(where: { $0.messageId == messageId }) { return }
+        appendLocalRow(text: CallLinkEnd.marker(linkId: linkId), messageId: messageId, createdAt: createdAt)
+    }
+
     func appendLocalRow(text: String, messageId: Int64, createdAt: String) {
         messages.append(
             ChatMessage(
@@ -11905,6 +11972,13 @@ final class GroupRecord {
                             .readReceipt(sender: senderKey, upTo: target)
                         )
                     }
+                    continue
+                case .callEnded(let linkId):
+                    // `docs/ux/call-links.md` section 3.1 — kept as a system
+                    // row at its journal position, with the DS time the card
+                    // shows. Accepted from any member (decision 8).
+                    if heldFromBundle(opMessageId) { continue }
+                    putCallEndedRow(linkId: linkId, messageId: opMessageId, createdAt: createdAt)
                     continue
                 case .edit, .delete, .reaction:
                     applyIncomingOp(
@@ -12117,7 +12191,7 @@ final class GroupRecord {
         case .reaction(let add, _):
             guard let emoji = emoji, !emoji.isEmpty else { return }
             recordReaction(target: target, reactor: senderKey, emoji: emoji, add: add, at: at)
-        case .typing, .readReceipt:
+        case .typing, .readReceipt, .callEnded:
             // ADR-0024 — typing / read-receipt ops are routed out of
             // the timeline fold in `consumeEvents` (they render no
             // bubble), so they never reach this path. Handled here only

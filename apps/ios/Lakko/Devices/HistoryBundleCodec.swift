@@ -114,31 +114,45 @@ public enum HistoryBundleCodec {
     }
 
     /// ADR-0101 section 9 — one page of a conversation's history for a
-    /// person back after a key reset: `rows` (the page, already chosen by
-    /// ``HistoryReturnRules/pageRows(_:messageId:before:pageSize:)`` from the
-    /// conversation's earlier group `sourceHex`, whose DS ids are unique
-    /// across journals and older than any of the successor's), sealed to the
+    /// person back after a key reset: the rows the core's `historyPageRows`
+    /// chose from the conversation's earlier segments (DS ids are one
+    /// counter over every journal, so one page spans them), sealed to the
     /// request's gap key for `targetGroupId` (the successor the person is
     /// in), signed by `readmitter`'s leaf. An EMPTY page is sealed too: it
     /// tells the requester to stop.
+    ///
+    /// F1 (2026-11-29) — one page whose rows come from several earlier
+    /// segments: `runs` in page order, each run one segment's consecutive
+    /// rows, all filed under `targetGroupId`.
+    ///
+    /// `requester` (2026-11-29, G1): the request sender's current account key
+    /// and the keys its accepted resets retired. An incoming row stored
+    /// under one of those retired keys is carried under the current key
+    /// (`historyRowAuthor`), so the person's own rows of any earlier segment
+    /// come back as their own after any number of resets.
     static func buildHistoryPage(
-        sourceHex: String,
-        rows: [PersistedMessage],
+        runs: [(hex: String, rows: [PersistedMessage])],
         accountIdB64: String,
         readmitter: Identity,
         gapKey: Data,
         targetGroupId: Data,
         ownKey: Data? = nil,
+        requester: HistoryRequester? = nil,
         cards: ChannelInviteCardStore = .shared
     ) throws -> Data {
-        let projected = projectGroup(
-            hex: sourceHex, rows: rows, cap: max(rows.count, 1), accountIdB64: accountIdB64, cards: cards,
-            ownKey: ownKey)
+        var messages: [StructuredHistoryMessage] = []
+        var maxHlc: UInt64 = 0
+        for run in runs {
+            guard let projected = projectGroup(
+                hex: run.hex, rows: run.rows, cap: max(run.rows.count, 1), accountIdB64: accountIdB64,
+                cards: cards, ownKey: ownKey, requester: requester) else { continue }
+            messages += projected.group.messages
+            maxHlc = max(maxHlc, projected.maxHlc)
+        }
         return try sealGapHistoryStructured(
             readmitter: readmitter, gapKey: gapKey, groupId: targetGroupId,
-            groups: [StructuredHistoryGroup(
-                groupId: targetGroupId, messages: projected?.group.messages ?? [], countCapped: false)],
-            maxHlc: projected?.maxHlc ?? 0)
+            groups: [StructuredHistoryGroup(groupId: targetGroupId, messages: messages, countCapped: false)],
+            maxHlc: maxHlc)
     }
 
     /// One group's rows projected onto the structured history wire: the
@@ -150,7 +164,8 @@ public enum HistoryBundleCodec {
         accountIdB64: String,
         cards: ChannelInviteCardStore,
         notEverything: Bool = false,
-        ownKey: Data? = nil
+        ownKey: Data? = nil,
+        requester: HistoryRequester? = nil
     ) -> (group: StructuredHistoryGroup, maxHlc: UInt64)? {
         guard let groupIdBytes = Self.hexToBytes(hex) else { return nil }
         // The MLS bookkeeping rows (a commit, an external-join request)
@@ -174,7 +189,8 @@ public enum HistoryBundleCodec {
                 let card = m.deleted ? nil : cards.card(
                     conversationIdHex: hex, messageId: m.messageId, accountIdB64: accountIdB64)
                 placeholder = try Self.encodePlaceholder(
-                    m, channelInvite: card, authorKey: Self.placeholderAuthorKey(m, ownKey: ownKey))
+                    m, channelInvite: card,
+                    authorKey: Self.placeholderAuthorKey(m, ownKey: ownKey, requester: requester))
             } catch {
                 continue
             }
@@ -663,10 +679,23 @@ public enum HistoryBundleCodec {
     /// row was attributed to; an outgoing row this account's own key in the
     /// conversation (`ownKey`, else the key stamped on the row when it was
     /// sent); a system row none. Only a 32-byte key is carried.
-    static func placeholderAuthorKey(_ m: PersistedMessage, ownKey: Data?) -> Data? {
+    ///
+    /// With a `requester` (a history page, never the ADR-0091 gap bundle), an
+    /// incoming row stored under one of the requester's retired keys carries
+    /// the requester's current key (`historyRowAuthor`).
+    static func placeholderAuthorKey(
+        _ m: PersistedMessage, ownKey: Data?, requester: HistoryRequester? = nil
+    ) -> Data? {
         let key: Data?
         switch m.direction {
-        case "incoming": key = m.authorKeyB64.flatMap { Data(base64Encoded: $0) }
+        case "incoming":
+            let stored = m.authorKeyB64.flatMap { Data(base64Encoded: $0) }
+            if let stored, let requester {
+                key = historyRowAuthor(
+                    storedAuthor: stored, requesterRetired: requester.retired, requesterCurrent: requester.current)
+            } else {
+                key = stored
+            }
         case "outgoing": key = ownKey ?? m.authorKeyB64.flatMap { Data(base64Encoded: $0) }
         default: key = nil
         }
@@ -788,4 +817,11 @@ public enum HistoryBundleCodec {
     private static func bytesToHex(_ data: Data) -> String {
         return data.map { String(format: "%02x", $0) }.joined()
     }
+}
+
+/// The sender of a history request as the answerer knows it (G1): its
+/// current account key and the keys its accepted resets retired.
+struct HistoryRequester: Equatable {
+    let current: Data
+    let retired: [Data]
 }

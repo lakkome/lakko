@@ -25,14 +25,6 @@
       "text": "در حال بارگذاری دوباره...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "گفتگوها، گروه‌ها، کانال‌ها و تماس‌ها به‌طور پیش‌فرض رمزگذاری سرتاسری دارند.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "ارتباط به روش خودتان. بدون نیاز به شماره تلفن.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "پیام‌های شما، قوانین شما.",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "روشن کردن دوربین بدون پس‌زمینه",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "سپیده‌دم",
+    "call.background.less": {
+      "text": "کمتر",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "غروب",
+    "call.background.more": {
+      "text": "بیشتر",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "بندر",
+    "call.background.name.office": {
+      "text": "دفتر کار",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "چمنزار",
+    "call.background.name.library": {
+      "text": "کتابخانه",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "صبح",
+    "call.background.name.kitchen": {
+      "text": "آشپزخانه",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "شب",
+    "call.background.name.white-wall": {
+      "text": "دیوار سفید",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "دیوار آبی",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "دیوار آجری",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "ساحل",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "دریاچه",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "جنگل",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "پارک",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "تراس در سانتورینی",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "حیاط در سانتورینی",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "پس‌زمینه",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "دیگران این را پشت سر شما می‌بینند. فقط روی همین دستگاه می‌ماند.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "دستگاه‌ها",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "مشترک شدید. پست‌ها وقتی نمایش داده می‌شوند که مالک یا یک مدیر دوباره Lakko را باز کند.",
+      "text": "مشترک شدید. پست‌ها وقتی نمایش داده می‌شوند که مالک یا یک ناشر دوباره Lakko را باز کند.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "تماس",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "تماس پایان یافت: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "پیوند تماس منقضی شده است",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "به این نشانی فقط {coin} در شبکهٔ {network} بفرستید. هر چیز دیگری از دست می‌رود.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "فقط در شبکه {network} به این نشانی بفرستید. آنچه در شبکه دیگری فرستاده شود ممکن است از دست برود.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "بارگیری راه‌های کمک مالی ممکن نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید.",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "انجام شد",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "پیشنهادی",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "کدی به آن می‌فرستیم. هر کسی که بتواند آن صندوق ایمیل را بخواند می‌تواند وارد حساب شما شود.",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "افزودن ایمیل",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "با اثر انگشت، چهره یا قفل صفحه وارد شوید. نیازی به یادآوری رمز عبور نیست.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "ساخت کلید عبور",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "کلید عبوری افزوده نشد.",
+      "text": "روشن نشد. دوباره امتحان کنید یا راه دیگری را انتخاب کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "روشن نشد. دوباره امتحان کنید یا راه دیگری را انتخاب کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "این دستگاه از قبل برای این حساب تنظیم شده است.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "برای ورود روشن شد، اما هنوز نمی‌تواند گفتگوهایتان را برگرداند. آن را در تنظیمات، کلیدهای عبور درست کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "برای روشن کردن Face ID رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "برای روشن کردن Touch ID رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "برای روشن کردن اثر انگشت رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "برای روشن کردن باز کردن قفل با چهره رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "برای روشن کردن Windows Hello رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "کلید عبور",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "یک کلید را در مدیر رمز عبورتان نگه دارید.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "برای افزودن یک کلید عبور به مدیر رمز عبورتان، رمز عبورتان را وارد کنید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "با نگاه کردن به صفحه دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "با اثر انگشتتان دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "اثر انگشت",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "با اثر انگشتتان دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "باز کردن قفل با چهره",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "با نگاه کردن به صفحه دوباره وارد شوید.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "با چهره، اثر انگشت یا PIN خود دوباره وارد شوید.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "ذخیره عبارت بازیابی",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "عبارت بازیابی هم ذخیره کنید",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "یک کد ۶ رقمی از برنامه‌ای روی گوشی شما. اگر برنامه فقط روی همین دستگاه باشد، با از دست دادن دستگاه آن را هم از دست می‌دهید.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "اختیاری",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "برای ادامه، یکی از سه مورد اول را انتخاب کنید.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "در انتظار شبکه",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "این کار به کلید عبور شما نیاز دارد و کلیدهای عبور در برنامهٔ Lakko روی این رایانه کار نمی‌کنند. آن را در Lakko روی تلفنتان یا در وب‌سایت Lakko انجام دهید.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "کلیدهای عبور در برنامهٔ Lakko روی این رایانه کار نمی‌کنند. آن‌ها را در Lakko روی تلفنتان یا در وب‌سایت Lakko اضافه، استفاده یا حذف کنید.",
       "status": "machine"
     }
   },

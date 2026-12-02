@@ -89,16 +89,24 @@ const TOTP = method("totp", "lock-rotation", "recovery.method.totp.title", "reco
 // removed on 2026-11-26). Always shown: no row depends on server state.
 const EMAIL = method("email", "envelope", "recovery.email.row.title", "recovery.email.row.body");
 
+const PASSKEY = method("passkey", "passkey", "recovery.method.passkey.title", "recovery.method.passkey.sub");
+const PHRASE = method("phrase", "key", "recovery.method.phrase.title", "recovery.method.phrase.sub");
+
 const KEYS_GROUP: RecoverMethodGroup = {
   id: "keys",
   get label(): string {
     return t("recovery.group.keys");
   },
-  methods: [
-    DEVICE,
-    method("passkey", "passkey", "recovery.method.passkey.title", "recovery.method.passkey.sub"),
-    method("phrase", "key", "recovery.method.phrase.title", "recovery.method.phrase.sub"),
-  ],
+  methods: [DEVICE, PASSKEY, PHRASE],
+};
+
+/** The same group where no passkey can be used (the desktop app). */
+const KEYS_GROUP_NO_PASSKEY: RecoverMethodGroup = {
+  id: "keys",
+  get label(): string {
+    return t("recovery.group.keys");
+  },
+  methods: [DEVICE, PHRASE],
 };
 
 function signinGroup(threeWords: boolean): RecoverMethodGroup {
@@ -118,8 +126,12 @@ function signinGroup(threeWords: boolean): RecoverMethodGroup {
  */
 export function recoverMethodGroups(device: {
   readonly threeWords: boolean;
+  /** A passkey can be used here. Absent means yes. `false` in the desktop
+   *  app, which makes and uses no passkeys (docs/ux/desktop.md), so the row
+   *  is left out rather than leading to a screen that cannot work. */
+  readonly passkeys?: boolean;
 }): readonly RecoverMethodGroup[] {
-  return [KEYS_GROUP, signinGroup(device.threeWords)];
+  return [device.passkeys === false ? KEYS_GROUP_NO_PASSKEY : KEYS_GROUP, signinGroup(device.threeWords)];
 }
 
 /** The catalog key of the note under the list: it names three words only

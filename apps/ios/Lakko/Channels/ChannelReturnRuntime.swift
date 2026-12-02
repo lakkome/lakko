@@ -148,6 +148,7 @@ enum ChannelReturnRuntime {
         let live = liveSupersededKeys(pins: pins)
         guard !live.isEmpty else { return }
         let ownKeys = StateBundle.ownKeysB64(accountIdB64: accountIdB64)
+        let retiredRank = pins.supersededKeyRanks()
         let sentStore = SentChannelReturnStore()
         var sent = sentStore.read(accountIdB64: accountIdB64)
         for channel in channels.channels {
@@ -168,7 +169,7 @@ enum ChannelReturnRuntime {
                     channels: [ReturnChannel(
                         idHex: idHex, ownRole: ownRole, cards: cards.map(\.card), ownerKeyB64: ownerKeyB64,
                         publisherKeysB64: publishers)],
-                    superseded: live, ownKeysB64: ownKeys),
+                    superseded: live, ownKeysB64: ownKeys, retiredRank: retiredRank),
                 sent: sent, generationOf: { liveGeneration($0, pins: pins) })
             for ret in planned {
                 guard let opened = cards.first(where: { $0.card == ret.card }) else { continue }
@@ -223,11 +224,12 @@ enum ChannelReturnRuntime {
                 channelId: channelId, role: ret.role.ffi, oldBindingSig: card.bindingSig,
                 oldSubscriberPk: card.subscriberPk, profileHash: card.profileHash, invitation: invitation,
                 epochSeeds: seeds,
-                // The person's newest RAW profile held under any of their
-                // retired keys, verbatim (their device keeps it only if it
-                // verifies under its previous key).
+                // The person's RAW profile held under their most recently
+                // retired key, verbatim (their device keeps it only if it
+                // verifies under its previous key; G2).
                 profile: ChannelReturnRules.returnProfile(
                     accountIdB64: ret.accountIdB64, superseded: PeerPinStore().loadSupersededKeysOfSealedResets(),
+                    rank: PeerPinStore().supersededKeyRanks(),
                     heldEnvelopeOf: { ProfileDirectory.shared.heldEnvelope(signatureKeyB64: $0) })))
             let row = try plan.target.seal(kind: .channelReturn, body: envelope)
             let ds = DsClient()
@@ -335,6 +337,10 @@ enum ChannelReturnRuntime {
             }
         case .addSeeds:
             addSeeds()
+            // 2026-11-29 — the card under this account's current key at
+            // once, so a later reset finds one (a card used to go up only
+            // while the channel screen was open).
+            if role == .subscriber { await ChannelMemberCards.uploadIfNeeded(state: channels, channelId: idHex) }
             return .done
         case .acceptPublisher:
             guard let facts = CoPublisherCardFacts.facts(card: ret.invitation), facts.channelIdHex == idHex else {
@@ -353,6 +359,10 @@ enum ChannelReturnRuntime {
             }
             guard await subscribe(facts: facts, channels: channels, client: client) else { return .retry }
             addSeeds()
+            // 2026-11-29 — the member card under the current key at once,
+            // not when the channel screen is next opened: a second reset
+            // finds the channel only through it.
+            await ChannelMemberCards.uploadIfNeeded(state: channels, channelId: idHex)
             return .done
         }
     }
@@ -406,9 +416,11 @@ enum ChannelReturnRuntime {
                 let ticket = try signer.sealTicket(
                     admissionPublicKey: admissionPublicKey, admissionVersion: admissionVersion,
                     channelId: id, subscriberPk: keys.publicKey)
-                let proof = try signer.signProof(channelId: id, subscriberPk: keys.publicKey)
+                // A fresh proof per attempt (a proof's nonce is single use).
                 _ = try await client.subscribePrivate(
-                    channelIdHex: idHex, subscriberPubkeyHex: pubHex, inviteProof: proof, sealedTicket: ticket)
+                    channelIdHex: idHex, subscriberPubkeyHex: pubHex,
+                    inviteProof: { try signer.signProof(channelId: id, subscriberPk: keys.publicKey) },
+                    sealedTicket: ticket)
                 channels.updateExtras(idHex) { $0.waitingForAdmission = true }
             }
             return true

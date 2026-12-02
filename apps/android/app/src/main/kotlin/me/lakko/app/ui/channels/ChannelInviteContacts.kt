@@ -58,11 +58,13 @@ internal fun ChannelInviteContactsDialog(
     var requested by remember { mutableStateOf(emptySet<String>()) }
     var cannotMessage by remember { mutableStateOf(emptySet<String>()) }
     val contactsState by contactsRepository.state.collectAsStateWithLifecycle()
+    // UX 16.11 - an account that started over is offered in no picker.
+    val startedOverKeys by contactsRepository.startedOverKeys.collectAsStateWithLifecycle()
     val directory = remember(chatRepository) { ProfileDirectory.get(chatRepository.context) }
     val nameVersion by directory.version.collectAsStateWithLifecycle()
-    val rows = remember(contactsState.accepted, nameVersion, inChannelHex) {
+    val rows = remember(contactsState.accepted, nameVersion, inChannelHex, startedOverKeys) {
         inviteContactRows(
-            withoutInChannel(contactsState.accepted, { it.request.fromPubkey }, inChannelHex).map { contact ->
+            channelInviteCandidates(contactsState.accepted, inChannelHex, startedOverKeys).map { contact ->
                 val resolved = directory.resolve(contact.request.fromPubkey)
                 ContactRowModel(
                     key = contactRouteKey(contact.request.fromPubkey),
@@ -87,6 +89,7 @@ internal fun ChannelInviteContactsDialog(
         onDismissRequest = { if (busyKey == null) onClose() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        me.lakko.app.ui.shell.PhoneFormDialogContent {
         InviteContactsPicker(
             rows = rows,
             busyKey = busyKey,
@@ -138,11 +141,25 @@ internal fun ChannelInviteContactsDialog(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        }
     }
 }
 
 /** Sections 14.1 and 15.2 — [items] less every one whose account key is in
  *  [inChannelHex] (lower-case hex), in the order given. Pure. */
+/** The contacts the channel's invite picker offers: not in the channel, and
+ *  never an account that started over (UX 16.11). */
+internal fun channelInviteCandidates(
+    accepted: List<me.lakko.app.contacts.AcceptedContact>,
+    inChannelHex: Set<String>,
+    startedOverKeysB64: Set<String>,
+): List<me.lakko.app.contacts.AcceptedContact> =
+    withoutInChannel(
+        me.lakko.app.contacts.pickableContacts(accepted, startedOverKeysB64),
+        { it.request.fromPubkey },
+        inChannelHex,
+    )
+
 internal fun <T> withoutInChannel(items: List<T>, accountKeyOf: (T) -> ByteArray, inChannelHex: Set<String>): List<T> =
     if (inChannelHex.isEmpty()) {
         items

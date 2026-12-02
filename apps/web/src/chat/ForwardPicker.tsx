@@ -20,12 +20,14 @@
  * the second line and the time from the persisted message log, the flags
  * from the sync runtime) and draws what the rule returns.
  */
+import { startedOverClosesConversation } from "../contacts/started-over";
 import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
 
 import { useAuth } from "../auth/AuthContext";
 import { getDeviceKey } from "../auth/key-store";
 import {
   loadAccepted,
+  loadStartedOverKeys,
   peerContactByMemberPubkeys,
   type AcceptedContact,
 } from "../contacts/local-store";
@@ -134,6 +136,8 @@ export function ForwardPicker(props: ForwardPickerProps): JSX.Element {
 
   const candidates = createMemo((): readonly ForwardCandidate[] => {
     const flagsMap = sync.flags();
+    accepted();
+    const leftBehind = loadStartedOverKeys();
     return lineageView.conversations().map((c) => {
       const g = c.head;
       const hex = syncGroupIdHex(g.group.groupId);
@@ -168,6 +172,14 @@ export function ForwardPicker(props: ForwardPickerProps): JSX.Element {
         muted: f?.muted === true,
         archived: f?.archived === true,
         live: readIsActive(g.group),
+        // UX 16.11: the closed one-to-one of a contact who started over.
+        closed:
+          kind === "chat" &&
+          startedOverClosesConversation({
+            isOneToOne: true,
+            peerKeyB64: personKeysOf(g.group).find((k) => k !== ownPersonKeyB64(chats.identity())) ?? null,
+            startedOverKeysB64: leftBehind,
+          }),
         conversationHex: c.conversationHex,
         ...(kind === "chat"
           ? { personKey: personKeysOf(g.group).find((k) => k !== ownPersonKeyB64(chats.identity())) }

@@ -446,11 +446,11 @@ public fun ChannelInfoScreen(
                         // co-publisher link with its kind-2 card.
                         mintCoPublisherLink(state, channelId, context)
                     } else if (public) {
-                        publicLink ?: me.lakko.app.channels.ChannelInviteLinks.mintFull(context, state, client, channel, true)
+                        publicLink ?: me.lakko.app.channels.ChannelInviteLinks.mintFull(context, state, client, channel, true, card = true)
                             .also { publicLink = it }
                     } else {
                         // A private channel: a one-use invitation per person.
-                        me.lakko.app.channels.ChannelInviteLinks.mintFull(context, state, client, channel, false, oneUse = true)
+                        me.lakko.app.channels.ChannelInviteLinks.mintFull(context, state, client, channel, false, oneUse = true, card = true)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e

@@ -53,6 +53,7 @@ import { historyMediaFromPersisted, persistedMediaFromOpened } from "./history-m
 import { b64UrlDecode, b64UrlEncode, inlineThumbFromPersisted } from "../chat/persisted-attachment";
 import { isInlineThumbJpeg } from "../media/visual-media";
 import { fileHistoryRows } from "../chat/background-log";
+import { messagesToResend } from "../chat/reset-repair";
 import type { CallLogEntry } from "../calls/call-log";
 import {
   callDurationSecsForBundle,
@@ -427,40 +428,62 @@ export async function buildGapHistoryBundle(args: {
 
 /**
  * ADR-0101 section 9 - one page of a conversation's history for a person
- * back after a key reset, newest first: the rows of `sourceSlotHex` (the
- * conversation's earlier group, whose DS ids are unique across journals and
- * older than any of the successor's) with a DS id below `beforeMessageId`
- * (0: the newest), at most `pageSize`, sealed to the request's gap key for
- * `targetGroupId` (the successor the person is in), signed by
- * `readmitter`'s leaf. An EMPTY page (nothing older is held) is sealed too:
- * it tells the requester to stop. `oldestMessageId` is the next request's
- * `before`. `null` when the source slot is not held or the core refuses.
+ * back after a key reset: the rows of `sourceSlotsHex` (the earlier segments
+ * of the conversation the core chose, `historyAnswerSegments`, newest
+ * first), after this client's own filters, of which the core picks the page
+ * (`historyPageRows`: DS id below `beforeMessageId`, 0 = the newest; at most
+ * `pageSize`; a re-send whose original is also served left out). One DS
+ * counter numbers every journal, so one `before` pages across segments.
+ * Sealed to the request's gap key for `targetGroupId` (the successor the
+ * person is in), signed by `readmitter`'s leaf. An EMPTY page (nothing older
+ * is held) is sealed too: it tells the requester to stop. `oldestMessageId`
+ * is the next request's `before`. `null` when no source slot is held or the
+ * core refuses.
+ *
+ * `resetSignedAtMs` (a one-to-one): the rows this account sent after the
+ * reset was signed are sent again into the successor as re-sends
+ * (`messagesToResend`), so the page leaves them out; `null` in a group.
  */
 export async function buildHistoryPage(args: {
   readonly accountIdB64: string;
   readonly deviceKey: DeviceCipher;
   readonly readmitter: WasmIdentity;
   readonly gapKey: Uint8Array;
-  readonly sourceSlotHex: string;
+  readonly sourceSlotsHex: readonly string[];
   readonly targetGroupId: Uint8Array;
   readonly beforeMessageId: bigint;
-  readonly pageSize: number;
+  readonly resetSignedAtMs: number | null;
   readonly ownAuthorKeyB64?: string | null;
+  /** G1 (2026-11-29): the request sender's person key (the requester's
+   *  CURRENT key) and the keys its accepted sealed resets retired. An
+   *  incoming row authored by a retired key is sent with the current key
+   *  (`historyRowAuthor`), so the requester, which knows only its
+   *  immediately previous key, draws its own rows from before several
+   *  resets as its own. */
+  readonly requesterCurrentKey?: Uint8Array | null;
+  readonly requesterRetiredKeys?: readonly Uint8Array[];
 }): Promise<{ readonly sealed: Uint8Array; readonly rows: number; readonly oldestMessageId: bigint | null } | null> {
   const log = await loadMessageLog(args.accountIdB64, args.deviceKey);
-  const slot = log?.groups[args.sourceSlotHex];
-  if (slot === undefined) return null;
-  const page = historyPageRows(
-    slot.messages.filter((m) => !isBookkeepingSystemRow(m)),
-    args.beforeMessageId,
-    args.pageSize,
-  );
+  const slots = args.sourceSlotsHex.flatMap((hex) => {
+    const slot = log?.groups[hex];
+    return slot === undefined ? [] : [slot.messages];
+  });
+  if (slots.length === 0) return null;
   const wasm = await loadWasm();
+  const page = selectHistoryPage(
+    wasm,
+    historyCandidates(slots, args.resetSignedAtMs),
+    args.beforeMessageId,
+    wasm.historyPageSize(),
+  );
+  if (page === null) return null;
   const targetB64 = base64Encode(args.targetGroupId);
   const messages: HistoryMessageInput[] = [];
   let maxHlc = 0n;
   let oldest: bigint | null = null;
-  for (const m of page) {
+  const retiredConcat = concatKeys(args.requesterRetiredKeys ?? []);
+  for (const stored of page) {
+    const m = historyPageRowAuthored(wasm, stored, retiredConcat, args.requesterCurrentKey ?? null);
     const t = rowMs(m);
     const placeholder = placeholderOrNull(wasm, m, targetB64, args.ownAuthorKeyB64);
     const id = safeBigInt(m.messageId);
@@ -485,26 +508,106 @@ export async function buildHistoryPage(args: {
   }
 }
 
+/** 32-byte keys, concatenated (keys of another length left out). */
+function concatKeys(keys: readonly Uint8Array[]): Uint8Array {
+  const kept = keys.filter((k) => k.length === 32);
+  const out = new Uint8Array(kept.length * 32);
+  kept.forEach((k, i) => out.set(k, i * 32));
+  return out;
+}
+
 /**
- * The rows of one history page: DS id below `before` (0: no bound), the
- * newest `pageSize` of them, oldest first. Rows whose id does not parse are
- * left out. Pure.
+ * G1 (2026-11-29): a history-page row as it is served. An INCOMING row whose
+ * stored author is one of the requester's retired keys carries the
+ * requester's current key (`historyRowAuthor`, the core's rule); every other
+ * row is unchanged (an outgoing row is the answerer's own, a system row has
+ * no author). Not for the ADR-0091 re-entry bundle, where the identity did
+ * not change. Without a current key, or when the core refuses, the row is
+ * unchanged. Pure apart from the wasm call.
  */
-export function historyPageRows<T extends { readonly messageId: string }>(
-  rows: readonly T[],
+export function historyPageRowAuthored<T extends Pick<PersistedMessage, "direction" | "authorKeyB64">>(
+  wasm: Pick<Wasm, "historyRowAuthor">,
+  m: T,
+  requesterRetiredConcat: Uint8Array,
+  requesterCurrentKey: Uint8Array | null,
+): T {
+  if (m.direction !== "incoming" || requesterCurrentKey === null || requesterRetiredConcat.length === 0) return m;
+  const stored = keyBytesOrUndefined(typeof m.authorKeyB64 === "string" ? m.authorKeyB64 : undefined);
+  if (stored === undefined) return m;
+  try {
+    const author = wasm.historyRowAuthor(stored, requesterRetiredConcat, requesterCurrentKey);
+    const authorB64 = base64Encode(author);
+    return authorB64 === m.authorKeyB64 ? m : { ...m, authorKeyB64: authorB64 };
+  } catch {
+    return m;
+  }
+}
+
+/**
+ * The candidate rows of a history page: the rows of every served segment,
+ * bookkeeping rows left out, and with `resetSignedAtMs` (a one-to-one) the
+ * rows `messagesToResend` sends again into the successor. Pure.
+ */
+export function historyCandidates<T extends Pick<PersistedMessage, "messageId" | "direction" | "text" | "createdAt" | "deleted" | "attachments">>(
+  slots: readonly (readonly T[])[],
+  resetSignedAtMs: number | null,
+): T[] {
+  const out: T[] = [];
+  for (const messages of slots) {
+    const kept = messages.filter((m) => !isBookkeepingSystemRow(m));
+    if (resetSignedAtMs === null) {
+      out.push(...kept);
+      continue;
+    }
+    const resent = new Set(
+      messagesToResend(
+        kept.map((m) => ({
+          messageId: Number(m.messageId),
+          own: m.direction === "outgoing",
+          sentAtMs: Number.isNaN(Date.parse(m.createdAt)) ? null : Date.parse(m.createdAt),
+          resendable: m.deleted !== true && (m.text.length > 0 || m.attachments.length > 0),
+        })),
+        resetSignedAtMs,
+      ),
+    );
+    out.push(...kept.filter((m) => !resent.has(Number(m.messageId))));
+  }
+  return out;
+}
+
+/**
+ * The rows of one history page, chosen by the core (`historyPageRows`):
+ * ids below `before` (0: no bound), the newest `pageSize`, ascending, each
+ * id once, and a re-send whose original is also a candidate left out. A row
+ * whose id does not parse is passed as 0, which the core leaves out. `null`
+ * when the core refuses. Pure apart from the wasm call.
+ */
+export function selectHistoryPage<T extends { readonly messageId: string; readonly resendOf?: { readonly messageId: string } }>(
+  wasm: Pick<Wasm, "historyPageRows">,
+  candidates: readonly T[],
   before: bigint,
   pageSize: number,
-): T[] {
-  const withIds: { row: T; id: bigint }[] = [];
-  for (const row of rows) {
-    const id = safeBigInt(row.messageId);
-    if (id === null || id <= 0n) continue;
-    if (before > 0n && id >= before) continue;
-    withIds.push({ row, id });
+): T[] | null {
+  const ids = new BigInt64Array(candidates.length);
+  const origins = new BigInt64Array(candidates.length);
+  candidates.forEach((m, i) => {
+    ids[i] = clampI64(safeBigInt(m.messageId));
+    const origin = m.resendOf?.messageId;
+    origins[i] = origin === undefined ? 0n : clampI64(safeBigInt(origin));
+  });
+  try {
+    const picked = wasm.historyPageRows(ids, origins, clampI64(before), pageSize);
+    return Array.from(picked, (i) => candidates[i]).filter((m): m is T => m !== undefined);
+  } catch {
+    return null;
   }
-  if (pageSize <= 0) return [];
-  withIds.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return withIds.slice(-pageSize).map((x) => x.row);
+}
+
+/** A DS id as an i64 for the core; anything that does not fit is 0 (left
+ *  out by the core). */
+function clampI64(v: bigint | null): bigint {
+  if (v === null || v < 0n || v > 0x7fff_ffff_ffff_ffffn) return 0n;
+  return v;
 }
 
 /**

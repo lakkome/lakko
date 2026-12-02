@@ -270,7 +270,14 @@ public fun RecoveryEmailScreen(
 
     AuthScaffold(
         title = t("recovery_email.title"),
-        onBack = if (busy) null else ({ if (started != null) started = null else onBack() }),
+        // navigation.md 9.2 — opened from the wide Settings list it covers
+        // nothing, so its first step has no back icon (system back works).
+        onBack = when {
+            busy -> null
+            started != null -> ({ started = null })
+            !me.lakko.app.ui.shell.showsBackIcon() -> null
+            else -> onBack
+        },
         modifier = modifier,
     ) {
         if (username.isBlank()) {
@@ -491,7 +498,8 @@ public fun SaveRecoveryPhraseScreen(
     }
 
     BackHandler(enabled = !working) { onBack() }
-    AuthScaffold(title = t("protect.phrase.title"), onBack = if (working) null else onBack, modifier = modifier) {
+    val showBack = me.lakko.app.ui.shell.showsBackIcon()
+    AuthScaffold(title = t("protect.phrase.title"), onBack = if (working || !showBack) null else onBack, modifier = modifier) {
         Lead(t("protect.phrase.save.body"))
         Spacer(Modifier.height(16.dp))
         ProofBlock(
@@ -561,12 +569,14 @@ public fun PasswordOnlyDialogHost(repository: AuthRepository) {
             onDismissRequest = { saving = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
+            me.lakko.app.ui.shell.PhoneFormDialogContent {
             Surface(modifier = Modifier.fillMaxSize()) {
                 SaveRecoveryPhraseScreen(
                     repository = repository,
                     onDone = { saving = false },
                     onBack = { saving = false },
                 )
+            }
             }
         }
         return
@@ -590,9 +600,10 @@ public fun PasswordOnlyDialogHost(repository: AuthRepository) {
 /**
  * "Protect your account" (UX 19.1a), required since 2026-11-26: a second way
  * to confirm it is you (a recovery email, an authenticator app or a passkey)
- * before the app. The recovery phrase is an optional extra and does not
- * count. There is no `Not now` and no way past the step but `Continue`,
- * which is enabled once one of the first three rows is done.
+ * before the app. The recovery phrase is not on the step (maintainer,
+ * 2026-11-29): the "Your chats depend on your password" dialog offers it
+ * after `Continue`. There is no `Not now` and no way past the step but
+ * `Continue`, which is enabled once one of the three rows is done.
  *
  * The same step, with the heading "Add a second way to get back in", is
  * shown at a session landing to an account with a username and none of the
@@ -608,6 +619,7 @@ public fun ProtectAccountStep(
     onFinished: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val stepContext = LocalContext.current
     var sub: ProtectSub by remember { mutableStateOf(ProtectSub.Choose) }
     val mailAvailable by produceState<Boolean?>(initialValue = null, repository) {
         value = repository.mailAvailable()
@@ -617,10 +629,24 @@ public fun ProtectAccountStep(
         hasUsername = hasUsername,
         passkeysSupported = ProofController.PASSKEYS_SUPPORTED,
     )
+    val passkeyKinds = remember(rows.passkey) {
+        val sensors = me.lakko.app.auth.unlockSensors(stepContext.packageManager)
+        me.lakko.app.auth.passkeyRows(
+            passkeysSupported = rows.passkey,
+            hasFingerprint = sensors.fingerprint,
+            hasFace = sensors.face,
+        )
+    }
     // What was finished on this step; a row already true of the account is
     // marked the same way.
     var doneHere by remember { mutableStateOf(me.lakko.app.auth.ProtectStepDone()) }
-    var passkeyCancelled by remember { mutableStateOf(false) }
+    // The line under the passkey row last tapped (cancelled, or an error).
+    var passkeyLine by remember {
+        mutableStateOf<Pair<me.lakko.app.auth.PasskeyRowKind, me.lakko.app.auth.PasskeyRowAfter.Line>?>(null)
+    }
+    // The system sheet is open (or the passkey is being stored).
+    var passkeyBusy by remember { mutableStateOf(false) }
+    val passkeyName = t("auth.signup.passkey.default_name")
     var finishing by remember { mutableStateOf(false) }
     val status by repository.recoveryEmail.collectAsStateWithLifecycle()
     val factors by repository.accountFactors.collectAsStateWithLifecycle()
@@ -630,9 +656,62 @@ public fun ProtectAccountStep(
         here = doneHere,
         status = status,
         hasPasskey = factors?.passkey == true,
-        phraseSaved = seals?.phrase != null || repository.phraseProtected(),
     )
-    val passkeyKeepsChats = seals?.passkeys?.isNotEmpty() == true
+    // Only the wording of the authenticator-only note (a phrase saved earlier).
+    val phraseSaved = seals?.phrase != null || repository.phraseProtected()
+
+    val context = stepContext
+    // The existing passkey creation, run from the row itself: the system
+    // sheet opens at once ("Tapping a row", 19.1a, 2026-11-30).
+    fun createPasskey(kind: me.lakko.app.auth.PasskeyRowKind) {
+        if (passkeyBusy) return
+        passkeyBusy = true
+        passkeyLine = null
+        scope.launch {
+            // Set once the passkey exists; anything thrown after it means
+            // the keys were not stored.
+            var made = false
+            val thrown = try {
+                val added = me.lakko.app.webauthn.WebauthnClient().use { client ->
+                    me.lakko.app.webauthn.addPasskeyWithKeys(
+                        context,
+                        repository,
+                        passkeyName,
+                        client,
+                        onAdded = {
+                            made = true
+                            doneHere = doneHere.copy(passkey = true)
+                        },
+                    )
+                }
+                null to me.lakko.app.auth.passkeyRowOutcomeOf(added.keys)
+            } catch (_: FreshAuthRequired) {
+                true to me.lakko.app.auth.PasskeyRowOutcome.PROOF_REFUSED
+            } catch (_: me.lakko.app.webauthn.WebauthnUserCancelledError) {
+                true to me.lakko.app.auth.PasskeyRowOutcome.CANCELLED
+            } catch (_: me.lakko.app.webauthn.PasskeyAlreadyExistsError) {
+                true to me.lakko.app.auth.PasskeyRowOutcome.ALREADY_EXISTS
+            } catch (cause: Throwable) {
+                if (cause is CancellationException) {
+                    passkeyBusy = false
+                    throw cause
+                }
+                Log.w("lakko-auth", "adding a passkey from the protect step failed: ${cause.javaClass.simpleName}")
+                true to me.lakko.app.auth.PasskeyRowOutcome.FAILED
+            }
+            val outcome = if (thrown.first == true) {
+                me.lakko.app.auth.passkeyRowOutcomeAfterThrow(made, thrown.second)
+            } else {
+                thrown.second
+            }
+            passkeyBusy = false
+            when (val after = me.lakko.app.auth.passkeyRowAfter(outcome)) {
+                me.lakko.app.auth.PasskeyRowAfter.Nothing -> Unit
+                is me.lakko.app.auth.PasskeyRowAfter.Line -> passkeyLine = kind to after
+                me.lakko.app.auth.PasskeyRowAfter.AskPassword -> sub = ProtectSub.PasskeyPassword(kind)
+            }
+        }
+    }
 
     when (sub) {
         ProtectSub.Email -> {
@@ -658,34 +737,17 @@ public fun ProtectAccountStep(
             )
             return
         }
-        ProtectSub.Passkey -> {
-            // The existing passkey creation flow, under sign-up's proof.
+        is ProtectSub.PasskeyPassword -> {
+            val kind = (sub as ProtectSub.PasskeyPassword).kind
             BackHandler(enabled = true) { sub = ProtectSub.Choose }
-            SignupPasskeyOffer(
+            PasskeyRowPasswordScreen(
                 repository = repository,
-                onDone = { sub = ProtectSub.Choose },
-                modifier = modifier,
-                onAdded = {
-                    passkeyCancelled = false
-                    doneHere = doneHere.copy(passkey = true)
-                },
-                onCancelled = {
-                    passkeyCancelled = true
-                    sub = ProtectSub.Choose
-                },
-            )
-            return
-        }
-        ProtectSub.Phrase -> {
-            SaveRecoveryPhraseScreen(
-                repository = repository,
-                // Back on the step with the row done; a saved phrase does
-                // not end the step by itself.
-                onDone = {
-                    doneHere = doneHere.copy(phrase = true)
-                    sub = ProtectSub.Choose
-                },
+                kind = kind,
                 onBack = { sub = ProtectSub.Choose },
+                onProved = {
+                    sub = ProtectSub.Choose
+                    createPasskey(kind)
+                },
                 modifier = modifier,
             )
             return
@@ -704,75 +766,64 @@ public fun ProtectAccountStep(
     ) {
         Lead(t("protect.body"))
         Spacer(Modifier.height(16.dp))
-        if (rows.email) {
-            MethodRow(
-                icon = R.drawable.ic_lk_envelope,
-                title = t("protect.email.title") + " · " +
-                    if (done.email) doneMark else t("protect.email.badge"),
-                subtitle = t("protect.email.body"),
-                onClick = { sub = ProtectSub.Email },
-                enabled = !done.email,
-            )
-        }
-        if (rows.totp) {
-            MethodRow(
-                icon = R.drawable.ic_lk_clock,
-                title = t("protect.totp.title") + if (done.totp) " · $doneMark" else "",
+        // The authenticator, a passkey and the email last (maintainer,
+        // 2026-11-28); no recovery phrase row (maintainer, 2026-11-29).
+        for (method in me.lakko.app.auth.protectStepOrder(rows)) when (method) {
+            me.lakko.app.auth.ProtectMethod.TOTP -> MethodRow(
+                icon = R.drawable.ic_lk_smartphone,
+                title = t("protect.totp.title"),
                 subtitle = t("protect.totp.body"),
                 onClick = { sub = ProtectSub.Totp },
                 enabled = !done.totp,
+                doneLabel = doneMark.takeIf { done.totp },
             )
-        }
-        if (rows.passkey) {
-            MethodRow(
-                icon = R.drawable.ic_lk_passkey,
-                title = t("protect.passkey.title") + if (done.passkey) " · $doneMark" else "",
-                subtitle = t("protect.passkey.body"),
-                onClick = {
-                    passkeyCancelled = false
-                    sub = ProtectSub.Passkey
-                },
-                enabled = !done.passkey,
-            )
-            if (passkeyCancelled && !done.passkey) {
-                // No error styling: nothing went wrong.
-                Lead(
-                    t("protect.passkey.cancelled"),
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                )
+            me.lakko.app.auth.ProtectMethod.PASSKEY -> {
+                // The biometric rows this phone reports, then always
+                // `Passkey` (19.1a, 2026-11-30); each row runs the same
+                // passkey creation, and once the account has a passkey every
+                // one of them is done.
+                for (kind in passkeyKinds) {
+                    MethodRow(
+                        icon = passkeyRowIcon(kind),
+                        title = t(kind.titleKey),
+                        subtitle = t(kind.bodyKey),
+                        onClick = {
+                            passkeyLine = null
+                            when (me.lakko.app.auth.passkeyRowTap(repository.freshProofLive())) {
+                                me.lakko.app.auth.PasskeyRowTap.SHEET -> createPasskey(kind)
+                                me.lakko.app.auth.PasskeyRowTap.PASSWORD -> sub = ProtectSub.PasskeyPassword(kind)
+                            }
+                        },
+                        enabled = !done.passkey && !passkeyBusy,
+                        doneLabel = doneMark.takeIf { done.passkey },
+                    )
+                    // The no-keys line belongs to a done row; the others only
+                    // stand while nothing was turned on.
+                    val line = passkeyLine?.takeIf {
+                        it.first == kind && (!done.passkey || it.second.key == "protect.passkey.no_keys")
+                    }?.second
+                    if (line != null) {
+                        val lineModifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                        // The cancelled line has no error styling: nothing went wrong.
+                        if (line.error) FormError(t(line.key), lineModifier) else Lead(t(line.key), modifier = lineModifier)
+                    }
+                }
             }
-        }
-        if (rows.phrase) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                t("protect.optional"),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MethodRow(
-                icon = R.drawable.ic_lk_key,
-                title = t("protect.phrase.title_optional") + if (done.phrase) " · $doneMark" else "",
-                subtitle = t("protect.phrase.body"),
-                onClick = { sub = ProtectSub.Phrase },
-                enabled = !done.phrase,
+            me.lakko.app.auth.ProtectMethod.EMAIL -> MethodRow(
+                icon = R.drawable.ic_lk_envelope,
+                title = t("protect.email.title"),
+                subtitle = t("protect.email.body"),
+                onClick = { sub = ProtectSub.Email },
+                enabled = !done.email,
+                doneLabel = doneMark.takeIf { done.email },
             )
         }
         // The authenticator as the only one of the three: allowed, said.
-        me.lakko.app.auth.totpOnlyWarningKey(done.factors, done.phrase)?.let { key ->
+        me.lakko.app.auth.totpOnlyWarningKey(done.factors, phraseSaved)?.let { key ->
             Spacer(Modifier.height(12.dp))
             WarningNote(body = t(key))
-        }
-        // The honest notice of 19.1d, below the authenticator-only note. It
-        // never blocks `Continue`.
-        if (me.lakko.app.auth.protectStepNoticeShown(done, passkeyKeepsChats)) {
-            Spacer(Modifier.height(12.dp))
-            PasswordOnlyNotice(
-                onSavePhrase = { sub = ProtectSub.Phrase },
-                onAddPasskey = if (rows.passkey && !done.passkey) ({ sub = ProtectSub.Passkey }) else null,
-                passkeyNoSeal = done.passkey && !passkeyKeepsChats,
-            )
         }
         Spacer(Modifier.height(16.dp))
         // Disabled is drawn, never hidden, and read together with its line.
@@ -803,7 +854,67 @@ public fun ProtectAccountStep(
     }
 }
 
-private enum class ProtectSub { Choose, Email, Totp, Passkey, Phrase }
+private sealed interface ProtectSub {
+    data object Choose : ProtectSub
+    data object Email : ProtectSub
+    data object Totp : ProtectSub
+
+    /** The password screen of one passkey row (no live fresh-auth proof). */
+    data class PasskeyPassword(val kind: me.lakko.app.auth.PasskeyRowKind) : ProtectSub
+}
+
+/**
+ * The password asked for before a passkey row's system sheet, only when the
+ * session holds no live fresh-auth proof ("Tapping a row", 19.1a): titled
+ * with the row, "Enter your password to turn on fingerprint.", `Continue`.
+ * Never says "passkey". On a proof accepted, [onProved] opens the sheet.
+ */
+@Composable
+private fun PasskeyRowPasswordScreen(
+    repository: AuthRepository,
+    kind: me.lakko.app.auth.PasskeyRowKind,
+    onBack: () -> Unit,
+    onProved: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val proof = rememberProofController(repository, ProofSurface.TurnOnUnlock, key = kind.name)
+    var busy by remember { mutableStateOf(false) }
+    val submit: () -> Unit = submit@{
+        if (busy || !proof.view().mainEnabled) return@submit
+        busy = true
+        scope.launch {
+            try {
+                if (proof.ensure(context)) onProved()
+            } finally {
+                busy = false
+            }
+        }
+    }
+    AuthScaffold(title = t(kind.titleKey), onBack = onBack, modifier = modifier) {
+        Lead(t(kind.passwordKey))
+        Spacer(Modifier.height(16.dp))
+        ProofBlock(controller = proof, onSubmit = submit)
+        Spacer(Modifier.height(24.dp))
+        BusyButton(
+            label = t("protect.continue"),
+            busy = busy,
+            busyLabel = t("common.checking"),
+            enabled = proof.view().mainEnabled,
+            onClick = submit,
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** The face, fingerprint or key of a passkey row (19.1a). */
+@androidx.annotation.DrawableRes
+private fun passkeyRowIcon(kind: me.lakko.app.auth.PasskeyRowKind): Int = when (kind) {
+    me.lakko.app.auth.PasskeyRowKind.FINGERPRINT -> R.drawable.ic_lk_fingerprint
+    me.lakko.app.auth.PasskeyRowKind.FACE_UNLOCK -> R.drawable.ic_lk_face_id
+    me.lakko.app.auth.PasskeyRowKind.PASSKEY -> R.drawable.ic_lk_key
+}
 
 /**
  * Settings > Security > Protect your account (`docs/ux/settings.md`
@@ -877,7 +988,11 @@ public fun AccountProtectionSection(
         )
         if (warn) {
             // The 19.1d actions under the one-line status.
-            Row(modifier = Modifier.padding(horizontal = 16.dp)) {
+            // Wraps by whole buttons: in a narrow list column the second goes
+            // below the first instead of breaking letter by letter
+            // (navigation.md 9.2).
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(modifier = Modifier.padding(horizontal = 16.dp)) {
                 TextButton(onClick = onOpenSavePhrase) { Text(t("protect.password_only.save_phrase")) }
                 if (ProofController.PASSKEYS_SUPPORTED) {
                     TextButton(onClick = onOpenPasskeys) { Text(t("protect.password_only.add_passkey")) }
@@ -897,7 +1012,7 @@ public fun AccountProtectionSection(
             leadingContent = {
                 LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
             },
-            colors = background,
+            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.SAVE_PHRASE),
             modifier = Modifier.clickable(onClick = onOpenSavePhrase),
         )
         RecoveryPhraseRow.Show -> {
@@ -945,7 +1060,7 @@ public fun AccountProtectionSection(
             leadingContent = {
                 LkIcon(R.drawable.ic_lk_envelope, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
             },
-            colors = background,
+            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY_EMAIL),
             modifier = if (on) Modifier else Modifier.clickable(onClick = onOpenRecoveryEmail),
         )
         if (on) {
@@ -1075,11 +1190,13 @@ public fun AccountNoticeHost(repository: AuthRepository) {
             onDismissRequest = { destination = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
+            me.lakko.app.ui.shell.PhoneFormDialogContent {
             Surface(modifier = Modifier.fillMaxSize()) {
                 SecureAccountScreen(
                     repository = repository,
                     onClose = { destination = null },
                 )
+            }
             }
         }
         return

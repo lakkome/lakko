@@ -27,6 +27,9 @@ struct NewGroupScreen: View {
     /// notice the chat should show (rendered in the language of the moment
     /// it is on screen, ADR-0061).
     let onCreated: (_ groupIdHex: String, _ notice: UiText?) -> Void
+    /// `Go to Contacts` under the no-contacts line: the Contacts destination
+    /// (web `NewGroup.tsx`, Android `NewGroupScreen.kt`).
+    var onOpenContacts: () -> Void = {}
 
     @State private var name: String = ""
     /// ADR-0087 section 2.1 — the proposed `@name`, following the name field
@@ -55,7 +58,11 @@ struct NewGroupScreen: View {
     /// UX spec §2 — one line, at most 64 characters.
     private static let maxNameLength = 64
 
-    private var accepted: [AcceptedContact] { contacts.repositoryState.accepted }
+    /// UX 16.11 — a contact whose account started over is not offered.
+    private var accepted: [AcceptedContact] {
+        StartedOverPicker.contacts(
+            contacts.repositoryState.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64())
+    }
 
     /// The picks in list order — the first one founds the group.
     private var picks: [AcceptedContact] {
@@ -184,8 +191,13 @@ struct NewGroupScreen: View {
             Section(l10n.t("chat.members.title")) {
                 if accepted.isEmpty {
                     // Nobody to pick: a name alone founds the group.
-                    Text(l10n.t("new_group.no_contacts"))
-                        .foregroundStyle(Color.lakkoTextMuted)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(l10n.t("new_group.no_contacts"))
+                            .foregroundStyle(Color.lakkoTextMuted)
+                        Button(l10n.t("chats.new_group.open_contacts"), action: onOpenContacts)
+                            .buttonStyle(.bordered)
+                    }
+                    .padding(.vertical, 4)
                 } else {
                     ForEach(accepted, id: \.request.fromPubkey) { entry in
                         contactRow(entry)

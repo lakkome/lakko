@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.webrtc.VideoTrack
-import uniffi.lakko_ffi_uniffi.callSafetyNumber
 
 /**
  * Chat-UI adapter for the Android native [SfuCallSession] — the Kotlin
@@ -76,20 +75,18 @@ class SfuCallUi(
      *  Unmuted until a peer says otherwise. Session-scope only. */
     private val remoteMics = RemoteMicStates()
 
+    /** The number the encryption chip shows; follows every rekey. */
+    private val safetyNumberTracker: CallSafetyNumberTracker
+
     init {
         // Canonical call safety number derived from the shared seed — the
         // same string every participant derives, shown in the E2EE pill
         // for an out-of-band man-in-the-middle check. Display-only +
         // non-critical: a derivation failure (only on a wrong-length seed,
         // which the MLS exporter never emits) must never break the call.
-        val safetyNumber: String? =
-            config.seed?.let { seed ->
-                try {
-                    callSafetyNumber(seed)
-                } catch (e: Exception) {
-                    null
-                }
-            }
+        // Re-derived on every rekey (`rekey`).
+        val safetyNumber = CallSafetyNumberTracker(config.seed)
+        safetyNumberTracker = safetyNumber
 
         // Sticky last-known camera state per remote roster tile (keyed on
         // "peer-<peerId>"). Closes the join-time reorder race: a newcomer
@@ -143,12 +140,7 @@ class SfuCallUi(
                         // encrypted the moment we are connected. The safety
                         // number (from the same shared seed) lets
                         // participants verify the E2EE root key out-of-band.
-                        ui.setE2ee(
-                            CallUiState.E2eeState(
-                                active = true,
-                                shortFingerprint = safetyNumber,
-                            )
-                        )
+                        safetyNumber.publish(ui)
                         monitor.start()
                     }
                     SfuCallSession.State.FAILED,
@@ -354,6 +346,13 @@ class SfuCallUi(
      */
     fun rekey(newSeed: ByteArray) {
         session.rekey(newSeed)
+        // The chip's number follows the key at once; a rekey before the call
+        // connected is what the connected transition then shows.
+        safetyNumberTracker.rekey(
+            newSeed,
+            connected = session.state == SfuCallSession.State.CONNECTED,
+            ui = ui,
+        )
     }
 
     /** Mute / unmute the local mic — drives the real track + mirrors the

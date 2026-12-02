@@ -151,6 +151,13 @@ export interface ContinuityPort {
     successorGroupIdB64: string,
     accountIdB64: string,
   ): Promise<void>;
+  /** 2026-11-29: whether every recorded step of the winner's build already
+   *  ran for this successor before this pass (delivered and held, the move
+   *  recorded, the profile carried, the founder's re-send done). Read at the
+   *  start of `build`; the steps still run (each is idempotent), but a pass
+   *  over a settled successor reports `settled` instead of `built`, so the
+   *  log names only real progress. Absent: never settled. */
+  successorSettled?(oldGroupIdB64: string, successorGroupIdB64: string): boolean;
 }
 
 /** How step 4a ended. */
@@ -177,11 +184,24 @@ export type ContinuityStep =
   | "lost"
   /** This device won and built (or continued building) the successor. */
   | "built"
+  /** This device won and its successor needed nothing more: every step
+   *  had run before this pass (2026-11-29; not logged). */
+  | "settled"
   /** A moved admin or owner that did not found the successor added people
    *  the successor still lacked. */
   | "rechecked"
   /** A step failed; the next pass resumes. */
   | "failed";
+
+/**
+ * 2026-11-30 (R3): whether the caller reads the old journal back at once and
+ * runs the pass again: after a claim was posted, so the build does not wait
+ * for the next read of a journal no view polls. Only `claimed`: it happens
+ * once per claim, so the re-run cannot repeat. Pure.
+ */
+export function continuityReadsBackNow(step: ContinuityStep): boolean {
+  return step === "claimed";
+}
 
 /**
  * One pass over one OLD group. Never throws.
@@ -360,6 +380,7 @@ async function build(
   unrepairableKeyB64: string,
 ): Promise<ContinuityStep> {
   const successorGroupIdB64 = winner.successorGroupIdB64;
+  const settledBefore = port.successorSettled?.(oldGroupIdB64, successorGroupIdB64) ?? false;
   // Delivered first, then moved to: a successor nobody else is in must never
   // become the conversation (module docs).
   const delivery = await port.deliverSuccessor(oldGroupIdB64, successorGroupIdB64);
@@ -370,7 +391,7 @@ async function build(
   const superseded = new Set(port.supersededKeys().keys());
   if (old.kind === "chat") {
     await port.resendOwnMessages(oldGroupIdB64, successorGroupIdB64, accountIdB64);
-    return "built";
+    return settledBefore ? "settled" : "built";
   }
   // R.7 case 3: the same people, the same roles and the same owner.
   await port.carryName(oldGroupIdB64, successorGroupIdB64);
@@ -387,9 +408,11 @@ async function build(
     await port.addPerson(successorGroupIdB64, personKeyB64);
   }
   const after = port.facts(successorGroupIdB64) ?? successor;
+  /** Nothing left after the people: the pass made no progress of its own. */
+  const done = (): ContinuityStep => (settledBefore && missing.length === 0 ? "settled" : "built");
   // Roles are restored by the successor's OWNER only (a role change is
   // owner-only), which is this account until the transfer below lands.
-  if (after.ownerKeyB64 !== own) return "built";
+  if (after.ownerKeyB64 !== own) return done();
   const wantedAdmins = successorAdmins({
     oldAdminKeysB64: old.adminKeysB64,
     successorPersonKeysB64: after.rosterPersonKeysB64,
@@ -418,6 +441,7 @@ async function build(
     (old.adminKeysB64.includes(own) || (port.ownershipTransferDue?.(successorGroupIdB64) ?? true))
   ) {
     await port.transferOwnership(successorGroupIdB64, newOwnerKeyB64, old.adminKeysB64.includes(own));
+    return "built";
   }
-  return "built";
+  return done();
 }

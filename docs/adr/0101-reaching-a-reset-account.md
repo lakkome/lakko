@@ -20,6 +20,10 @@ SPDX-FileCopyrightText: 2026 Lakko Contributors
   that and for the two decisions taken with it (a second factor at sign-up,
   ADR-0075 amendment; a second factor for the reset, ADR-0073 amendment) is
   "Plan amended 2026-11-26" below.
+- **Detection, 2026-11-30:** a contact's device learns of a reset from the
+  per-period reset filter of ADR-0078 section 7 ("As built 2026-11-30",
+  core and `services/transparency`; no client yet) instead of its own
+  10-minute identity check per chat.
 
 ## Context
 

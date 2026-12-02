@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Lakko Contributors -->
+<!-- The Tron mark: apps/shared/donation-marks/trx.svg, same geometry. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#FF0013"
+        android:pathData="M16,0 A16,16 0 1,1 16,32 A16,16 0 1,1 16,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M6.14 7.91L22.17 9.48L27.22 14.53L14.33 29.13ZM15.97 15.01L20.2 10.92L9.69 9.76ZM14.33 24.7L15.28 16.31L9.07 11.12ZM18.08 15.01L24.56 14.12L21.77 11.26ZM16.72 16.85L15.62 25.45L24.1 15.65Z" />
+</vector>

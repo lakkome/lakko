@@ -13,6 +13,7 @@ import {
   WebauthnUnsupportedError,
   WebauthnUserCancelledError,
 } from "./webauthn-client";
+import { isDesktop } from "../platform";
 
 /** The catalog key for an error (ADR-0061 section 6: never the server's
  *  or the browser's prose, which goes to the log). */
@@ -24,7 +25,7 @@ export function passkeyErrorKey(err: unknown): string {
     return "settings.passkeys.error.already_exists";
   }
   if (err instanceof WebauthnUnsupportedError) {
-    return "settings.passkeys.error.unsupported";
+    return isDesktop() ? "desktop.passkey.needed" : "settings.passkeys.error.unsupported";
   }
   if (err instanceof WebauthnHttpError) {
     if (err.status === 503) {

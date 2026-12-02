@@ -77,18 +77,17 @@ public struct AccountFactors: Equatable, Sendable {
 
 /// The "Protect your account" step (UX 19.1a), pure: which rows it has,
 /// which are done, whether `Continue` is enabled, and what stands under the
-/// rows.
+/// rows. The step is about the second way in only: no recovery phrase row
+/// and no "Your chats depend on your password" notice (2026-11-29,
+/// maintainer); the phrase is offered by that notice's dialog after the
+/// step and in Settings.
 public struct ProtectStep: Equatable {
 
+    /// One of the three second factors: every row of the step.
     public enum Row: Hashable, Sendable {
         case email
         case authenticator
         case passkey
-        /// The optional extra: it does not count as one of the three.
-        case phrase
-
-        /// One of the three second factors.
-        public var isFactor: Bool { self != .phrase }
     }
 
     public struct Item: Equatable {
@@ -120,13 +119,10 @@ public struct ProtectStep: Equatable {
         case none
     }
 
-    /// Email, authenticator, passkey: the three, in that order.
+    /// Authenticator, passkey, email: the rows, in that order (2026-11-28,
+    /// maintainer: email, the weakest, last).
     public let factors: [Item]
-    /// The optional phrase row, under the `protect.optional` caption.
-    public let phrase: Item
     public let warning: Warning?
-    /// The honest notice of 19.1d stands under the rows.
-    public let showsPasswordOnlyNotice: Bool
     public let footer: Footer
     /// `protect.title`, or `protect.title_required` when the landing rule
     /// put the step in front of the app.
@@ -137,51 +133,115 @@ public struct ProtectStep: Equatable {
     ///   - passkeysSupported: this device can use passkeys and the account
     ///     has a username.
     ///   - done: the rows already done.
-    ///   - keepsChats: a phrase is saved or a passkey keeps the chats
-    ///     (``AccountSeals/keptBy`` is not the password alone).
+    ///   - phraseSaved: a recovery phrase was saved earlier; it only picks
+    ///     the wording of the authenticator-only note.
     ///   - leavable: the step has its own `Continue` (after sign-up, and
     ///     at a landing); `false` for the Settings entry.
     ///   - required: shown by the landing rule (19.1c).
     public static func decide(
-        offersEmail: Bool, passkeysSupported: Bool, done: Set<Row>, keepsChats: Bool,
+        offersEmail: Bool, passkeysSupported: Bool, done: Set<Row>, phraseSaved: Bool = false,
         leavable: Bool, required: Bool = false
     ) -> ProtectStep {
         var rows: [Row] = []
-        if offersEmail || done.contains(.email) { rows.append(.email) }
         // Always offered: the server refuses to start without it.
         rows.append(.authenticator)
         if passkeysSupported || done.contains(.passkey) { rows.append(.passkey) }
+        if offersEmail || done.contains(.email) { rows.append(.email) }
         let factors = rows.map { Item(row: $0, done: done.contains($0)) }
         let doneFactors = Set(factors.filter(\.done).map(\.row))
-        let phraseDone = done.contains(.phrase)
         let warning: Warning?
         if doneFactors == [.authenticator] {
-            warning = phraseDone ? .authenticatorOnlyWithPhrase : .authenticatorOnly
+            warning = phraseSaved ? .authenticatorOnlyWithPhrase : .authenticatorOnly
         } else {
             warning = nil
         }
         return ProtectStep(
             factors: factors,
-            phrase: Item(row: .phrase, done: phraseDone),
             warning: warning,
-            showsPasswordOnlyNotice: !doneFactors.isEmpty && !keepsChats && !phraseDone,
             footer: leavable ? .continueOn(enabled: !doneFactors.isEmpty) : .none,
             titleKey: required ? "protect.title_required" : "protect.title")
     }
 
     /// The rows the account's state marks done.
-    public static func done(factors: AccountFactors?, phraseSaved: Bool) -> Set<Row> {
+    public static func done(factors: AccountFactors?) -> Set<Row> {
         var done: Set<Row> = []
         if factors?.email == true { done.insert(.email) }
         if factors?.authenticator == true { done.insert(.authenticator) }
         if factors?.passkey == true { done.insert(.passkey) }
-        if phraseSaved { done.insert(.phrase) }
         return done
     }
 
     /// Whether the sign-up step offers `Add an email`.
     public static func offersEmail(available: Bool, hasUsername: Bool) -> Bool {
         available && hasUsername
+    }
+}
+
+/// UX 19.1a, "Rows replaced the same day" (2026-11-30, maintainer): the
+/// passkey factor of the step is one or more rows, from the ways this
+/// device has: the biometric row it reports (`Face ID` or `Touch ID`), then
+/// always `Passkey` ("Keep a key in your password manager."). Every row
+/// runs the same passkey creation; the system sheet lets the person pick
+/// the password manager and confirm. Only the title, the line under it,
+/// the password-screen line and the icon differ.
+public enum PasskeyRowKind: Equatable, Sendable {
+    case faceID
+    case touchID
+    /// `Passkey`: a key in the person's password manager.
+    case manager
+
+    /// What the device reports about its biometry.
+    public enum Biometry: Equatable, Sendable {
+        case faceID
+        case touchID
+        /// No biometry the system can evaluate (none fitted, none enrolled,
+        /// or one this rule has no row for).
+        case none
+    }
+
+    /// The rows, in order; empty where no passkey can be used at all.
+    ///
+    /// - Parameters:
+    ///   - biometry: what `LAContext` reports for
+    ///     `deviceOwnerAuthenticationWithBiometrics`.
+    ///   - passkeysUsable: this device can use passkeys and the account has
+    ///     a username (the step's own condition for the factor).
+    public static func rows(biometry: Biometry, passkeysUsable: Bool) -> [PasskeyRowKind] {
+        guard passkeysUsable else { return [] }
+        switch biometry {
+        case .faceID: return [.faceID, .manager]
+        case .touchID: return [.touchID, .manager]
+        case .none: return [.manager]
+        }
+    }
+
+    /// The title's catalog key.
+    public var titleKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.title"
+        case .touchID: return "protect.passkey.touch_id.title"
+        case .manager: return "protect.passkey.manager.title"
+        }
+    }
+
+    /// The catalog key of the line under the title.
+    public var bodyKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.body"
+        case .touchID: return "protect.passkey.touch_id.body"
+        case .manager: return "protect.passkey.manager.body"
+        }
+    }
+
+    /// The line of the password screen shown before the system sheet when
+    /// no fresh-auth grant is live ("Enter your password to turn on Face
+    /// ID.").
+    public var passwordKey: String {
+        switch self {
+        case .faceID: return "protect.passkey.face_id.password"
+        case .touchID: return "protect.passkey.touch_id.password"
+        case .manager: return "protect.passkey.manager.password"
+        }
     }
 }
 
@@ -213,7 +273,6 @@ public enum LastFactor {
         case .email: return factors.email
         case .authenticator: return factors.authenticator
         case .passkey: return factors.passkey
-        case .phrase: return false
         }
     }
 
@@ -261,7 +320,7 @@ public enum AuthenticatorOnly {
         switch row {
         case .email: after.email = false
         case .passkey: if passkeyCount <= 1 { after.passkey = false }
-        case .authenticator, .phrase: return nil
+        case .authenticator: return nil
         }
         guard after != factors, after.authenticatorOnly else { return nil }
         return phraseSaved ? "protect.totp_only.remove_notice_phrase" : "protect.totp_only.remove_notice"
@@ -321,8 +380,11 @@ public struct ProtectionRows: Equatable {
         case show
     }
 
-    /// `protect.status.phrase` / `.passkey_seal` / `.password_only`.
-    public let statusKey: String
+    /// `protect.status.phrase` / `.passkey_seal` / `.password_only`; `nil`
+    /// while what keeps the chats is not known (the account's protection
+    /// was never read on this device): no line is drawn rather than a wrong
+    /// one, as on web and Android.
+    public let statusKey: String?
     /// The status line is drawn in the warning colour with the 19.1d
     /// actions.
     public let statusIsWarning: Bool
@@ -331,13 +393,19 @@ public struct ProtectionRows: Equatable {
     /// Whether any "three words" surface exists for this account.
     public let showsThreeWords: Bool
 
-    public static func decide(_ status: RecoveryEmailStatus, seals: AccountSeals?) -> ProtectionRows {
-        let kept = seals?.keptBy ?? .passwordOnly
-        let statusKey: String
+    /// - Parameter phraseSavedHere: this device's own note that the phrase
+    ///   was saved, used only while the account's protection is unknown
+    ///   (it can say "phrase", never "password only").
+    public static func decide(
+        _ status: RecoveryEmailStatus, seals: AccountSeals?, phraseSavedHere: Bool = false
+    ) -> ProtectionRows {
+        let kept: AccountSeals.KeptBy? = seals?.keptBy ?? (phraseSavedHere ? .phrase : nil)
+        let statusKey: String?
         switch kept {
         case .phrase: statusKey = "protect.status.phrase"
         case .passkey: statusKey = "protect.status.passkey_seal"
         case .passwordOnly: statusKey = "protect.status.password_only"
+        case nil: statusKey = nil
         }
         let email: EmailRow
         if status.enabled {
@@ -348,8 +416,7 @@ public struct ProtectionRows: Equatable {
         let phraseSaved = seals?.phraseSaved ?? false
         return ProtectionRows(
             statusKey: statusKey,
-            // Unknown seals warn about nothing.
-            statusIsWarning: seals != nil && kept == .passwordOnly,
+            statusIsWarning: kept == .passwordOnly,
             email: email,
             phrase: phraseSaved ? .show : .save,
             showsThreeWords: phraseSaved)

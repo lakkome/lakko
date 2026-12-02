@@ -132,6 +132,8 @@ public fun FeedEditorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                // In the Feed's wide column: the page colour (navigation.md 9.2).
+                colors = me.lakko.app.ui.shell.pageTopBarColors(),
                 title = { Text(if (isNew) t("feed.new") else t("feed.edit_feed")) },
                 navigationIcon = { TextButton(onClick = onCancel) { Text(t("common.cancel")) } },
                 actions = {

@@ -39,6 +39,10 @@ public struct ContactsScreen: View {
     @Environment(\.accountSuspended) private var accountSuspended
 
     @State private var query = ""
+    /// `docs/ux/navigation.md` section 9.4 — the search text outlives this
+    /// view when a change of window width moves the list between the
+    /// Contacts stack and the list column.
+    private let memory: ContactsListMemory?
     @State private var inviteLinksPresented = false
     @State private var scanPresented = false
     @State private var addMenuOpen = false
@@ -58,8 +62,11 @@ public struct ContactsScreen: View {
         viewModel: ContactsViewModel,
         peopleSearch: PeopleSearchModel? = nil,
         onOpenPerson: @escaping (FoundPerson) -> Void = { _ in },
-        onOpenLink: @escaping (URL) -> Void = { _ in }
+        onOpenLink: @escaping (URL) -> Void = { _ in },
+        memory: ContactsListMemory? = nil
     ) {
+        self.memory = memory
+        _query = State(initialValue: memory?.searchText ?? "")
         self.viewModel = viewModel
         self.peopleSearch = peopleSearch
         self.onOpenPerson = onOpenPerson
@@ -210,8 +217,16 @@ public struct ContactsScreen: View {
         // Rebuilt on a layout-direction flip: a UIKit-backed List keeps the
         // mirroring it was built with (see SettingsScreen).
         .id(l10n.layoutDirection)
-        .searchable(text: $query, prompt: Text(l10n.t("contacts.list.search")))
-        .onChange(of: query) { _, text in peopleSearch?.update(query: text) }
+        // At the top, under the title, in every layout: the empty state
+        // points to "the search field above".
+        .searchable(
+            text: $query,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: Text(l10n.t("contacts.list.search")))
+        .onChange(of: query) { _, text in
+            peopleSearch?.update(query: text)
+            memory?.searchText = text
+        }
         .refreshable { await viewModel.pullToRefresh() }
         .navigationTitle(l10n.t("nav.contacts"))
         .navigationBarTitleDisplayMode(.large)
@@ -230,7 +245,10 @@ public struct ContactsScreen: View {
             ]
         }
         .sheet(isPresented: $inviteLinksPresented) {
-            InviteLinksSheet(viewModel: viewModel, onDismiss: { inviteLinksPresented = false })
+            Group {
+                InviteLinksSheet(viewModel: viewModel, onDismiss: { inviteLinksPresented = false })
+            }
+            .lakkoSheetWidth()
         }
         // ADR-0099 / UX 1.2 — Block asks first.
         .lakkoDialog(item: $blockingRequest) { pending in
@@ -248,12 +266,15 @@ public struct ContactsScreen: View {
             viewModel.block(accountKey: key)
         }
         .sheet(isPresented: $scanPresented) {
-            ScanLinkSheet(
-                onLink: { url in
-                    scanPresented = false
-                    onOpenLink(url)
-                },
-                onDismiss: { scanPresented = false })
+            Group {
+                ScanLinkSheet(
+                    onLink: { url in
+                        scanPresented = false
+                        onOpenLink(url)
+                    },
+                    onDismiss: { scanPresented = false })
+            }
+            .lakkoSheetWidth()
         }
         // The inbox long-poll runs for the whole session in `SessionRoot`,
         // so a chat or group created elsewhere lands whether or not this

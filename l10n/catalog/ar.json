@@ -25,14 +25,6 @@
       "text": "جارٍ إعادة التحميل...",
       "status": "machine"
     },
-    "auth.brand.body": {
-      "text": "الدردشات والمجموعات والقنوات والمكالمات مشفّرة تشفيرًا تامًا بين الطرفين افتراضيًا.",
-      "status": "machine"
-    },
-    "auth.brand.foot": {
-      "text": "تواصل على طريقتك. دون الحاجة إلى رقم هاتف.",
-      "status": "machine"
-    },
     "auth.brand.tagline": {
       "text": "رسائلك، قواعدك.",
       "status": "machine"
@@ -417,28 +409,60 @@
       "text": "تشغيل الكاميرا دون خلفية",
       "status": "machine"
     },
-    "call.background.name.dawn": {
-      "text": "فجر",
+    "call.background.less": {
+      "text": "أقل",
       "status": "machine"
     },
-    "call.background.name.dusk": {
-      "text": "غسق",
+    "call.background.more": {
+      "text": "المزيد",
       "status": "machine"
     },
-    "call.background.name.harbor": {
-      "text": "مرفأ",
+    "call.background.name.office": {
+      "text": "مكتب",
       "status": "machine"
     },
-    "call.background.name.meadow": {
-      "text": "مرج",
+    "call.background.name.library": {
+      "text": "مكتبة",
       "status": "machine"
     },
-    "call.background.name.morning": {
-      "text": "صباح",
+    "call.background.name.kitchen": {
+      "text": "مطبخ",
       "status": "machine"
     },
-    "call.background.name.night": {
-      "text": "ليل",
+    "call.background.name.white-wall": {
+      "text": "جدار أبيض",
+      "status": "machine"
+    },
+    "call.background.name.blue-wall": {
+      "text": "جدار أزرق",
+      "status": "machine"
+    },
+    "call.background.name.bricks": {
+      "text": "جدار من الطوب",
+      "status": "machine"
+    },
+    "call.background.name.beach": {
+      "text": "شاطئ",
+      "status": "machine"
+    },
+    "call.background.name.lake": {
+      "text": "بحيرة",
+      "status": "machine"
+    },
+    "call.background.name.forest": {
+      "text": "غابة",
+      "status": "machine"
+    },
+    "call.background.name.park": {
+      "text": "حديقة",
+      "status": "machine"
+    },
+    "call.background.name.santorini-terrace": {
+      "text": "شرفة في سانتوريني",
+      "status": "machine"
+    },
+    "call.background.name.santorini-patio": {
+      "text": "فناء في سانتوريني",
       "status": "machine"
     },
     "call.background.none": {
@@ -1401,10 +1425,6 @@
       "text": "الخلفية",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "يرى الآخرون هذا خلفك. يبقى على هذا الجهاز.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "الأجهزة",
       "status": "machine"
@@ -1898,7 +1918,7 @@
       "status": "machine"
     },
     "channels.link_page.waiting": {
-      "text": "تم الاشتراك. ستظهر المنشورات عندما يفتح المالك أو أحد المشرفين Lakko في المرة القادمة.",
+      "text": "تم الاشتراك. ستظهر المنشورات عندما يفتح المالك أو أحد الناشرين Lakko في المرة القادمة.",
       "status": "machine"
     },
     "channels.links.failed": {
@@ -2619,6 +2639,14 @@
     },
     "chat.call.voice": {
       "text": "اتصال",
+      "status": "machine"
+    },
+    "chat.call_invite.ended_at": {
+      "text": "انتهت المكالمة: {time}",
+      "status": "machine"
+    },
+    "chat.call_invite.expired": {
+      "text": "انتهت صلاحية رابط المكالمة",
       "status": "machine"
     },
     "chat.call_invite.title": {
@@ -5785,6 +5813,10 @@
       "text": "أرسل إلى هذا العنوان {coin} فقط على شبكة {network}. أي شيء آخر سيضيع.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "أرسل إلى هذا العنوان على شبكة {network} فقط. ما يُرسل على شبكة أخرى قد يضيع.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "تعذّر تحميل طرق التبرع. تحقّق من اتصالك وحاول مرة أخرى.",
       "status": "machine"
@@ -7889,10 +7921,6 @@
       "text": "تم",
       "status": "machine"
     },
-    "protect.email.badge": {
-      "text": "مُوصى به",
-      "status": "machine"
-    },
     "protect.email.body": {
       "text": "نرسل رمزًا إليه. أي شخص يستطيع قراءة صندوق البريد هذا يستطيع الدخول إلى حسابك.",
       "status": "machine"
@@ -7901,16 +7929,92 @@
       "text": "إضافة بريد إلكتروني",
       "status": "machine"
     },
-    "protect.passkey.body": {
-      "text": "سجّل الدخول ببصمة إصبعك أو وجهك أو قفل الشاشة. لا كلمة مرور تحتاج إلى تذكّرها.",
-      "status": "machine"
-    },
-    "protect.passkey.title": {
-      "text": "إنشاء مفتاح مرور",
-      "status": "machine"
-    },
     "protect.passkey.cancelled": {
-      "text": "لم يُضَف أي مفتاح مرور.",
+      "text": "لم يتم التفعيل. حاول مرة أخرى أو اختر طريقة أخرى.",
+      "status": "machine"
+    },
+    "protect.passkey.failed": {
+      "text": "تعذّر التفعيل. حاول مرة أخرى أو اختر طريقة أخرى.",
+      "status": "machine"
+    },
+    "protect.passkey.already": {
+      "text": "هذا الجهاز مُعدّ بالفعل لهذا الحساب.",
+      "status": "machine"
+    },
+    "protect.passkey.no_keys": {
+      "text": "تم التفعيل لتسجيل الدخول، لكنه لا يستطيع بعد استعادة محادثاتك. أصلح ذلك من الإعدادات، مفاتيح المرور.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.password": {
+      "text": "أدخل كلمة المرور لتفعيل Face ID.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.password": {
+      "text": "أدخل كلمة المرور لتفعيل Touch ID.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.password": {
+      "text": "أدخل كلمة المرور لتفعيل بصمة الإصبع.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.password": {
+      "text": "أدخل كلمة المرور لتفعيل فتح القفل بالوجه.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.password": {
+      "text": "أدخل كلمة المرور لتفعيل Windows Hello.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.title": {
+      "text": "مفتاح المرور",
+      "status": "machine"
+    },
+    "protect.passkey.manager.body": {
+      "text": "احتفظ بمفتاح في مدير كلمات المرور.",
+      "status": "machine"
+    },
+    "protect.passkey.manager.password": {
+      "text": "أدخل كلمة المرور لإضافة مفتاح مرور إلى مدير كلمات المرور.",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.title": {
+      "text": "Face ID",
+      "status": "machine"
+    },
+    "protect.passkey.face_id.body": {
+      "text": "عُد إلى حسابك بالنظر إلى الشاشة.",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.title": {
+      "text": "Touch ID",
+      "status": "machine"
+    },
+    "protect.passkey.touch_id.body": {
+      "text": "عُد إلى حسابك ببصمة إصبعك.",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.title": {
+      "text": "بصمة الإصبع",
+      "status": "machine"
+    },
+    "protect.passkey.fingerprint.body": {
+      "text": "عُد إلى حسابك ببصمة إصبعك.",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.title": {
+      "text": "فتح القفل بالوجه",
+      "status": "machine"
+    },
+    "protect.passkey.face_unlock.body": {
+      "text": "عُد إلى حسابك بالنظر إلى الشاشة.",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.title": {
+      "text": "Windows Hello",
+      "status": "machine"
+    },
+    "protect.passkey.windows_hello.body": {
+      "text": "عُد إلى حسابك بوجهك أو بصمة إصبعك أو رمز PIN.",
       "status": "machine"
     },
     "protect.phrase.body": {
@@ -7931,10 +8035,6 @@
     },
     "protect.phrase.title": {
       "text": "حفظ عبارة استرداد",
-      "status": "machine"
-    },
-    "protect.phrase.title_optional": {
-      "text": "حفظ عبارة استرداد أيضًا",
       "status": "machine"
     },
     "protect.status.phrase": {
@@ -7959,14 +8059,6 @@
     },
     "protect.totp.body": {
       "text": "رمز من 6 أرقام من تطبيق على هاتفك. إذا كان التطبيق على هذا الجهاز فقط، فستفقده مع الجهاز.",
-      "status": "machine"
-    },
-    "protect.optional": {
-      "text": "اختياري",
-      "status": "machine"
-    },
-    "protect.continue_needs": {
-      "text": "اختر واحدة من الطرق الثلاث الأولى للمتابعة.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -10095,6 +10187,14 @@
     },
     "chat.message.waiting_network": {
       "text": "في انتظار الشبكة",
+      "status": "machine"
+    },
+    "desktop.passkey.needed": {
+      "text": "يحتاج هذا إلى مفتاح المرور الخاص بك، ومفاتيح المرور لا تعمل في تطبيق Lakko على هذا الكمبيوتر. نفّذ ذلك في Lakko على هاتفك أو على موقع Lakko.",
+      "status": "machine"
+    },
+    "settings.passkeys.desktop": {
+      "text": "مفاتيح المرور لا تعمل في تطبيق Lakko على هذا الكمبيوتر. أضفها أو استخدمها أو أزلها في Lakko على هاتفك أو على موقع Lakko.",
       "status": "machine"
     }
   },

@@ -7,7 +7,8 @@
 //! scheme. The same scheme handler forwards every relative `/api/<service>/`
 //! request to one configured Lakko origin, so the web client's `fetch` calls
 //! run unchanged and nothing crosses an origin; it also answers the host's
-//! own routes (`/__host/device-key/*`, `/__host/app/*`, `/__host/engines/*`).
+//! own routes (`/__host/device-key/*`, `/__host/app/*`, `/__host/engines/*`,
+//! `/__host/passkeys/*`).
 //!
 //! `LAKKO_DESKTOP_PROBE=1` opens the measurement page of `probe.rs` instead
 //! of the app and hides the window for a while, to see what a hidden webview
@@ -22,6 +23,7 @@ mod engines;
 mod key_store;
 mod link;
 mod notify;
+mod passkeys;
 mod probe;
 mod proxy;
 mod save_file;
@@ -175,6 +177,9 @@ fn main() {
                     "Object.defineProperty(globalThis, '__LAKKO_PUBLIC_ORIGIN__', {{ value: {public_origin}, writable: false, configurable: false }});"
                 ))
                 .initialization_script(engines_caps.script())
+                // Passkeys through the OS, only when this build can do them
+                // (`passkeys.rs`); without the global the page offers none.
+                .initialization_script(setup_config.passkeys.script().unwrap_or_default())
                 // A new page has no collapsed call: whatever the old one
                 // relayed to the call window goes with it.
                 .on_page_load(|w, payload| {

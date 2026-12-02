@@ -84,6 +84,7 @@ internal fun senderActOf(
     is IncomingChatEvent.Application -> SenderAct.ROW to event.senderKey
     is IncomingChatEvent.Op -> SenderAct.ROW to event.senderKey
     is IncomingChatEvent.ContentOp -> SenderAct.ROW to event.senderKey
+    is IncomingChatEvent.CallEnded -> SenderAct.ROW to event.senderKey
     is IncomingChatEvent.OpenItems -> SenderAct.CONTROL to event.senderKey
     is IncomingChatEvent.Typing -> SenderAct.ROW to event.senderKey
     is IncomingChatEvent.ReadReceipt -> SenderAct.ROW to event.senderKey

@@ -496,6 +496,24 @@ final class RecoveryEmailTests: XCTestCase {
         XCTAssertFalse(keptCenter.passwordOnlyDialogDue)
     }
 
+    /// 2026-11-29 (maintainer) — the protect step offers no phrase and does
+    /// not spend the dialog: it is held back while the step is up and opens
+    /// by its normal rule once `Continue` took the step away.
+    func testThePasswordOnlyDialogIsDueRightAfterTheProtectStep() async {
+        let server = Server(status(enabled: false, totp: false))
+        let center = center(server, store: AccountProtectionStore(defaults: defaults("after-step")))
+        await center.land(accountIdB64: "acct")
+        XCTAssertTrue(center.factorStepRequired)
+        XCTAssertFalse(center.passwordOnlyDialogDue, "not while the step is up")
+        center.authenticatorAdded()
+        XCTAssertTrue(center.factorStepRequired)
+        XCTAssertFalse(center.passwordOnlyDialogDue, "still not while the step is up")
+        center.factorStepDone()
+        XCTAssertFalse(center.factorStepRequired)
+        XCTAssertTrue(center.passwordOnly)
+        XCTAssertTrue(center.passwordOnlyDialogDue, "the step did not spend it")
+    }
+
     func testAPasskeyThatGaveItsSecretIsPublishedAndARemovedOneIsTakenOut() async {
         let server = Server(status(enabled: true))
         let center = center(server, store: AccountProtectionStore(defaults: defaults()))
@@ -1167,9 +1185,12 @@ final class RecoveryEmailTests: XCTestCase {
     func testEveryKeyTheseScreensUseIsInTheCatalog() {
         let keys = [
             "protect.title", "protect.title_required", "protect.body", "protect.email.title",
-            "protect.email.badge", "protect.email.body", "protect.totp.title", "protect.totp.body",
-            "protect.passkey.title", "protect.passkey.body", "protect.passkey.cancelled", "protect.optional",
-            "protect.phrase.title_optional", "protect.phrase.body", "protect.continue",
+            "protect.email.body", "protect.totp.title", "protect.totp.body",
+            "protect.passkey.face_id.title", "protect.passkey.face_id.body",
+            "protect.passkey.touch_id.title", "protect.passkey.touch_id.body",
+            "protect.passkey.manager.title", "protect.passkey.manager.body",
+            "protect.passkey.cancelled",
+            "protect.phrase.title", "protect.phrase.body", "protect.continue",
             "protect.continue_needs", "protect.totp_only.warning", "protect.totp_only.warning_phrase",
             "protect.totp_only.remove_notice", "protect.totp_only.remove_notice_phrase",
             "protect.last_factor", "protect.username_email", "protect.status.phrase",
@@ -1209,6 +1230,9 @@ final class RecoveryEmailTests: XCTestCase {
             "recovery.email.failed", "notice.secure.new_keys", "protect.phrase.save.effect",
             "protect.phrase.save.progress", "protect.phrase.save.finishing",
             "restore_identity.reset.effect_messages",
+            // The protect step's `Optional` caption and its "Also" title
+            // (2026-11-29, maintainer: the phrase is the first row).
+            "protect.optional", "protect.phrase.title_optional",
         ] {
             XCTAssertEqual(Localization.text(key), key, "\(key) was removed from the catalog")
         }

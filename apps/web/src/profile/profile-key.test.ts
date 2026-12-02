@@ -46,3 +46,35 @@ describe("profileKeyFor (ADR-0073 R.2, UX 16.3)", () => {
     expect(profileKeyFor("stranger", aliases, stamps({ old: 1n }))).toBeUndefined();
   });
 });
+
+describe("a nameless profile at stamp 0 does not hide a name (G3, 2026-11-29)", () => {
+  // Eve after three resets: key3 is the row key, key0..key2 retired.
+  const aliases = new Map([
+    ["key0", "key3"],
+    ["key1", "key3"],
+    ["key2", "key3"],
+  ]);
+  const held: Record<string, { stamp: bigint; name: string | null }> = {
+    key2: { stamp: 7n, name: "Eve" },
+    key3: { stamp: 0n, name: null },
+  };
+  const stampOf = (k: string): bigint | undefined => held[k]?.stamp;
+  const namedOf = (k: string): boolean => (held[k]?.name ?? "").length > 0;
+
+  it("the name held under a retired key wins over the current key's nameless stamp-0 profile", () => {
+    expect(profileKeyFor("key3", aliases, stampOf, namedOf)).toBe("key2");
+    expect(profileKeyFor("key0", aliases, stampOf, namedOf)).toBe("key2");
+  });
+
+  it("a name removed on purpose (a real stamp, no name) still wins", () => {
+    const removed: Record<string, { stamp: bigint; name: string | null }> = { ...held, key3: { stamp: 9n, name: null } };
+    expect(
+      profileKeyFor("key3", aliases, (k) => removed[k]?.stamp, (k) => (removed[k]?.name ?? "").length > 0),
+    ).toBe("key3");
+  });
+
+  it("with nothing better along the alias, the nameless profile is still used (its username)", () => {
+    const only: Record<string, { stamp: bigint; name: string | null }> = { key3: { stamp: 0n, name: null } };
+    expect(profileKeyFor("key3", aliases, (k) => only[k]?.stamp, () => false)).toBe("key3");
+  });
+});

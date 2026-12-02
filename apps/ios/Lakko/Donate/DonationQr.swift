@@ -54,6 +54,7 @@ enum DonationQr {
         case .btc: return "DonationMarkBtc"
         case .eth: return "DonationMarkEth"
         case .ton: return "DonationMarkTon"
+        case .trx: return "DonationMarkTrx"
         }
     }
 

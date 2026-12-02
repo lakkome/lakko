@@ -36,6 +36,8 @@ extension ChatRepository {
         guard let record = groups[groupIdHex], let author = conversationAccountIdentity else {
             throw ContentSendError.notReady
         }
+        // ADR-0073 R.2 — the other person's identity first, when due.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — a location, card or article (a forward above
         // all) into a one-to-one whose successor does not exist yet is HELD
         // with its content and goes out with it.

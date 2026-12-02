@@ -248,7 +248,6 @@ describe.skipIf(!existsSync(segmentWasm))("the frame gate with the real lakko_se
     expect(outputs.filter(isRaw)).toEqual([]);
     // The shared parameters reach the compositor.
     expect(seg.blur(false, 720).radius).toBe(7);
-    expect(seg.builtin(0, 4, 2)?.length).toBe(32);
-    expect(seg.builtin(6, 4, 2)).toBeNull();
+    expect(seg.coverRect(1672, 941, 1280, 720)).toHaveLength(4);
   }, 60_000);
 });

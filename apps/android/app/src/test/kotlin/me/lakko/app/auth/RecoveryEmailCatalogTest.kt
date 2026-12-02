@@ -25,7 +25,7 @@ class RecoveryEmailCatalogTest {
     @Test
     fun `the keys the screens draw are in the catalog`() {
         val keys = listOf(
-            "protect.title", "protect.body", "protect.email.title", "protect.email.badge", "protect.email.body",
+            "protect.title", "protect.body", "protect.email.title", "protect.email.body",
             "protect.phrase.title", "protect.phrase.body", "protect.phrase.save.body",
             "protect.phrase.save.show", "protect.phrase.save.failed",
             "recovery_email.title", "recovery_email.body", "recovery_email.field", "recovery_email.invalid",
@@ -50,7 +50,11 @@ class RecoveryEmailCatalogTest {
             // The alignment pass's keys.
             "proof.recovery_email.help", "proof.save_phrase.help", "notice.secure.title",
             "notice.secure.password_saved", "recall.phrase.wrong", "recovery_email.totp_warning",
-            "protect.passkey.title", "protect.passkey.body", "protect.done", "protect.continue",
+            "protect.passkey.fingerprint.title", "protect.passkey.fingerprint.body",
+            "protect.passkey.face_unlock.title", "protect.passkey.face_unlock.body",
+            "protect.passkey.manager.title", "protect.passkey.manager.body",
+            "protect.passkey.fingerprint.password", "protect.passkey.face_unlock.password",
+            "protect.passkey.manager.password", "protect.done", "protect.continue",
             "account.keys_changed.finishing",
             "username.claim.title", "username.claim.body", "username.claim.password_help",
             "username.claim.save", "auth.signup.error.username_taken",
@@ -65,8 +69,8 @@ class RecoveryEmailCatalogTest {
         // ADR-0075 / ADR-0073 / ADR-0101 as amended 2026-11-26 (UX 15.1b,
         // 15.1c, 16.11, 19.1a to 19.1d).
         val keys = listOf(
-            "protect.title_required", "protect.totp.title", "protect.totp.body", "protect.optional",
-            "protect.phrase.title_optional", "protect.continue_needs", "protect.totp_only.warning",
+            "protect.title_required", "protect.totp.title", "protect.totp.body",
+            "protect.continue_needs", "protect.totp_only.warning",
             "protect.totp_only.warning_phrase", "protect.passkey.cancelled", "protect.last_factor",
             "protect.username_email", "protect.totp_only.remove_notice", "protect.totp_only.remove_notice_phrase",
             "protect.status.phrase", "protect.status.passkey_seal", "protect.status.password_only",
@@ -111,6 +115,11 @@ class RecoveryEmailCatalogTest {
             // 2026-11-28: the reset warning no longer claims the chats stay,
             // nor names an authenticator the account may not have.
             "restore_identity.reset.effect_contacts", "restore_identity.reset.effect_password",
+            // 2026-11-29: the protect step draws the phrase first in the one
+            // list, with no `Optional` caption and no "Also".
+            "protect.optional", "protect.phrase.title_optional",
+            // 2026-11-29 (later): the phrase left the step altogether.
+            "protect.recommended_badge",
         )
         val root = listOf("src/main/kotlin", "app/src/main/kotlin").map { File(it) }.first { it.exists() }
         val sources = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
@@ -121,5 +130,31 @@ class RecoveryEmailCatalogTest {
                 assertTrue("${file.name} still names the removed key $key", !text.contains("\"$key"))
             }
         }
+    }
+
+    @Test
+    fun `the protect step offers no phrase and does not spend the password-only dialog`() {
+        // Maintainer, 2026-11-29: the step is about the second way in only;
+        // "Your chats depend on your password" opens after its `Continue` by
+        // its normal rule and is where the phrase is offered.
+        val root = listOf("src/main/kotlin", "app/src/main/kotlin").map { File(it) }.first { it.exists() }
+        val screens = File(root, "me/lakko/app/ui/auth/AccountProtectionScreens.kt").readText()
+        val step = screens.substring(
+            screens.indexOf("public fun ProtectAccountStep("),
+            screens.indexOf("private sealed interface ProtectSub"),
+        )
+        assertTrue("no phrase row", !step.contains("protect.phrase."))
+        assertTrue("no password-only notice", !step.contains("PasswordOnlyNotice("))
+        assertTrue("no Recommended label", !step.contains("RECOMMENDED"))
+        val repo = File(root, "me/lakko/app/auth/AuthRepository.kt").readText()
+        val finish = repo.substring(
+            repo.indexOf("public suspend fun finishProtectStep()"),
+            repo.indexOf("public fun closePasswordOnlyDialog()"),
+        )
+        assertTrue("Continue does not mark the dialog shown", !finish.contains("markPasswordOnlyDialogShown"))
+        assertTrue("Continue decides the dialog", finish.contains("evaluatePasswordOnlyDialog("))
+        // Held back while the step is owed.
+        val evaluate = repo.substring(repo.indexOf("private fun evaluatePasswordOnlyDialog("))
+        assertTrue(evaluate.substring(0, 600).contains("if (mutableProtectStepOwed.value)"))
     }
 }

@@ -162,6 +162,14 @@ public interface ContinuityPort {
      *  waits until the history was served ([HistoryServedStore]), or for a
      *  bounded time. Due at once by default (a port that serves no history). */
     public fun ownershipTransferDue(successorGroupIdHex: String): Boolean = true
+
+    /** Fix 2026-11-29 (F3) — how many build sub-steps of this port did (or
+     *  tried) something: a Welcome written, a lineage register written, a
+     *  profile, a name or a message posted, a person, an admin or an owner
+     *  change tried. A build pass that leaves it unchanged had nothing left
+     *  to do and reports [ContinuityStep.SETTLED]. `null` (the default) when
+     *  the port does not count: the pass reports [ContinuityStep.BUILT]. */
+    public fun workCount(): Long? = null
 }
 
 /** How step 4a ended. */
@@ -205,6 +213,11 @@ public enum class ContinuityStep {
 
     /** This device won and built (or continued building) the successor. */
     BUILT,
+
+    /** Fix 2026-11-29 (F3) — this device built the successor earlier and the
+     *  pass found nothing left to do ([ContinuityPort.workCount] unchanged).
+     *  Not logged: before it every pass over an old segment logged "built". */
+    SETTLED,
 
     /** A moved admin or owner that did not found the successor added people
      *  the successor still lacked. */
@@ -373,6 +386,25 @@ private suspend fun recheckCompleteness(
 
 /** Step 4, for the winner. Every sub-step is idempotent. */
 private suspend fun buildSuccessor(
+    port: ContinuityPort,
+    oldGroupIdHex: String,
+    winner: SuccessorClaim,
+    old: ContinuityFacts,
+    own: String,
+    accountIdB64: String,
+    unrepairableKeyB64: String,
+): ContinuityStep {
+    val workBefore = port.workCount()
+    val step = buildSuccessorSteps(port, oldGroupIdHex, winner, old, own, accountIdB64, unrepairableKeyB64)
+    return settledOr(step, workBefore, port.workCount())
+}
+
+/** [step], or [ContinuityStep.SETTLED] when it is [ContinuityStep.BUILT] and
+ *  the port counted no work across the pass. Pure. */
+public fun settledOr(step: ContinuityStep, workBefore: Long?, workAfter: Long?): ContinuityStep =
+    if (step == ContinuityStep.BUILT && workBefore != null && workBefore == workAfter) ContinuityStep.SETTLED else step
+
+private suspend fun buildSuccessorSteps(
     port: ContinuityPort,
     oldGroupIdHex: String,
     winner: SuccessorClaim,

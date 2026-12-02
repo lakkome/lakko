@@ -126,7 +126,12 @@ internal fun ChannelAttachSurfaces(
             onClose = close,
         )
         ChannelContentScreen.CONTACT -> {
-            val accepted = contactsRepository?.state?.collectAsState()?.value?.accepted.orEmpty()
+            // UX 16.11 - an account that started over is offered in no picker.
+            val startedOverKeys = contactsRepository?.startedOverKeys?.collectAsState()?.value.orEmpty()
+            val accepted = me.lakko.app.contacts.pickableContacts(
+                contactsRepository?.state?.collectAsState()?.value?.accepted.orEmpty(),
+                startedOverKeys,
+            )
             ContactPickerScreen(
                 contacts = me.lakko.app.ui.chat.contactPickRows(accepted) { key ->
                     me.lakko.app.profile.ProfileDirectory.get(context).profiles.get(key)

@@ -170,6 +170,12 @@ final class LinkCallHost: ObservableObject {
         _, _ in throw CallInviteOfferError.noSendPath
     }
 
+    /// `docs/ux/call-links.md` section 3.1 — tell the chats holding one of
+    /// these links that its call ended. Wired once at app start
+    /// (``wireInvitations(chat:contacts:)``); a no-op in tests that do not
+    /// ask for it.
+    var reportCallEnded: @MainActor (_ linkIds: [String]) -> Void = { _ in }
+
     /// The call occupying the app's one call slot, across all three kinds.
     var slotOccupant: @MainActor () -> CallKind? = { nil }
     /// End whatever call occupies the slot (the busy refusal's affordance).
@@ -196,6 +202,9 @@ final class LinkCallHost: ObservableObject {
     /// The call in the slot as the Calls list will file it. Cleared once it
     /// is filed, so a call is filed at most once per attempt.
     private var history: LinkCallHostRules.HistoryTrack?
+    /// The short ids of the links this device minted for the call in the slot
+    /// (section 3.1: what its `call ended` message names).
+    private var mintedLinkIds: [String] = []
 
     init(ports: Ports) {
         self.ports = ports
@@ -292,6 +301,7 @@ final class LinkCallHost: ObservableObject {
         controls.removeAll()
         handle = nil
         history = nil
+        mintedLinkIds = []
         // The screen of a call that is over (its "Call ended" overlay, not
         // dismissed yet) belongs to that call. Kept, it would be shown with
         // this call's `Invite`, and this call's own screen would never be
@@ -304,7 +314,9 @@ final class LinkCallHost: ObservableObject {
         invite = request.isOwner ? CallInviteOffer(
             mint: { [weak self] in
                 guard let self else { throw LinkCallHostError.identityUnavailable }
-                return try await self.ports.mintInviteLink(request.callId)
+                let link = try await self.ports.mintInviteLink(request.callId)
+                self.noteMintedLink(link, attempt: attempt)
+                return link
             },
             copy: ports.copyToClipboard,
             contacts: { [weak self] in self?.inviteTargets() ?? [] },
@@ -430,6 +442,7 @@ final class LinkCallHost: ObservableObject {
     func endForEveryone() {
         guard let handle, startedCall else { return }
         fileHistory()
+        reportCallEndIfLast(endedForEveryone: true)
         handle.endForEveryone()
         // The person has left: the microphone and the camera stop now, not
         // when the session closes.
@@ -490,8 +503,12 @@ final class LinkCallHost: ObservableObject {
     // MARK: - Leaving
 
     /// Leave the link call: no outcome to show, the user chose it.
-    func leave() {
+    ///
+    /// `reportEnd` is `false` only for a sign-out, which leaves no chat to
+    /// tell (section 3.1).
+    func leave(reportEnd: Bool = true) {
         fileHistory()
+        if reportEnd { reportCallEndIfLast(endedForEveryone: false) }
         attempt = nil
         controls.removeAll()
         let h = handle
@@ -499,6 +516,32 @@ final class LinkCallHost: ObservableObject {
         slot = nil
         invite = nil
         h?.hangUp()
+    }
+
+    /// Section 3.1 — the device leaving last, or ending the call for
+    /// everyone, tells the chats holding the call's link. Read before the slot
+    /// is cleared; acts once per attempt (the slot and the minted ids are
+    /// emptied right after by every caller).
+    private func reportCallEndIfLast(endedForEveryone: Bool) {
+        guard let slot else { return }
+        let others = ui?.participants.filter { !$0.isLocal }.count ?? 0
+        guard LinkCallHostRules.reportsCallEnd(
+            phase: slot.phase, othersInCall: others, endedForEveryone: endedForEveryone)
+        else { return }
+        let ids = LinkCallHostRules.knownLinkIds(openedFrom: slot.slug, minted: mintedLinkIds)
+        mintedLinkIds = []
+        guard !ids.isEmpty else { return }
+        reportCallEnded(ids)
+    }
+
+    /// Keep the short id of a link this device minted for the call in the
+    /// slot.
+    private func noteMintedLink(_ link: String, attempt: UUID) {
+        guard self.attempt == attempt,
+              let id = CallInviteLink.callInviteOf(link, ownOrigin: CallInviteUrl.defaultOrigin)?.slug,
+              !mintedLinkIds.contains(id)
+        else { return }
+        mintedLinkIds.append(id)
     }
 
     /// File the call in the slot in the Calls list, once
@@ -533,7 +576,7 @@ final class LinkCallHost: ObservableObject {
 
     /// Logout / account switch.
     func reset() {
-        leave()
+        leave(reportEnd: false)
         closeLingeringSession()
         endedNoticeTask?.cancel()
         endedNoticeTask = nil
@@ -755,9 +798,16 @@ extension LinkCallHost {
     /// flows' own creation path, then the conversation's normal send path,
     /// which records the sent row.
     func wireInvitations(chat: ChatRepository, contacts: ContactsRepository) {
+        reportCallEnded = { [weak chat] linkIds in
+            guard let chat else { return }
+            Task { @MainActor in await chat.postCallEnded(linkIds: linkIds) }
+        }
         inviteTargets = { [weak contacts] in
             guard let contacts else { return [] }
-            return InviteContacts.rows(contacts.state.accepted) { contact in
+            // UX 16.11 — a contact whose account started over is not offered.
+            return InviteContacts.rows(StartedOverPicker.contacts(
+                contacts.state.accepted, startedOverKeysB64: StartedOverPicker.startedOverKeysB64()
+            )) { contact in
                 let resolved = ProfileDirectory.shared.resolve(signatureKey: contact.request.fromPubkey)
                 return InviteContactRow(
                     key: contact.request.fromPubkey,

@@ -202,6 +202,34 @@ export function listedContactLinks(records: readonly LinkRecordModel[], nowMs: n
     .sort((a, b) => b.mintedAtMs - a.mintedAtMs);
 }
 
+/**
+ * What the contact-link ledger says about one of this account's listed links
+ * (2026-11-29, `docs/ux/contact-invite-link.md` section 5): the register's
+ * use count moves only when this device records a use, and some paths spend
+ * a use without one reaching it (the requester consumed and then nothing
+ * arrived, or the request was dropped), so the list asks the ledger. A row the
+ * ledger no longer holds (404: expired or deleted) or holds as used up is
+ * `spent`; no answer (the network, a rate limit) is `unknown` and keeps the
+ * row. Pure.
+ */
+export function ledgerLinkState(
+  answer: { readonly usedUp: boolean } | null | "unknown",
+): "live" | "spent" | "unknown" {
+  if (answer === "unknown") return "unknown";
+  if (answer === null || answer.usedUp) return "spent";
+  return "live";
+}
+
+/** {@link listedContactLinks} without the links the ledger reported spent
+ *  (`spentLinkIdsHex`, the register's link ids). Pure. */
+export function listedLiveContactLinks(
+  records: readonly LinkRecordModel[],
+  nowMs: number,
+  spentLinkIdsHex: ReadonlySet<string>,
+): LinkRecordModel[] {
+  return listedContactLinks(records, nowMs).filter((r) => !spentLinkIdsHex.has(r.linkIdHex));
+}
+
 /** The live `/g/` links of one target (a group or a channel) of one kind,
  *  every device's, newest first. Pure. */
 export function listedTargetLinks(

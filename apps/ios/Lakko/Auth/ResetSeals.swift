@@ -433,8 +433,10 @@ struct SealAnnouncer {
                     // `409 reset-seals-stale`: another device published
                     // meanwhile. Read again once.
                     if attempt == 0, SealUploadRefusal.isStale(error) { continue }
-                    NSLog("[seals] the account's protection was not published (%@)",
-                          String(describing: type(of: error)))
+                    NSLog("[seals] the account's protection was not published (%@ %@ %@)",
+                          String(describing: type(of: error)),
+                          SealUploadRefusal.status(error) ?? "-",
+                          SealUploadRefusal.code(error) ?? "-")
                     return .failed
                 }
                 let seals = AccountSeals(entries)
@@ -453,6 +455,18 @@ enum SealUploadRefusal {
         guard case .http(_, _, let body) = error as? DiscoveryClientError else { return nil }
         let json = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any]
         return json?["error"] as? String
+    }
+
+    /// What failed, for the log line (no identifier): the HTTP status, or
+    /// the kind of failure that never reached the server's answer.
+    static func status(_ error: Error) -> String? {
+        switch error as? DiscoveryClientError {
+        case .http(let status, _, _): return String(status)
+        case .network: return "network"
+        case .argument: return "argument"
+        case .rateLimited: return "rate-limited"
+        case nil: return nil
+        }
     }
 
     /// `409 reset-seals-stale`.

@@ -137,3 +137,8 @@ public class ChannelPublisherRoles {
 
 /** The code `services/channels` answers every refused publisher proof with. */
 public const val PUBLISHER_REFUSED: String = "owner-proof-required"
+
+/** How many rounds of fresh proofs a publisher request sends before a `401`
+ *  counts (F4, 2026-11-29): the first refusal is answered once more under a
+ *  new timestamp and nonce, so only two refusals in a row hold a channel. */
+internal const val PUBLISHER_PROOF_ROUNDS: Int = 2

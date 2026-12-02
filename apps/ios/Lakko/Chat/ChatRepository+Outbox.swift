@@ -359,6 +359,8 @@ extension ChatRepository {
     /// with the row left "Sending..." for the caller to settle.
     func sendUnsentNow(groupIdHex: String, localId: Int64) async throws {
         let ready = try await uploadOutboxMediaIfNeeded(groupIdHex: groupIdHex, localId: localId)
+        // ADR-0073 R.2 — the other person's identity first, when due.
+        await awaitPeerIdentityCheckBeforeSend(groupIdHex: groupIdHex)
         // ADR-0073 R.7 case 1 — a dead one-to-one holds it instead.
         if sendRoute(groupIdHex: groupIdHex) == .hold {
             guard holdMessage(

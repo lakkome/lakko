@@ -7,61 +7,57 @@
  * works, and when the step is shown at all. Pure.
  *
  * A second way to confirm it is you is REQUIRED: a recovery email, an
- * authenticator app or a passkey. The recovery phrase is an optional extra
- * on the step and does not count. There is no way off the step but
- * `Continue`, and `Continue` needs one of the three.
+ * authenticator app or a passkey. There is no way off the step but
+ * `Continue`, and `Continue` needs one of the three. The recovery phrase is
+ * not on the step (maintainer, 2026-11-29): it is offered by the
+ * "Your chats depend on your password" dialog after the step and in
+ * Settings.
  */
 import { hasSecondFactor, totpOnlyWarningKey, type AccountFactors } from "./factors";
 
-/** One of the three required ways. */
+/** One of the three required ways: every row of the step. */
 export type ProtectFactorRow = "email" | "totp" | "passkey";
-/** Every row of the step: the three, then the optional phrase. */
-export type ProtectChoice = ProtectFactorRow | "phrase";
 
 /**
- * The required rows, in the fixed order email, authenticator, passkey.
+ * The required rows, in the fixed order authenticator, passkey, email
+ * (maintainer, 2026-11-28: email last, the weakest of the three, since
+ * anyone who reads the mailbox can get in; it was first until then).
  *
  *   - `Add an email` is shown when mail is set up on this server and the
  *     account has a username (the stored value is made from the username).
  *     While that is not known yet the row is absent.
  *   - `Use an authenticator app` is always shown: the server refuses to
  *     start without the authenticator configured.
- *   - `Create a passkey` is shown where this device or browser can use
- *     passkeys and the account has a username (a passkey is registered
- *     under it).
+ *   - The passkey slot is shown where this device or browser can make a
+ *     passkey and the account has a username (a passkey is registered
+ *     under it). It is drawn as one or more rows named by what unlocks the
+ *     device (2026-11-30: `Screen lock`, `Windows Hello`, `Your phone` in a
+ *     browser; `passkey-rows.ts`), each running the same passkey creation.
  */
 export function protectStepRows(
   mailAvailable: boolean | null,
   hasUsername: boolean,
   passkeysSupported: boolean,
 ): ProtectFactorRow[] {
-  const rows: ProtectFactorRow[] = [];
-  if (mailAvailable === true && hasUsername) rows.push("email");
-  rows.push("totp");
+  const rows: ProtectFactorRow[] = ["totp"];
   if (passkeysSupported && hasUsername) rows.push("passkey");
+  if (mailAvailable === true && hasUsername) rows.push("email");
   return rows;
 }
 
 /** Which rows are done, and so marked `protect.done`. */
-export function protectStepDone(facts: {
-  readonly factors: AccountFactors | null;
-  /** The account's published protection lists a recovery phrase. */
-  readonly phraseSaved: boolean;
-}): ProtectChoice[] {
-  const done: ProtectChoice[] = [];
-  const f = facts.factors;
+export function protectStepDone(f: AccountFactors | null): ProtectFactorRow[] {
+  const done: ProtectFactorRow[] = [];
   if (f !== null) {
     if (f.email) done.push("email");
     if (f.totp) done.push("totp");
     if (f.passkeys > 0) done.push("passkey");
   }
-  if (facts.phraseSaved) done.push("phrase");
   return done;
 }
 
 /**
- * Whether `Continue` works: at least one of the three is done. A saved
- * phrase alone does not enable it. Unknown factors keep it disabled: the
+ * Whether `Continue` works: at least one of the three is done. Unknown factors keep it disabled: the
  * step never lets an account through on a guess.
  */
 export function protectStepCanContinue(factors: AccountFactors | null): boolean {
@@ -70,7 +66,9 @@ export function protectStepCanContinue(factors: AccountFactors | null): boolean 
 
 /**
  * The authenticator-only note of the step: the catalog key, or `null` when
- * the authenticator is not the only one of the three that is done.
+ * the authenticator is not the only one of the three that is done. A phrase
+ * saved earlier (an account the landing rule put the step in front of)
+ * selects the wording that names it.
  */
 export function protectStepTotpWarning(factors: AccountFactors | null, phraseSaved: boolean): string | null {
   return totpOnlyWarningKey(factors, phraseSaved);

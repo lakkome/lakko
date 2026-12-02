@@ -2584,11 +2584,13 @@ dependencies = [
  "http",
  "keyring",
  "lakko-crypto",
+ "lakko-desktop-passkeys",
  "lakko-svc-obfs-proxy",
  "lakko-transport",
  "mac-notification-sys",
  "notify-rust",
  "objc2-foundation",
+ "raw-window-handle",
  "reqwest 0.12.28",
  "security-framework",
  "serde_json",
@@ -2606,6 +2608,20 @@ dependencies = [
  "winreg",
  "zbus 5.19.0",
  "zeroize",
+]
+
+[[package]]
+name = "lakko-desktop-passkeys"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "dispatch2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-authentication-services",
+ "objc2-foundation",
+ "objc2-local-authentication",
+ "windows",
 ]
 
 [[package]]
@@ -3161,6 +3177,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-authentication-services"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee6d6f7dab884a28adaec1012eb3889257a49cc145724e35f93ece2d209f8b25"
+dependencies = [
+ "bitflags 2.13.2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+]
+
+[[package]]
 name = "objc2-cloud-kit"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3274,6 +3302,16 @@ dependencies = [
  "bitflags 2.13.2",
  "objc2",
  "objc2-core-foundation",
+]
+
+[[package]]
+name = "objc2-local-authentication"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e48e0b8b339e0d9d2ed4416b7f93f9d4daadff7d4dd797f89867cde11aeac607"
+dependencies = [
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]

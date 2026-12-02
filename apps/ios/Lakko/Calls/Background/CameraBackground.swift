@@ -32,8 +32,11 @@ final class CameraBackground: ObservableObject {
     /// A failure whose line the call screen has not shown yet (the call was
     /// collapsed into the bar when it happened).
     @Published private(set) var failureNoticePending = false
-    /// Under the strip: a picked photo could not be used.
+    /// Under the grid: a picked photo could not be used.
     @Published var photoUnusable = false
+    /// Whether the window offers pictures (``BackgroundPictures``): the
+    /// settings sheet redraws its grid when it changes.
+    @Published private(set) var picturesAllowed = BackgroundPictures.allowed
 
     /// `nil` on a device that cannot run a background at all; the section is
     /// then absent.
@@ -114,6 +117,27 @@ final class CameraBackground: ObservableObject {
         CameraBackgroundStage.shared?.restart()
     }
 
+    /// The window turned wide or narrow (`docs/ux/navigation.md` section
+    /// 9.1, read by ``LakkoWindowLayoutReader``; `call-backgrounds.md`
+    /// section 2.4). With a picture chosen and a camera running, the camera
+    /// switches between the picture and `Blur` at once, without stopping; the
+    /// stored choice is untouched. A camera started later reads the new rule
+    /// in ``applyStoredChoice()``.
+    func windowWidthChanged(wide: Bool) {
+        BackgroundPictures.setWindowWide(wide)
+        let allowed = BackgroundPictures.allowed
+        guard allowed != picturesAllowed else { return }
+        picturesAllowed = allowed
+        // Only a stage already processing a camera is touched: with the
+        // phase off nothing is being drawn behind anyone.
+        guard phase != .off, let stage, let account = accountIdB64() else { return }
+        let photoStore = self.photoStore
+        stage.setEffect(
+            BackgroundResolution.effect(stored: choices.stored(accountIdB64: account)) { id in
+                photoStore.load(id: id, accountIdB64: account)
+            })
+    }
+
     /// Reload what the UI lists.
     func refresh() {
         let account = accountIdB64()
@@ -137,16 +161,21 @@ final class CameraBackground: ObservableObject {
             chosen: true)
     }
 
-    /// The stored choice read by the Rust core (an unreadable one is `blur`).
+    /// The stored choice read by the Rust core (an unreadable one is `blur`),
+    /// as this window applies it (in a narrow window a picture reads as
+    /// `blur`, ``BackgroundPictures``).
     var choice: BackgroundChoice {
-        backgroundChoiceFromStored(stored: stored)
+        BackgroundPictures.effective(backgroundChoiceFromStored(stored: stored))
     }
 
     /// Add a picked photo and select it. `false` when the data is not a
-    /// usable picture (the strip is left as it was).
+    /// usable picture (the grid is left as it was).
     @discardableResult
     func addPhoto(data: Data) -> Bool {
         photoUnusable = false
+        // A photo picked in a wide window is saved even when the window has
+        // turned narrow since the picker opened; while narrow it reads as
+        // `Blur` (`call-backgrounds.md` section 2.4).
         guard let account = accountIdB64(),
               let image = Self.uprightImage(from: data)
         else {

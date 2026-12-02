@@ -472,11 +472,23 @@ extension DeviceReadmission {
     /// A contact first met after a rotation holds the newest key on its row
     /// while the roster names the oldest, and only the proven chain joins them
     /// (ADR-0074 section 3.7).
+    ///
+    /// `awaitedRetiredKeysB64` (ADR-0073 R.7 case 2): the people whose
+    /// superseded devices already LEFT the group and whose new devices have
+    /// not arrived (the group's device-swap memory), account id (base64) ->
+    /// a key an accepted reset retired for it. The `Remove` of the old
+    /// leaves and the `Add` of the new devices are two proposals; once the
+    /// `Remove` is swept the person is no longer in the roster, and without
+    /// this the `Add` is never proposed (seen on the test stack 2026-12-02,
+    /// on Android; the same lookup here). `accountOfRetiredKey` must name
+    /// the same account for the key, else the entry is ignored.
     public static func readmissionCandidates(
         rosterPersonKeysB64: [String],
         ownPersonKeyB64: String,
         contacts: [LookupContact],
-        profileAccountIdOf: (String) -> Data?
+        profileAccountIdOf: (String) -> Data?,
+        awaitedRetiredKeysB64: [String: String] = [:],
+        accountOfRetiredKey: (String) -> String? = { _ in nil }
     ) -> [LookupCandidate] {
         var out: [LookupCandidate] = []
         var seen = Set<String>()
@@ -489,6 +501,18 @@ extension DeviceReadmission {
             guard let accountId = row?.accountId ?? profileAccountIdOf(rosterKeyB64),
                   accountId.count == 16 else { continue }
             out.append(LookupCandidate(rosterKeyB64: rosterKeyB64, accountId: accountId))
+        }
+        var followed = Set(out.map(\.accountId))
+        for accountIdB64 in awaitedRetiredKeysB64.keys.sorted() {
+            guard let retiredKeyB64 = awaitedRetiredKeysB64[accountIdB64],
+                  retiredKeyB64 != ownPersonKeyB64, !seen.contains(retiredKeyB64),
+                  accountOfRetiredKey(retiredKeyB64) == accountIdB64,
+                  let accountId = Data(base64Encoded: accountIdB64), accountId.count == 16,
+                  !followed.contains(accountId)
+            else { continue }
+            seen.insert(retiredKeyB64)
+            followed.insert(accountId)
+            out.append(LookupCandidate(rosterKeyB64: retiredKeyB64, accountId: accountId))
         }
         return out
     }

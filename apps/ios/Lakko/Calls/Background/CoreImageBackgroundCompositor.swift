@@ -24,8 +24,9 @@ import WebRTC
 /// - Blur: the frame scaled down by the Rust `divisor`, a Gaussian of the
 ///   Rust `sigma` (Core Image's blur radius is the standard deviation),
 ///   scaled back up, then `out = frame * alpha + blurred * (1 - alpha)`.
-/// - Picture: a built-in drawn by the Rust renderer at the frame's size, or
-///   an own photo cropped by the Rust cover rect, then the same blend.
+/// - Picture: a preset from the app's bundle or an own photo, cropped by the
+///   Rust cover rect, then the same blend. Both take the same path; only
+///   where the picture comes from differs (UX section 5).
 ///
 /// One `CIContext` for the process; one output pool per frame size.
 final class CoreImageBackgroundCompositor: BackgroundCompositing {
@@ -176,9 +177,9 @@ final class CoreImageBackgroundCompositor: BackgroundCompositing {
             return nil
         case .blur(let strong):
             return blurred(base, strong: strong, height: height)
-        case .builtin(let id):
-            return cachedPicture(key: "builtin:\(id):\(width)x\(height)") {
-                Self.builtinImage(id: id, width: width, height: height)
+        case .preset(let id, let image):
+            return cachedPicture(key: "preset:\(id):\(width)x\(height)") {
+                Self.cover(image, width: width, height: height)
             }
         case .photo(let id, let image):
             return cachedPicture(key: "photo:\(id):\(width)x\(height)") {
@@ -232,22 +233,9 @@ final class CoreImageBackgroundCompositor: BackgroundCompositing {
             .cropped(to: extent)
     }
 
-    /// A built-in background, drawn by the Rust renderer at the frame's size.
-    static func builtinImage(id: String, width: Int, height: Int) -> CIImage? {
-        guard let rgba = backgroundBuiltinRender(
-            id: id, width: UInt32(clamping: width), height: UInt32(clamping: height)),
-              rgba.count == width * height * 4
-        else { return nil }
-        return CIImage(
-            bitmapData: rgba,
-            bytesPerRow: width * 4,
-            size: CGSize(width: width, height: height),
-            format: .RGBA8,
-            colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
-    }
-
-    /// An own photo filling `width` x `height`, cropped from the centre by
-    /// the Rust cover rect (top-left origin, in the photo's pixels).
+    /// A preset or an own photo filling `width` x `height`, cropped from the
+    /// centre by the Rust cover rect (top-left origin, in the picture's
+    /// pixels).
     static func cover(_ image: CGImage, width: Int, height: Int) -> CIImage? {
         let sourceWidth = image.width
         let sourceHeight = image.height

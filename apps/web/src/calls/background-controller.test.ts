@@ -163,7 +163,7 @@ describe("CameraBackgroundController", () => {
     const h = harness({ kind: "none" }, () => "failed");
     const raw = new FakeTrack("raw");
     expect(h.controller.adopt(raw as unknown as MediaStreamTrack)).toBe(raw);
-    h.setChoice({ kind: "builtin", id: "dawn" });
+    h.setChoice({ kind: "preset", id: "beach" });
     await h.controller.settled();
     await tick();
     expect(h.published).toEqual([h.stages[0]?.track]);
@@ -233,8 +233,8 @@ describe("resolveStageMode", () => {
     expect(await resolveStageMode({ kind: "photo", id: "abc" })).toEqual({ kind: "blur", strong: false });
   });
 
-  it("an unknown built-in is blur", async () => {
-    expect(await resolveStageMode({ kind: "builtin", id: "nowhere" })).toEqual({ kind: "blur", strong: false });
+  it("an unknown preset is blur", async () => {
+    expect(await resolveStageMode({ kind: "preset", id: "nowhere" })).toEqual({ kind: "blur", strong: false });
   });
 
   it("strong blur stays strong", async () => {

@@ -88,7 +88,12 @@ struct GroupPhotoHeader<Model: ConversationPhotoModel>: View {
             statusLine
         }
         .frame(maxWidth: .infinity)
-        .sheet(isPresented: $menuOpen) { menu }
+        .sheet(isPresented: $menuOpen) {
+            Group {
+                menu
+            }
+            .lakkoSheetWidth()
+        }
         .photosPicker(
             isPresented: $libraryOpen, selection: $pickedItem,
             matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
@@ -360,21 +365,24 @@ struct AllowedReactionsScreen<Model: AllowedReactionsModel>: View {
                 }
             }
             .sheet(isPresented: $adding) {
-                NavigationStack {
-                    EmojiTab(
-                        onPick: { emoji in
-                            if !list.contains(emoji), list.count < max { list.append(emoji) }
-                        },
-                        enabled: { list.count < max || list.contains($0) })
-                    .navigationTitle(l10n.t("group_reactions.add"))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(l10n.t("common.done")) { adding = false }
+                Group {
+                    NavigationStack {
+                        EmojiTab(
+                            onPick: { emoji in
+                                if !list.contains(emoji), list.count < max { list.append(emoji) }
+                            },
+                            enabled: { list.count < max || list.contains($0) })
+                        .navigationTitle(l10n.t("group_reactions.add"))
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(l10n.t("common.done")) { adding = false }
+                            }
                         }
                     }
+                    .presentationDetents([.medium, .large])
                 }
-                .presentationDetents([.medium, .large])
+                .lakkoSheetWidth()
             }
             .lakkoDialog(
                 isPresented: $leaveAsk,
@@ -463,29 +471,32 @@ struct NewGroupPhotoSlot: View {
         }
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $menuOpen) {
-            VStack(spacing: 0) {
-                row(l10n.t("profile.avatar.menu.library"), .photoStack) {
-                    menuOpen = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { libraryOpen = true }
-                }
-                if AvatarCameraScreen.hasCamera {
-                    Divider()
-                    row(l10n.t("profile.avatar.menu.camera"), .camera) {
+            Group {
+                VStack(spacing: 0) {
+                    row(l10n.t("profile.avatar.menu.library"), .photoStack) {
                         menuOpen = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { cameraOpen = true }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { libraryOpen = true }
+                    }
+                    if AvatarCameraScreen.hasCamera {
+                        Divider()
+                        row(l10n.t("profile.avatar.menu.camera"), .camera) {
+                            menuOpen = false
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { cameraOpen = true }
+                        }
+                    }
+                    if media != nil {
+                        Divider()
+                        row(l10n.t("profile.avatar.menu.remove"), .trash, destructive: true) {
+                            menuOpen = false
+                            media = nil
+                        }
                     }
                 }
-                if media != nil {
-                    Divider()
-                    row(l10n.t("profile.avatar.menu.remove"), .trash, destructive: true) {
-                        menuOpen = false
-                        media = nil
-                    }
-                }
+                .padding(.vertical, 8)
+                .presentationDetents([.height(media != nil ? 200 : 140)])
+                .presentationDragIndicator(.visible)
             }
-            .padding(.vertical, 8)
-            .presentationDetents([.height(media != nil ? 200 : 140)])
-            .presentationDragIndicator(.visible)
+            .lakkoSheetWidth()
         }
         .photosPicker(
             isPresented: $libraryOpen, selection: $pickedItem,

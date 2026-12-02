@@ -560,6 +560,21 @@ build-desktop-web:
 # "Apple Development" certificate in the keychain unless
 # LAKKO_DESKTOP_SIGN_IDENTITY names one; with neither, the bundle runs
 # ad-hoc signed, as before.
+#
+# Passkeys (ADR-0085 amendment of 2026-12-01): macOS lets an app use passkeys
+# for test.lakko.me only when it is signed with the associated-domains
+# entitlement and carries a provisioning profile that allows it. When
+# LAKKO_DESKTOP_PROVISIONING_PROFILE names a provisioning profile for
+# <team>.me.lakko.desktop.dev with Associated Domains (macOS Development,
+# listing this Mac, or Developer ID), the profile is embedded, the app is
+# signed with the certificate the profile names (LAKKO_DESKTOP_SIGN_IDENTITY
+# overrides) and apps/desktop/macos/Lakko.entitlements, with the team id from
+# LAKKO_APPLE_TEAM_ID or the profile, and its
+# Info.plist says LakkoPasskeys = true, which is what makes the host offer
+# passkeys to the page. The recipe stops if the profile is for another app id
+# or lacks Associated Domains. Without the profile the bundle is built exactly
+# as before and the page offers no passkeys. No hardened runtime: not needed
+# to launch locally as far as known (unverified).
 dev-desktop:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -590,6 +605,51 @@ dev-desktop:
         done
         iconutil -c icns "$set_dir" -o "$app/Contents/Resources/icon.icns"
     fi
+    # Passkeys: with a provisioning profile, embed it and sign with the
+    # entitlements and the profile's certificate; without one, build as before.
+    profile="${LAKKO_DESKTOP_PROVISIONING_PROFILE:-}"
+    passkeys_key=""
+    entitlements=""
+    rm -f "$app/Contents/embedded.provisionprofile"
+    identity="${LAKKO_DESKTOP_SIGN_IDENTITY:-}"
+    if [ -n "$profile" ]; then
+        if [ ! -f "$profile" ]; then
+            echo "ERR LAKKO_DESKTOP_PROVISIONING_PROFILE names no file: $profile" >&2
+            exit 1
+        fi
+        # The profile names the certificate it was made for and its team: sign
+        # with that certificate (Apple Development for a macOS Development
+        # profile, Developer ID Application for a Developer ID one) unless
+        # LAKKO_DESKTOP_SIGN_IDENTITY says otherwise.
+        decoded=$(mktemp)
+        security cms -D -i "$profile" > "$decoded"
+        app_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$decoded" 2>/dev/null || true)
+        domains=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.associated-domains' "$decoded" 2>/dev/null || true)
+        team="${LAKKO_APPLE_TEAM_ID:-$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$decoded" 2>/dev/null || true)}"
+        if [ -z "$identity" ]; then
+            identity=$(plutil -extract DeveloperCertificates.0 raw "$decoded" 2>/dev/null | base64 -d | openssl x509 -inform DER -noout -subject -nameopt multiline 2>/dev/null | sed -n 's/^ *commonName *= *//p' | head -n 1)
+        fi
+        rm -f "$decoded"
+        if [ -z "$identity" ]; then
+            echo "ERR could not read the signing certificate from the profile; set LAKKO_DESKTOP_SIGN_IDENTITY" >&2
+            exit 1
+        fi
+        if [ -z "$team" ]; then
+            echo "ERR no team id in the profile: set LAKKO_APPLE_TEAM_ID" >&2
+            exit 1
+        fi
+        if [ "$app_id" != "$team.$id" ] || [ -z "$domains" ]; then
+            echo "ERR the provisioning profile is for '$app_id' (expected '$team.$id') or does not allow Associated Domains; macOS would refuse to launch the app" >&2
+            exit 1
+        fi
+        cp "$profile" "$app/Contents/embedded.provisionprofile"
+        entitlements=target/debug/Lakko.entitlements
+        sed -e "s/__TEAM_ID__/$team/g" -e "s/__BUNDLE_ID__/$id/g" ../macos/Lakko.entitlements > "$entitlements"
+        passkeys_key="<key>LakkoPasskeys</key><true/>"
+        echo "passkeys: profile embedded, signing with associated domains for $team.$id"
+    elif [ -z "$identity" ]; then
+        identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -n 1)
+    fi
     cat > "$app/Contents/Info.plist" <<PLIST
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -607,19 +667,20 @@ dev-desktop:
     <key>NSMicrophoneUsageDescription</key><string>Lakko uses the microphone for calls.</string>
     <key>NSCameraUsageDescription</key><string>Lakko uses the camera for video calls.</string>
     <key>NSSpeechRecognitionUsageDescription</key><string>Lakko turns voice messages into text on this Mac. They are never sent anywhere to be transcribed.</string>
+    $passkeys_key
     <key>CFBundleURLTypes</key><array><dict>
     <key>CFBundleURLName</key><string>$id</string>
     <key>CFBundleURLSchemes</key><array><string>lakko</string></array>
     </dict></array>
     </dict></plist>
     PLIST
-    identity="${LAKKO_DESKTOP_SIGN_IDENTITY:-}"
-    if [ -z "$identity" ]; then
-        identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: [^"]*\)".*/\1/p' | head -n 1)
-    fi
     if [ -n "$identity" ]; then
         codesign --force --sign "$identity" --identifier "$id.engines" "$app/Contents/MacOS/lakko-engines"
-        codesign --force --sign "$identity" --identifier "$id" "$app"
+        if [ -n "$entitlements" ]; then
+            codesign --force --sign "$identity" --identifier "$id" --entitlements "$entitlements" "$app"
+        else
+            codesign --force --sign "$identity" --identifier "$id" "$app"
+        fi
         echo "signed with: $identity"
     else
         codesign --force --sign - --identifier "$id.engines" "$app/Contents/MacOS/lakko-engines"

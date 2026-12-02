@@ -123,6 +123,22 @@ class ChannelReturnTest {
     }
 
     @Test
+    fun `one return per account, from the card under its newest retired key`() {
+        // Two resets of one account: KEY0 retired first, KEY1 second (the
+        // ledger's order). Both cards are listed; only KEY1's is returned.
+        val retired = linkedMapOf("KEY0" to "acctEve", "KEY1" to "acctEve")
+        val both = ch(cards = listOf(card("KEY0"), card("KEY1")), publishers = emptyList())
+        val out = channelReturnsFor(listOf(both), retired, setOf("ME"))
+        assertEquals(listOf("KEY1"), out.map { it.card.identityPkB64 })
+        // The order of the cards does not matter.
+        val reversed = ch(cards = listOf(card("KEY1"), card("KEY0")), publishers = emptyList())
+        assertEquals(listOf("KEY1"), channelReturnsFor(listOf(reversed), retired, setOf("ME")).map { it.card.identityPkB64 })
+        // Only the older card listed: it is the one returned.
+        val older = ch(cards = listOf(card("KEY0")), publishers = emptyList())
+        assertEquals(listOf("KEY0"), channelReturnsFor(listOf(older), retired, setOf("ME")).map { it.card.identityPkB64 })
+    }
+
+    @Test
     fun `each return once per accepted generation`() {
         val planned = channelReturnsFor(listOf(ch(cards = listOf(card("OLD_SUB"), card("OLD_PUB")))), superseded, setOf("ME"))
         val sent = mapOf(sentReturnKey(planned[0]) to 3L)

@@ -250,15 +250,18 @@ impl TransparencyClient {
 const RECONCILE_BATCH: i64 = 256;
 
 /// One reconciler scan row: `(account_id, signature_pubkey, leaf_auth?,
-/// genesis_attest?)`. `leaf_auth` (G-30 #2, ADR-0019) and `genesis_attest`
-/// (ADR-0036) are nullable and carried verbatim into the backfill append —
-/// opaque to discovery (invariant #2).
+/// genesis_attest?, reset_seal?, log_is_reset)`. `leaf_auth` (G-30 #2,
+/// ADR-0019) and `genesis_attest` (ADR-0036) are nullable and carried
+/// verbatim into the backfill append — opaque to discovery (invariant #2).
+/// `log_is_reset` (`BOOLEAN`, read as `i8`) is the flag the current key's
+/// leaf must carry (ADR-0078 section 7, migration `0044`).
 type ReconcileRow = (
     Vec<u8>,
     Vec<u8>,
     Option<Vec<u8>>,
     Option<Vec<u8>>,
     Option<Vec<u8>>,
+    i8,
 );
 
 /// Spawn the KT-log S2.5 reconciliation sweep — a background task that
@@ -284,15 +287,13 @@ type ReconcileRow = (
 ///    policy).
 /// 2. For each row, call
 ///    [`TransparencyClient::append_key_change`]`(account_id,
-///    signature_pubkey, is_reset = false, leaf_auth, genesis_attest)`.
-///    **`is_reset` is conservatively
-///    `false`** on a reconciled backfill: the reconciler runs for entries
-///    whose hot-path append failed and it does NOT know whether the current
-///    identity was published as an unproven reset. Logging a reset as a
-///    non-reset is fail-SAFE — a client treats the change as needing
-///    out-of-band re-verification rather than silently trusting it — so
-///    `false` is the safe default. The transparency append is idempotent
-///    (KT-log S2.5), so re-appending an already-logged pubkey is a no-op.
+///    signature_pubkey, is_reset = log_is_reset, leaf_auth, genesis_attest,
+///    reset_seal)`. **`is_reset` is the stored `log_is_reset`** (migration
+///    `0044`, written with the key change): until 2026-11-30 it was
+///    `false` here, so a reset whose hot-path append failed reached no
+///    ADR-0078 section 7 reset filter. The transparency append is
+///    idempotent (KT-log S2.5), so re-appending an already-logged pubkey is a
+///    no-op.
 /// 3. On a CONFIRMED append, advance the marker
 ///    (`UPDATE … SET logged_pubkey = signature_pubkey WHERE account_id = ?`).
 ///    On failure leave it stale so the next tick retries.
@@ -370,7 +371,8 @@ async fn reconcile_once(
     // backfilled entry keeps its leaf authorisation + genesis attestation;
     // opaque to discovery (invariant #2).
     let rows: Vec<ReconcileRow> = match sqlx::query_as(
-        "SELECT account_id, signature_pubkey, leaf_auth, genesis_attest, reset_seal \
+        "SELECT account_id, signature_pubkey, leaf_auth, genesis_attest, reset_seal, \
+                log_is_reset \
          FROM identity_bundles \
          WHERE logged_pubkey IS NULL OR logged_pubkey <> signature_pubkey \
          LIMIT ?",
@@ -392,16 +394,18 @@ async fn reconcile_once(
 
     let mut reconciled: u64 = 0;
     let mut append_failures: u64 = 0;
-    for (account_id, signature_pubkey, leaf_auth, genesis_attest, reset_seal) in &rows {
-        // is_reset = false: conservative backfill (see fn docs) — a lost
-        // reset-marker makes a client re-verify out-of-band (fail-SAFE).
-        // leaf_auth (G-30 #2) + genesis_attest (ADR-0036) are forwarded
-        // verbatim, NULL -> None.
+    for (account_id, signature_pubkey, leaf_auth, genesis_attest, reset_seal, log_is_reset) in &rows
+    {
+        // is_reset: the flag stored with the key change (ADR-0078 section 7,
+        // migration 0044), so a reset whose hot-path append failed still
+        // lands in a reset filter. leaf_auth (G-30 #2) + genesis_attest
+        // (ADR-0036) + the reset seal (ADR-0101) are forwarded verbatim,
+        // NULL -> None.
         let confirmed = client
             .append_key_change(
                 account_id,
                 signature_pubkey,
-                false,
+                *log_is_reset != 0,
                 leaf_auth.as_deref(),
                 genesis_attest.as_deref(),
                 reset_seal.as_deref(),
@@ -660,6 +664,122 @@ mod tests {
         assert!(oldest_age.is_some_and(|a| a >= 0), "age {oldest_age:?}");
 
         clear().execute(&pool).await.expect("cleanup");
+        pool.close().await;
+    }
+
+    /// ADR-0078 section 7: a key change whose hot-path append failed is
+    /// re-appended by the reconciler with the stored `log_is_reset` and the
+    /// stored reset seal, so a reset still lands in a reset filter. A stub
+    /// transparency service records the append bodies. DB-gated like the
+    /// tests above.
+    #[tokio::test]
+    async fn reconciler_resends_the_stored_reset_flag_and_seal() {
+        use axum::routing::post;
+        use axum::{Json, Router};
+        use sqlx::mysql::MySqlPoolOptions;
+        use std::sync::{Arc, Mutex};
+
+        use super::{account_username_hash, reconcile_once, TransparencyClient, B64};
+        use base64::Engine as _;
+
+        let Ok(url) = std::env::var("LAKKO_DISCOVERY_TEST_DATABASE_URL") else {
+            eprintln!("skipping reconciler_resends_the_stored_reset_flag_and_seal: DB unset");
+            return;
+        };
+        let pool = MySqlPoolOptions::new()
+            .max_connections(2)
+            .connect(&url)
+            .await
+            .expect("connect test DB");
+        crate::anon_token_route_tests::migrate_once(&pool).await;
+
+        let seen: Arc<Mutex<Vec<serde_json::Value>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        let app = Router::new().route(
+            "/transparency/append",
+            post(move |Json(body): Json<serde_json::Value>| {
+                let sink = Arc::clone(&sink);
+                async move {
+                    sink.lock().unwrap().push(body);
+                    Json(serde_json::json!({ "idx": 0, "version": 1 }))
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await });
+        let client = TransparencyClient::new(&format!("http://{addr}"), "c2VjcmV0").unwrap();
+
+        let reset_acct = [0xA7u8; 16];
+        let plain_acct = [0xA8u8; 16];
+        let seal = [0x5Eu8; 214];
+        for acct in [reset_acct, plain_acct] {
+            sqlx::query("DELETE FROM identity_bundles WHERE account_id = ?")
+                .bind(&acct[..])
+                .execute(&pool)
+                .await
+                .expect("clear");
+        }
+        for (acct, flag, sealed) in [
+            (reset_acct, true, Some(&seal[..])),
+            (plain_acct, false, None),
+        ] {
+            sqlx::query(
+                "INSERT INTO identity_bundles \
+                    (account_id, signature_pubkey, x25519_pubkey, logged_pubkey, \
+                     log_is_reset, reset_seal) \
+                 VALUES (?, ?, ?, NULL, ?, ?)",
+            )
+            .bind(&acct[..])
+            .bind(&[acct[0]; 32][..])
+            .bind(&[0x55u8; 32][..])
+            .bind(flag)
+            .bind(sealed)
+            .execute(&pool)
+            .await
+            .expect("insert unconfirmed row");
+        }
+
+        // Other tests may leave unconfirmed rows; sweep until ours are done.
+        for _ in 0..20 {
+            reconcile_once(&pool, &client).await.expect("sweep");
+            let left: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM identity_bundles WHERE account_id IN (?, ?) \
+                 AND (logged_pubkey IS NULL OR logged_pubkey <> signature_pubkey)",
+            )
+            .bind(&reset_acct[..])
+            .bind(&plain_acct[..])
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+            if left == 0 {
+                break;
+            }
+        }
+
+        let body_for = |acct: &[u8; 16]| {
+            let hash = B64.encode(account_username_hash(acct));
+            seen.lock()
+                .unwrap()
+                .iter()
+                .find(|b| b["username_hash_b64"] == hash.as_str())
+                .cloned()
+                .expect("an append for the account")
+        };
+        let reset = body_for(&reset_acct);
+        assert_eq!(reset["is_reset"], true);
+        assert_eq!(reset["reset_seal_b64"], B64.encode(seal).as_str());
+        let plain = body_for(&plain_acct);
+        assert_eq!(plain["is_reset"], false);
+        assert!(plain.get("reset_seal_b64").is_none());
+
+        for acct in [reset_acct, plain_acct] {
+            sqlx::query("DELETE FROM identity_bundles WHERE account_id = ?")
+                .bind(&acct[..])
+                .execute(&pool)
+                .await
+                .expect("cleanup");
+        }
         pool.close().await;
     }
 }

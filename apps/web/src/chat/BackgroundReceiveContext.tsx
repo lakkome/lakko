@@ -85,7 +85,7 @@ import { refreshContinuityTarget } from "../reach/continuity-target";
 import {
   fileReceivedProfile,
   markProfileCarried,
-  newestHeldEnvelope,
+  carriedHeldEnvelope,
   profileCarriedInto,
 } from "../profile/returned-profile";
 import { loadWasm } from "../wasm";
@@ -136,6 +136,7 @@ import {
   type LookupStanding,
   planReadmission,
   readmissionCandidates,
+  readmissionFetchesIdentity,
   recordRemovedDevices,
   removedDevices,
   takeReadmissionSlot,
@@ -155,9 +156,19 @@ import {
   loadKeyAliases,
   loadMovableSupersededKeys,
   loadSupersededKeys,
+  pinnedAccountIdsB64,
   readPin,
 } from "../contacts/local-store";
-import { readVerifiedBinding } from "../contacts/verified-binding";
+import { boundAccountIdsB64, readVerifiedBinding } from "../contacts/verified-binding";
+import {
+  readResetFilterHead,
+  runResetFilterPass,
+  startResetFilterSchedule,
+  writeResetFilterHead,
+  type ResetFilterPerson,
+} from "../contacts/reset-filter";
+import { TransparencyClient } from "../transparency/client";
+import { pinnedOperatorKey, pinnedWitnessKeys, witnessThreshold } from "../transparency/config";
 import { subscribeResetAccepted } from "../contacts/reset-events";
 import { MailboxUnreachableError, installScopeLineage, planWriteToPerson } from "../reach/mailbox-write";
 import { findInChain } from "../contacts/errors";
@@ -183,6 +194,7 @@ import {
 } from "./continuity-store";
 import {
   continueConversation,
+  continuityReadsBackNow,
   type ContinuityFacts,
   type ContinuityPort,
 } from "./continuity-runtime";
@@ -207,11 +219,13 @@ import { installDeadSessionGuard } from "./client";
 import { attachmentRefFromPersisted, persistedFromAttachmentRef } from "./persisted-attachment";
 import {
   adminRestoreStep,
+  DEVICE_SWAP_PAIR_WINDOW_MS,
   mayAddResetIdentity,
   repairPlan,
   resetCase,
   supersededSenderInert,
 } from "./reset-repair";
+import { bytesToHex } from "./blob-ids";
 import { conversationKindOf } from "./conversation-kind";
 import {
   membershipChangeOfBatch,
@@ -1108,6 +1122,16 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
         console.info("[continuity] the owner was not restored yet", err instanceof Error ? err.name : "");
       }
     },
+    successorSettled(oldGroupIdB64, successorGroupIdB64) {
+      const account = activeAccount;
+      if (account === null || chats.get(successorGroupIdB64) === undefined) return false;
+      const prepared = groupClosed.stateOf(oldGroupIdB64)?.prepared ?? null;
+      const founder = prepared !== null && prepared.successorGroupIdB64 === successorGroupIdB64;
+      if (founder && !prepared.delivered) return false;
+      if (conversationMovedAt(account, oldGroupIdB64) === null) return false;
+      if (!profileCarriedInto(account, successorGroupIdB64)) return false;
+      return !founder || wasResent(account, oldGroupIdB64);
+    },
     async carryProfile(_oldGroupIdB64, successorGroupIdB64, accountIdB64) {
       // ADR-0101 section 8: the reset person's newest profile this device
       // holds, verbatim (signed by their previous key), posted once into the
@@ -1121,7 +1145,9 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       // ADR-0101 section 11: no profile goes to an account that has since
       // reset again without a seal.
       const keys = [...loadMovableSupersededKeys()].filter(([, acct]) => acct === accountIdB64).map(([k]) => k);
-      const envelope = newestHeldEnvelope(keys, (k) => profiles.heldEnvelopeOf(k));
+      // G2: the envelope under the most recently retired key holding a set
+      // profile (`keys` are in retirement order, oldest first).
+      const envelope = carriedHeldEnvelope(await loadWasm(), keys, (k) => profiles.heldEnvelopeOf(k));
       if (envelope !== null) await chat.sendMessage(secrets, successor.group, envelope);
       markProfileCarried(account, successorGroupIdB64);
     },
@@ -1189,9 +1215,19 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
     continuityInFlight.add(entry.groupIdB64);
     try {
       const step = await continueConversation(continuityPort, entry.groupIdB64);
-      if (step !== "nothing" && step !== "adopted") {
+      if (step !== "nothing" && step !== "adopted" && step !== "settled") {
         // eslint-disable-next-line no-console
         console.info(`[continuity] ${step}`);
+      }
+      // 2026-11-30 (R3): a claim just posted is read back from the old
+      // journal at once and the build follows, instead of waiting for the
+      // next read of that journal (an old one-to-one is polled only by the
+      // sweep, up to 120 s apart).
+      if (continuityReadsBackNow(step)) {
+        continuityInFlight.delete(entry.groupIdB64);
+        void sweepGroup(entry)
+          .then(() => continueFor(entry))
+          .catch(() => undefined);
       }
     } finally {
       continuityInFlight.delete(entry.groupIdB64);
@@ -1597,23 +1633,55 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       ownerKeyB64 = undefined;
     }
     let ownRole: PushRotationRole | undefined;
+    // ADR-0073 R.7 case 2 — a person whose superseded devices already left
+    // this group is still looked up while their new devices are awaited.
+    const retired = loadSupersededKeys();
+    const hexOfB64 = (b64: string): string | null => {
+      try {
+        return bytesToHex(base64Decode(b64));
+      } catch {
+        return null;
+      }
+    };
+    const awaitedRetiredKeys = new Map<string, string>();
+    for (const [accountIdB64, sinceMs] of Object.entries(awaitedSwaps(account, entry.groupIdB64))) {
+      if (Date.now() - sinceMs >= DEVICE_SWAP_PAIR_WINDOW_MS) continue;
+      const hex = hexOfB64(accountIdB64);
+      if (hex === null) continue;
+      const key = [...retired].filter(([, id]) => id === accountIdB64).map(([k]) => k).sort()[0];
+      if (key !== undefined) awaitedRetiredKeys.set(hex, key);
+    }
     const candidates = readmissionCandidates({
       rosterPersonKeysB64: roster.map((l) => l.personKeyB64),
       ownPersonKeyB64: own,
       contacts: loadAccepted(),
       profileAccountIdHexOf: (k) => profiles.accountIdHexOf(k),
+      awaitedRetiredKeys,
+      accountHexOfRetiredKey: (k) => {
+        const id = retired.get(k);
+        return id === undefined ? null : hexOfB64(id);
+      },
     });
     for (const c of candidates) {
       const id = hexToBytes(c.accountIdHex);
       if (id === null) continue;
-      // The scheduled identity check (R.2): a proven rotation re-pins, an
-      // attested reset is accepted and re-pinned, silently; an unproven
-      // change and "no verdict" leave the account alone. For a member this
-      // device never pinned, the roster's key is what it holds.
-      try {
-        await contacts.checkContactIdentity(id, c.rosterKeyB64);
-      } catch {
-        continue;
+      // ADR-0078 section 7 (2026-11-30): the scheduled re-check of an
+      // account this device already holds is gone; the reset filter
+      // (`contacts/reset-filter.ts`) checks a person the period their reset
+      // lands, and opening a one-to-one and a send still check lazily. Only a
+      // member this device holds nothing for yet is fetched here (its first
+      // binding; the roster's key is what it holds).
+      if (
+        readmissionFetchesIdentity({
+          pinned: readPin(base64Encode(id)) !== undefined,
+          bound: readVerifiedBinding(base64Encode(id)) !== undefined,
+        })
+      ) {
+        try {
+          await contacts.checkContactIdentity(id, c.rosterKeyB64);
+        } catch {
+          continue;
+        }
       }
       const standing = lookupStanding({
         rosterKeyB64: c.rosterKeyB64,
@@ -2394,6 +2462,120 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
     }),
   );
 
+  /**
+   * ADR-0078 section 7 (as built 2026-11-30) — the reset-filter loop of one
+   * session (`contacts/reset-filter.ts`). Off when no transparency service or
+   * operator key is pinned (the lazy checks stay the only detection). A hit,
+   * and the once-for-everyone check after a long absence, run the ordinary
+   * identity check of that person, which accepts a sealed reset and starts
+   * the continuity work through the reset-accepted signal. Returns the stop.
+   */
+  function startResetFilterLoop(accountIdB64: string): () => void {
+    const client = TransparencyClient.forOptionalConfig();
+    const operatorKey = pinnedOperatorKey();
+    if (client === null || operatorKey === null) return () => undefined;
+    const witnessKeys = pinnedWitnessKeys();
+    const witnessFlat = new Uint8Array(witnessKeys.length * 32);
+    witnessKeys.forEach((k, i) => witnessFlat.set(k, i * 32));
+    const threshold = witnessKeys.length === 0 ? 0 : witnessThreshold();
+    let periodMs = 60_000;
+    const run = async (): Promise<void> => {
+      if (activeAccount !== accountIdB64) return;
+      const wasm = await loadWasm();
+      periodMs = Number(wasm.resetFilterPeriodSecs()) * 1000;
+      await runResetFilterPass({
+        now: () => Date.now(),
+        readHead: () => readResetFilterHead(globalThis.localStorage, accountIdB64),
+        writeHead: (head) => {
+          if (activeAccount === accountIdB64) writeResetFilterHead(globalThis.localStorage, accountIdB64, head);
+        },
+        catchUp: (held, nowSecs) => {
+          const c = wasm.resetFilterCatchUp(held ?? undefined, nowSecs);
+          try {
+            return { kind: c.kind, since: c.since };
+          } finally {
+            c.free();
+          }
+        },
+        fetchBatch: async (since) => (await client.fetchResetFilters(since))?.batch ?? null,
+        verify: (batch, held, nowSecs) => {
+          const r = wasm.verifyResetFilterBatch(
+            batch,
+            held?.period,
+            held?.chain,
+            operatorKey,
+            witnessFlat,
+            threshold,
+            nowSecs,
+          );
+          return {
+            headPeriod: r.headPeriod,
+            headChain: r.headChain,
+            more: r.more,
+            hits: (hashes) => r.hits(hashes),
+          };
+        },
+        people: () => {
+          const ids = new Set([...pinnedAccountIdsB64(accountIdB64), ...boundAccountIdsB64(accountIdB64)]);
+          ids.delete(accountIdB64);
+          const out: ResetFilterPerson[] = [];
+          for (const idB64 of ids) {
+            try {
+              const id = base64Decode(idB64);
+              if (id.length !== 16) continue;
+              out.push({ accountIdB64: idB64, usernameHash: wasm.accountUsernameHash(id) });
+            } catch {
+              /* a row that does not decode is not tested */
+            }
+          }
+          return out;
+        },
+        check: async (idB64) => {
+          if (activeAccount !== accountIdB64) return;
+          try {
+            const held = readVerifiedBinding(idB64)?.keyB64;
+            await contacts.checkContactIdentity(base64Decode(idB64), held);
+          } catch {
+            // Refused, inconclusive or offline: the lazy checks stay.
+          }
+        },
+        log: (line) => {
+          // eslint-disable-next-line no-console
+          console.info(line);
+        },
+      });
+    };
+    return startResetFilterSchedule({
+      get periodMs() {
+        return periodMs;
+      },
+      visible: () => globalThis.document?.visibilityState !== "hidden",
+      run,
+      every: (fn) => {
+        // The period is the core's; re-armed each tick so a changed value
+        // takes effect.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const arm = (): void => {
+          timer = setTimeout(() => {
+            fn();
+            arm();
+          }, periodMs);
+        };
+        arm();
+        return () => {
+          if (timer !== undefined) clearTimeout(timer);
+        };
+      },
+      onVisible: (fn) => {
+        const onChange = (): void => {
+          if (globalThis.document?.visibilityState === "visible") fn();
+        };
+        globalThis.document?.addEventListener("visibilitychange", onChange);
+        return () => globalThis.document?.removeEventListener("visibilitychange", onChange);
+      },
+    });
+  }
+
   let unregisterGroupCheck: (() => void) | null = null;
 
   function start(accountIdB64: string): void {
@@ -2411,6 +2593,10 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
     // `sleepCancellable`).
     const stopNetworkReturn = onNetworkReturned(() => backoff.networkReturned());
     controller.signal.addEventListener("abort", stopNetworkReturn, { once: true });
+    // ADR-0078 section 7 (2026-11-30): the reset filter, every period while
+    // in the foreground and once on coming back to it.
+    const stopResetFilter = startResetFilterLoop(accountIdB64);
+    controller.signal.addEventListener("abort", stopResetFilter, { once: true });
     const sweepDeps: SweepDeps = {
       groups: () => chats.groups().map((g) => g.groupIdB64),
       isExcluded,

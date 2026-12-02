@@ -735,6 +735,18 @@ export function earlierGroupsHexOf(scopeHex: string): readonly string[] {
   return scopeLineage(scopeHex);
 }
 
+/** Every segment of the conversation `scopeHex` belongs to, oldest first,
+ *  the scope itself included (ADR-0101 section 9, the history answer); just
+ *  the scope when no lineage is installed. */
+export function conversationSegmentsHexOf(scopeHex: string): readonly string[] {
+  try {
+    const all = installedScopeLineage?.(scopeHex) ?? [];
+    return all.includes(scopeHex) ? all : [...all, scopeHex];
+  } catch {
+    return [scopeHex];
+  }
+}
+
 function scopeLineage(scopeHex: string): readonly string[] {
   try {
     return (installedScopeLineage?.(scopeHex) ?? []).filter((hex) => hex !== scopeHex);

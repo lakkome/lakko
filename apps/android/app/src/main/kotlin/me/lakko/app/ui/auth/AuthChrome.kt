@@ -5,6 +5,7 @@ package me.lakko.app.ui.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import me.lakko.app.R
 import me.lakko.app.l10n.UiText
@@ -61,6 +64,13 @@ import me.lakko.app.ui.components.LkIconSize
  * with the 16 dp page padding, and the small building blocks every form
  * repeats. Insets: the roots outside the tabbed shell already pad the safe
  * drawing area (which includes the keyboard), so the scaffold sees none.
+ *
+ * In a wide window (`docs/ux/navigation.md` 9.2) the screen keeps its phone
+ * form: the bar and the column are one centred column at most
+ * [SIGNED_OUT_MAX_WIDTH_DP] wide on one page surface, the bar in the page
+ * colour so no band of another colour stands over the column. A narrow
+ * window draws exactly as before. One structure at both widths, so a width
+ * change lays the screen out again without resetting it (section 9.4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,34 +82,55 @@ public fun AuthScaffold(
     showLanguageButton: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val wide = me.lakko.app.ui.shell.wideWindowNow()
+    val page = MaterialTheme.colorScheme.background
+    val column = if (wide) Modifier.widthIn(max = SIGNED_OUT_MAX_WIDTH_DP.dp) else Modifier
     Scaffold(
         modifier = modifier,
+        containerColor = page,
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                TopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                            }
                         }
-                    }
-                },
-                actions = {
-                    if (showLanguageButton) me.lakko.app.ui.settings.AuthLanguageButton()
-                },
-            )
+                    },
+                    actions = {
+                        if (showLanguageButton) me.lakko.app.ui.settings.AuthLanguageButton()
+                    },
+                    colors = me.lakko.app.ui.shell.pageTopBarColors(),
+                    modifier = column,
+                )
+            }
         },
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            content = content,
-        )
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = column
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                content = content,
+            )
+        }
     }
 }
+
+/**
+ * `docs/ux/navigation.md` 9.2 — the signed-out screens and the sign-up /
+ * protect steps keep their phone layout in a wide window, centred at most
+ * this wide (chosen).
+ */
+internal const val SIGNED_OUT_MAX_WIDTH_DP: Int = 480
 
 /** The logo tile, used once on the auth screens (design system section 1). */
 @Composable
@@ -265,7 +296,7 @@ public fun FooterLink(prompt: String, action: String, onClick: () -> Unit, enabl
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun PasswordExplainerSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(sheetMaxWidth = me.lakko.app.ui.shell.lakkoSheetMaxWidth(), onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Text(t("auth.explainer.title"), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
@@ -288,6 +319,10 @@ public fun MethodRow(
     subtitle: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    // A row of the protect step that is turned on: a green check and this
+    // word at the trailing edge in place of the chevron (UX
+    // identity-recovery 19.1a, maintainer 2026-12-02).
+    doneLabel: String? = null,
 ) {
     androidx.compose.material3.ListItem(
         headlineContent = { Text(title) },
@@ -296,12 +331,33 @@ public fun MethodRow(
             LkIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = LkIconSize.Row)
         },
         trailingContent = {
-            LkIcon(
-                R.drawable.ic_lk_chevron_forward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = LkIconSize.Mark,
-            )
+            if (doneLabel != null) {
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val success = if (dark) me.lakko.app.ui.theme.LakkoDark.success else me.lakko.app.ui.theme.LakkoLight.success
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    LkIcon(
+                        R.drawable.ic_lk_checkmark_circle_fill,
+                        contentDescription = null,
+                        tint = success,
+                        size = LkIconSize.Mark,
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
+                    Text(
+                        doneLabel,
+                        color = success,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            } else {
+                LkIcon(
+                    R.drawable.ic_lk_chevron_forward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = LkIconSize.Mark,
+                )
+            }
         },
         colors = androidx.compose.material3.ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surface,

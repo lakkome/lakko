@@ -151,6 +151,23 @@ public class TransparencyClient(
         )
     }
 
+    /**
+     * ADR-0078 section 7 (as built 2026-11-30) — the reset filters:
+     * `GET /transparency/reset-filters/latest` when [sincePeriod] is `null`
+     * (no head held), else `GET /transparency/reset-filters/since/{period}`.
+     * Returns the batch bytes (`batch_b64`), verified by the caller. No
+     * account is named in the request: every client asks the same URL.
+     */
+    public suspend fun fetchResetFilters(sincePeriod: ULong?): ByteArray {
+        val endpoint = if (sincePeriod == null) {
+            "/transparency/reset-filters/latest"
+        } else {
+            "/transparency/reset-filters/since/$sincePeriod"
+        }
+        val wire: ResetFilterBatchWire = getJson(endpoint)
+        return base64Decode(wire.batch_b64)
+    }
+
     // -----------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------
@@ -382,6 +399,11 @@ public class TransparencyHttpError(
 // =============================================================================
 
 /** Wire shape of `GET /transparency/root` (Rust `RootRes`). */
+@Serializable
+private data class ResetFilterBatchWire(
+    val batch_b64: String,
+)
+
 @Serializable
 private data class RootResWire(
     val tree_root_b64: String,

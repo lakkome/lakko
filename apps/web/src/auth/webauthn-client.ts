@@ -38,6 +38,13 @@
  */
 
 import { AccountSuspendedError, DEFAULT_BASE_URL } from "./client";
+import { isDesktop } from "../platform";
+import {
+  HostPasskeyError,
+  hostPasskeyCeremony,
+  hostSystemPasskeys,
+  type HostPrfResult,
+} from "../platform/host-passkeys";
 import { isSuspendedBody, suspendedLandingOf } from "./suspension";
 import { base64Encode, base64UrlEncodeNoPad } from "./account-id";
 import { sessionFetch } from "./session-fetch";
@@ -335,10 +342,20 @@ export class WebauthnClient {
     this.sessionToken = token;
   }
 
-  /** Quick capability probe. Returns `true` only when the
-   *  browser exposes `navigator.credentials.create/get` AND the
-   *  WebAuthn `PublicKeyCredential` global is present. */
+  /** Quick capability probe. In a browser, `true` only when it exposes
+   *  `navigator.credentials.create/get` AND the WebAuthn
+   *  `PublicKeyCredential` global is present.
+   *
+   *  In the desktop app the webview's WebAuthn is never used: its page is
+   *  served from the app's own scheme (`lakkoapp://localhost`,
+   *  `http://lakkoapp.localhost`), and WebAuthn refuses a relying-party id
+   *  (the Lakko domain) that is not the page's own domain. There the
+   *  ceremonies run in the host, through the operating system (ADR-0085
+   *  amendment of 2026-12-01), and passkeys are available exactly when the
+   *  host set `__LAKKO_SYSTEM_PASSKEYS__` (macOS with the associated-domains
+   *  entitlement, Windows; never Linux). Every passkey control asks here. */
   static isWebauthnAvailable(): boolean {
+    if (isDesktop()) return hostSystemPasskeys() !== null;
     return (
       typeof window !== "undefined" &&
       typeof window.PublicKeyCredential === "function" &&
@@ -375,33 +392,19 @@ export class WebauthnClient {
       "/webauthn/register/start",
       req,
     );
-    const publicKey = decodeCreationOptions(start.options.publicKey);
-    if (opts.prfSalt !== undefined || opts.sealPrfSalt !== undefined) {
-      publicKey.extensions = {
-        ...(publicKey.extensions ?? {}),
-        ...prfExtensionInput(opts.prfSalt, opts.sealPrfSalt),
-      };
-    }
-    let cred: Credential | null;
-    try {
-      cred = await navigator.credentials.create({ publicKey });
-    } catch (err) {
-      throw mapDomError(err, "create");
-    }
-    if (cred === null) {
-      throw new WebauthnUserCancelledError();
-    }
-    const pk = cred as PublicKeyCredential;
+    const made = isDesktop()
+      ? await hostCreate(start.options.publicKey, opts)
+      : await browserCreate(start.options.publicKey, opts);
     const finish = await this.post<RegisterFinishRequest, RegisterFinishResponse>(
       "/webauthn/register/finish",
       {
         fresh_grant: req.fresh_grant,
         state_id: start.state_id,
         nickname: start.nickname,
-        credential: encodeRegisterCredential(pk),
+        credential: made.credential,
       },
     );
-    return { ...finish, ...ceremonyExtras(pk, opts) };
+    return { ...finish, ...made.extras };
   }
 
   /** `GET /webauthn/credentials` — bearer-auth required. */
@@ -470,7 +473,9 @@ export class WebauthnClient {
    * sheet). Set to `"conditional"` for autofill-style passkey
    * pickers (the future "type in field, browser suggests
    * passkey" path); we keep the API hook exposed but the
-   * Phase 2a2c UI doesn't drive conditional mediation yet.
+   * Phase 2a2c UI doesn't drive conditional mediation yet. The
+   * desktop host has no autofill: `"conditional"` there throws
+   * [`WebauthnUnsupportedError`] before the server is asked.
    */
   async loginWithPasskey(
     options: {
@@ -491,45 +496,30 @@ export class WebauthnClient {
     if (!WebauthnClient.isWebauthnAvailable()) {
       throw new WebauthnUnsupportedError();
     }
+    if (isDesktop() && options.mediation === "conditional") {
+      throw new WebauthnUnsupportedError();
+    }
     const start = await this.post<AuthStartRequest, AuthStartResponse>(
       "/webauthn/auth/start",
       options.accountIdB64 === undefined
         ? {}
         : { account_id_b64: accountIdToWire(options.accountIdB64) },
     );
-    const publicKey = decodeRequestOptions(start.options.publicKey);
-    if (options.prfSalt !== undefined || options.sealPrfSalt !== undefined) {
-      publicKey.extensions = {
-        ...(publicKey.extensions ?? {}),
-        ...prfExtensionInput(options.prfSalt, options.sealPrfSalt),
-      };
-    }
-    let cred: Credential | null;
-    try {
-      const getOptions: CredentialRequestOptions = { publicKey };
-      if (options.mediation !== undefined) {
-        getOptions.mediation = options.mediation;
-      }
-      cred = await navigator.credentials.get(getOptions);
-    } catch (err) {
-      throw mapDomError(err, "get");
-    }
-    if (cred === null) {
-      throw new WebauthnUserCancelledError();
-    }
-    const pk = cred as PublicKeyCredential;
+    const asserted = isDesktop()
+      ? await hostGet(start.options.publicKey, options)
+      : await browserGet(start.options.publicKey, options, options.mediation);
     const finish = await this.post<AuthFinishRequest, AuthFinishResponse>(
       "/webauthn/auth/finish",
       {
         state_id: start.state_id,
-        credential: encodeAuthCredential(pk),
+        credential: asserted.credential,
         ...(options.deviceIdB64 !== undefined ? { device_id_b64: options.deviceIdB64 } : {}),
       },
     );
     return {
       ...finish,
       account_id_b64: accountIdFromWire(finish.account_id_b64),
-      ...ceremonyExtras(pk, options),
+      ...asserted.extras,
     };
   }
 
@@ -564,44 +554,41 @@ export class WebauthnClient {
       onlyCredentialIdB64?: string;
     } = {},
   ): Promise<ActionFinishResponse & PasskeyCeremonyExtras> {
-    if (!WebauthnClient.isWebauthnAvailable()) {
-      throw new WebauthnUnsupportedError();
-    }
+    // The server is asked first: an account with no passkey answers `404`
+    // there, which callers read as "no gesture needed" and which needs no
+    // WebAuthn (a desktop app without host passkeys, a browser without
+    // passkeys).
     const start = await this.post<ActionStartRequest, ActionStartResponse>(
       "/auth/action/start",
       { action_hash_b64: actionHashB64 },
     );
-    const publicKey = decodeRequestOptions(start.options.publicKey);
-    if (options.onlyCredentialIdB64 !== undefined) {
-      publicKey.allowCredentials = [
-        { type: "public-key", id: base64urlToBuffer(options.onlyCredentialIdB64) },
-      ];
+    if (!WebauthnClient.isWebauthnAvailable()) {
+      throw new WebauthnUnsupportedError();
     }
-    if (options.prfSalt !== undefined || options.sealPrfSalt !== undefined) {
-      publicKey.extensions = {
-        ...(publicKey.extensions ?? {}),
-        ...prfExtensionInput(options.prfSalt, options.sealPrfSalt),
-      };
-    }
-    let cred: Credential | null;
-    try {
-      cred = await navigator.credentials.get({ publicKey });
-    } catch (err) {
-      throw mapDomError(err, "get");
-    }
-    if (cred === null) {
-      throw new WebauthnUserCancelledError();
-    }
-    const pk = cred as PublicKeyCredential;
+    const serverOptions: ServerPublicKeyCredentialRequestOptions =
+      options.onlyCredentialIdB64 === undefined
+        ? start.options.publicKey
+        : {
+            ...start.options.publicKey,
+            allowCredentials: [
+              {
+                type: "public-key",
+                id: bufferToBase64url(base64urlToBuffer(options.onlyCredentialIdB64)),
+              },
+            ],
+          };
+    const asserted = isDesktop()
+      ? await hostGet(serverOptions, options)
+      : await browserGet(serverOptions, options, undefined);
     const finish = await this.post<ActionFinishRequest, ActionFinishResponse>(
       "/auth/action/finish",
       {
         state_id: start.state_id,
         action_hash_b64: actionHashB64,
-        credential: encodeAuthCredential(pk),
+        credential: asserted.credential,
       },
     );
-    return { ...finish, ...ceremonyExtras(pk, options) };
+    return { ...finish, ...asserted.extras };
   }
 
   /**
@@ -684,6 +671,145 @@ async function safeReadBody(response: Response): Promise<string> {
   } catch {
     return "";
   }
+}
+
+// ---- The two ways a ceremony runs -------------------------------
+
+/** The PRF salts a ceremony asked for. */
+interface PrfAsk {
+  readonly prfSalt?: Uint8Array | undefined;
+  readonly sealPrfSalt?: Uint8Array | undefined;
+}
+
+/** A finished ceremony: the JSON `services/auth` takes, and what stays in
+ *  this page. */
+interface Ceremony<C> {
+  readonly credential: C;
+  readonly extras: PasskeyCeremonyExtras;
+}
+
+/** `navigator.credentials.create` in a browser. */
+async function browserCreate(
+  server: ServerPublicKeyCredentialCreationOptions,
+  asked: PrfAsk,
+): Promise<Ceremony<RegisterPublicKeyCredentialJSON>> {
+  const publicKey = decodeCreationOptions(server);
+  if (asked.prfSalt !== undefined || asked.sealPrfSalt !== undefined) {
+    publicKey.extensions = {
+      ...(publicKey.extensions ?? {}),
+      ...prfExtensionInput(asked.prfSalt, asked.sealPrfSalt),
+    };
+  }
+  let cred: Credential | null;
+  try {
+    cred = await navigator.credentials.create({ publicKey });
+  } catch (err) {
+    throw mapDomError(err, "create");
+  }
+  if (cred === null) {
+    throw new WebauthnUserCancelledError();
+  }
+  const pk = cred as PublicKeyCredential;
+  return { credential: encodeRegisterCredential(pk), extras: ceremonyExtras(pk, asked) };
+}
+
+/** `navigator.credentials.get` in a browser. */
+async function browserGet(
+  server: ServerPublicKeyCredentialRequestOptions,
+  asked: PrfAsk,
+  mediation: CredentialMediationRequirement | undefined,
+): Promise<Ceremony<AuthPublicKeyCredentialJSON>> {
+  const publicKey = decodeRequestOptions(server);
+  if (asked.prfSalt !== undefined || asked.sealPrfSalt !== undefined) {
+    publicKey.extensions = {
+      ...(publicKey.extensions ?? {}),
+      ...prfExtensionInput(asked.prfSalt, asked.sealPrfSalt),
+    };
+  }
+  let cred: Credential | null;
+  try {
+    const getOptions: CredentialRequestOptions = { publicKey };
+    if (mediation !== undefined) {
+      getOptions.mediation = mediation;
+    }
+    cred = await navigator.credentials.get(getOptions);
+  } catch (err) {
+    throw mapDomError(err, "get");
+  }
+  if (cred === null) {
+    throw new WebauthnUserCancelledError();
+  }
+  const pk = cred as PublicKeyCredential;
+  return { credential: encodeAuthCredential(pk), extras: ceremonyExtras(pk, asked) };
+}
+
+/** The salts handed to the host: none when the host cannot evaluate PRF
+ *  (the passkey is then made or used without keys, as in a browser
+ *  without PRF). */
+function hostPrfInput(asked: PrfAsk): { first?: Uint8Array; second?: Uint8Array } {
+  if (hostSystemPasskeys()?.prf !== true) return {};
+  return prfOrder(asked.prfSalt, asked.sealPrfSalt);
+}
+
+/** The host's credential JSON as the server gets it: the client extension
+ *  results carry no `prf` (a secret), whatever the host put there. */
+function serverSafeHostCredential<C>(credential: Record<string, unknown>): C {
+  const ext = credential.extensions;
+  const extensions: Record<string, unknown> =
+    typeof ext === "object" && ext !== null ? { ...(ext as Record<string, unknown>) } : {};
+  delete extensions["prf"];
+  return { ...credential, extensions } as C;
+}
+
+/** One ceremony in the desktop host (`platform/host-passkeys.ts`). */
+async function hostCeremony<C>(
+  op: "create" | "get",
+  server: unknown,
+  asked: PrfAsk,
+): Promise<Ceremony<C>> {
+  let answer;
+  try {
+    answer = await hostPasskeyCeremony(op, server, hostPrfInput(asked));
+  } catch (err) {
+    throw mapHostError(err, op);
+  }
+  const rawId = answer.credential.rawId as string;
+  return {
+    credential: serverSafeHostCredential<C>(answer.credential),
+    extras: extrasFrom(new Uint8Array(base64urlToBuffer(rawId)), answer.prf, asked),
+  };
+}
+
+function hostCreate(
+  server: ServerPublicKeyCredentialCreationOptions,
+  asked: PrfAsk,
+): Promise<Ceremony<RegisterPublicKeyCredentialJSON>> {
+  return hostCeremony("create", server, asked);
+}
+
+function hostGet(
+  server: ServerPublicKeyCredentialRequestOptions,
+  asked: PrfAsk,
+): Promise<Ceremony<AuthPublicKeyCredentialJSON>> {
+  return hostCeremony("get", server, asked);
+}
+
+/**
+ * The typed error for a host refusal, mirroring {@link mapDomError}:
+ * `cancelled` is the person closing the sheet; `excluded` (create only) is a
+ * passkey this provider already holds for the account; `unsupported` is a
+ * computer that cannot make or use one. Anything else (`failed`,
+ * `refused-rp`, a host that does not answer) stays a {@link HostPasskeyError},
+ * which the screens show as a generic failure.
+ */
+export function mapHostError(err: unknown, ceremony: "create" | "get"): Error {
+  if (err instanceof HostPasskeyError) {
+    if (err.code === "cancelled") return new WebauthnUserCancelledError();
+    if (err.code === "excluded" && ceremony === "create") return new WebauthnCredentialExistsError();
+    if (err.code === "unsupported") return new WebauthnUnsupportedError();
+    return err;
+  }
+  return err instanceof Error ? err : new Error(String(err));
 }
 
 // ---- DOM-error mapping ------------------------------------------
@@ -957,40 +1083,56 @@ function prfBytes(value: ArrayBuffer | ArrayBufferView | undefined): Uint8Array 
  * and the seal output `second`; with a seal salt alone the seal output is
  * `first`.
  */
-function ceremonyExtras(
-  cred: PublicKeyCredential,
-  asked: { readonly prfSalt?: Uint8Array | undefined; readonly sealPrfSalt?: Uint8Array | undefined } = {},
-): PasskeyCeremonyExtras {
+function ceremonyExtras(cred: PublicKeyCredential, asked: PrfAsk = {}): PasskeyCeremonyExtras {
   const results = cred.getClientExtensionResults() as {
     prf?: {
       enabled?: boolean;
       results?: { first?: ArrayBuffer | ArrayBufferView; second?: ArrayBuffer | ArrayBufferView };
     };
   };
-  const first = prfBytes(results.prf?.results?.first);
-  const second = prfBytes(results.prf?.results?.second);
-  const sealOnly = asked.prfSalt === undefined && asked.sealPrfSalt !== undefined;
   const enabled = results.prf?.enabled;
+  return extrasFrom(
+    new Uint8Array(cred.rawId),
+    {
+      enabled: typeof enabled === "boolean" ? enabled : null,
+      first: prfBytes(results.prf?.results?.first),
+      second: prfBytes(results.prf?.results?.second),
+    },
+    asked,
+  );
+}
+
+/** {@link PasskeyCeremonyExtras} from a credential id and the PRF results,
+ *  read in the order {@link prfOrder} gave the inputs. */
+function extrasFrom(credentialId: Uint8Array, prf: HostPrfResult, asked: PrfAsk): PasskeyCeremonyExtras {
+  const sealOnly = asked.prfSalt === undefined && asked.sealPrfSalt !== undefined;
   return {
-    credentialId: new Uint8Array(cred.rawId),
-    prfOutput: sealOnly ? null : first,
-    prfEnabled: typeof enabled === "boolean" ? enabled : null,
-    sealPrfOutput: asked.sealPrfSalt === undefined ? null : sealOnly ? first : second,
+    credentialId,
+    prfOutput: sealOnly ? null : prf.first,
+    prfEnabled: prf.enabled,
+    sealPrfOutput: asked.sealPrfSalt === undefined ? null : sealOnly ? prf.first : prf.second,
   };
 }
 
-/** The extension inputs that ask the authenticator to evaluate PRF: the
- *  vault salt as `first` and the reset-seal salt as `second` (one gesture
- *  serves both), or whichever one was given as `first`. */
+/** The PRF inputs in order: the vault salt as `first` and the reset-seal
+ *  salt as `second` (one gesture serves both), or whichever one was given
+ *  as `first`. */
+function prfOrder(
+  salt: Uint8Array | undefined,
+  sealSalt: Uint8Array | undefined,
+): { first?: Uint8Array; second?: Uint8Array } {
+  if (salt !== undefined && sealSalt !== undefined) return { first: salt, second: sealSalt };
+  const first = salt ?? sealSalt;
+  return first === undefined ? {} : { first };
+}
+
+/** The extension inputs that ask the browser's authenticator to evaluate
+ *  PRF, in {@link prfOrder}. */
 function prfExtensionInput(
   salt: Uint8Array | undefined,
   sealSalt?: Uint8Array,
 ): AuthenticationExtensionsClientInputs {
-  const evalInput =
-    salt !== undefined && sealSalt !== undefined
-      ? { first: salt, second: sealSalt }
-      : { first: salt ?? sealSalt };
-  return { prf: { eval: evalInput } } as unknown as AuthenticationExtensionsClientInputs;
+  return { prf: { eval: prfOrder(salt, sealSalt) } } as unknown as AuthenticationExtensionsClientInputs;
 }
 
 /** The client extension results the server receives. The PRF output is a

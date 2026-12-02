@@ -433,7 +433,9 @@ describe("publisher role", () => {
     await rememberPublisherRole(CH, ALICE, "copublisher");
     const calls = server(false, false);
     const err = await publishPost(CH, new Uint8Array([1]), ALICE).catch((e: unknown) => e);
-    expect(calls).toHaveLength(1);
+    // 2026-11-29: refused twice, under two fresh proofs, before it surfaces.
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.headers[COPUB_HEADER]).not.toBe(calls[1]!.headers[COPUB_HEADER]);
     expect(apiError.is(err)).toBe(true);
     if (apiError.is(err)) {
       expect(err.status).toBe(401);
@@ -445,8 +447,33 @@ describe("publisher role", () => {
   it("a refusal under both keys leaves the role unlearned", async () => {
     const calls = server(false, false);
     await expect(publishPost(CH, new Uint8Array([1]), ALICE)).rejects.toMatchObject({ status: 401 });
-    expect(calls).toHaveLength(2);
+    // Both keys, then both once more under fresh proofs.
+    expect(calls).toHaveLength(4);
     expect(await cachedPublisherRole(CH, ALICE)).toBeUndefined();
+  });
+
+  it("a known role refused once is accepted under a fresh proof and kept (2026-11-29)", async () => {
+    await rememberPublisherRole(CH, ALICE, "owner");
+    let refusals = 1;
+    const calls = installFetch(() => {
+      if (refusals > 0) {
+        refusals -= 1;
+        return REFUSED();
+      }
+      return json({ subscribers: ["aa"] });
+    });
+    await listSubscribers(CH, ALICE);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.headers[OWNER_HEADER]).toBeDefined();
+    expect(calls[1]!.headers[OWNER_HEADER]).not.toBe(calls[0]!.headers[OWNER_HEADER]);
+    expect(await cachedPublisherRole(CH, ALICE)).toBe("owner");
+  });
+
+  it("a 401 that is not a proof refusal is not tried again", async () => {
+    await rememberPublisherRole(CH, ALICE, "owner");
+    const calls = installFetch(() => json({ code: "other", detail: "" }, 401));
+    await expect(listSubscribers(CH, ALICE)).rejects.toMatchObject({ status: 401 });
+    expect(calls).toHaveLength(1);
   });
 
   it("is kept per account: another account on the same channel learns its own", async () => {

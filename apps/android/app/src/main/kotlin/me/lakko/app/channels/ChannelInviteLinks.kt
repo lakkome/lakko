@@ -55,6 +55,11 @@ public object ChannelInviteLinks {
         /** Section 14.2 — the use limit (`0` one use, `0xFFFFFFFF` none);
          *  `null` follows [oneUse]. */
         maxUses: Long? = null,
+        /** Section 14.1 — an invitation card for one person in a chat ("Invite
+         *  people", a channel return): it stays this device's and is not filed
+         *  in the account's link register, so Channel info > Invite link lists
+         *  links only (fix 2026-11-29, as web). */
+        card: Boolean = false,
     ): ChannelLinkMint {
         val uses = maxUses ?: if (oneUse && !public) 0L else UNLIMITED_USES
         val expiry = expiryMs.coerceAtLeast(0L)
@@ -136,7 +141,7 @@ public object ChannelInviteLinks {
                     account,
                     maxUses = uses,
                     expiryMs = expiry,
-                    register = LinkRegisterEntry(
+                    register = if (card) null else LinkRegisterEntry(
                         kind = uniffi.lakko_ffi_uniffi.LinkRecordKind.CHANNEL,
                         targetId = channelId,
                         inviteSeed = inviteSeed ?: ByteArray(0),
@@ -181,14 +186,18 @@ public object ChannelInviteLinks {
                 val kp = ChannelSubscriptionSync.keyForSubscribing(state, idHex)
                 val pubHex = ChannelsComposer.bytesToHex(kp.publicKey)
                 ChannelInviteSigner.fromInviteSeed(access.inviteSeed).use { signer ->
-                    val proof = signer.signProof(channelId, kp.publicKey)
                     val ticket = signer.sealTicket(access.admissionPublicKey, access.admissionVersion, channelId, kp.publicKey)
-                    client.subscribeWithInvite(idHex, pubHex, ticket, proof)
+                    // A fresh proof per attempt (a proof is good for one request).
+                    client.subscribeWithInvite(idHex, pubHex, ticket) { signer.signProof(channelId, kp.publicKey) }
                 }
                 addRow(state, idHex, name, invite.description)
                 ChannelUnsubscribe.noteFollowing(idHex)
             }
         }
+        // F2 (2026-11-29) — the reader card goes at once when a seed is held
+        // (a private channel holds none until a publisher lets the key in;
+        // its conversation screen uploads it then).
+        ChannelMemberCards.uploadReaderCardSoon(context, state, client, idHex)
         return idHex
     }
 

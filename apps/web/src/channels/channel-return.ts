@@ -137,31 +137,57 @@ export interface PlannedReturn {
 
 /**
  * The returns this device owes, over its channels and the resets it
- * accepted (`superseded`: every retired key -> its account id). A card is
- * matched on its identity key; nothing is sent for this account's own keys.
- * Pure; the caller drops what it already sent ({@link SentReturns}).
+ * accepted (`superseded`: every retired key -> its account id, in the order
+ * the keys were retired, oldest first). A card is matched on its identity
+ * key; nothing is sent for this account's own keys. Pure; the caller drops
+ * what it already sent ({@link SentReturns}).
+ *
+ * 2026-11-29 (walk of a second sealed reset): ONE return per (channel,
+ * account), carrying the binding of the card under the account's NEWEST
+ * retired key this device holds a card for. The reset device verifies a
+ * binding against its previous key only (maintainer decision: never against
+ * every former key), so a return built from a card of an older key cannot
+ * verify and showed the channel as an ordinary invitation; one return per
+ * card sent those beside the one that could. A publisher card of the account
+ * makes it a publisher return (sent by an owner device only); otherwise a
+ * subscriber return.
  */
 export function channelReturnsFor(
   channels: readonly ReturnChannel[],
   superseded: ReadonlyMap<string, string>,
   ownKeysB64: ReadonlySet<string>,
 ): PlannedReturn[] {
+  const rank = new Map<string, number>();
+  let i = 0;
+  for (const k of superseded.keys()) rank.set(k, i++);
   const out: PlannedReturn[] = [];
   for (const ch of channels) {
     // A reset owner takes its channels back from its own list: nobody
     // sends it a return, and a subscriber's device sends none at all.
     if (ch.ownRole === "subscriber") continue;
     const publishers = new Set(ch.publisherKeysB64);
+    /** Per account: the newest publisher card and the newest other card. */
+    const byAccount = new Map<string, { publisher: ReturnCard | null; subscriber: ReturnCard | null }>();
+    const newer = (a: ReturnCard | null, b: ReturnCard): ReturnCard =>
+      a === null || (rank.get(b.identityPkB64) ?? -1) > (rank.get(a.identityPkB64) ?? -1) ? b : a;
     for (const card of ch.cards) {
       if (ownKeysB64.has(card.identityPkB64) || card.identityPkB64 === ch.ownerKeyB64) continue;
       const acct = superseded.get(card.identityPkB64);
       if (acct === undefined) continue;
-      if (publishers.has(card.identityPkB64)) {
+      const entry = byAccount.get(acct) ?? { publisher: null, subscriber: null };
+      if (publishers.has(card.identityPkB64)) entry.publisher = newer(entry.publisher, card);
+      else entry.subscriber = newer(entry.subscriber, card);
+      byAccount.set(acct, entry);
+    }
+    for (const [acct, entry] of byAccount) {
+      if (entry.publisher !== null) {
         // A publisher's new devices are admitted by an owner device only.
-        if (ch.ownRole === "owner") out.push({ idHex: ch.idHex, role: "publisher", accountIdB64: acct, card });
+        if (ch.ownRole === "owner") out.push({ idHex: ch.idHex, role: "publisher", accountIdB64: acct, card: entry.publisher });
         continue;
       }
-      out.push({ idHex: ch.idHex, role: "subscriber", accountIdB64: acct, card });
+      if (entry.subscriber !== null) {
+        out.push({ idHex: ch.idHex, role: "subscriber", accountIdB64: acct, card: entry.subscriber });
+      }
     }
   }
   return out;

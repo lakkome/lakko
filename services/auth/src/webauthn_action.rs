@@ -136,11 +136,39 @@ const ACTION_AUTH_TIMEOUT: Duration = Duration::from_secs(300);
 /// `allow_subdomains` / `allow_any_port` are `false` to mirror the
 /// `WebauthnBuilder` defaults the LOGIN flow uses (it never opts into
 /// either) — so the origin check is byte-identical across both flows.
+#[cfg(test)]
 pub(crate) fn build_action_core(rp_name: &str, rp_id: &str, rp_origin: &Url) -> WebauthnCore {
+    build_action_core_with_origins(rp_name, rp_id, rp_origin, &[])
+}
+
+/// The allowed origins of the action-bound flow: the primary origin, then
+/// every `LAKKO_WEBAUTHN_EXTRA_ORIGINS` entry, exactly as the login flow's
+/// `WebauthnBuilder::append_allowed_origin` sees them. Before 2026-11-30
+/// the action core took the primary origin alone, so an Android client
+/// (origin `android:apk-key-hash:...`) could sign in with a passkey but
+/// every action ceremony it ran failed the origin check.
+pub(crate) fn action_origins(rp_origin: &Url, extra: &[Url]) -> Vec<Url> {
+    let mut origins = vec![rp_origin.clone()];
+    for origin in extra {
+        if !origins.contains(origin) {
+            origins.push(origin.clone());
+        }
+    }
+    origins
+}
+
+/// [`build_action_core`] with the further allowed origins of
+/// `LAKKO_WEBAUTHN_EXTRA_ORIGINS`.
+pub(crate) fn build_action_core_with_origins(
+    rp_name: &str,
+    rp_id: &str,
+    rp_origin: &Url,
+    extra: &[Url],
+) -> WebauthnCore {
     WebauthnCore::new_unsafe_experts_only(
         rp_name,
         rp_id,
-        vec![rp_origin.clone()],
+        action_origins(rp_origin, extra),
         ACTION_AUTH_TIMEOUT,
         Some(false), // allow_subdomains_origin — match high-level default
         Some(false), // allow_any_port — match high-level default
@@ -257,7 +285,12 @@ pub(crate) fn load_action_core() -> anyhow::Result<Option<Arc<WebauthnCore>>> {
     })?;
     let origin = Url::parse(&rp_origin)
         .map_err(|e| anyhow::anyhow!("LAKKO_WEBAUTHN_RP_ORIGIN parse: {e}"))?;
-    Ok(Some(Arc::new(build_action_core(&rp_name, &rp_id, &origin))))
+    let extra = crate::webauthn::parse_extra_origins(
+        &std::env::var("LAKKO_WEBAUTHN_EXTRA_ORIGINS").unwrap_or_default(),
+    )?;
+    Ok(Some(Arc::new(build_action_core_with_origins(
+        &rp_name, &rp_id, &origin, &extra,
+    ))))
 }
 
 /// Load (or generate + persist on first run) the dedicated Ed25519 key the
@@ -1403,5 +1436,25 @@ mod action_grant_e2e_tests {
             .execute(&pool)
             .await
             .ok();
+    }
+}
+
+#[cfg(test)]
+mod action_origin_tests {
+    use super::action_origins;
+    use url::Url;
+
+    #[test]
+    fn extra_origins_reach_the_action_core() {
+        let primary = Url::parse("https://test.lakko.me").unwrap();
+        let android = Url::parse("android:apk-key-hash:AbCd").unwrap();
+        let got = action_origins(&primary, &[android.clone(), primary.clone()]);
+        assert_eq!(got, vec![primary, android]);
+    }
+
+    #[test]
+    fn no_extra_origins_keep_the_primary_alone() {
+        let primary = Url::parse("https://lakko.me").unwrap();
+        assert_eq!(action_origins(&primary, &[]), vec![primary]);
     }
 }

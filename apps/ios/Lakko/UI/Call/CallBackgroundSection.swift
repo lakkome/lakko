@@ -9,7 +9,8 @@ import WebRTC
 
 /// The `Background` section of the call's settings sheet (UX
 /// `docs/ux/call-backgrounds.md` section 2.1): a 16:9 preview of the camera as
-/// the others receive it (not mirrored), one row of thumbnails, a hint.
+/// the others receive it (not mirrored), a grid of tiles six to a row
+/// (collapsed to one row until `More`), a hint.
 ///
 /// A tap applies at once. With the camera off, the section runs the camera
 /// for the preview only (section 2.2): a capture that feeds no sender, so
@@ -23,6 +24,12 @@ struct CallBackgroundSection: View {
     let onCameraOn: () -> Void
 
     @State private var pickedItem: PhotosPickerItem?
+    /// The grid shows one row until `More` (UX section 2.1); the sheet always
+    /// opens collapsed.
+    @State private var expanded = false
+    /// The choice stored when the sheet opened: it fixes the grid's order
+    /// while the sheet is open (``BackgroundPictures/openSheetTiles``).
+    @State private var openedWith: String?
     @State private var previewCapture: LocalCameraCapture?
 
     private var cameraOn: Bool {
@@ -38,18 +45,17 @@ struct CallBackgroundSection: View {
                 .foregroundColor(Color.lakkoTextMuted)
                 .accessibilityAddTraits(.isHeader)
             preview
-            strip
+            grid
             if background.photoUnusable {
                 Text(l10n.t("call.background.photo_unusable"))
                     .font(.footnote)
                     .foregroundColor(Color.lakkoDanger)
             }
-            Text(l10n.t("call.settings.background_hint"))
-                .font(.footnote)
-                .foregroundColor(Color.lakkoTextMuted)
         }
         .onAppear {
+            expanded = false
             background.refresh()
+            if openedWith == nil { openedWith = background.stored }
             CameraBackground.applyStoredChoice()
             // The preview shows the processed picture with the camera off
             // too; the stage runs while it is open.
@@ -126,81 +132,150 @@ struct CallBackgroundSection: View {
         return nil
     }
 
-    // MARK: - Strip
+    // MARK: - Grid
 
-    private var strip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: 10) {
-                tile(
-                    label: l10n.t("call.background.none"), caption: true,
-                    selected: choice.kind == .none, select: { background.select("none") }
-                ) { NoneSwatch() }
-                tile(
-                    label: l10n.t("call.background.blur"), caption: true,
-                    selected: choice.kind == .blur, select: { background.select("blur") }
-                ) { BlurSwatch(radius: 3) }
-                tile(
-                    label: l10n.t("call.background.strong_blur"), caption: true,
-                    selected: choice.kind == .strongBlur,
-                    select: { background.select("strong-blur") }
-                ) { BlurSwatch(radius: 8) }
-                ForEach(backgroundBuiltinIds(), id: \.self) { id in
-                    tile(
-                        label: l10n.t(
-                            "call.background.builtin_label",
-                            texts: ["name": l10n.t("call.background.name.\(id)")]),
-                        caption: false,
-                        selected: choice.kind == .builtin && choice.id == id,
-                        select: { background.select(BackgroundResolution.stored(builtinId: id)) }
-                    ) { BuiltinThumbnail(id: id) }
+    /// Gap between tiles, across and down (UX section 2.1).
+    static let gap: CGFloat = 8
+    /// The largest a tile gets on a wide sheet (UX section 2.1).
+    static let maxTileSide: CGFloat = 96
+
+    /// The tiles per row, and so how many the collapsed grid shows: the core
+    /// decides (`backgroundPickerRowLen`).
+    private var rowLen: Int { max(1, Int(backgroundPickerRowLen())) }
+
+    /// Every tile in order, from the one core rule: the picture selected when
+    /// the sheet opened comes fourth (`backgroundPickerTiles`); a pick inside
+    /// the open sheet moves only the selection ring. In a narrow window only
+    /// `None`, `Blur` and `Strong blur` (``BackgroundPictures``), so no `More`
+    /// either; the grid is laid out again when the window changes width.
+    private var tiles: [BackgroundTile] {
+        BackgroundPictures.openSheetTiles(
+            openedWith: openedWith ?? background.stored,
+            ownPhotoIds: background.photos.map(\.id),
+            allowed: background.picturesAllowed)
+    }
+
+    private var grid: some View {
+        let all = tiles
+        let shown = expanded ? all : Array(all.prefix(rowLen))
+        let columns = Array(
+            repeating: GridItem(
+                .flexible(minimum: 0, maximum: Self.maxTileSide),
+                spacing: Self.gap, alignment: .top),
+            count: rowLen)
+        let widest = Self.maxTileSide * CGFloat(rowLen) + Self.gap * CGFloat(rowLen - 1)
+        return VStack(alignment: .leading, spacing: 0) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: Self.gap) {
+                ForEach(shown, id: \.self) { tile in
+                    tileView(tile)
                 }
-                ForEach(background.photos) { photo in
-                    tile(
-                        label: l10n.t("call.background.your_photo"), caption: false,
-                        selected: choice.kind == .photo && choice.id == photo.id,
-                        select: {
-                            background.select(BackgroundResolution.stored(photoId: photo.id))
-                        }
-                    ) { PhotoThumbnail(id: photo.id) }
-                    .lakkoLongPressMenu {
-                        [.action(l10n.t("call.background.remove"), icon: .trash,
-                                 destructive: true) { background.removePhoto(id: photo.id) }]
+            }
+            .frame(maxWidth: widest, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if all.count > rowLen {
+                // `More` / `Less` directly under the grid at its trailing edge
+                // (left in a right-to-left language), its text no further
+                // below the last row than one row sits below the other; the
+                // touch target extends downward, so it never covers a tile.
+                // The chevron is decorative (UX section 2.1).
+                Button {
+                    expanded.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(l10n.t(expanded ? "call.background.less" : "call.background.more"))
+                            .font(.footnote.weight(.semibold))
+                        LkIconView(expanded ? .chevronUp : .chevronDown, size: 14, relativeTo: .footnote)
                     }
-                    .accessibilityAction(named: l10n.t("call.background.remove")) {
-                        background.removePhoto(id: photo.id)
-                    }
-                }
-                PhotosPicker(selection: $pickedItem, matching: .images,
-                             preferredItemEncoding: .current) {
-                    VStack(spacing: 4) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: LakkoRadius.control, style: .continuous)
-                                .fill(Color.lakkoSurfaceSunken)
-                            LkIconView(.plus, size: 24, relativeTo: .title3)
-                                .foregroundColor(Color.lakkoAccent)
-                        }
-                        .frame(width: Self.side, height: Self.side)
-                    }
+                    .foregroundColor(Color.lakkoAccent)
+                    .padding(.top, 2)
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: CallScreenPresentation.minimumTouchTarget, alignment: .top)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(l10n.t("call.background.add_photo"))
+                .accessibilityLabel(l10n.t(expanded ? "call.background.less" : "call.background.more"))
+                .accessibilityValue(l10n.t(expanded ? "common.expanded" : "common.collapsed"))
+                .frame(maxWidth: widest, alignment: .trailing)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 3)
-            .padding(.horizontal, 3)
         }
     }
 
-    static let side: CGFloat = 64
+    @ViewBuilder
+    private func tileView(_ tile: BackgroundTile) -> some View {
+        switch tile.kind {
+        case .none:
+            square(
+                label: l10n.t("call.background.none"), caption: true,
+                selected: choice.kind == .none, select: { background.select("none") }
+            ) { NoneSwatch() }
+        case .blur:
+            square(
+                label: l10n.t("call.background.blur"), caption: true,
+                selected: choice.kind == .blur, select: { background.select("blur") }
+            ) { BlurSwatch(radius: 3) }
+        case .strongBlur:
+            square(
+                label: l10n.t("call.background.strong_blur"), caption: true,
+                selected: choice.kind == .strongBlur,
+                select: { background.select("strong-blur") }
+            ) { BlurSwatch(radius: 8) }
+        case .preset:
+            square(
+                label: l10n.t(
+                    "call.background.builtin_label",
+                    texts: ["name": l10n.t("call.background.name.\(tile.id)")]),
+                caption: false,
+                selected: choice.kind == .preset && choice.id == tile.id,
+                select: { background.select(BackgroundResolution.stored(presetId: tile.id)) }
+            ) { PresetThumbnail(id: tile.id) }
+        case .photo:
+            square(
+                label: l10n.t("call.background.your_photo"), caption: false,
+                selected: choice.kind == .photo && choice.id == tile.id,
+                select: { background.select(BackgroundResolution.stored(photoId: tile.id)) }
+            ) { PhotoThumbnail(id: tile.id) }
+            .lakkoLongPressMenu {
+                [.action(l10n.t("call.background.remove"), icon: .trash,
+                         destructive: true) { background.removePhoto(id: tile.id) }]
+            }
+            .accessibilityAction(named: l10n.t("call.background.remove")) {
+                background.removePhoto(id: tile.id)
+            }
+        case .addPhoto:
+            PhotosPicker(selection: $pickedItem, matching: .images,
+                         preferredItemEncoding: .current) {
+                squareBox {
+                    ZStack {
+                        Color.lakkoSurfaceSunken
+                        LkIconView(.plus, size: 22, relativeTo: .title3)
+                            .foregroundColor(Color.lakkoAccent)
+                    }
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: LakkoRadius.control, style: .continuous)
+                        .strokeBorder(Color.lakkoBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(l10n.t("call.background.add_photo"))
+        }
+    }
 
-    private func tile<Content: View>(
+    /// A square of the column's width, the content cropped to it.
+    private func squareBox<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay(content())
+            .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.control, style: .continuous))
+    }
+
+    private func square<Content: View>(
         label: String, caption: Bool, selected: Bool, select: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) -> some View {
         Button(action: select) {
             VStack(spacing: 4) {
-                content()
-                    .frame(width: Self.side, height: Self.side)
-                    .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.control, style: .continuous))
+                squareBox(content: content)
                     .overlay(
                         RoundedRectangle(cornerRadius: LakkoRadius.control, style: .continuous)
                             .strokeBorder(selected ? Color.lakkoAccent : Color.lakkoBorder,
@@ -210,7 +285,8 @@ struct CallBackgroundSection: View {
                         .font(.caption2)
                         .foregroundColor(Color.lakkoText)
                         .lineLimit(1)
-                        .frame(width: Self.side + 8)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -324,9 +400,9 @@ private struct BlurSwatch: View {
     }
 }
 
-/// A built-in background, drawn by the Rust renderer (the same picture on
-/// every client).
-private struct BuiltinThumbnail: View {
+/// A picture preset: its bundled thumbnail, cropped from the centre to the
+/// square (UX section 5).
+private struct PresetThumbnail: View {
     let id: String
     @State private var image: CGImage?
 
@@ -338,32 +414,8 @@ private struct BuiltinThumbnail: View {
             }
         }
         .task(id: id) {
-            if image == nil { image = BuiltinThumbnailCache.image(id: id) }
+            image = BackgroundPresets.thumbnail(id: id)
         }
-    }
-}
-
-/// Built-in thumbnails, drawn once per app run.
-@MainActor
-private enum BuiltinThumbnailCache {
-    static let side = 128
-    static var images: [String: CGImage] = [:]
-
-    static func image(id: String) -> CGImage? {
-        if let cached = images[id] { return cached }
-        guard let rgba = backgroundBuiltinRender(
-            id: id, width: UInt32(side), height: UInt32(side)),
-              rgba.count == side * side * 4,
-              let provider = CGDataProvider(data: rgba as CFData),
-              let made = CGImage(
-                width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32,
-                bytesPerRow: side * 4,
-                space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        else { return nil }
-        images[id] = made
-        return made
     }
 }
 

@@ -91,6 +91,7 @@ pub mod reaction_rules;
 pub mod recovery_email;
 pub mod recovery_payload;
 pub mod release;
+pub mod reset_filter;
 pub mod reset_return;
 pub mod reset_seal;
 pub mod scoped_discovery;
@@ -955,10 +956,20 @@ pub enum FfiError {
     #[error("{0}")]
     OwnedChannels(String),
 
+    // ------------------------------------------------------------------
+    // ADR-0078 section 7, as built 2026-11-30: the per-period reset filter.
+    // APPENDED last: a `flat_error` lowers by ordinal.
+    // ------------------------------------------------------------------
+    /// A reset-filter batch was refused (`reset_filter.rs`). The message is
+    /// `"<code>: <reason>"` with the frozen codes of
+    /// `lakko_transparency::ResetFilterError`.
+    #[error("{0}")]
+    ResetFilter(String),
+
     /// A data-export step was refused (`export.rs`, docs/ux/settings.md
     /// section 9). The message is `"<code>: <reason>"` with the frozen codes
-    /// of `lakko_export::ExportError`. Appended last so every earlier variant
-    /// keeps its ordinal.
+    /// of `lakko_export::ExportError`. Appended after `ResetFilter` so every
+    /// earlier variant keeps its ordinal.
     #[error("{0}")]
     Export(String),
 }

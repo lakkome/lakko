@@ -963,6 +963,29 @@ final class ConversationReentryTests: XCTestCase {
                      "only a 32-byte key travels")
     }
 
+    /// G1 (2026-11-29) — on a history page, after three resets a row the
+    /// answerer filed under the requester's key0 goes out under key3 (the
+    /// requester's current key), so the requester draws it as its own; any
+    /// other author, and the gap bundle (no requester), are unchanged.
+    func testAHistoryPageRowOfARetiredKeyCarriesTheRequestersCurrentKey() {
+        let key0 = Data(repeating: 0x40, count: 32), key1 = Data(repeating: 0x41, count: 32)
+        let key2 = Data(repeating: 0x42, count: 32), key3 = Data(repeating: 0x43, count: 32)
+        let other = Data(repeating: 0x44, count: 32), own = Data(repeating: 0x45, count: 32)
+        func row(_ direction: String, _ author: Data?) -> PersistedMessage {
+            PersistedMessage(messageId: 1, direction: direction, text: "x", attachments: [],
+                             createdAt: "2026-11-20T10:00:00Z", authorKeyB64: author.map(base64Encode))
+        }
+        let requester = HistoryRequester(current: key3, retired: [key0, key1, key2])
+        XCTAssertEqual(HistoryBundleCodec.placeholderAuthorKey(
+            row("incoming", key0), ownKey: own, requester: requester), key3)
+        XCTAssertEqual(HistoryBundleCodec.placeholderAuthorKey(
+            row("incoming", other), ownKey: own, requester: requester), other)
+        XCTAssertEqual(HistoryBundleCodec.placeholderAuthorKey(
+            row("outgoing", own), ownKey: own, requester: requester), own)
+        XCTAssertEqual(HistoryBundleCodec.placeholderAuthorKey(row("incoming", key0), ownKey: own), key0,
+                       "no requester (the gap bundle): unchanged")
+    }
+
     /// W3-R3 — a gap bundle row on the device that came back: the author
     /// decides the direction; without one, the route rule.
     func testAGapBundleRowTakesItsAuthorAndDirection() {

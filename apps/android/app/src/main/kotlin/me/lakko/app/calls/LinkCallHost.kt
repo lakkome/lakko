@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import me.lakko.app.chat.reportableCallLinkIds
 
 /**
  * The app-level owner of the call-link (`/c/<slug>`, ADR-0032) call — the
@@ -207,6 +208,15 @@ public class LinkCallHost(
     private val recordHistory: (accountId: ByteArray, entry: CallHistoryEntry) -> Unit = { _, _ -> },
     /** The wall clock the history row is stamped with. */
     private val nowMs: () -> Long = System::currentTimeMillis,
+    /**
+     * `docs/ux/call-links.md` section 3.1 — this device left the call last,
+     * or ended it for everyone: the ledger ids of the links it joined
+     * through or minted, for the caller to say so in the conversations that
+     * hold a card of them. Called on the main thread, at most once per call,
+     * never with an empty set. Never throws into the host: a failure is
+     * logged.
+     */
+    private val reportCallEnded: (linkIds: Set<String>) -> Unit = {},
 ) {
     @Volatile
     private var port: LinkCallPort? = null
@@ -309,6 +319,11 @@ public class LinkCallHost(
 
     /** The live call's raw `call_id`, which the link has to carry to lead here. */
     private var liveCallId: ByteArray? = null
+
+    /** Section 3.1 — the `/c/` slug the current call was joined through, and
+     *  the link this device minted for it; what it reports as ended. */
+    private var joinedSlug: String? = null
+    private var mintedLinkUrl: String? = null
 
     /** A link call is starting, waiting for admission or live. */
     public val occupiesSlot: Boolean
@@ -476,6 +491,17 @@ public class LinkCallHost(
 
     /** Leave the link call (or stop waiting to be admitted). No outcome to show. */
     public fun leave() {
+        leaveCall(report = true)
+    }
+
+    private fun leaveCall(report: Boolean) {
+        // Section 3.1 — read before anything is torn down: whether the call
+        // was live and nobody else was in it at this moment.
+        val lastOut = report && reportsCallEndedOnLeave(
+            live = mutableSlot.value?.phase == LinkCallPhase.LIVE,
+            alone = ui.isAlone(),
+        )
+        if (lastOut) reportEnd()
         // A start still in flight stops here: what it has opened so far is
         // closed by its own cancellation, and it reports nothing.
         startJob?.cancel()
@@ -503,6 +529,8 @@ public class LinkCallHost(
         val h = liveHandle() ?: return
         if (!s.owner) return
         h.endForEveryone()
+        // Section 3.1 — the starter ending it for everyone always reports.
+        reportEnd()
         fileHistory()
         attempt = null
         handle = null
@@ -570,9 +598,9 @@ public class LinkCallHost(
         }
     }
 
-    /** Sign-out: tear down locally. */
+    /** Sign-out: tear down locally. Reports nothing: the session is going. */
     public fun reset() {
-        leave()
+        leaveCall(report = false)
         finishFlush()
         mutableOverlay.value = false
     }
@@ -636,6 +664,8 @@ public class LinkCallHost(
         // The call may have ended, or another begun, while the mint was in
         // flight; its link is not this call's.
         if (liveCallId !== callId) return null
+        // Section 3.1 — the link this device minted is one it reports.
+        mintedLinkUrl = url
         if (!canInvite()) {
             mutableInvite.value = InCallInvite.Idle
             return null
@@ -687,6 +717,8 @@ public class LinkCallHost(
         )
         handle = null
         liveCallId = request.callId.copyOf()
+        joinedSlug = request.slug
+        mintedLinkUrl = null
         mutableInvite.value = InCallInvite.Idle
         ui.reset()
         setSlot(
@@ -775,6 +807,19 @@ public class LinkCallHost(
             recordHistory(pending.accountId, entry)
         } catch (error: Throwable) {
             warn("link call: filing the call history row failed", error)
+        }
+    }
+
+    /** Section 3.1 — hand the call's link ids to [reportCallEnded], once. */
+    private fun reportEnd() {
+        val ids = reportableCallLinkIds(joinedSlug, mintedLinkUrl)
+        joinedSlug = null
+        mintedLinkUrl = null
+        if (ids.isEmpty()) return
+        try {
+            reportCallEnded(ids)
+        } catch (error: Throwable) {
+            warn("link call: reporting the call's end failed", error)
         }
     }
 

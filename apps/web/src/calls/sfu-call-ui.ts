@@ -74,6 +74,12 @@ export interface SfuCallUiOptions {
    *  participant derives from the shared seed, read aloud out-of-band to
    *  detect a man-in-the-middle. Omitted → the pill shows no fingerprint. */
   readonly safetyNumber?: string | undefined;
+  /** Derives the safety number of a seed (`callSafetyNumber` from the wasm
+   *  core; `undefined` when the derivation fails). Called on every rekey
+   *  (ADR-0029) so the chip shows the number of the seed in use, never the
+   *  number of a seed the call has left. Without it, a rekey to a new seed
+   *  drops the number from the chip rather than keeping the old one. */
+  readonly safetyNumberFor?: (seed: Uint8Array) => string | undefined;
   /** Every session lifecycle transition, after the store has been updated.
    *  The chat uses it to announce the call on the group journal: a
    *  `GroupCallJoin` once `connected`, a `GroupCallLeave` on `failed`. */
@@ -151,6 +157,16 @@ export interface SfuCallUiHandle {
 const PEER_PREFIX = "peer-";
 
 /** Stable roster id for a remote peer. */
+/** Byte equality of two seeds this device derived itself (not a secret
+ *  compared against attacker input, so no constant-time compare). */
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 function peerParticipantId(peerId: string): string {
   return `${PEER_PREFIX}${peerId}`;
 }
@@ -197,6 +213,21 @@ export function createSfuCallUi(
     ReadonlyMap<string, VideoQuality>
   >(new Map());
   const [localStream, setLocalStream] = createSignal<MediaStream | null>(null);
+  // The safety number the chip shows, and the seed it was derived from. Both
+  // follow every rekey: a number of a seed the call has left would vouch for
+  // a key no longer in use and disagree with anyone who joined after the
+  // rekey.
+  let safetyNumber: string | undefined = options.safetyNumber;
+  let numberSeed: Uint8Array | null = config.seed ?? null;
+  const deriveSafetyNumber = (seed: Uint8Array): string | undefined => {
+    try {
+      if (options.safetyNumberFor !== undefined) return options.safetyNumberFor(seed);
+      return session.loadedWasm()?.callSafetyNumber(seed);
+    } catch {
+      // Display-only: no number rather than a wrong one.
+      return undefined;
+    }
+  };
   const [videoPublishState, setVideoPublishState] =
     createSignal<VideoPublishState>("off");
 
@@ -364,7 +395,7 @@ export function createSfuCallUi(
           // participants verify the E2EE root key out-of-band.
           callActions.setE2ee({
             active: true,
-            shortFingerprint: options.safetyNumber ?? null,
+            shortFingerprint: safetyNumber ?? null,
           });
           initShare();
           share.onConnected();
@@ -554,7 +585,17 @@ export function createSfuCallUi(
       session.switchAudioInput(deviceId),
     switchVideoInput: (deviceId): Promise<void> =>
       session.switchVideoInput(deviceId),
-    rekey: (newSeed): void => session.rekey(newSeed),
+    rekey: (newSeed): void => {
+      session.rekey(newSeed);
+      if (numberSeed !== null && sameBytes(numberSeed, newSeed)) return;
+      numberSeed = newSeed;
+      safetyNumber = deriveSafetyNumber(newSeed);
+      // Before `connected` the chip is not armed yet; the `connected` case
+      // publishes the number held then.
+      if (session.getState() === "connected") {
+        callActions.setE2ee({ active: true, shortFingerprint: safetyNumber ?? null });
+      }
+    },
     refreshNames: (): void => {
       for (const id of peerPersons.keys()) {
         callActions.setParticipantName(id, tileName(id));

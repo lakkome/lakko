@@ -13,6 +13,7 @@
  * never logged; the reset spends it.
  */
 import type { AccountFactors } from "../protect/factors";
+import type { ResetOutlook } from "./seal-announcement";
 
 export type ResetFactorKind = "totp" | "email" | "passkey";
 
@@ -190,14 +191,69 @@ export function resetWarning(input: {
   };
 }
 
-/** `Reset account keys` is enabled only when a factor is confirmed and the
- *  word is typed. */
+/** `Reset account keys` is enabled only when a factor is confirmed, the
+ *  word is typed and (when given) the account's published protection was
+ *  READ (brief of 2026-11-28: a failed read never lets an unsealed reset
+ *  through). */
 export function resetSubmitEnabled(input: {
   readonly section: ResetSection;
   readonly wordTyped: boolean;
   readonly busy: boolean;
+  readonly outlook?: OutlookRead;
 }): boolean {
+  if (input.outlook !== undefined && input.outlook.kind !== "read") return false;
   return input.section.kind === "confirmed" && input.wordTyped && !input.busy;
+}
+
+/**
+ * UX 15.1c and ADR-0101 section 10 (seen on Android 2026-11-28): reading the
+ * account's published seal announcement has three outcomes, never two.
+ *
+ *   - `read`: the directory answered, with or without an announcement; the
+ *     outlook says whether this reset is sealed;
+ *   - `unreadable`: offline, a server error, a timeout; nothing is predicted
+ *     and the reset is not allowed until a read succeeds;
+ *   - `pending`: no factor confirmed yet, or the read is still out.
+ *
+ * A failed read is never taken for "no announcement": that would turn a
+ * sealed reset into one that starts the account over for every contact. Pure.
+ */
+export type OutlookRead =
+  | { readonly kind: "pending" }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "read"; readonly outlook: ResetOutlook };
+
+export function outlookRead(input: {
+  readonly confirmed: boolean;
+  readonly loading: boolean;
+  /** What the read answered; `null` when it failed. */
+  readonly outlook: ResetOutlook | null;
+}): OutlookRead {
+  if (!input.confirmed || input.loading) return { kind: "pending" };
+  return input.outlook === null ? { kind: "unreadable" } : { kind: "read", outlook: input.outlook };
+}
+
+/** The catalog key of the line under the confirmed factor, or `null` while
+ *  nothing is known yet. */
+export function outlookLineKey(read: OutlookRead): string | null {
+  switch (read.kind) {
+    case "pending":
+      return null;
+    case "unreadable":
+      return "restore_identity.reset.seal_unreadable";
+    case "read":
+      return read.outlook.sealed ? "restore_identity.reset.sealed" : "restore_identity.reset.unsealed";
+  }
+}
+
+/** The reset was refused because the account's published protection could
+ *  not be read at reset time: nothing was reset, and no unsealed reset was
+ *  made in its place. */
+export class SealUnreadableError extends Error {
+  constructor() {
+    super("the account's published protection could not be read; nothing was reset");
+    this.name = "SealUnreadableError";
+  }
 }
 
 /** The catalog key of the confirmed line. */

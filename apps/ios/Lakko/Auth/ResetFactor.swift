@@ -224,8 +224,15 @@ public enum ResetSealLine: Equatable {
     /// it was not the factor used: `restore_identity.reset.unsealed_use_passkey`
     /// with `Use passkey` follows.
     case unsealed(offersPasskey: Bool)
+    /// Brief 5 (2026-11-28) — the account's seal announcement could not be
+    /// read (offline, the server did not answer): nothing is predicted
+    /// either way, `restore_identity.reset.seal_unreadable` with Try again,
+    /// and the reset stays disabled. Never an unsealed reset because of a
+    /// failed read.
+    case unreadable
 
     public static let sealedKey = "restore_identity.reset.sealed"
+    public static let unreadableKey = "restore_identity.reset.seal_unreadable"
     public static let unsealedKey = "restore_identity.reset.unsealed"
     public static let unsealedUsePasskeyKey = "restore_identity.reset.unsealed_use_passkey"
 
@@ -272,14 +279,29 @@ public struct KeyResetProof {
     let ownedChannelsLock: OwnedChannelsRules.ResetLock?
     /// The export key of the password just proven, when one was.
     let passwordExportKey: Data?
+    /// Brief 5 (2026-11-28) — the account's seal announcement could not be
+    /// read (as opposed to read and absent): no prediction, no reset.
+    var sealUnreadable: Bool = false
 
     public var isSealed: Bool { sealed != nil }
 
+    /// Whether a reset may run under this proof: only once the announcement
+    /// was read (present or absent).
+    public var allowsReset: Bool { !sealUnreadable }
+
     /// The line of UX 15.1c.
     public func line(passkeysSupported: Bool) -> ResetSealLine {
-        ResetSealLine.decide(
+        if sealUnreadable { return .unreadable }
+        return ResetSealLine.decide(
             sealed: isSealed, announcesPasskey: announcesPasskey, passkeysSupported: passkeysSupported)
     }
+}
+
+/// Brief 5 (2026-11-28) — the reset was asked for while the account's seal
+/// announcement could not be read: nothing was reset (an unsealed reset is
+/// never made because of a failed read).
+public struct ResetSealUnreadable: Error, Equatable {
+    public init() {}
 }
 
 /// The reset was pressed without a live factor confirmation (it ran out, or
