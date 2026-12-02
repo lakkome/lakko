@@ -345,7 +345,8 @@ struct ChannelConversationScreen: View {
     @ViewBuilder
     private var liveContent: some View {
         timelineList
-            .background(Color.lakkoBackground)
+            // `docs/ux/settings.md` section 7.2 — the chat background.
+            .background { ChatBackgroundLayer() }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
     }

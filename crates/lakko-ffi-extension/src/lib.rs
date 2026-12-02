@@ -90,12 +90,6 @@
 //!   returns nothing: those envelopes carry secret grants and the owner's
 //!   private configuration (C-59).
 //!
-//! - [`shared_channels::decode_shared_channels_envelope`] +
-//!   [`shared_channels::shared_channels_envelope_min_len`] /
-//!   [`shared_channels::shared_channels_envelope_max_len`] — the same filter
-//!   question for the ADR-0059 shared-channels envelope. Decode returns no
-//!   fields: which channels a person follows is not the NSE's to learn (C-59).
-//!
 //! There is deliberately **no compose / send / call / channel / transport
 //! surface**: the NSE only reads and decrypts, then discards. It NEVER writes
 //! back the advanced snapshot or the cursor (ADR-0041 §Phase 3 read-only
@@ -132,7 +126,6 @@ pub mod profile_request;
 pub mod push_routing;
 pub mod registrar_seed;
 pub mod scoped_discovery;
-pub mod shared_channels;
 
 uniffi::setup_scaffolding!();
 

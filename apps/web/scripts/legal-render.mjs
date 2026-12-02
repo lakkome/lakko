@@ -17,6 +17,12 @@
 /** The line a page shows while its source still has unfinished parts. */
 export const STUB_LINE = "This page is being prepared.";
 
+/** The line on top of a draft page (test deployments only). */
+export const DRAFT_LINE = "Draft for the test version of Lakko. This text is not final and is not in force.";
+
+/** What a `[TODO: ...]` gap reads on a draft page. */
+export const DRAFT_GAP = "[to be added]";
+
 /** Markers that mean a source is not ready to publish. */
 const UNFINISHED_MARKERS = ["TODO", "FIX BEFORE PUBLISHING"];
 
@@ -195,9 +201,24 @@ ${bodyHtml}
  * @param {string} source
  * @param {string} fallbackTitle the title when the source has no `#` heading,
  *   and the stub's title
+ * @param {{ drafts?: boolean }} [options] `drafts`: render an unfinished source as a
+ *   marked draft instead of a stub (test deployments, LAKKO_LEGAL_DRAFTS=1)
  * @returns {{ html: string, stub: boolean }}
  */
-export function legalPage(source, fallbackTitle) {
+export function legalPage(source, fallbackTitle, options = {}) {
+  if (isUnfinished(source) && options.drafts === true) {
+    // A test deployment shows the draft text: every `[TODO: ...]` reads
+    // "[to be added]" and a line on top says the text is a draft.
+    const filled = stripHtmlComments(source).replace(/\[TODO[^\]]*\]/g, DRAFT_GAP);
+    const { title, html } = renderMarkdown(filled);
+    return {
+      stub: false,
+      html: htmlPage({
+        title: title ?? fallbackTitle,
+        bodyHtml: `<p class="muted">${escapeHtml(DRAFT_LINE)}</p>\n${html}`,
+      }),
+    };
+  }
   if (isUnfinished(source)) {
     return {
       stub: true,
@@ -249,10 +270,12 @@ nav.toc li { margin: 2px 0; }
  * anchor and is a link to it.
  * @param {string} source
  * @param {string} fallbackTitle
+ * @param {{ drafts?: boolean }} [options] as for `legalPage`, used only while
+ *   the source is unfinished
  * @returns {{ html: string, stub: boolean }}
  */
-export function faqPage(source, fallbackTitle) {
-  if (isUnfinished(source)) return legalPage(source, fallbackTitle);
+export function faqPage(source, fallbackTitle, options = {}) {
+  if (isUnfinished(source)) return legalPage(source, fallbackTitle, options);
   const lines = stripHtmlComments(source).replace(/\r\n?/g, "\n").split("\n");
   /** @type {string | null} */
   let title = null;

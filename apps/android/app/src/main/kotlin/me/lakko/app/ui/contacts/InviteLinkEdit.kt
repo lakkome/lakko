@@ -33,13 +33,19 @@ public data class InviteLinkSync(
     val shared: Boolean,
     /** Somebody was accepted through it. */
     val used: Boolean,
+    /** Revoked, or used up: the link works no more and leaves the list
+     *  (`docs/ux/contact-invite-link.md`: a used single-use link "disappears
+     *  from A's link list"), whether the row came from the register or from
+     *  this session. */
+    val closed: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean =
         other is InviteLinkSync && linkId.contentEquals(other.linkId) &&
-            editable == other.editable && shared == other.shared && used == other.used
+            editable == other.editable && shared == other.shared && used == other.used && closed == other.closed
 
     override fun hashCode(): Int =
-        ((linkId.contentHashCode() * 31 + editable.hashCode()) * 31 + shared.hashCode()) * 31 + used.hashCode()
+        (((linkId.contentHashCode() * 31 + editable.hashCode()) * 31 + shared.hashCode()) * 31 + used.hashCode()) * 31 +
+            closed.hashCode()
 }
 
 /** The facts of one synced [record] the sheet needs. */
@@ -48,6 +54,8 @@ public fun inviteLinkSync(record: uniffi.lakko_ffi_uniffi.LinkRecord): InviteLin
     editable = record.editable,
     shared = record.shared,
     used = record.uses > 0u || record.answered.isNotEmpty(),
+    closed = record.revoked ||
+        me.lakko.app.contacts.LinkRecords.effectiveLimit(record.maxUses)?.let { record.uses >= it } == true,
 )
 
 /** The synced facts of each contact link by its slug (base64url of the

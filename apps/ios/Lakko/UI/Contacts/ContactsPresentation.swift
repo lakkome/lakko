@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 import Foundation
+import LakkoCore
 
 // MARK: - Alphabetical grouping
 
@@ -183,16 +184,25 @@ enum InviteLinkRows {
     /// no server list), then session links that list does not carry, newest
     /// first. Expired links are dropped: the sheet manages links that still
     /// work.
+    ///
+    /// A link the synced register says is revoked or used up leaves the list
+    /// at once, wherever its row came from (`records`). Before this, a
+    /// single-use link made in this session stayed listed after it was used:
+    /// the register-based list dropped it and the session list put it back
+    /// (seen on an iPad on 2026-12-02, two minutes after the use).
     static func merge(
         active: [ActiveInvite],
         sessionGenerated: [GeneratedInvite],
         now: Date,
         accountIdB64: String?,
+        records: [LinkRecord] = [],
         secrets: InviteLinkSecretStore = .shared
     ) -> [InviteLinkRow] {
         let nowMs = UInt64(max(0, now.timeIntervalSince1970 * 1000))
+        let closed = closedSlugs(records)
         var rows: [InviteLinkRow] = active.compactMap { invite in
-            guard !isExpired(expiryMs: invite.expiryMs, nowMs: nowMs) else { return nil }
+            guard !isExpired(expiryMs: invite.expiryMs, nowMs: nowMs),
+                  !closed.contains(invite.blobIdSlug) else { return nil }
             return InviteLinkRow(
                 slug: invite.blobIdSlug,
                 url: url(slug: invite.blobIdSlug, accountIdB64: accountIdB64, secrets: secrets),
@@ -204,7 +214,8 @@ enum InviteLinkRows {
                 origin: .server)
         }
         let known = Set(rows.map(\.slug))
-        for invite in sessionGenerated where !known.contains(invite.blobIdSlug) {
+        for invite in sessionGenerated
+        where !known.contains(invite.blobIdSlug) && !closed.contains(invite.blobIdSlug) {
             let expiry = UInt64(max(0, invite.expiryMs))
             guard !isExpired(expiryMs: expiry, nowMs: nowMs) else { continue }
             rows.append(InviteLinkRow(
@@ -219,6 +230,15 @@ enum InviteLinkRows {
         return rows.sorted { lhs, rhs in
             (lhs.createdAt ?? .distantPast) > (rhs.createdAt ?? .distantPast)
         }
+    }
+
+    /// The slugs of the contact links the register says are revoked or used up.
+    static func closedSlugs(_ records: [LinkRecord]) -> Set<String> {
+        Set(records.compactMap { record -> String? in
+            guard record.kind == .contact, !record.ledgerId.isEmpty else { return nil }
+            let usedUp = LinkRecords.effectiveLimit(maxUses: record.maxUses).map { record.uses >= $0 } ?? false
+            return record.revoked || usedUp ? base64UrlEncodeNoPad(record.ledgerId) : nil
+        })
     }
 
     static func isExpired(expiryMs: UInt64, nowMs: UInt64) -> Bool {

@@ -5621,10 +5621,6 @@
       "text": "לערבב נושאים אקראיים",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "אין הצעות עדיין. בחרו נושאים, או בקשו מאנשים בקבוצות שלכם לשתף את הערוצים שלהם.",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "בחירת נושאים",
       "status": "machine"
@@ -5635,22 +5631,6 @@
     },
     "discover.pick.title": {
       "text": "בחרו כמה נושאים.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{name} עוקב/ת ב-{group}",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {{name} ועוד אדם אחד עוקבים ב-{group}} two {{name} ועוד שני אנשים עוקבים ב-{group}} other {{name} ועוד # אנשים עוקבים ב-{group}}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {אדם אחד עוקב ב-{group}} two {שני אנשים עוקבים ב-{group}} other {# אנשים עוקבים ב-{group}}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "קבוצה",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5683,42 +5663,6 @@
     },
     "discover.settings": {
       "text": "הגדרות הגילוי",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "לא הצלחנו לשנות. נסו שוב.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "לשתף את הערוצים שלי עם הקבוצה הזו",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "אנשים בקבוצה הזו יכולים לראות אחרי אילו ערוצים אתם עוקבים.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "קבוצות שבהן אנשים יכולים לראות אחרי אילו ערוצים אתם עוקבים.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "אתם לא משתפים את הערוצים שלכם עם אף קבוצה.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "קבוצות שיכולות לראות אחרי אילו ערוצים אתם עוקבים",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "הפסקת השיתוף",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "לא הצלחנו לכבות את השיתוף. נסו שוב.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "ערוצים שאני משתף/ת",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -9017,10 +8961,6 @@
       "text": "גרסה",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "התנתקות שומרת את ההודעות שלך במכשיר הזה. \"שכח את המכשיר הזה\" מסיר אותן מהמכשיר הזה; החשבון נשאר. \"מחק חשבון\" מוחק את החשבון לצמיתות.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "מפתחות החשבון אופסו לאחרונה. אי אפשר למחוק את החשבון עד {date}.",
       "status": "machine"
@@ -9065,24 +9005,8 @@
       "text": "שכחת המכשיר",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "שכחת המכשיר הזה",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "מסיר את נתוני החשבון שלך מהדפדפן הזה. ההודעות שלך נשארות במכשירים האחרים שלך; כדי לחזור לכאן יהיה צורך במכשיר אחר, במפתח גישה שמשחזר מפתחות, בביטוי השחזור שלך אם שמרת אותו, או בסיסמה שלך עם דרך כניסה נוספת כדי לאפס את המפתחות.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "מסיר את נתוני החשבון שלך מהמכשיר הזה. ההודעות שלך נשארות במכשירים האחרים שלך; כדי לחזור לכאן יהיה צורך במכשיר אחר, במפתח גישה שמשחזר מפתחות, בביטוי השחזור שלך אם שמרת אותו, או בסיסמה שלך עם דרך כניסה נוספת כדי לאפס את המפתחות.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "לשכוח את המכשיר הזה?",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "הנתונים שלכם, התנתקות, המכשיר הזה ומחיקת החשבון.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9091,10 +9015,6 @@
     },
     "settings.account.log_out.body": {
       "text": "ההודעות נשארות במכשיר הזה. התחברו שוב עם הסיסמה או מפתח הגישה.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "מנתק אתכם במכשיר הזה. הנתונים נשארים כאן להתחברות הבאה.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -9149,10 +9069,6 @@
       "text": "הסתרת Lakko מחסימות רשת",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "ערכת הנושא במכשיר הזה.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "תגובה מהירה",
       "status": "machine"
@@ -9181,32 +9097,8 @@
       "text": "מערכת",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "{file} הורד.",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "לא ניתן היה לייצא את הנתונים. נסו שוב.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "ייצוא הנתונים שלי",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "ההודעות, אנשי הקשר והקבוצות שלכם מוצפנים מקצה לקצה ונמצאים רק במכשירים שלכם.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "הורידו עותק של מה שהשרתים של Lakko שומרים על החשבון שלכם. ההודעות ואנשי הקשר מוצפנים מקצה לקצה ונשארים במכשירים שלכם, ולכן אינם חלק מהקובץ הזה.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "הייצוא מוכן. הקישו על „שיתוף” כדי לשמור אותו.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "שיתוף הייצוא",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9273,10 +9165,6 @@
       "text": "לא ניתן היה להוסיף את המכשיר. נסו שוב.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "הטלפונים, הטאבלטים והמחשבים המחוברים לחשבון שלכם.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "מכשיר שהוסר מאבד גישה להודעות שלכם מאותו רגע. הסרה עשויה לבקש את מפתח הגישה שלכם.",
       "status": "machine"
@@ -9287,10 +9175,6 @@
     },
     "settings.devices.new_badge": {
       "text": "חדש",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "הסרת {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9337,14 +9221,6 @@
       "text": "המכשיר הזה",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "המכשיר שבו אתם משתמשים עכשיו.",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "מכשירים",
-      "status": "machine"
-    },
     "settings.language.load_failed": {
       "text": "לא ניתן היה לטעון שפה זו. בדקו את החיבור ונסו שוב.",
       "status": "machine"
@@ -9383,10 +9259,6 @@
     },
     "settings.media.lede": {
       "text": "ניגון במכשיר הזה.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "כש-Lakko סגורה, התראות על פוסטים חדשים בערוצים עלולות להגיע באיחור.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9557,38 +9429,6 @@
       "text": "השם שלכם",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "מכשירים אחרים",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "מחזיר את הצ׳אטים שלכם במכשיר חדש",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "מחבר אתכם כששכחתם את הסיסמה",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "ביטוי השחזור, מכשיר אחר או מפתח גישה שמשחזר את מפתחות החשבון מחזירים את הצ׳אטים שלכם במכשיר חדש. שלוש מילים וקוד מאפליקציית האימות רק מחברים אתכם במכשיר שכבר יש בו מפתחות החשבון.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {מפתח גישה אחד.} two {שני מפתחות גישה.} other {# מפתחות גישה.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "לא נוסף אף אחד.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {אף אחד לא משחזר את מפתחות החשבון.} one {אחד משחזר את מפתחות החשבון.} two {שניים משחזרים את מפתחות החשבון.} other {# משחזרים את מפתחות החשבון.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "מפתח גישה מכניס אותך לחשבון, ובמקום שהוא יכול הוא גם משחזר את המפתחות שלך במכשיר חדש.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "ודאו שאף אחד אחר לא רואה את המסך שלכם.",
       "status": "machine"
@@ -9637,14 +9477,6 @@
       "text": "הסיסמה הזו לא נכונה.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "כדי לנהל את השחזור, התחברו קודם.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "שחזור",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "לחשבון הזה כבר מוגדרת אפליקציית אימות. כדי להחליף אותה, קודם התחברו שוב עם ביטוי השחזור או ממכשיר אחר.",
       "status": "machine"
@@ -9681,10 +9513,6 @@
       "text": "אפליקציית אימות",
       "status": "machine"
     },
-    "settings.recovery.totp.unavailable": {
-      "text": "הגדרת אפליקציית אימות לא זמינה כרגע.",
-      "status": "machine"
-    },
     "settings.recovery.totp.open_app": {
       "text": "פתיחה באפליקציית האימות",
       "status": "machine"
@@ -9709,20 +9537,8 @@
       "text": "אודות",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "חשבון",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "מראה",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "אזור מסוכן",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "נתונים",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9731,10 +9547,6 @@
     },
     "settings.section.media": {
       "text": "מדיה",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "רשת",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9751,34 +9563,6 @@
     },
     "settings.section.security": {
       "text": "אבטחה",
-      "status": "machine"
-    },
-    "settings.security.attention_a11y": {
-      "text": "אבטחה. מכשיר נוסף לחשבון שלך",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "צפייה, הוספה והסרה של המכשירים בחשבון הזה.",
-      "status": "machine"
-    },
-    "settings.security.devices_and_recovery": {
-      "text": "מכשירים ושחזור",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "איך אתם מתחברים, אילו מכשירים יכולים לקרוא את ההודעות שלכם ואיך חוזרים לחשבון.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "ביטוי השחזור והדרכים האחרות לחזור לחשבון שלכם.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "לכל איש קשר יש מספר בטיחות. השוו אותו פנים אל פנים או בשיחה; מספרים תואמים פירושם שאין אף אחד באמצע. תמצאו אותו בפרטי איש הקשר.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "מספרי בטיחות",
       "status": "machine"
     },
     "settings.text_size.large": {

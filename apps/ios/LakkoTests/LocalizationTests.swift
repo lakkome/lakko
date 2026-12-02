@@ -204,7 +204,7 @@ final class LocalizationTests: XCTestCase {
     func testSettingsKeysResolve() {
         let l10n = make(system: ["en-US"])
         for key in [
-            "settings.section.network", "settings.section.danger_zone",
+            "settings.section.devices", "settings.appearance.background.title",
             "settings.anti_censorship.title", "settings.account.forget_device.body_device",
             "settings.recovery.phrase.saved_here", "backup.rollback_refused.title",
             "settings.passkeys.remove.error.cancelled", "call.link.error.generic",

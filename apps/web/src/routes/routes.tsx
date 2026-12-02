@@ -45,7 +45,6 @@ import NewChannel from "./NewChannel";
 import Chat from "./Chat";
 import PendingChat from "./PendingChat";
 import DevProbe from "./DevProbe";
-import Devices from "./Devices";
 import Invite from "./Invite";
 import JoinGroup from "./JoinGroup";
 import JoinCall from "./JoinCall";
@@ -180,7 +179,8 @@ export const routes: RouteDefinition[] = [
       // mock call and the parameter is gone.
       { path: callRoutePattern, component: () => <Call /> },
       { path: paths.dev, component: DevProbe },
-      { path: paths.devices, component: Devices },
+      // The device list is the Devices section of Settings (docs/ux/settings.md).
+      { path: "/devices", component: () => <Navigate href={paths.devices} /> },
     ],
   },
 

@@ -170,6 +170,23 @@ class InviteLinkRowsTest {
         assertTrue(merged.none { it.slug == "a" && it.createdAtMs == null })
     }
 
+    /** Seen on iOS on 2026-12-02: a single-use link made in this session
+     *  stayed listed two minutes after it was used, because the session
+     *  list put back the row the register-based list had dropped. */
+    @Test
+    fun `a link the register says is used up or revoked leaves the list`() {
+        val session = listOf(row("used", createdAtMs = 10L), row("open", createdAtMs = 20L))
+        val server = listOf(row("revoked", expiryMs = 500L), row("open2", expiryMs = 600L))
+        fun sync(closed: Boolean) =
+            InviteLinkSync(linkId = ByteArray(16), editable = false, shared = true, used = closed, closed = closed)
+        val merged = mergeInviteLinkRows(
+            session,
+            server,
+            mapOf("used" to sync(true), "revoked" to sync(true), "open" to sync(false)),
+        )
+        assertEquals(listOf("open", "open2"), merged.map { it.slug })
+    }
+
     @Test
     fun `expiry and uses copy`() {
         val now = 1_000_000L

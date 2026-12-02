@@ -8,12 +8,10 @@
 //!
 //! ## Why the rule lives here and not in `lakko-channels`
 //!
-//! Three wires carry a channel name: the encrypted channel metadata record
-//! (`lakko_channels::meta`), the public directory listing
-//! (`lakko_channels::listing`), and the group envelope in which a member
-//! shares the channels they follow ([`crate::shared_channels`]). A name the
-//! channel stated must be a name the member can share, so the three must
-//! refuse exactly the same inputs. `lakko-channels` depends on this crate
+//! Two wires carry a channel name: the encrypted channel metadata record
+//! (`lakko_channels::meta`) and the public directory listing
+//! (`lakko_channels::listing`). A name the channel stated must be a name
+//! the directory can list, so the two must refuse exactly the same inputs. `lakko-channels` depends on this crate
 //! (for the username rule a listing's handle obeys); this crate cannot
 //! depend on `lakko-channels`, so the one definition sits here and
 //! `lakko_channels::meta` re-exports it under its historical names.

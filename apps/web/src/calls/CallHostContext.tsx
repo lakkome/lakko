@@ -169,6 +169,7 @@ import {
 } from "./end-for-everyone";
 import { useProfiles } from "../profile/ProfileContext";
 import { memberNameOf } from "../profile/member-label";
+import { setOwnCallAvatarName } from "./own-avatar-name";
 import { useGroupNames } from "../chat/GroupNameContext";
 import { conversationKindOf } from "../chat/conversation-kind";
 import { groupTitle } from "../chat/group-title";
@@ -527,10 +528,16 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
   const auth = useAuth();
   const chats = useChats();
   const profiles = useProfiles();
-  /** The name on the user's own tile (§4.4): the profile name, `You` when
-   *  none is set. Read at call start; a rename mid-call lands next call. */
-  const ownTileName = (): string =>
-    profiles.ownProfile().displayName?.trim() || t("call.participant.you");
+  /** The name on the user's own tile (§4.4): the profile name, `""` when
+   *  none is set (the tile then reads `You`, and its avatar takes the
+   *  username's initials, `own-avatar-name.ts`). Read at call start; a
+   *  rename mid-call lands next call. */
+  const ownTileName = (): string => profiles.ownProfile().displayName?.trim() ?? "";
+  // What the own tile's avatar draws when the tile has no name of its own.
+  createEffect(() => {
+    const s = auth.state();
+    setOwnCallAvatarName(profiles.ownProfile().displayName, s.kind === "session" ? s.account.username : "");
+  });
   /** The own profile name, `""` when none: the placeholder of the field
    *  where a name for the call is typed (section 4.1). */
   const ownProfileName = (): string => profiles.ownProfile().displayName?.trim() ?? "";
@@ -890,7 +897,8 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
 
   const localParticipant = (): Participant => ({
     id: "local",
-    displayName: t("call.participant.you"),
+    // Empty: the tile reads `You` and its avatar the own initials.
+    displayName: "",
     isLocal: true,
     // A call placed from the camera check can start muted (docs/ux/calls.md
     // section 3.2); every one of these constructors used to hardcode `true`,

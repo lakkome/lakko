@@ -158,7 +158,7 @@ final class WideLayoutTests: XCTestCase {
         XCTAssertTrue(ShellNavigation.settingsShowsProfile([], wide: true))
         XCTAssertFalse(ShellNavigation.settingsShowsProfile([], wide: false))
         XCTAssertTrue(ShellNavigation.settingsShowsProfile([.profile], wide: false))
-        XCTAssertFalse(ShellNavigation.settingsShowsProfile([.devices], wide: true))
+        XCTAssertFalse(ShellNavigation.settingsShowsProfile([.passkeys], wide: true))
         XCTAssertTrue(ShellNavigation.hidesBack(tab: .settings, index: 0, wide: true))
         XCTAssertFalse(ShellNavigation.hidesBack(tab: .settings, index: 1, wide: true))
     }
@@ -188,7 +188,7 @@ final class WideLayoutTests: XCTestCase {
         XCTAssertEqual(pending.tab, .chats)
 
         let section = ShellNavigation.openFromList(
-            .devices, from: .settings, wide: true, current: [.profile], chatsPath: [])
-        XCTAssertEqual(section, .init(tab: .settings, path: [.devices], replaces: true))
+            .passkeys, from: .settings, wide: true, current: [.profile], chatsPath: [])
+        XCTAssertEqual(section, .init(tab: .settings, path: [.passkeys], replaces: true))
     }
 }

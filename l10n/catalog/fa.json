@@ -5621,10 +5621,6 @@
       "text": "افزودن موضوع‌های تصادفی",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "هنوز پیشنهادی نیست. موضوع‌هایی انتخاب کنید یا از افراد گروه‌هایتان بخواهید کانال‌هایشان را به اشتراک بگذارند.",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "انتخاب موضوع‌ها",
       "status": "machine"
@@ -5635,22 +5631,6 @@
     },
     "discover.pick.title": {
       "text": "چند موضوع انتخاب کنید.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{name} در {group} دنبالش می‌کند",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {{name} و # نفر دیگر در {group} دنبالش می‌کنند} other {{name} و # نفر دیگر در {group} دنبالش می‌کنند}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {# نفر در {group} دنبالش می‌کند} other {# نفر در {group} دنبالش می‌کنند}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "یک گروه",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5683,42 +5663,6 @@
     },
     "discover.settings": {
       "text": "تنظیمات کشف",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "تغییر ممکن نشد. دوباره امتحان کنید.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "اشتراک کانال‌هایم با این گروه",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "افراد این گروه می‌توانند ببینند کدام کانال‌ها را دنبال می‌کنید.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "گروه‌هایی که افرادشان می‌توانند ببینند کدام کانال‌ها را دنبال می‌کنید.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "کانال‌هایتان را با هیچ گروهی به اشتراک نمی‌گذارید.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "گروه‌هایی که می‌توانند ببینند کدام کانال‌ها را دنبال می‌کنید",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "توقف اشتراک",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "خاموش کردن اشتراک ممکن نشد. دوباره امتحان کنید.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "کانال‌هایی که به اشتراک می‌گذارم",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -9017,10 +8961,6 @@
       "text": "نسخه",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "«خروج» پیام‌هایتان را روی این دستگاه نگه می‌دارد. «فراموش کردن این دستگاه» آن‌ها را از این دستگاه پاک می‌کند؛ حسابتان می‌ماند. «حذف حساب» حسابتان را برای همیشه حذف می‌کند.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "کلیدهای حساب به‌تازگی بازنشانی شده‌اند. تا {date} نمی‌توان حساب را حذف کرد.",
       "status": "machine"
@@ -9065,24 +9005,8 @@
       "text": "فراموش کردن دستگاه",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "فراموش کردن این دستگاه",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "داده‌های حساب شما را از این مرورگر حذف می‌کند. پیام‌هایتان روی دستگاه‌های دیگرتان می‌مانند؛ برای بازگشت به اینجا به دستگاهی دیگر، کلید عبوری که کلیدها را بازیابی می‌کند، عبارت بازیابی‌تان اگر آن را ذخیره کرده‌اید، یا رمز عبورتان همراه با راه دومی برای ورود برای بازنشانی کلیدها نیاز دارید.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "داده‌های حساب شما را از این دستگاه حذف می‌کند. پیام‌هایتان روی دستگاه‌های دیگرتان می‌مانند؛ برای بازگشت به اینجا به دستگاهی دیگر، کلید عبوری که کلیدها را بازیابی می‌کند، عبارت بازیابی‌تان اگر آن را ذخیره کرده‌اید، یا رمز عبورتان همراه با راه دومی برای ورود برای بازنشانی کلیدها نیاز دارید.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "این دستگاه فراموش شود؟",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "داده‌های شما، خروج، این دستگاه و حذف حساب.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9091,10 +9015,6 @@
     },
     "settings.account.log_out.body": {
       "text": "پیام‌هایتان روی این دستگاه می‌مانند. با رمز عبور یا کلید عبور دوباره وارد شوید.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "شما را در این دستگاه خارج می‌کند. داده‌هایتان برای ورود بعدی همین‌جا می‌مانند.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -9149,10 +9069,6 @@
       "text": "پنهان کردن Lakko از مسدودسازی شبکه",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "پوسته در این دستگاه.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "واکنش سریع",
       "status": "machine"
@@ -9181,32 +9097,8 @@
       "text": "سیستم",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "{file} بارگیری شد.",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "برون‌بری داده‌هایتان ممکن نشد. دوباره تلاش کنید.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "برون‌بری داده‌های من",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "پیام‌ها، مخاطبان و گروه‌های شما رمزگذاری سرتاسری دارند و فقط روی دستگاه‌های شما هستند.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "یک نسخه از آنچه سرورهای Lakko درباره حساب شما نگه می‌دارند بارگیری کنید. پیام‌ها و مخاطبان شما رمزگذاری سرتاسری دارند و روی دستگاه‌هایتان می‌مانند، بنابراین بخشی از این فایل نیستند.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "برون‌بری آماده است. برای ذخیره، روی «اشتراک‌گذاری» بزنید.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "اشتراک‌گذاری برون‌بری",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9273,10 +9165,6 @@
       "text": "افزودن دستگاه ممکن نشد. دوباره تلاش کنید.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "تلفن‌ها، تبلت‌ها و رایانه‌هایی که با حساب شما وارد شده‌اند.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "دستگاه حذف‌شده از همان لحظه دسترسی به پیام‌های شما را از دست می‌دهد. حذف دستگاه ممکن است کلید عبور شما را بخواهد.",
       "status": "machine"
@@ -9287,10 +9175,6 @@
     },
     "settings.devices.new_badge": {
       "text": "جدید",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "حذف {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9337,14 +9221,6 @@
       "text": "این دستگاه",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "دستگاهی که اکنون از آن استفاده می‌کنید.",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "دستگاه‌ها",
-      "status": "machine"
-    },
     "settings.language.load_failed": {
       "text": "این زبان بارگیری نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
       "status": "machine"
@@ -9383,10 +9259,6 @@
     },
     "settings.media.lede": {
       "text": "پخش در این دستگاه.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "وقتی Lakko بسته است، اعلان‌های پست‌های جدید کانال‌ها ممکن است دیر برسند.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9557,38 +9429,6 @@
       "text": "نام شما",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "دستگاه‌های دیگر",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "گفتگوهایتان را روی دستگاه جدید برمی‌گرداند",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "وقتی رمز عبورتان را فراموش می‌کنید شما را وارد می‌کند",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "عبارت بازیابی، دستگاه دیگر، یا کلید عبوری که کلیدهای حساب را بازیابی می‌کند، گفتگوهایتان را روی دستگاه جدید برمی‌گرداند. سه کلمه و کد برنامه احراز هویت فقط شما را در دستگاهی وارد می‌کند که از قبل کلیدهای حسابتان را دارد.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# کلید عبور.} other {# کلید عبور.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "هیچ‌کدام افزوده نشده است.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {هیچ‌کدام کلیدهای حساب را بازیابی نمی‌کند.} one {# مورد کلیدهای حساب را بازیابی می‌کند.} other {# مورد کلیدهای حساب را بازیابی می‌کنند.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "کلید عبور شما را وارد حساب می‌کند و هر جا بتواند، کلیدهایتان را هم روی دستگاه جدید بازیابی می‌کند.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "مطمئن شوید کس دیگری صفحه شما را نمی‌بیند.",
       "status": "machine"
@@ -9637,14 +9477,6 @@
       "text": "این رمز عبور درست نیست.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "برای مدیریت بازیابی ابتدا وارد شوید.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "بازیابی",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "برای این حساب از قبل یک برنامه احراز هویت راه‌اندازی شده است. برای جایگزین کردن آن، ابتدا با عبارت بازیابی یا از دستگاه دیگری دوباره وارد شوید.",
       "status": "machine"
@@ -9681,10 +9513,6 @@
       "text": "برنامه احراز هویت",
       "status": "machine"
     },
-    "settings.recovery.totp.unavailable": {
-      "text": "راه‌اندازی برنامه احراز هویت اکنون در دسترس نیست.",
-      "status": "machine"
-    },
     "settings.recovery.totp.open_app": {
       "text": "باز کردن در برنامه احراز هویت",
       "status": "machine"
@@ -9709,20 +9537,8 @@
       "text": "درباره",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "حساب",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "ظاهر",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "منطقه خطر",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "داده‌ها",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9731,10 +9547,6 @@
     },
     "settings.section.media": {
       "text": "رسانه",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "شبکه",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9751,34 +9563,6 @@
     },
     "settings.section.security": {
       "text": "امنیت",
-      "status": "machine"
-    },
-    "settings.security.attention_a11y": {
-      "text": "امنیت. یک دستگاه به حساب شما اضافه شد",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "دستگاه‌های این حساب را ببینید، اضافه یا حذف کنید.",
-      "status": "machine"
-    },
-    "settings.security.devices_and_recovery": {
-      "text": "دستگاه‌ها و بازیابی",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "چگونه وارد می‌شوید، کدام دستگاه‌ها می‌توانند پیام‌هایتان را بخوانند و چگونه دوباره وارد حساب می‌شوید.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "عبارت بازیابی شما و راه‌های دیگر بازگشت به حسابتان.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "هر مخاطب یک شماره امنیتی دارد. آن را حضوری یا در یک تماس مقایسه کنید؛ یکسان بودن شماره‌ها یعنی کسی میان شما نیست. آن را در جزئیات مخاطب پیدا می‌کنید.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "شماره‌های امنیتی",
       "status": "machine"
     },
     "settings.text_size.large": {

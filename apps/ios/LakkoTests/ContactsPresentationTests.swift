@@ -3,6 +3,7 @@
 
 import XCTest
 @testable import Lakko
+import LakkoCore
 
 /// The pure rules behind the Phase C contacts and settings screens
 /// (docs/ux/client-redesign.md sections 5.3 and 5.5): alphabetical grouping
@@ -126,6 +127,38 @@ final class ContactsPresentationTests: XCTestCase {
             blobId: Data(repeating: 1, count: 6), blobIdSlug: slug,
             url: "https://lakko.me/i/\(slug)", label: "", expiryMs: expiryMs,
             maxUses: 0, createdAtMs: createdAtMs)
+    }
+
+    /// Seen on an iPad on 2026-12-02: a single-use link made in this session
+    /// stayed listed two minutes after it was used. The register-based list
+    /// had dropped it; the session list put it back.
+    func testALinkTheRegisterSaysIsUsedUpOrRevokedLeavesTheList() {
+        let secrets = InviteLinkSecretStore(backend: InMemoryInviteLinkSecretBackend())
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let later = Int64(now.timeIntervalSince1970 * 1000) + 60_000
+        func record(ledger: UInt8, uses: UInt32, revoked: Bool = false) -> LinkRecord {
+            LinkRecord(
+                hlc: 0, linkId: Data(repeating: ledger, count: 16), linkSecret: Data(repeating: 7, count: 12),
+                kind: .contact, ledgerId: Data(repeating: ledger, count: 6),
+                revocationSeed: Data(repeating: 9, count: 32),
+                expiryMs: 0, maxUses: 0, uses: uses, revoked: revoked,
+                mintedAtMs: 1, label: "", answered: [], shared: true, editable: false,
+                targetId: Data(), inviteSeed: Data(), capability: Data())
+        }
+        let used = base64UrlEncodeNoPad(Data(repeating: 1, count: 6))
+        let revoked = base64UrlEncodeNoPad(Data(repeating: 2, count: 6))
+        let open = base64UrlEncodeNoPad(Data(repeating: 3, count: 6))
+        let rows = InviteLinkRows.merge(
+            active: [],
+            sessionGenerated: [
+                generated(slug: used, expiryMs: later, createdAtMs: 3),
+                generated(slug: revoked, expiryMs: later, createdAtMs: 2),
+                generated(slug: open, expiryMs: later, createdAtMs: 1),
+            ],
+            now: now, accountIdB64: "acct",
+            records: [record(ledger: 1, uses: 1), record(ledger: 2, uses: 0, revoked: true), record(ledger: 3, uses: 0)],
+            secrets: secrets)
+        XCTAssertEqual(rows.map(\.slug), [open])
     }
 
     func testLimitCopyFollowsTheSentinels() {

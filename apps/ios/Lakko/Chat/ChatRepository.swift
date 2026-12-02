@@ -722,29 +722,8 @@ public final class ChatRepository: ObservableObject {
         )
     )
 
-    /// ADR-0059 section 6 — the channels members share inside a group and
-    /// this device's own "Share my channels" switches. Receives from both
-    /// receive paths, sends through the locked application path, re-sends on
-    /// growth. The shareable list is fed by the signed-in shell, which owns the
-    /// channel list.
-    public private(set) lazy var sharedChannels = SharedChannelsHub(
-        ports: SharedChannelsHub.Ports(
-            accountIdB64: { [weak self] in self?.currentAccountIdB64 },
-            send: { [weak self] groupIdHex, bytes in
-                guard let self else { return }
-                try await self.publishApplicationMessage(
-                    groupIdHex: groupIdHex, plaintextBytes: bytes)
-            },
-            canSend: { [weak self] groupIdHex in
-                guard let self, self.groups[groupIdHex] != nil else { return false }
-                return !membershipEnded(self.membershipStateNow(groupIdHex: groupIdHex))
-            },
-            nowMs: { Self.nowMs() }
-        )
-    )
-
     /// This account's person key (base64), read off any live group's roster;
-    /// `nil` before a group exists. The shared-channels aggregation skips it.
+    /// `nil` before a group exists.
     public func ownPersonKeyB64() -> String? {
         for record in groups.values {
             if let own = AuthorIdentity.own(group: record.group) { return own }
@@ -1321,8 +1300,6 @@ public final class ChatRepository: ObservableObject {
         groupHandlePublisher.reset()
         // ADR-0052 — and for a scheduled shared-pin re-send.
         pinPublisher.reset()
-        // ADR-0059 — and the shared-channels row + its growth re-sends.
-        sharedChannels.reset()
         // The commit chain (``GroupMlsLock``) is deliberately NOT cleared. Dropping a tail does not
         // stop the section behind it — it only makes the next caller start
         // BESIDE that section, which is the race the chain exists to close.
@@ -3054,8 +3031,6 @@ public final class ChatRepository: ObservableObject {
         Task { @MainActor [weak self] in await self?.publishKnockKeyIfOwed(groupIdHex: groupIdHex) }
         // ADR-0052 decision 3 — nor the epochs the shared pins were sent in.
         pinPublisher.noteGrowth(groupIdHex: groupIdHex)
-        // ADR-0059 section 6 — nor the channels this device shares there.
-        sharedChannels.noteGrowth(groupIdHex: groupIdHex)
     }
 
     /// ADR-0091 phase 2 section 7 — a device that came back missed the epochs
@@ -3083,7 +3058,6 @@ public final class ChatRepository: ObservableObject {
         }
         Task { @MainActor [weak self] in await self?.publishKnockKeyIfOwed(groupIdHex: groupIdHex) }
         pinPublisher.noteGrowth(groupIdHex: groupIdHex)
-        sharedChannels.noteGrowth(groupIdHex: groupIdHex)
         // The routing secret only from an owner or an admin: a plain member
         // (the other person of a one-to-one, a route-1 sibling) does not.
         if includeRoutingSecret,
@@ -3513,8 +3487,6 @@ public final class ChatRepository: ObservableObject {
         wipeReentry(accountIdB64: accountIdB64, groupIdHex: groupIdHex)
         unseenReactionsStore.removeGroup(accountIdB64: accountIdB64, groupIdHex: groupIdHex)
         unseenReactionsRevision &+= 1
-        // ADR-0059 section 6 — the lists members shared there and the switch.
-        sharedChannels.forgetGroup(groupIdHex: groupIdHex)
         if groupCalls.removeValue(forKey: groupIdHex) != nil {
             groupCallStore.save(accountIdB64: accountIdB64, records: groupCalls)
         }
@@ -6209,12 +6181,6 @@ public final class ChatRepository: ObservableObject {
                 self?.receiveScopedDiscovery(
                     groupIdHex: groupIdHex, envelope: envelope, senderKey: senderKey)
             },
-            // ADR-0059 section 6 — filed per member under the hub's own chain.
-            // Fire-and-forget (it only spawns a `Task`), so that chain is never
-            // awaited while the commit chain is held.
-            sharedChannelsSink: { [weak self] list, senderKey in
-                self?.sharedChannels.receive(groupIdHex: groupIdHex, list: list, senderKey: senderKey)
-            },
             // ADR-0073 R.6 — a successor claim: judged synchronously against
             // the live group (the sender and the admin set are those of the
             // roster right after the apply) and this device's own accepted
@@ -8010,10 +7976,6 @@ public final class ChatRepository: ObservableObject {
                         scopedDiscoverySink: { [weak self] envelope, senderKey in
                             self?.receiveScopedDiscovery(
                                 groupIdHex: groupIdHex, envelope: envelope, senderKey: senderKey)
-                        },
-                        sharedChannelsSink: { [weak self] list, senderKey in
-                            self?.sharedChannels.receive(
-                                groupIdHex: groupIdHex, list: list, senderKey: senderKey)
                         },
                         groupClosedSink: { [weak self] messageId, successorGroupId, senderLeaf in
                             self?.receiveGroupClosed(
@@ -11936,7 +11898,6 @@ final class GroupRecord {
         pinSink: ((FfiPinOp, UInt32?) -> Void)? = nil,
         registrarSeedSink: ((Data, UInt32?) -> Void)? = nil,
         scopedDiscoverySink: ((ScopedDiscoveryEnvelope, MemberIdentity?) -> Void)? = nil,
-        sharedChannelsSink: ((FfiSharedChannels, MemberIdentity?) -> Void)? = nil,
         groupClosedSink: ((Int64, Data?, UInt32?) -> Void)? = nil,
         groupSettingSink: ((GroupSettingEnvelope, UInt32?) -> Void)? = nil,
         reactionToOwnSink: ((Int64) -> Void)? = nil,
@@ -12177,14 +12138,6 @@ final class GroupRecord {
                 // from a client ahead of this one). Dropped: no bubble, no
                 // chat-list preview, no unread count.
                 continue
-            case .sharedChannels(_, let list, let senderKey, _):
-                // ADR-0059 section 6 — a member's shared channel list. Not a
-                // timeline row: routed out with the ACCOUNT key resolved at
-                // receipt (C-68), the only key it may be filed under. A list
-                // that failed its bounds, or has no attributable sender, is
-                // dropped here.
-                guard let list, let senderKey else { continue }
-                sharedChannelsSink?(list, senderKey)
             }
         }
     }

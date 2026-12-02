@@ -79,6 +79,11 @@ struct DiscoverPrefs: Equatable {
         return (try? encoder.encode(wire)) ?? Data()
     }
 
+    /// A 32-char lowercase hex channel id.
+    static func isHexId(_ s: String) -> Bool {
+        s.utf8.count == 32 && s.utf8.allSatisfy { (0x30...0x39).contains($0) || (0x61...0x66).contains($0) }
+    }
+
     /// Lenient per field: a malformed field falls back to its default alone.
     static func decode(_ data: Data) -> DiscoverPrefs {
         guard let w = try? JSONDecoder().decode(Wire.self, from: data), w.version == version else {
@@ -88,7 +93,7 @@ struct DiscoverPrefs: Equatable {
         p.topics = dedup((w.topics ?? []).filter(isTopic))
         p.language = w.language.flatMap { isLanguage($0) ? $0 : nil }
         p.mixRandom = w.mixRandom ?? true
-        p.notInterested = Array((w.notInterested ?? []).filter(SharedChannels.isHexId).suffix(maxNotInterested))
+        p.notInterested = Array((w.notInterested ?? []).filter(DiscoverPrefs.isHexId).suffix(maxNotInterested))
         p.hiddenTopics = dedup((w.hiddenTopics ?? []).filter(isTopic))
         if let d = w.decoys, d.order.allSatisfy(isTopic), d.month.count == 7 { p.decoys = d }
         p.lastRefreshMs = w.lastRefreshMs
@@ -98,7 +103,7 @@ struct DiscoverPrefs: Equatable {
             guard parts.count == 2, let t = Int(parts[0]), isTopic(t), isLanguage(String(parts[1])) else { continue }
             p.buckets[k] = CachedBucket(
                 fetchedAtMs: v.fetchedAtMs,
-                items: Array(v.items.filter { SharedChannels.isHexId($0.channelId) }.prefix(100)))
+                items: Array(v.items.filter { DiscoverPrefs.isHexId($0.channelId) }.prefix(100)))
         }
         p.introDismissed = w.introDismissed ?? false
         return p
@@ -228,21 +233,10 @@ struct DecodedListing: Equatable {
     let language: String
 }
 
-/// People in one group who follow a channel.
-struct GroupFollowers: Equatable {
-    let groupIdHex: String
-    let groupTitle: String
-    /// Distinct members of that group sharing it.
-    let count: Int
-    /// Display names of those among them who are the person's contacts.
-    let contactNames: [String]
-}
-
 /// Where a card came from.
 enum CardSource: Equatable {
     case bucket
     case search
-    case group
 }
 
 /// One suggestion.
@@ -252,7 +246,7 @@ struct DirectoryCard: Equatable, Identifiable {
     /// The claimed handle. Never shown as a link until verified.
     let handle: String
     let name: String
-    /// `nil` until loaded (a group-shared card fetches it when opened).
+    /// `nil` until loaded.
     let description: String?
     let topic: Int?
     let language: String?
@@ -261,7 +255,6 @@ struct DirectoryCard: Equatable, Identifiable {
     let source: CardSource
     /// Position in the server's list (bucket or search), 0 = first.
     let serverRank: Int
-    let followers: GroupFollowers?
     /// ADR-0099 — the signed listing as shown, for a report's evidence.
     var listingWire: Data? = nil
 
@@ -325,7 +318,6 @@ enum DiscoverCards {
                 band: subscriberBands.contains(item.subscribers) ? item.subscribers : nil,
                 source: source,
                 serverRank: i,
-                followers: nil,
                 listingWire: Data(base64UrlNoPadListing: item.listingB64)))
         }
         return out
@@ -345,7 +337,6 @@ enum DiscoverCards {
         var score = 0
         if let t = card.topic, ctx.pickedTopics.contains(t) { score += 100 }
         if let l = card.language, l == ctx.language { score += 50 }
-        if let f = card.followers { score += 40 * min(f.count, 5) }
         if let band = card.band, let idx = subscriberBands.firstIndex(of: band) { score += 10 * idx }
         score += max(0, 100 - card.serverRank)
         return score
@@ -364,14 +355,12 @@ enum DiscoverCards {
                 continue
             }
             let base = held.description != nil ? held : c
-            let followers = held.followers ?? c.followers
             merged[c.channelIdHex] = DirectoryCard(
                 channelIdHex: base.channelIdHex, handle: base.handle, name: base.name,
                 description: base.description, topic: base.topic, language: base.language,
                 band: base.band,
-                source: followers != nil ? .group : base.source,
+                source: base.source,
                 serverRank: min(held.serverRank, c.serverRank),
-                followers: followers,
                 listingWire: base.listingWire ?? held.listingWire ?? c.listingWire)
         }
         return order.compactMap { merged[$0] }
@@ -406,23 +395,6 @@ enum DiscoverCards {
 
     /// The reason line under a card (UX spec section 6). Names only contacts.
     static func reasonLine(_ card: DirectoryCard, topicName: (Int) -> String) -> String {
-        if let f = card.followers {
-            if let named = f.contactNames.first {
-                let others = f.count - 1
-                if others <= 0 {
-                    return Localization.text(
-                        "discover.reason.followed_by", texts: ["name": named, "group": f.groupTitle])
-                }
-                return Localization.text(
-                    "discover.reason.followed_by_others",
-                    texts: ["name": named, "group": f.groupTitle],
-                    counts: ["count": UInt64(others)])
-            }
-            return Localization.text(
-                "discover.reason.followed_count",
-                texts: ["group": f.groupTitle],
-                counts: ["count": UInt64(max(0, f.count))])
-        }
         if card.source == .search { return Localization.text("discover.reason.search") }
         let topic = card.topic.map(topicName) ?? Localization.text("discover.topic.other")
         return Localization.text("discover.reason.popular", texts: ["topic": topic])

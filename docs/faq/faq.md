@@ -75,8 +75,8 @@ request, and you decide whether to accept it.
 
 ### Can I use Lakko on several devices?
 
-Yes. Add a device from Settings > Security > Devices on a device that is already signed in, by
-scanning a code or typing a six-digit code. Each device has its own keys, and you can
+Yes. Add a device from Settings > Devices on a device that is already signed in,
+by scanning a code or typing a six-digit code. Each device has its own keys, and you can
 remove a device at any time. An account can have up to eight devices.
 
 ### What is the recovery phrase?
@@ -144,8 +144,8 @@ The [Privacy Policy](https://lakko.me/privacy) lists what is kept.
 
 ### I lost my phone. What do I do?
 
-If you have another signed-in device, remove the lost one in Settings > Security > Devices. If you
-have none, sign in on a new device and restore your account with your recovery phrase or
+If you have another signed-in device, remove the lost one in Settings > Devices.
+If you have none, sign in on a new device and restore your account with your recovery phrase or
 a passkey that holds your keys.
 
 ### I forgot my password. What do I do?
@@ -166,7 +166,7 @@ See [security.txt](https://lakko.me/.well-known/security.txt).
 
 ### Lakko is blocked where I live. What can I do?
 
-In the iPhone, Android and desktop apps, turn on Settings > Network > Anti-censorship.
+In the iPhone, Android and desktop apps, turn on Settings > Security > Anti-censorship.
 Lakko then connects in a way that is harder for a network to detect and block. Your
 messages stay end-to-end encrypted either way. The web version in a browser cannot do
 this.
@@ -181,4 +181,4 @@ you choose to include.
 
 ### How do I delete my account?
 
-Settings > Danger zone > Delete account. Your account is deleted from Lakko's servers.
+Settings > Profile > Delete account. Your account is deleted from Lakko's servers.

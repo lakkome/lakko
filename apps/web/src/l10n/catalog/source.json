@@ -6496,7 +6496,7 @@
       "comment": "Discover settings switch: fetch a few random topics with the picked ones."
     },
     "discover.nothing_yet": {
-      "text": "No suggestions yet. Pick topics, or ask people in your groups to share their channels.",
+      "text": "No suggestions yet. Pick topics to see channels.",
       "comment": "Empty Discover."
     },
     "discover.pick.a11y": {
@@ -6511,22 +6511,6 @@
     "discover.pick.title": {
       "text": "Pick a few topics.",
       "comment": "Heading of the card that asks which channel topics to suggest."
-    },
-    "discover.reason.followed_by": {
-      "text": "Followed by {name} in {group}",
-      "comment": "Reason line on a suggested-channel card; {name} is a contact, {group} a group name."
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {Followed by {name} and # other in {group}} other {Followed by {name} and # others in {group}}}",
-      "comment": "Reason line on a suggested-channel card; {name} is a contact, {count} how many more people, {group} a group name."
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {Followed by # person in {group}} other {Followed by # people in {group}}}",
-      "comment": "Reason line on a suggested-channel card when no follower is a contact; {group} is a group name."
-    },
-    "discover.reason.group_fallback": {
-      "text": "a group",
-      "comment": "Stands in for {group} in the reason line when the group has no name on this device."
     },
     "discover.reason.popular": {
       "text": "Popular in {topic}",
@@ -6559,44 +6543,6 @@
     "discover.settings": {
       "text": "Discover settings",
       "comment": "Disclosure in Discover that holds Edit topics and the random-topics switch."
-    },
-    "discover.share.error": {
-      "text": "Couldn't change this. Try again.",
-      "comment": "Turning 'Share my channels with this group' on or off failed."
-    },
-    "discover.share.label": {
-      "text": "Share my channels with this group",
-      "comment": "Switch in group info that shares the reader's listed channels with the group."
-    },
-    "discover.share.line": {
-      "text": "People in this group can see which channels you follow.",
-      "comment": "Line under the 'Share my channels with this group' switch.",
-      "security_critical": true
-    },
-    "discover.shared.desc": {
-      "text": "Groups where people can see which channels you follow.",
-      "comment": "Text at the top of the 'Channels I share' screen.",
-      "security_critical": true
-    },
-    "discover.shared.empty": {
-      "text": "You don't share your channels with any group.",
-      "comment": "Empty 'Channels I share' screen."
-    },
-    "discover.shared.settings_sub": {
-      "text": "Groups that can see which channels you follow",
-      "comment": "Second line of the 'Channels I share' row in Settings."
-    },
-    "discover.shared.stop": {
-      "text": "Stop sharing",
-      "comment": "Button beside a group on the 'Channels I share' screen."
-    },
-    "discover.shared.stop_failed": {
-      "text": "Couldn't turn sharing off. Try again.",
-      "comment": "Stopping sharing with a group failed."
-    },
-    "discover.shared.title": {
-      "text": "Channels I share",
-      "comment": "Settings row, and the screen it opens: the groups the reader shares their channels with."
     },
     "discover.topic.art_design": {
       "text": "Art and Design",
@@ -10631,11 +10577,6 @@
       "text": "Version",
       "comment": "Row title: the app version."
     },
-    "settings.account.danger_zone.footer": {
-      "text": "Log out keeps your messages on this device. Forget this device removes them from this device; your account stays. Delete account deletes your account for good.",
-      "comment": "Note under the Log out / Forget this device / Delete account rows in Settings. The three action names are the row labels, keep them recognisable. Plain outcomes only.",
-      "security_critical": true
-    },
     "settings.account.delete.blocked": {
       "text": "The account keys were reset recently. The account cannot be deleted until {date}.",
       "comment": "Shown instead of deleting the account while the account can still be taken back after a key reset. {date} is a formatted date.",
@@ -10689,29 +10630,10 @@
       "comment": "Row button and destructive button of the confirmation dialog.",
       "security_critical": true
     },
-    "settings.account.forget_device.label": {
-      "text": "Forget this device",
-      "comment": "Row title in Settings > Account.",
-      "security_critical": true
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Removes your account data from this browser. Your messages stay on your other devices; to come back here you will need another device, a passkey that restores keys, your recovery phrase if you saved one, or your password with a second way in to reset the keys.",
-      "comment": "What forgetting this device removes and how to come back.",
-      "security_critical": true
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Removes your account data from this device. Your messages stay on your other devices; to come back here you will need another device, a passkey that restores keys, your recovery phrase if you saved one, or your password with a second way in to reset the keys.",
-      "comment": "Desktop app: what forgetting this device removes and how to come back.",
-      "security_critical": true
-    },
     "settings.account.forget_device.title": {
       "text": "Forget this device?",
       "comment": "Confirmation dialog title.",
       "security_critical": true
-    },
-    "settings.account.lede": {
-      "text": "Your data, signing out, this device, and deleting your account.",
-      "comment": "Line under the Account title in Settings."
     },
     "settings.account.log_out": {
       "text": "Log out",
@@ -10720,11 +10642,6 @@
     "settings.account.log_out.body": {
       "text": "Your messages stay on this device. Log back in with your password or passkey.",
       "comment": "Body of the Log out confirmation.",
-      "security_critical": true
-    },
-    "settings.account.log_out.sub": {
-      "text": "Signs you out on this device. Your data stays here for the next login.",
-      "comment": "What logging out does and keeps.",
       "security_critical": true
     },
     "settings.account.log_out.title": {
@@ -10781,7 +10698,7 @@
       "comment": "Label of the anti-censorship switch."
     },
     "settings.appearance.lede": {
-      "text": "The theme on this device.",
+      "text": "The theme and chat background on this device.",
       "comment": "Line under the Appearance title in Settings."
     },
     "settings.appearance.quick_reaction": {
@@ -10812,33 +10729,9 @@
       "text": "System",
       "comment": "Theme option: follow the device's light or dark setting."
     },
-    "settings.data.downloaded": {
-      "text": "Downloaded {file}.",
-      "comment": "Confirmation after the export; {file} is the file name, keep it as is."
-    },
-    "settings.data.error.generic": {
-      "text": "Could not export your data. Try again.",
-      "comment": "The export failed."
-    },
     "settings.data.export": {
       "text": "Export my data",
       "comment": "Button that downloads the account export."
-    },
-    "settings.data.export_note": {
-      "text": "Your messages, contacts, and groups are end-to-end encrypted and live only on your devices.",
-      "comment": "A note written inside the exported file."
-    },
-    "settings.data.lede": {
-      "text": "Download a copy of what Lakko's servers hold about your account. Your messages and contacts are end-to-end encrypted and stay on your devices, so they are not part of this file.",
-      "comment": "Explains what the export contains and why messages are not in it."
-    },
-    "settings.data.ready": {
-      "text": "Export ready. Tap Share to save it.",
-      "comment": "Shown after the data export file was prepared; a Share button appears below."
-    },
-    "settings.data.share": {
-      "text": "Share export",
-      "comment": "Button that opens the share sheet for the prepared data export file."
     },
     "settings.data.title": {
       "text": "Your data",
@@ -10907,11 +10800,6 @@
       "text": "Could not add the device. Try again.",
       "comment": "Adding a scanned device failed."
     },
-    "settings.devices.lede": {
-      "text": "The phones, tablets and computers signed in to your account.",
-      "comment": "Line under the Devices title.",
-      "security_critical": true
-    },
     "settings.devices.list.lede": {
       "text": "A removed device loses access to your messages from that moment on. Removing one may ask for your passkey.",
       "comment": "What removing a device does.",
@@ -10933,11 +10821,6 @@
     "settings.devices.remove.confirm": {
       "text": "Remove",
       "comment": "The remove-device sheet in Settings > Devices (UX identity-recovery 18.1)."
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "Remove {device}",
-      "comment": "Destructive button of the device removal confirmation; {device} is the row label (This device / Device 2).",
-      "security_critical": true
     },
     "settings.devices.remove.reason_stolen": {
       "text": "It was lost or stolen",
@@ -10991,14 +10874,6 @@
       "text": "This device",
       "comment": "Row label of the device the person is using."
     },
-    "settings.devices.this_device.sub": {
-      "text": "The device you are using now.",
-      "comment": "Subtitle of the This device row."
-    },
-    "settings.devices.title": {
-      "text": "Devices",
-      "comment": "Title of the devices row and of the Devices page."
-    },
     "settings.language.load_failed": {
       "text": "Couldn't load this language. Check your connection and try again.",
       "comment": "Web only: the language file failed to download; the interface stays in the old language."
@@ -11038,10 +10913,6 @@
     "settings.media.lede": {
       "text": "Playback on this device.",
       "comment": "Line under the Media title in Settings."
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "While Lakko is closed, notifications about new channel posts can come late.",
-      "comment": "Small line in Settings > Notifications, under the notification switches: a notification about a channel post can come late while the app is closed."
     },
     "settings.notifications.off.body": {
       "text": "Notifications are off, so Lakko can only ring while it is open. Turn them on so calls and messages reach you when it is not.",
@@ -11281,42 +11152,6 @@
       "text": "Your name",
       "comment": "Label of the display-name field in Settings > Profile."
     },
-    "settings.recovery.devices.title": {
-      "text": "Other devices",
-      "comment": "Row on the Recovery page that leads to the list of the account's devices."
-    },
-    "settings.recovery.group.keys": {
-      "text": "Brings back your chats on a new device",
-      "comment": "Card heading on the Recovery page over the recovery phrase, passkeys and other devices.",
-      "security_critical": true
-    },
-    "settings.recovery.group.signin": {
-      "text": "Logs you in when you forget your password",
-      "comment": "Card heading on the Recovery page over the three-words row; the authenticator app card follows.",
-      "security_critical": true
-    },
-    "settings.recovery.lede": {
-      "text": "Your recovery phrase, another device or a passkey that restores keys bring your chats back on a new device. Three words and an authenticator code only log you in on a device that already has your keys.",
-      "comment": "Android: line under the Recovery title. What brings chats back on a new device (recovery phrase, another device, a passkey with restoring keys turned on) and what only logs in on a device that already has the keys (three words, authenticator code).",
-      "security_critical": true
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# passkey.} other {# passkeys.}}",
-      "comment": "Recovery page, passkeys row: how many passkeys the account has. Followed by settings.recovery.passkeys.restoring."
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "None added.",
-      "comment": "Recovery page, passkeys row: the account has no passkey."
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {None restores keys.} one {# restores keys.} other {# restore keys.}}",
-      "comment": "Recovery page, passkeys row, after the number of passkeys: how many of them can restore the account's keys on a new device.",
-      "security_critical": true
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "A passkey signs you in, and where it can it also restores your keys on a new device.",
-      "comment": "Recovery page, passkeys row, while the number of passkeys is not known. Every passkey restores keys where the passkey can; there is nothing to turn on."
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Make sure nobody else can see your screen.",
       "comment": "Line above 'Show recovery phrase' for an account that has no password to ask for."
@@ -11371,14 +11206,6 @@
       "text": "That password is not right.",
       "comment": "The password typed to show the recovery phrase was wrong."
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Sign in first to manage recovery.",
-      "comment": "Recovery page opened without a ready session."
-    },
-    "settings.recovery.title": {
-      "text": "Recovery",
-      "comment": "Title of the Recovery row in Security and of the Recovery page (authenticator)."
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "An authenticator is already set up for this account. To replace it, sign in again with your recovery phrase or from another device first.",
       "comment": "The account already has an authenticator; the server refuses a silent swap."
@@ -11417,10 +11244,6 @@
       "text": "Authenticator app",
       "comment": "Card heading for the authenticator-app recovery factor."
     },
-    "settings.recovery.totp.unavailable": {
-      "text": "Authenticator setup is not available right now.",
-      "comment": "The server has authenticator recovery switched off."
-    },
     "settings.recovery.totp.open_app": {
       "text": "Open in authenticator app",
       "comment": "Button on the authenticator setup screen, phones only: hands the setup link to the authenticator app installed on the phone."
@@ -11448,21 +11271,9 @@
       "text": "About",
       "comment": "Settings section: version, licences, privacy."
     },
-    "settings.section.account": {
-      "text": "Account",
-      "comment": "Settings section: sign out, forget this device, delete account."
-    },
     "settings.section.appearance": {
       "text": "Appearance",
       "comment": "Settings section: theme and text size."
-    },
-    "settings.section.danger_zone": {
-      "text": "Danger zone",
-      "comment": "Settings section heading above Log out, Forget this device and Delete account."
-    },
-    "settings.section.data": {
-      "text": "Data",
-      "comment": "Settings section: backup and storage."
     },
     "settings.section.folders": {
       "text": "Chat folders",
@@ -11471,10 +11282,6 @@
     "settings.section.media": {
       "text": "Media",
       "comment": "Settings section: camera, microphone and media options."
-    },
-    "settings.section.network": {
-      "text": "Network",
-      "comment": "Settings section heading above the anti-censorship row."
     },
     "settings.section.notifications": {
       "text": "Notifications",
@@ -11492,36 +11299,9 @@
       "text": "Security",
       "comment": "Settings section: passkeys, devices, recovery."
     },
-    "settings.security.attention_a11y": {
-      "text": "Security. A device was added to your account",
-      "comment": "Accessible name of the Security entry in the Settings section list while it carries the exclamation-mark badge: a new device joined the person's own account and the person has not looked at it yet in Settings > Devices (which is inside Security).",
-      "security_critical": true
-    },
-    "settings.security.devices.sub": {
-      "text": "See, add and remove the devices on this account.",
-      "comment": "Subtitle of the Devices row in Settings > Security."
-    },
-    "settings.security.devices_and_recovery": {
-      "text": "Devices and recovery",
-      "comment": "Card heading in Settings > Security."
-    },
     "settings.security.lede": {
-      "text": "How you sign in, which devices can read your messages, and how you get back in.",
+      "text": "How you sign in and how you get back in.",
       "comment": "Line under the Security title in Settings."
-    },
-    "settings.security.recovery.sub": {
-      "text": "Your recovery phrase and the other ways back into your account.",
-      "comment": "Subtitle of the Recovery row in Settings > Security."
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "Each contact has a safety number. Compare it in person or on a call; matching numbers mean nobody is in between. Find it in the contact's details.",
-      "comment": "Explains what a safety number is and how to compare it.",
-      "security_critical": true
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "Safety numbers",
-      "comment": "Row title in Settings > Security explaining safety numbers.",
-      "security_critical": true
     },
     "settings.text_size.large": {
       "text": "Large",
@@ -12288,6 +12068,194 @@
     "settings.passkeys.desktop": {
       "text": "Passkeys don't work in the Lakko app on this computer. Add, use or remove them in Lakko on your phone or on the Lakko website.",
       "comment": "Desktop app only, where the app on this computer cannot make or use passkeys (Linux, or a Mac build without passkey support): Settings > Passkeys, above the list of the account's passkeys, which are shown but cannot be changed here."
+    },
+    "settings.section.devices": {
+      "text": "Devices",
+      "comment": "Settings section: the account's devices and Forget this device."
+    },
+    "settings.devices.section_lede": {
+      "text": "The devices that can read your messages.",
+      "comment": "Line under the Devices section title in Settings."
+    },
+    "settings.data.row_sub": {
+      "text": "Make a file with your profile, contacts, chats and settings from this device.",
+      "comment": "Line under 'Export my data' in Settings > Privacy."
+    },
+    "settings.back_to_section": {
+      "text": "Back to {section}",
+      "comment": "Accessibility label of the back control above a page opened from a Settings section. {section} is the section name, e.g. Language."
+    },
+    "export.title": {
+      "text": "Export my data",
+      "comment": "Title of the data export page."
+    },
+    "export.lede": {
+      "text": "The file is made on this device from what this device holds. Lakko's servers cannot read your messages, so they are not part of the server's copy.",
+      "comment": "Line under the export page title."
+    },
+    "export.part.profile": {
+      "text": "Profile",
+      "comment": "Export choice row."
+    },
+    "export.part.profile.sub": {
+      "text": "Your name, username and photo.",
+      "comment": "Line under the Profile export choice."
+    },
+    "export.part.contacts": {
+      "text": "Contacts",
+      "comment": "Export choice row."
+    },
+    "export.part.contacts.sub": {
+      "text": "The people in your contacts, with the names you gave them.",
+      "comment": "Line under the Contacts export choice."
+    },
+    "export.part.chats": {
+      "text": "Chats",
+      "comment": "Export choice row."
+    },
+    "export.part.chats.sub": {
+      "text": "Messages in your chats, groups and channels on this device.",
+      "comment": "Line under the Chats export choice."
+    },
+    "export.part.media": {
+      "text": "Photos, videos and files",
+      "comment": "Export choice row."
+    },
+    "export.part.media.sub": {
+      "text": "Attachments of those messages. Can be large.",
+      "comment": "Line under the media export choice."
+    },
+    "export.part.settings": {
+      "text": "Settings",
+      "comment": "Export choice row."
+    },
+    "export.part.settings.sub": {
+      "text": "Folders, pins, blocked people and who can find you.",
+      "comment": "Line under the Settings export choice."
+    },
+    "export.always_server": {
+      "text": "Account details held by Lakko's server (when the account was made, passkeys, authenticator) are always in the file.",
+      "comment": "Note under the export choices."
+    },
+    "export.size_about": {
+      "text": "About {size}",
+      "comment": "Estimated size of one export choice; {size} is a formatted size like 12 MB."
+    },
+    "export.button": {
+      "text": "Export",
+      "comment": "Primary button of the export page when no size is known yet."
+    },
+    "export.button_total": {
+      "text": "Export · about {size}",
+      "comment": "Primary button of the export page with the estimated total; {size} is a formatted size."
+    },
+    "export.progress.preparing": {
+      "text": "Preparing…",
+      "comment": "Export progress before the first part."
+    },
+    "export.progress.chats": {
+      "text": "Chats {done} of {total}",
+      "comment": "Export progress while writing conversations."
+    },
+    "export.progress.files": {
+      "text": "Files {done} of {total}",
+      "comment": "Export progress while writing attachments."
+    },
+    "export.leave.title": {
+      "text": "Stop the export?",
+      "comment": "Dialog when leaving the export page while it runs."
+    },
+    "export.leave.stop": {
+      "text": "Stop",
+      "comment": "Dialog button: stop the export."
+    },
+    "export.leave.keep": {
+      "text": "Keep exporting",
+      "comment": "Dialog button: stay and continue the export."
+    },
+    "export.done.title": {
+      "text": "Your file is ready.",
+      "comment": "Export finished."
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "comment": "Name and size of the exported file."
+    },
+    "export.error.title": {
+      "text": "Couldn't finish the export.",
+      "comment": "Export failed."
+    },
+    "export.error.body": {
+      "text": "Check that there is space and try again.",
+      "comment": "What to do after a failed export."
+    },
+    "export.error.browser_too_large": {
+      "text": "This browser can't make a file this large. Untick Photos, videos and files, or use the Lakko app or another browser.",
+      "comment": "Export error in a browser that can neither save a file as it is written nor stream a download, when media is ticked."
+    },
+    "settings.devices.forget": {
+      "text": "Forget",
+      "comment": "Danger button on the This device row in Settings > Devices; opens the Forget this device confirmation."
+    },
+    "settings.appearance.preview.author": {
+      "text": "Anna",
+      "comment": "Name of the other person in the chat preview of Settings > Appearance. A common first name in the language."
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "Good morning! Coffee at ten?",
+      "comment": "Incoming message in the chat preview of Settings > Appearance."
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "Yes, see you there!",
+      "comment": "Outgoing message in the chat preview of Settings > Appearance."
+    },
+    "settings.appearance.background.title": {
+      "text": "Chat background",
+      "comment": "Card title in Settings > Appearance."
+    },
+    "settings.appearance.background.none": {
+      "text": "None",
+      "comment": "Chat background choice: the theme's plain colour."
+    },
+    "settings.appearance.background.dots": {
+      "text": "Dots",
+      "comment": "Built-in chat background name."
+    },
+    "settings.appearance.background.waves": {
+      "text": "Waves",
+      "comment": "Built-in chat background name."
+    },
+    "settings.appearance.background.grid": {
+      "text": "Grid",
+      "comment": "Built-in chat background name."
+    },
+    "settings.appearance.background.dawn": {
+      "text": "Dawn",
+      "comment": "Built-in chat background name (a soft gradient)."
+    },
+    "settings.appearance.background.dusk": {
+      "text": "Dusk",
+      "comment": "Built-in chat background name (a soft gradient)."
+    },
+    "settings.appearance.background.sea": {
+      "text": "Sea",
+      "comment": "Built-in chat background name (a soft gradient)."
+    },
+    "settings.appearance.background.photo": {
+      "text": "Your photo",
+      "comment": "Chat background choice: a photo the person picked."
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "Choose a photo",
+      "comment": "Button that opens the photo picker for the chat background."
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "Remove photo",
+      "comment": "Button that removes the chosen background photo."
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "Couldn't use this photo. Try another one.",
+      "comment": "The picked photo could not be read or saved."
     }
   }
 }

@@ -72,7 +72,6 @@ import { GroupClosedProvider } from "./chat/GroupClosedContext";
 import { GroupNameProvider } from "./chat/GroupNameContext";
 import { JournalOwnershipProvider } from "./ds/JournalOwnershipContext";
 import { PinProvider } from "./chat/PinContext";
-import { SharedChannelsProvider } from "./discover/SharedChannelsContext";
 import { ReadWatermarkProvider } from "./chat/ReadWatermarkContext";
 import { CallLogProvider } from "./calls/CallLogContext";
 import { MembershipEndProvider } from "./chat/MembershipEndContext";
@@ -182,11 +181,6 @@ const RootLayout: Component<RouteSectionProps> = (props) => (
  *     store of shared and personal pins, the role-gated receive and the
  *     growth re-send. Beside the group-name provider, for the same reasons.
  *
- *   <SharedChannelsProvider> — ADR-0059 section 6: the channels members
- *     share inside a group, the per-group "Share my channels" switch and its
- *     send, receive and growth re-send. Beside the pin provider, for the
- *     same reasons (both receive paths feed it).
- *
  *   <MailboxProvider> — the identity-mailbox receive loop (contact
  *     requests, acks, Welcomes) for the whole signed-in session, and
  *     the pending-request list the Contacts route renders. Inside
@@ -227,7 +221,6 @@ const App: Component = () => (
         <GroupNameProvider>
         <GroupClosedProvider>
         <PinProvider>
-        <SharedChannelsProvider>
         <ReadWatermarkProvider>
         <CallLogProvider>
         {/* ADR-0082 — on-device translation and transcription: one
@@ -369,7 +362,6 @@ const App: Component = () => (
         </TranslationProvider>
         </CallLogProvider>
         </ReadWatermarkProvider>
-        </SharedChannelsProvider>
         </PinProvider>
         </GroupClosedProvider>
         </GroupNameProvider>

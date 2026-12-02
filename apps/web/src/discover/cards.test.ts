@@ -77,25 +77,12 @@ describe("ranking on the device", () => {
     expect(rankCards(base, ctx({ hiddenTopics: new Set([5]) })).map((c) => c.channelIdHex)).toEqual([ID_A]);
   });
 
-  it("merges a channel seen twice, keeping the group followers", () => {
-    const group: DirectoryCard = {
-      channelIdHex: ID_B,
-      handle: "beta",
-      name: "Beta",
-      description: null,
-      topic: null,
-      language: null,
-      band: null,
-      source: "group",
-      serverRank: 1000,
-      followers: { groupIdB64: "g", groupTitle: "Book club", count: 2, contactNames: [] },
-    };
-    const out = rankCards([...base, group], ctx());
+  it("merges a channel seen twice into one card with the best server rank", () => {
+    const again: DirectoryCard = { ...base[1]!, source: "search", serverRank: 0 };
+    const out = rankCards([...base, again], ctx());
     expect(out).toHaveLength(2);
-    const beta = out.find((c) => c.channelIdHex === ID_B);
-    expect(beta?.description).toBe("B");
-    expect(beta?.followers?.count).toBe(2);
-    expect(beta?.source).toBe("group");
+    const alpha = out.find((c) => c.channelIdHex === ID_A);
+    expect(alpha?.serverRank).toBe(0);
   });
 
   it("is total: equal scores order by name then id", () => {
@@ -109,7 +96,6 @@ describe("ranking on the device", () => {
       band: null,
       source: "search",
       serverRank: 200,
-      followers: null,
     });
     const out = rankCards([same(ID_C, "Zed"), same(ID_B, "Ann"), same(ID_A, "Ann")], ctx());
     expect(out.map((c) => c.channelIdHex)).toEqual([ID_A, ID_B, ID_C]);
@@ -117,7 +103,7 @@ describe("ranking on the device", () => {
 });
 
 describe("reason line", () => {
-  const card = (followers: DirectoryCard["followers"], source: DirectoryCard["source"] = "group"): DirectoryCard => ({
+  const card = (source: DirectoryCard["source"]): DirectoryCard => ({
     channelIdHex: ID_A,
     handle: "alpha",
     name: "Alpha",
@@ -127,22 +113,12 @@ describe("reason line", () => {
     band: null,
     source,
     serverRank: 0,
-    followers,
   });
   const topicName = (id: number): string => (id === 3 ? "Technology" : "Other");
 
-  it("names contacts only, and counts the rest", () => {
-    expect(reasonLine(card({ groupIdB64: "g", groupTitle: "Book club", count: 3, contactNames: ["Anna"] }), topicName)).toBe(
-      "Followed by Anna and 2 others in Book club",
-    );
-    expect(reasonLine(card({ groupIdB64: "g", groupTitle: "Book club", count: 3, contactNames: [] }), topicName)).toBe(
-      "Followed by 3 people in Book club",
-    );
-    expect(reasonLine(card({ groupIdB64: "g", groupTitle: "Book club", count: 1, contactNames: ["Anna"] }), topicName)).toBe(
-      "Followed by Anna in Book club",
-    );
-    expect(reasonLine(card(null, "bucket"), topicName)).toBe("Popular in Technology");
-    expect(reasonLine(card(null, "search"), topicName)).toBe("Matches your search");
+  it("names the topic or the search", () => {
+    expect(reasonLine(card("bucket"), topicName)).toBe("Popular in Technology");
+    expect(reasonLine(card("search"), topicName)).toBe("Matches your search");
   });
 });
 
@@ -164,7 +140,6 @@ describe("the check before subscribing", () => {
       band: "<10",
       source: "bucket",
       serverRank: 0,
-      followers: null,
     };
     const readKey = new Uint8Array(32).fill(7);
     const record = (idHex: string, name: string) => ({

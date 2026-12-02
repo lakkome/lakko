@@ -25,10 +25,6 @@ import SwiftUI
 public struct PasskeysView: View {
 
     @StateObject private var viewModel: PasskeysViewModel
-    /// A3 — drives the delete-account confirmation dialog.
-    @State private var confirmingDelete = false
-    /// The data export the system's save picker is up for.
-    @State private var exportingData: ExportedFile?
     @ObservedObject private var l10n = Localization.shared
 
     public init(viewModel: @autoclosure @escaping () -> PasskeysViewModel) {
@@ -138,56 +134,11 @@ public struct PasskeysView: View {
                         .padding(.top, 4)
                 }
 
-                Divider().padding(.vertical, 12)
-
-                // A3 (GDPR) — data portability.
-                Text(l10n.t("settings.data.title"))
-                Text(l10n.t("settings.data.lede"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                Button {
-                    Task { await viewModel.exportData() }
-                } label: {
-                    Text(l10n.t("settings.data.export"))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .disabled(viewModel.isBusy)
-                if let url = viewModel.exportFileUrl {
-                    // The export is a file leaving the app: it goes through
-                    // the system's save picker, never the share sheet.
-                    Button {
-                        exportingData = ExportedFile(url: url)
-                    } label: {
-                        Label(l10n.t("settings.data.share"), icon: .download)
-                    }
-                }
-
-                Divider().padding(.vertical, 12)
-
-                // A3 (GDPR) — permanent account deletion (danger zone).
-                Button(role: .destructive) {
-                    confirmingDelete = true
-                } label: {
-                    Text(l10n.t("settings.account.delete.confirm"))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .disabled(viewModel.isBusy)
-                .fileExport($exportingData)
-                Text(l10n.t("settings.account.delete.sub"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-
             }
             .padding(16)
         }
         .navigationTitle(l10n.t("settings.passkeys.title"))
         .navigationBarTitleDisplayMode(.inline)
-        // UX 17.3 — the app's own dialog: it carries the proof block.
         // UX 19.1c — the last second way in cannot be removed.
         .lakkoDialog(isPresented: $viewModel.lastFactorRefused, title: l10n.t(LastFactor.messageKey)) {
             [.primary(l10n.t("common.ok")) {}]
@@ -203,13 +154,6 @@ public struct PasskeysView: View {
                     },
                     .cancel(),
                 ])
-        }
-        .sheet(isPresented: $confirmingDelete) {
-            Group {
-                DeleteAccountDialog(viewModel: viewModel, onClose: { confirmingDelete = false })
-                    .presentationDetents([.medium, .large])
-            }
-            .lakkoSheetWidth()
         }
         .task {
             await viewModel.refresh()

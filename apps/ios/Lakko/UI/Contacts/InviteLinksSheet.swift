@@ -35,7 +35,8 @@ struct InviteLinksSheet: View {
             active: viewModel.activeInvites,
             sessionGenerated: viewModel.repositoryState.outstandingInvites,
             now: now,
-            accountIdB64: viewModel.inviteAccountIdB64)
+            accountIdB64: viewModel.inviteAccountIdB64,
+            records: viewModel.linkRecords)
             .filter { !viewModel.deletedLinkSlugs.contains($0.slug) }
     }
 

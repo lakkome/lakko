@@ -2996,6 +2996,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lakko-export"
+version = "0.0.0"
+dependencies = [
+ "crc32fast",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "lakko-feed"
 version = "0.0.0"
 dependencies = [
@@ -3042,6 +3053,7 @@ dependencies = [
  "lakko-device-link",
  "lakko-discovery-client",
  "lakko-ds-proof",
+ "lakko-export",
  "lakko-feed",
  "lakko-l10n",
  "lakko-mls",
@@ -3088,6 +3100,7 @@ dependencies = [
  "lakko-device-link",
  "lakko-discovery-client",
  "lakko-ds-proof",
+ "lakko-export",
  "lakko-feed",
  "lakko-l10n",
  "lakko-mls",

@@ -917,19 +917,21 @@ private fun passkeyRowIcon(kind: me.lakko.app.auth.PasskeyRowKind): Int = when (
 }
 
 /**
- * Settings > Account (UX 19.1c): the status line that says what keeps the
- * chats (in the warning colour, with the 19.1d actions, when it is the
- * password only), the `Recovery email` row (On / Off; `Replace` and
- * `Remove`; never the server's copy of the address) and the `Recovery
- * phrase` row. The last of the three second ways in cannot be removed.
+ * Settings > Security > Protect your account (`docs/ux/settings.md`
+ * section 5, UX 19.1c): every way back in, in one card. The status line
+ * that says what keeps the chats (in the warning colour, with the 19.1d
+ * actions, when it is the password only); the `Recovery phrase` row (Save,
+ * or Show in place behind the device's own check, with the three-words line
+ * under it on a device that holds the phrase); the `Recovery email` row (On /
+ * Off; `Replace` and `Remove`; never the server's copy of the address); the
+ * `Authenticator app` row (Set up, or On). The last of the second ways in
+ * cannot be removed.
  */
 @Composable
 public fun AccountProtectionSection(
     repository: AuthRepository,
     onOpenRecoveryEmail: () -> Unit,
     onOpenSavePhrase: () -> Unit,
-    /** `Show phrase` lives on Settings > Security > Recovery. */
-    onOpenShowPhrase: () -> Unit,
     /** `Add a passkey` of the 19.1d actions: Settings > Security > Passkeys. */
     onOpenPasskeys: () -> Unit = {},
 ) {
@@ -952,6 +954,12 @@ public fun AccountProtectionSection(
     val phraseOnDevice by produceState(initialValue = false, repository, phraseSaved) {
         value = withContext(Dispatchers.IO) { repository.devicePhrase() != null }
     }
+    // Whether three words are paused here after a refused log in.
+    val wordsSuspended by produceState(initialValue = false, repository) {
+        value = withContext(Dispatchers.IO) { repository.threeWordsSuspended() }
+    }
+    val hasUsername = (repository.state.collectAsStateWithLifecycle().value as? me.lakko.app.auth.AuthState.Session)
+        ?.account?.username?.isNotBlank() == true
     var confirmingRemove by remember { mutableStateOf(false) }
     var lastFactor by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -992,6 +1000,46 @@ public fun AccountProtectionSection(
             }
         }
     }
+    // UX 19.1c - the authenticator as the account's only second way in:
+    // said in the card for as long as it stays so; not dismissable.
+    factors?.let { me.lakko.app.auth.totpOnlyWarningKey(it, phraseSaved) }?.let { key ->
+        WarningNote(body = t(key), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    }
+    when (recoveryPhraseRow(phraseSaved = phraseSaved, phraseOnDevice = phraseOnDevice)) {
+        RecoveryPhraseRow.Save -> ListItem(
+            headlineContent = { Text(t("protect.phrase.title")) },
+            supportingContent = { Text(t("protect.phrase.body")) },
+            leadingContent = {
+                LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
+            },
+            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.SAVE_PHRASE),
+            modifier = Modifier.clickable(onClick = onOpenSavePhrase),
+        )
+        RecoveryPhraseRow.Show -> {
+            // Shown in place, behind the device's own check (or the password).
+            me.lakko.app.ui.settings.RecoveryPhraseRow(
+                authRepository = repository,
+                phraseOnDevice = true,
+                hasUsername = hasUsername,
+            )
+            // The three-words sign-in line: informational, nothing to set.
+            Text(
+                t(me.lakko.app.auth.threeWordsSettingsLine(phraseSaved = true, suspended = wordsSuspended)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        RecoveryPhraseRow.SavedElsewhere -> ListItem(
+            headlineContent = { Text(t("recovery.method.phrase.title")) },
+            supportingContent = { Text(t("settings.recovery.phrase.not_saved_here")) },
+            leadingContent = {
+                LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
+            },
+            colors = background,
+        )
+    }
+
     val emailRow = recoveryEmailRow(known)
     if (emailRow != RecoveryEmailRow.Absent) {
         val on = emailRow == RecoveryEmailRow.On
@@ -1038,34 +1086,7 @@ public fun AccountProtectionSection(
             removeLine?.let { FormError(it, modifier = Modifier.padding(horizontal = 16.dp)) }
         }
     }
-    when (recoveryPhraseRow(phraseSaved = phraseSaved, phraseOnDevice = phraseOnDevice)) {
-        RecoveryPhraseRow.Save -> ListItem(
-            headlineContent = { Text(t("protect.phrase.title")) },
-            supportingContent = { Text(t("protect.phrase.body")) },
-            leadingContent = {
-                LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
-            },
-            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.SAVE_PHRASE),
-            modifier = Modifier.clickable(onClick = onOpenSavePhrase),
-        )
-        RecoveryPhraseRow.Show -> ListItem(
-            headlineContent = { Text(t("recovery.method.phrase.title")) },
-            supportingContent = { Text(t("settings.recovery.phrase.show")) },
-            leadingContent = {
-                LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
-            },
-            colors = me.lakko.app.ui.settings.settingsRowColors(me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY),
-            modifier = Modifier.clickable(onClick = onOpenShowPhrase),
-        )
-        RecoveryPhraseRow.SavedElsewhere -> ListItem(
-            headlineContent = { Text(t("recovery.method.phrase.title")) },
-            supportingContent = { Text(t("settings.recovery.phrase.not_saved_here")) },
-            leadingContent = {
-                LkIcon(R.drawable.ic_lk_key, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
-            },
-            colors = background,
-        )
-    }
+    me.lakko.app.ui.settings.AuthenticatorRow(authRepository = repository, enabled = known.totp)
 
     if (lastFactor) LastFactorDialog(onClose = { lastFactor = false })
 

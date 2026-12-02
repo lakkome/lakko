@@ -84,7 +84,6 @@ export interface GroupWipeContexts {
   forgetGroupName(groupIdB64: string): Promise<void>;
   forgetGroupClosed(groupIdB64: string): Promise<void>;
   forgetReadWatermarks(groupIdB64: string): void;
-  forgetSharedChannels(groupIdB64: string): Promise<void>;
   forgetCallLog(groupIdB64: string): void;
   /** ADR-0082 section 5: the translations and transcripts this device made
    *  of the conversation's messages. */
@@ -120,7 +119,6 @@ export function groupWipeSteps(target: GroupWipeTarget, contexts: GroupWipeConte
     { name: "group-name", run: () => contexts.forgetGroupName(groupIdB64) },
     { name: "group-closed", run: () => contexts.forgetGroupClosed(groupIdB64) },
     { name: "read-watermarks", run: () => contexts.forgetReadWatermarks(groupIdB64) },
-    { name: "shared-channels", run: () => contexts.forgetSharedChannels(groupIdB64) },
     { name: "call-log", run: () => contexts.forgetCallLog(groupIdB64) },
     { name: "translations", run: () => contexts.forgetTranslations(groupIdB64) },
     { name: "group-calls", run: () => clearGroupCallsForGroup(accountIdB64, groupIdB64) },

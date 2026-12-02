@@ -879,10 +879,11 @@ private fun InviteLinksSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // The server's list loads when the sheet opens; there is no Refresh button.
     LaunchedEffect(Unit) { onLoad() }
-    val rows = remember(state.outstandingInvites, state.activeInvites, state.activeInviteUrls) {
+    val rows = remember(state.outstandingInvites, state.activeInvites, state.activeInviteUrls, linkSync) {
         mergeInviteLinkRows(
             session = state.outstandingInvites.map { it.toRow() },
             server = state.activeInvites.map { it.toRow(state.activeInviteUrls) },
+            sync = linkSync,
         )
     }
     val now = remember(rows) { System.currentTimeMillis() }

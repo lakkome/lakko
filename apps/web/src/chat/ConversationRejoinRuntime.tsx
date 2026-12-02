@@ -42,7 +42,6 @@ import { useProfiles } from "../profile/ProfileContext";
 import { redistributeSecretToGroup } from "../push/group-routing";
 import { useGroupNames } from "./GroupNameContext";
 import { usePins } from "./PinContext";
-import { useSharedChannels } from "../discover/SharedChannelsContext";
 import { hasServiceEnvelopeSender, sendServiceEnvelopeNow } from "../reach/service-envelope-outbox";
 import { loadWasm, type Wasm } from "../wasm";
 import type { Group as WasmGroup, Identity as WasmIdentity } from "../../wasm/lakko_ffi_wasm";
@@ -135,7 +134,6 @@ export function ConversationRejoinRuntime(): JSX.Element {
   const profiles = useProfiles();
   const groupNames = useGroupNames();
   const pins = usePins();
-  const sharedChannels = useSharedChannels();
   const receive = useBackgroundReceive();
   const ds = new DsClient();
   const discovery = new DiscoveryClient();
@@ -426,7 +424,6 @@ export function ConversationRejoinRuntime(): JSX.Element {
     profiles.groupGrew(groupIdB64);
     groupNames.groupGrew(groupIdB64);
     pins.groupGrew(groupIdB64);
-    sharedChannels.groupGrew(groupIdB64);
     clearKnockKeySentMark(groupIdB64);
     // The knock key: the owner and the admins hold the knock seeds, so
     // whichever of them brought the device back sends it now (a member

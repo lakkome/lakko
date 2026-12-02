@@ -25,6 +25,7 @@
  * copies in the same waiting state. They are never sent from here; the
  * device where they were typed sends them (`contacts/carried-copies.ts`).
  */
+import { useChatBackground } from "../chat/chat-background-runtime";
 import { accountSuspended } from "../auth/suspension-state";
 import { SuspendedComposerLine } from "../auth/SuspendedReadOnly";
 import { createEffect, createMemo, createSignal, For, Show, type JSX } from "solid-js";
@@ -52,6 +53,7 @@ import { Icon } from "../ui/icons";
 import { paths } from "./paths";
 
 export default function PendingChat(): JSX.Element {
+  const chatBackground = useChatBackground();
   const params = useParams<{ hex: string }>();
   const auth = useAuth();
   const chats = useChats();
@@ -176,7 +178,7 @@ export default function PendingChat(): JSX.Element {
             </div>
           </header>
           <div class="lk-chat-body">
-            <div class="lk-chat-scroll">
+            <div class="lk-chat-scroll" style={chatBackground.style()}>
           <ol class="lk-timeline">
             <Show when={!deleted()}>
             <li class="lk-day-sep" role="status">

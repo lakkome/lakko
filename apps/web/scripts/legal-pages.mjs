@@ -10,15 +10,15 @@
  *
  * Sources are `docs/legal/terms.md`, `docs/legal/privacy.md` and
  * `docs/faq/faq.md`. While a source still says TODO or FIX BEFORE
- * PUBLISHING, its page is a stub that
- * says the page is being prepared, and the build prints a warning (it does
- * not fail). Zero dependencies beyond `node:*`.
+ * PUBLISHING, its page is a stub that says the page is being prepared, and
+ * the build prints a warning (it does not fail). With LAKKO_LEGAL_DRAFTS=1
+ * (the test stack) such a source is rendered as a marked draft instead. Zero dependencies beyond `node:*`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { faqPage, legalPage } from "./legal-render.mjs";
+import { faqPage, isUnfinished, legalPage } from "./legal-render.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const DIST = join(HERE, "..", "dist");
@@ -39,7 +39,11 @@ if (!existsSync(DIST)) {
 for (const page of PAGES) {
   const sourcePath = join(DOCS, page.source);
   const source = readFileSync(sourcePath, "utf8");
-  const { html, stub } = page.render(source, page.title);
+  const drafts = process.env.LAKKO_LEGAL_DRAFTS === "1";
+  const { html, stub } = page.render(source, page.title, { drafts });
+  if (drafts && isUnfinished(source)) {
+    console.warn(`legal-pages: WARN docs/${page.source} rendered as a draft (LAKKO_LEGAL_DRAFTS=1)`);
+  }
   const outDir = join(DIST, page.dir);
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "index.html"), html);

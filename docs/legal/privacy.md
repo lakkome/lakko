@@ -2,24 +2,25 @@
 <!-- SPDX-FileCopyrightText: 2026 Lakko Contributors -->
 
 <!--
-DRAFT, 2026-11-19. Not legal advice; have it read by someone who knows Dutch and EU
-data-protection law before publishing. Every statement below was checked against the
-code on 2026-11-19 (data inventory: the "Facts" notes at the end of this file). Fill
-every TODO. Items marked [FIX BEFORE PUBLISHING] describe how Lakko must behave; the
+DRAFT, updated 2026-12-02. Not legal advice; have it read by someone who knows Dutch
+and EU data-protection law before publishing. Every statement below was checked against
+the code on 2026-12-02 (data inventory: the "Facts" notes at the end of this file). Fill
+every TODO; the KvK number and the postal address do not exist yet (maintainer,
+2026-12-02) and the page must not be published without them. Items marked [FIX BEFORE PUBLISHING] describe how Lakko must behave; the
 code does not do it yet (docs/beta-launch-checklist.md).
 -->
 
 # Lakko Privacy Policy
 
-Last updated: TODO (date of publication)
+Last updated: [TODO: date of publication]
 
 This policy is in English only during the beta.
 
 ## Who we are
 
 Lakko is run by **VVG**, a sole proprietorship registered in the Netherlands
-(KvK TODO), TODO postal address. VVG is the controller of the personal data described
-here. Contact: TODO privacy@lakko.me.
+(KvK [TODO: number]), [TODO: postal address]. VVG is the controller of the personal data described
+here. Contact: privacy@lakko.me.
 
 Lakko is in **public beta**. Its security has not yet been checked by an independent
 audit. Do not rely on it where your safety depends on it.
@@ -63,9 +64,8 @@ who chose "Everyone".
 **Recovery email (optional).** We never store your email address. We store a keyed hash
 of it together with your username, so we can recognise it when you type it again. When
 we send you a code, our server and our mail provider handle the address for that moment.
-If you have not saved a recovery phrase, we also store your recovery phrase encrypted
-under a key made from your username and email address; someone who knows both, or our
-operator while sending you a letter, could open it. Saving a recovery phrase ends this.
+A code we mail lets you choose a new password or confirms a reset of your account keys;
+it never brings back your keys or your messages.
 
 **Messages in transit.** Encrypted messages wait on our server until your devices fetch
 them, for at most **30 days**, then they are deleted.
@@ -73,11 +73,19 @@ them, for at most **30 days**, then they are deleted.
 **Files.** Encrypted files you send (photos, videos, voice messages and the like) are
 stored as ciphertext under a random-looking name, with their size and the day they were
 last opened. They are deleted **365 days after they were last opened** (sooner if the
-sender chose a shorter life), or when the sender deletes them. TODO: if files are kept
-in Hetzner Object Storage, say so here.
+sender chose a shorter life), or when the sender deletes them. [TODO: if files are kept
+in Hetzner Object Storage, say so here.]
 
-**Encrypted backup of your account.** If you use it, one encrypted backup of your account
-state, which only your recovery phrase opens.
+**Encrypted backup of your account.** One encrypted backup of your account state, which
+only your recovery phrase opens.
+
+**Your channels list.** If you own channels, an encrypted list of them, so you can take
+them back after you reset your account keys. Only your password together with a secret
+our server releases after a second sign-in step, or your own keys, open it.
+
+**Reset seals.** A public record, signed by your account key, that lets your contacts
+tell a real reset of your account keys from someone else's. It holds no personal data
+beyond your public keys.
 
 **Channels.** For each channel: its public key, settings, encrypted posts (kept **30
 days**) and, for subscribers, a subscriber key and the last time it was active (removed
@@ -120,16 +128,24 @@ advertising or crash-reporting code.
   learn your device's push token and when a notification is sent, not the message.
 - **GIPHY** answers GIF searches. Our server sends your search words to GIPHY; GIPHY does
   not see your IP address or your account. Our server sees the searches of your account.
-- **Our mail provider** (TODO name) sends recovery-email codes and sees the address.
+- **Zoho** (Zoho Corporation) is our mail provider: it sends recovery-email codes and
+  sees the address ([Zoho's privacy policy](https://www.zoho.com/privacy.html)). [TODO: sign
+  Zoho's data processing addendum (offered on request) and say where the mail is processed.]
 - **Calls** go through our own relay servers. They see the network addresses of the
   participants while a call runs, not its content, and do not log them.
-- **Cloudflare, Inc.** carries the traffic to lakko.me and api.lakko.me in front of our
-  server (a proxy and protection against attacks). It sees your IP address and the
-  encrypted connection to us, and, because it terminates the connection, the requests
-  your app makes to those addresses; message content stays end-to-end encrypted inside
-  them. Its processing may take place outside the EU, under the EU's standard
-  contractual clauses. TODO: confirm the Cloudflare settings (proxied hostnames, logging,
-  data localisation) and link its data processing terms.
+- **Cloudflare, Inc.** proxies our website and API (lakko.me, www.lakko.me and
+  api.lakko.me) and protects them against attacks. It sees your IP address and the
+  address of each request; message content stays end-to-end encrypted inside them. We
+  do not ask Cloudflare for its request logs. Its processing may take place outside the
+  EU, under the EU's standard contractual clauses
+  ([Cloudflare's data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)).
+
+**Reports.** When you report something, our moderators receive what you chose to send:
+what is reported, the reason, and any messages you attached, encrypted so that only our
+moderators can read them. A report does not say who sent it. If we suspend an account or
+a channel, a signed record of that decision is published in a public log, naming the
+account only by a one-way hash. [TODO: how long reports are kept; no limit is set in the
+code yet.]
 
 We do not sell personal data and do not share it with advertisers.
 
@@ -152,11 +168,11 @@ within 3 months.
 ## Your rights
 
 You can ask us for access to your data, correction, deletion, restriction, portability,
-and object to processing, by writing to TODO privacy@lakko.me. Because almost everything
+and object to processing, by writing to privacy@lakko.me. Because almost everything
 we hold is encrypted or hashed, we may not be able to identify which data is yours unless
-you are signed in. [FIX BEFORE PUBLISHING: an export of the account data our server holds
-exists on the server (`GET /account/export`) but no client offers it yet.] You
-can complain to the Dutch data protection authority, the Autoriteit Persoonsgegevens
+you are signed in. You can make a copy of your data yourself in Settings > Privacy >
+Export my data: your device builds a file with your profile, contacts, chats, files and
+settings, together with the account details our server holds. You can complain to the Dutch data protection authority, the Autoriteit Persoonsgegevens
 (autoriteitpersoonsgegevens.nl).
 
 ## Age
@@ -169,7 +185,7 @@ This page always shows the current version and its date. We will tell users abou
 material changes before they take effect.
 
 <!--
-Facts (2026-11-19, file:line in this repository; re-check before publishing):
+Facts (2026-11-19, re-checked 2026-12-02; file:line in this repository; re-check before publishing):
 - DS message TTL 30 days hard-coded: services/ds/src/journal.rs:61-63.
 - Blob lifetime 365 days idle: services/storage/src/sweep.rs:4-10 (LAKKO_STORAGE_BLOB_LIFETIME_DAYS).
 - Channel posts 30 days, subscribers 90 days: services/channels/src/config.rs:36,44.
@@ -184,4 +200,13 @@ Facts (2026-11-19, file:line in this repository; re-check before publishing):
   migration 0040), services/auth/src/purge.rs (worker to discovery and storage internal
   routes), migration 0039 (backup-head rows cascade); clients unsubscribe push and delete
   the backup after the auth delete (2026-11-19).
+- Email vault removed: services/auth/migrations/0045_remove_email_vault.sql (ADR-0075
+  amended 2026-11-26); a mailed code resets the password or confirms a key reset only.
+- Owned-channels list and server half: ADR-0101 section 7, services/auth/src/owned_channels.rs.
+- Reset seals: ADR-0101 section 10, services/discovery/src/reset_seals.rs.
+- Reports: services/moderation/migrations/0001_moderation_reports.sql (no reporter
+  identity, day of arrival only); no retention prune in services/moderation/src (2026-12-02).
+- Cloudflare proxies lakko.me, www.lakko.me, api.lakko.me (cf-ray headers, 2026-12-02);
+  test.lakko.me is not proxied. Maintainer: no Logpush, request logs not requested.
+- Mail provider Zoho (maintainer, 2026-12-02).
 -->

@@ -4,8 +4,7 @@
 //! wasm-bindgen exposure of the channel directory core ([ADR-0059] S1), the
 //! mirror of `lakko-ffi-uniffi::discover`: the channel owner key and its
 //! request proof, the public listing codec, the topic list and the language
-//! rule. The shared-channels group envelope lives in [`crate::contacts`];
-//! channel metadata v2 in [`crate::channels`].
+//! rule. Channel metadata v2 lives in [`crate::channels`].
 //!
 //! [ADR-0059]: ../../../docs/adr/0059-channel-discover.md
 

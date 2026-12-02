@@ -185,12 +185,15 @@ internal sealed class MiniWindowPicture {
     data object Waiting : MiniWindowPicture()
 
     /** The person's avatar on the call surface. [ownPerson] draws this
-     *  device's owner's own photo. */
+     *  device's owner's own photo. [ownTileName] is the own tile's name
+     *  (empty when it has none and is labelled `You`): the initials come from
+     *  it, else from the owner's own name or username, never from `You`. */
     data class Avatar(
         val name: String,
         val seed: String,
         val personKey: ByteArray?,
         val ownPerson: Boolean,
+        val ownTileName: String = "",
     ) : MiniWindowPicture()
 }
 
@@ -367,14 +370,14 @@ private fun hostedMiniWindow(
         else -> strings["call.participant.unnamed"]
     }
     val picture: MiniWindowPicture = when {
-        shown == null -> MiniWindowPicture.Avatar(shownName, shownName, null, ownPerson = true)
+        shown == null -> MiniWindowPicture.Avatar(shownName, shownName, null, ownPerson = true, ownTileName = "")
         shown.isScreen -> MiniWindowPicture.Share(screens[sharerParticipantId(shown.id)], shownName)
         shown.isLocal -> {
             val track = localTrack
             if (shown.camOn && track != null) {
                 MiniWindowPicture.Video(track, mirrored = frontFacing)
             } else {
-                MiniWindowPicture.Avatar(shownName, shown.id, null, ownPerson = true)
+                MiniWindowPicture.Avatar(shownName, shown.id, null, ownPerson = true, ownTileName = shown.displayName)
             }
         }
         shown.camOn -> {
@@ -1044,6 +1047,12 @@ private fun BoxScope.MiniWindowAvatar(picture: MiniWindowPicture.Avatar) {
         if (picture.ownPerson) {
             val tint = remember(picture.seed) { avatarTintFor(picture.seed, dark = true) }
             val own = me.lakko.app.ui.components.rememberOwnAvatar()
+            val avatarName = me.lakko.app.calls.callTileAvatarName(
+                displayName = picture.ownTileName,
+                isLocal = true,
+                ownAvatarName = me.lakko.app.ui.components.rememberOwnAvatarName(fallback = ""),
+                label = picture.name,
+            )
             val still = me.lakko.app.ui.components.rememberPersonStill(null, avatar = own)
             Box(
                 modifier = Modifier.size(diameter).clip(CircleShape).background(tint.background),
@@ -1057,9 +1066,16 @@ private fun BoxScope.MiniWindowAvatar(picture: MiniWindowPicture.Avatar) {
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
+                } else if (avatarName.isEmpty()) {
+                    me.lakko.app.ui.components.LkIcon(
+                        icon = me.lakko.app.R.drawable.ic_lk_person_fill,
+                        contentDescription = null,
+                        tint = tint.foreground,
+                        size = diameter * 0.5f,
+                    )
                 } else {
                     Text(
-                        text = initialsOf(picture.name),
+                        text = initialsOf(avatarName),
                         color = tint.foreground,
                         fontSize = (diameter.value * 0.38f).sp,
                         fontWeight = FontWeight.SemiBold,

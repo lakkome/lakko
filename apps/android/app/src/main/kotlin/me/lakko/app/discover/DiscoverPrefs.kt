@@ -175,8 +175,6 @@ public object DiscoverCopy {
     public val LISTING_CONFIRM: UiText = UiText("discover.listing.confirm_body")
     public val LISTING_NEEDS_HANDLE: UiText = UiText("discover.listing.needs_handle")
 
-    public val SHARE_CHANNELS_LABEL: UiText = UiText("discover.share.label")
-    public val SHARE_CHANNELS_LINE: UiText = UiText("discover.share.line")
 }
 
 /**

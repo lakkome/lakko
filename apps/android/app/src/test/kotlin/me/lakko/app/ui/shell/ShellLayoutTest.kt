@@ -117,7 +117,7 @@ class ShellLayoutTest {
 
     @Test
     fun `a chosen Settings section stays pushed narrow`() {
-        val s = state(entry("e1", "chats"), entry("e2", "settings"), entry("e3", "settings/devices"))
+        val s = state(entry("e1", "chats"), entry("e2", "settings"), entry("e3", "settings/passkeys"))
         val narrow = shellDrawing(s, false, listTabs)
         assertFalse(narrow.bottomBar)
         val wide = shellDrawing(s, true, listTabs)

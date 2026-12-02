@@ -77,6 +77,7 @@ import me.lakko.app.calls.TileControlsReveal
 import me.lakko.app.calls.TilePressWatch
 import me.lakko.app.calls.WebRtcPeerConnection
 import me.lakko.app.calls.askedQuality
+import me.lakko.app.calls.callTileAvatarName
 import me.lakko.app.calls.connectionIsWorthShowing
 import me.lakko.app.calls.gridBoxSize
 import me.lakko.app.calls.gridLayout
@@ -188,16 +189,22 @@ internal fun GroupCallArea(
         // twice.
         modifier = if (controls == null) modifier.hidesTileControlsOnPressElsewhere(host) else modifier,
     ) {
-        // Whole dp, like the rule's own arithmetic. The strip under the tiles
-        // is always there, so the grid does not change size when a second page
-        // appears; it holds the page dots when there are pages.
+        // Whole dp, like the rule's own arithmetic. The grid fills the whole
+        // area (section 4.2); the strip for the page dots is taken out of it
+        // only when there are pages, as on iOS. Reserving it always left an
+        // empty band between the tiles and the control bar.
         val width = maxWidth.value.toInt()
+        val fullHeight = maxHeight.value.toInt().coerceAtLeast(0)
         val height = (maxHeight - PAGE_STRIP_HEIGHT).value.toInt().coerceAtLeast(0)
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (kind) {
                 GroupLayoutKind.GRID -> {
-                    val grid = remember(rules, tiles.size, width, height) {
-                        gridLayout(rules, tiles.size, width, height)
+                    val grid = remember(rules, tiles.size, width, fullHeight, height) {
+                        // Whether the call spills over a page depends on the
+                        // count and the width only, so it is asked first and
+                        // the dots' room taken out after.
+                        val whole = gridLayout(rules, tiles.size, width, fullHeight)
+                        if (whole.pages > 1) gridLayout(rules, tiles.size, width, height) else whole
                     }
                     val shown = gridPage(tiles, grid.perPage, page)
                     // A page that emptied because someone left falls back to
@@ -358,10 +365,8 @@ private fun GridTiles(
  */
 @Composable
 private fun PageDots(page: Int, pages: Int, onPage: (Int) -> Unit) {
-    if (pages <= 1) {
-        Spacer(Modifier.height(PAGE_STRIP_HEIGHT))
-        return
-    }
+    // One page: no dots and no room for them; the grid has the whole area.
+    if (pages <= 1) return
     val strings = LocalStrings.current
     val label = strings.format(
         "call.grid.page_a11y",
@@ -516,6 +521,10 @@ private fun GroupTile(
     val strings = LocalStrings.current
     val name = participant.displayName.takeIf { it.isNotEmpty() }
         ?: strings[if (participant.isLocal) "call.participant.you" else "call.participant.unnamed"]
+    // The own tile's `You` is a label, not a name: its avatar takes the
+    // owner's own name or username instead (`calls/CallTileAvatar.kt`).
+    val ownAvatarName = me.lakko.app.ui.components.rememberOwnAvatarName(fallback = "")
+    val avatarName = callTileAvatarName(participant.displayName, participant.isLocal, ownAvatarName, name)
     val spoken = joinList(
         listOfNotNull(
             name,
@@ -693,8 +702,15 @@ private fun GroupTile(
                             .size(if (short) 44.dp else (minOf(widthDp, heightDp) * 0.5f).dp)
                             .clip(androidx.compose.foundation.shape.CircleShape),
                     )
+                } else if (avatarName.isEmpty()) {
+                    LkIcon(
+                        icon = R.drawable.ic_lk_person_fill,
+                        contentDescription = null,
+                        tint = tint.foreground,
+                        size = if (short) 22.dp else (initialsSizeSp(widthDp, heightDp) * 1.2f).dp,
+                    )
                 } else Text(
-                    text = initialsOf(name),
+                    text = initialsOf(avatarName),
                     color = tint.foreground,
                     // Scaled to the tile, so a strip tile and a full-screen
                     // tile both read.

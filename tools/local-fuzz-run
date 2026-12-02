@@ -45,6 +45,7 @@ manifests=(
     "lakko-backup:crates/lakko-backup/fuzz/Cargo.toml"
     "lakko-feed:crates/lakko-feed/fuzz/Cargo.toml"
     "lakko-vault:crates/lakko-vault/fuzz/Cargo.toml"
+    "lakko-export:crates/lakko-export/fuzz/Cargo.toml"
     "lakko-svc-sfu:services/sfu/fuzz/Cargo.toml"
 )
 

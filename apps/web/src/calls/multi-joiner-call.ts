@@ -88,7 +88,6 @@ import type {
   Identity as WasmIdentity,
   ProcessedMessage as WasmProcessedMessage,
 } from "../../wasm/lakko_ffi_wasm";
-import { t } from "../l10n";
 import { base64Encode } from "../auth/account-id";
 import type { IncomingProfile } from "../profile/profile-store";
 import { callTileName, EarlyRelays, boundProfileClaim } from "./tile-name";
@@ -1458,10 +1457,10 @@ export class MultiJoinerCall {
   }
 
   /** The own tile's name: the name typed for the call, else the profile
-   *  name, else "You". */
+   *  name, else `""` (the tile then reads "You"). */
   private localName(): string {
     if (this.ownCallName !== "") return this.ownCallName;
-    return this.opts.localDisplayName ?? t("call.participant.you");
+    return this.opts.localDisplayName ?? "";
   }
 
   private localParticipant(): Participant {

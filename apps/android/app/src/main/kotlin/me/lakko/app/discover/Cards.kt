@@ -24,17 +24,7 @@ import kotlinx.serialization.Serializable
 public val SUBSCRIBER_BANDS: List<String> = listOf("<10", "10+", "100+", "1k+", "10k+", "100k+")
 
 /** Where a card came from. */
-public enum class CardSource { BUCKET, SEARCH, GROUP }
-
-/** People in one group who follow a channel. */
-public data class GroupFollowers(
-    val groupIdHex: String,
-    val groupTitle: String,
-    /** Distinct members of that group sharing it. */
-    val count: Int,
-    /** Display names of those among them who are the person's contacts. */
-    val contactNames: List<String>,
-)
+public enum class CardSource { BUCKET, SEARCH }
 
 /** One suggestion. */
 public data class DirectoryCard(
@@ -43,9 +33,9 @@ public data class DirectoryCard(
     /** The claimed handle. Plain text, never a link, until verified. */
     val handle: String,
     val name: String,
-    /** `null` until loaded (a group-shared card fetches it when opened). */
+    /** `null` when not known. */
     val description: String?,
-    /** `null` when not known (a group-shared card before it is opened). */
+    /** `null` when not known. */
     val topic: Int?,
     val language: String?,
     /** One of [SUBSCRIBER_BANDS], or `null` when not known. */
@@ -53,10 +43,8 @@ public data class DirectoryCard(
     val source: CardSource,
     /** Position in the server's list (bucket or search), 0 = first. */
     val serverRank: Int,
-    /** Set for a card that came from groups. */
-    val followers: GroupFollowers?,
     /** ADR-0099 section 2 — the listing as served (base64), what a report of
-     *  the card includes; `null` for a card that came from groups. */
+     *  the card includes. */
     val listingB64: String? = null,
 )
 
@@ -105,7 +93,6 @@ public fun cardsFromItems(
             band = item.subscribers.takeIf { it in SUBSCRIBER_BANDS },
             source = source,
             serverRank = i,
-            followers = null,
             listingB64 = item.listing_b64,
         )
     }
@@ -138,7 +125,6 @@ public fun scoreCard(card: DirectoryCard, ctx: CardContext): Int {
     var score = 0
     if (card.topic != null && card.topic in ctx.pickedTopics) score += 100
     if (card.language != null && card.language == ctx.language) score += 50
-    card.followers?.let { score += 40 * minOf(it.count, 5) }
     val band = card.band?.let { SUBSCRIBER_BANDS.indexOf(it) } ?: -1
     if (band >= 0) score += 10 * band
     score += maxOf(0, 100 - card.serverRank)
@@ -159,11 +145,8 @@ public fun rankCards(cards: List<DirectoryCard>, ctx: CardContext): List<Directo
             continue
         }
         val withListing = if (held.description != null) held else c
-        val followers = held.followers ?: c.followers
         merged[c.channelIdHex] = withListing.copy(
             serverRank = minOf(held.serverRank, c.serverRank),
-            followers = followers,
-            source = if (held.followers != null || c.followers != null) CardSource.GROUP else withListing.source,
         )
     }
     return merged.values
@@ -204,21 +187,6 @@ public fun relationLine(relation: CardRelation): UiText? = when (relation) {
 
 /** The reason line under a card (UX spec section 6). Names only contacts. */
 public fun reasonLine(card: DirectoryCard): UiText {
-    val f = card.followers
-    if (f != null) {
-        val named = f.contactNames.firstOrNull()
-        val group = mapOf("group" to f.groupTitle)
-        if (named != null) {
-            val others = f.count - 1
-            if (others <= 0) return UiText("discover.reason.followed_by", mapOf("name" to named) + group)
-            return UiText(
-                "discover.reason.followed_by_others",
-                mapOf("name" to named) + group,
-                counts = mapOf("count" to others.toULong()),
-            )
-        }
-        return UiText("discover.reason.followed_count", group, counts = mapOf("count" to f.count.coerceAtLeast(0).toULong()))
-    }
     if (card.source == CardSource.SEARCH) return UiText("discover.reason.search")
     return UiText("discover.reason.popular", parts = mapOf("topic" to topicName(card.topic ?: 0)))
 }

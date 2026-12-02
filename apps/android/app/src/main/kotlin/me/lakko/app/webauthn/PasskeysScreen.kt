@@ -87,7 +87,6 @@ public fun PasskeysScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // A3 — the data export leaves the app as a file the person saves.
-    val fileSaver = me.lakko.app.ui.components.rememberFileSaver()
     // A3 — drives the delete-account confirmation dialog. Saved, so a
     // rotation brings the dialog back (its typed password is the ViewModel's).
     var confirmingDelete by rememberSaveable { mutableStateOf(deleteAccountOnly) }
@@ -244,42 +243,6 @@ public fun PasskeysScreen(
                 is Message.Ok -> StatusBanner(text = m.text.text(), isError = false)
                 is Message.Error -> StatusBanner(text = m.text.text(), isError = true)
                 null -> Spacer(Modifier.height(0.dp))
-            }
-
-            // A3 (GDPR) — data portability.
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-            Text(text = t("settings.data.title"))
-            Text(
-                text = t("settings.data.lede"),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Button(
-                onClick = { viewModel.exportData(fileSaver::save) },
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(t("settings.data.export"))
-            }
-
-            // A3 (GDPR) — permanent account deletion (danger zone).
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-            Text(
-                text = t("settings.account.delete.confirm"),
-                color = MaterialTheme.colorScheme.error,
-            )
-            Text(
-                text = t("settings.account.delete.sub"),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Button(
-                onClick = { confirmingDelete = true },
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                ),
-            ) {
-                Text(t("settings.account.delete.confirm"))
             }
         }
     }

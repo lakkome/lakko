@@ -494,7 +494,9 @@ public func membershipRefusalReason(of error: Error) -> FfiRefusalReason? {
                 // ADR-0099 message attestation and reports.
                 .Moderation,
                 // ADR-0078 section 7 (2026-11-30) the reset filter.
-                .ResetFilter:
+                .ResetFilter,
+                // docs/ux/settings.md section 9 — the data export archive.
+                .Export:
                 return nil
             }
         }

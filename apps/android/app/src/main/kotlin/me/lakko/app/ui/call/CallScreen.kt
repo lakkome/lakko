@@ -973,7 +973,12 @@ private fun InCallView(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .onSizeChanged { barHeightPx = it.height }
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                // Not the top inset: the bar sits at the bottom, and a top
+                // padding here only made [barHeightPx] count the status bar
+                // too, which every surface placed above the bar then lost
+                // (seen on a tablet in landscape: the group tiles ended well
+                // above the bar).
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(
                     horizontal = GROUP_CONTROL_SIDE_MARGIN_DP.dp,
                     vertical = when {

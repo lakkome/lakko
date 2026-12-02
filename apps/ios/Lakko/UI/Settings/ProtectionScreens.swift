@@ -845,13 +845,18 @@ struct SavePhraseScreen: View {
 
 // MARK: - Settings > Account
 
-/// The protection rows of Settings > Account: the status line (what keeps
-/// the chats, UX 19.1c), `Recovery email`, `Recovery phrase`.
+/// Settings > Security > Protect your account (`docs/ux/settings.md`
+/// section 5, amended 2026-12-02): every way back in, in one card. The
+/// status line (UX 19.1c), the recovery phrase (Save, or Show in place),
+/// the recovery email, the authenticator app.
 struct AccountProtectionSection: View {
     @ObservedObject var center: AccountProtectionCenter
+    @ObservedObject var authRepository: AuthRepository
     let hasUsername: Bool
     let onOpen: (TabRoute) -> Void
     @ObservedObject private var l10n = Localization.shared
+    /// UX 19.1b — the authenticator set-up, in the app's own sheet.
+    @State private var settingUpAuthenticator = false
 
     @ViewBuilder
     private var statusActions: some View {
@@ -871,6 +876,15 @@ struct AccountProtectionSection: View {
 
     var body: some View {
         if let rows = center.rows {
+            Text(l10n.t("protect.title"))
+                .font(.headline)
+                .foregroundStyle(Color.lakkoText)
+                .accessibilityAddTraits(.isHeader)
+            // UX 19.1c — the authenticator is the only second way in: the
+            // note stands here for as long as it is.
+            if let warning = center.authenticatorOnlyWarning {
+                ProtectWarningNote(text: l10n.t(warning.key))
+            }
             if let statusKey = rows.statusKey {
                 HStack {
                     Label(l10n.t(statusKey), icon: rows.statusIsWarning ? .warning : .lockShield)
@@ -935,10 +949,46 @@ struct AccountProtectionSection: View {
                 ) { onOpen(.savePhrase) }
                 .modifier(SettingsRowSelection(route: .savePhrase))
             case .show:
-                valueRow(
-                    title: l10n.t("recovery_phrase.label"), icon: .key, value: nil
-                ) { onOpen(.recoveryFactors) }
+                // Shown in place, behind the device's own check.
+                RecoveryPhraseInline(authRepository: authRepository)
             }
+            authenticatorRow
+                .sheet(isPresented: $settingUpAuthenticator) {
+                    NavigationStack {
+                        AuthenticatorSetupScreen(
+                            authRepository: authRepository, atSignUp: false,
+                            onSetUp: { center.authenticatorAdded() },
+                            onClose: { settingUpAuthenticator = false })
+                    }
+                }
+        }
+    }
+
+    /// UX 19.1b — "Set up authenticator", or `On` once set up.
+    @ViewBuilder
+    private var authenticatorRow: some View {
+        let on = center.status?.totp == true
+        if on {
+            HStack {
+                Label(l10n.t("settings.recovery.totp.title"), icon: .lockRotation)
+                    .foregroundStyle(Color.lakkoText)
+                Spacer()
+                Text(l10n.t("settings.recovery.totp.on"))
+                    .foregroundStyle(Color.lakkoTextMuted)
+            }
+        } else {
+            Button { settingUpAuthenticator = true } label: {
+                HStack {
+                    Label(l10n.t("settings.recovery.totp.title"), icon: .lockRotation)
+                        .foregroundStyle(Color.lakkoText)
+                    Spacer()
+                    Text(l10n.t("settings.recovery.totp.set_up"))
+                        .foregroundStyle(Color.lakkoAccent)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("security-set-up-authenticator")
         }
     }
 
