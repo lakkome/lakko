@@ -376,8 +376,6 @@ import { isOneToOne, useProfiles } from "../profile/ProfileContext";
 import { intakeScopedEnvelope, noteIntroductionsAsk } from "../reach/scoped-intake";
 import { useGroupNames } from "../chat/GroupNameContext";
 import { usePins } from "../chat/PinContext";
-import { useSharedChannels } from "../discover/SharedChannelsContext";
-import { ShareChannelsSwitch } from "../discover/ShareChannelsSwitch";
 import {
   clampPinIndex,
   nextPinIndex,
@@ -879,7 +877,6 @@ function ChatView(props: {
   const pins = usePins();
   // ADR-0082 — on-device translation and transcription.
   const translation = useTranslation();
-  const sharedChannels = useSharedChannels();
   // ADR-0024 — the durable read watermarks both receive paths feed.
   const readWatermarkStore = useReadWatermarks();
   const callLog = useCallLog();
@@ -2604,7 +2601,6 @@ function ChatView(props: {
       groupNames.groupGrew(props.entry.groupIdB64);
       // ADR-0052 decision 3 — and the room's shared pins, original stamps.
       pins.groupGrew(props.entry.groupIdB64);
-      sharedChannels.groupGrew(props.entry.groupIdB64);
     }
   });
 
@@ -4880,16 +4876,6 @@ function ChatView(props: {
         void pins.receive(props.entry, e).catch((err) => {
           // eslint-disable-next-line no-console
           console.warn("pin receive failed", err);
-        });
-        continue;
-      }
-      // ADR-0059 section 6 — a member's shared channels. Filed per member
-      // (account key resolved at receipt) under the per-group lock; never a
-      // timeline row.
-      if (e.kind === "shared-channels") {
-        void sharedChannels.receive(props.entry, e).catch((err) => {
-          // eslint-disable-next-line no-console
-          console.warn("shared channels receive failed", err);
         });
         continue;
       }
@@ -10298,10 +10284,6 @@ function ChatView(props: {
             )}
           </Show>
           <Show when={notice()}>{(message) => <div class="form-notice">{message()}</div>}</Show>
-          {/* ADR-0059 section 6 — share the listed channels this person
-              follows with this group. Not a block of the shared info rule
-              (`lakko-ui-rules`): it is shown in every group this device is
-              still a member of. */}
           {/* ADR-0087 — the photo, the header line, the @name, Who can join
               and Reactions (`chat/GroupInfoExtras.tsx`). */}
           <GroupInfoExtras
@@ -10314,9 +10296,6 @@ function ChatView(props: {
             sections={groupSections()}
             onOpenScreen={(screen) => goToInfoScreen(screen)}
           />
-          <Show when={!membershipEnded()}>
-            <ShareChannelsSwitch entry={props.entry} />
-          </Show>
           {/* ADR-0082 / UX 3.7 — a setting of this device only. */}
           <AutoTranslateSwitch conversation={props.entry.groupIdB64} />
           {/* ADR-0051 — the `Group name` row (UX spec §3.1.2 / §5). Visible to
@@ -11910,12 +11889,6 @@ function timelineRowToPersisted(
     // ADR-0052 decision 3 — consumed by the pin gate, never a timeline row
     // (no "pinned a message" transcript row in this version). Never persist
     // it.
-    return null;
-  }
-  if (row.event.kind === "shared-channels") {
-    // ADR-0059 section 6 — consumed by the shared-channels store, never a
-    // timeline row. Never persist it: which channels a member follows is
-    // not part of the transcript.
     return null;
   }
   if (row.event.kind === "scopedDiscovery") {

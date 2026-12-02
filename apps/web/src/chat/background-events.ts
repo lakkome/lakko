@@ -27,7 +27,6 @@
  *   | committerBeacon       | the beacon observation store  | no                      |
  *   | group-name            | the gated group-name store    | no                      |
  *   | pin                   | the gated pin store           | no                      |
- *   | shared-channels       | the shared-channels store     | no                      |
  *   | serviceEnvelope       | dropped (never rendered)      | no                      |
  *
  * Typing is in-memory state in the chat view, so handing it over matches what
@@ -93,8 +92,6 @@ export interface BackgroundEventPlan {
   readonly groupClosed: readonly Of<"group-closed">[];
   /** ADR-0052 decision 3 — shared pins, for the role-gated receive. */
   readonly pins: readonly Of<"pin">[];
-  /** ADR-0059 section 6 — members' shared channel lists. */
-  readonly sharedChannels: readonly Of<"shared-channels">[];
   /** ADR-0060 — scoped-discovery service envelopes, for their handlers. */
   readonly scoped: readonly Of<"scopedDiscovery">[];
   /** Proposals the receipt gate STORED; a refused one is a pending request
@@ -113,7 +110,6 @@ type ServiceEnvelopeEvent = Of<
   | "group-setting"
   | "group-closed"
   | "pin"
-  | "shared-channels"
   | "scopedDiscovery"
 >;
 
@@ -128,7 +124,6 @@ function isServiceEnvelopeKind(e: IncomingChatEvent): e is ServiceEnvelopeEvent 
     case "group-setting":
     case "group-closed":
     case "pin":
-    case "shared-channels":
     case "scopedDiscovery":
       return true;
     default:
@@ -204,7 +199,6 @@ export function planBackgroundEvents(
   const groupSettings: Of<"group-setting">[] = [];
   const groupClosed: Of<"group-closed">[] = [];
   const pins: Of<"pin">[] = [];
-  const sharedChannels: Of<"shared-channels">[] = [];
   const scoped: Of<"scopedDiscovery">[] = [];
   const readReceipts: Of<"op">[] = [];
   const messageOps: MessageOpEvent[] = [];
@@ -271,9 +265,6 @@ export function planBackgroundEvents(
       case "pin":
         pins.push(e);
         break;
-      case "shared-channels":
-        sharedChannels.push(e);
-        break;
       case "scopedDiscovery":
         scoped.push(e);
         break;
@@ -316,7 +307,6 @@ export function planBackgroundEvents(
     groupSettings,
     groupClosed,
     pins,
-    sharedChannels,
     scoped,
     storedProposals,
     sawCommit,

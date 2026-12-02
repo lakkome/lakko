@@ -12,7 +12,7 @@
  * from Save, with its proof block opening over the screen when needed.
  */
 import { createEffect, createMemo, createSignal, onCleanup, Show, untrack, type JSX } from "solid-js";
-import { useBeforeLeave, type BeforeLeaveEventArgs } from "@solidjs/router";
+import { useBeforeLeave } from "@solidjs/router";
 
 import { useAuth } from "../auth/AuthContext";
 import { PROOF_COPY } from "../auth/fresh-auth";
@@ -90,7 +90,16 @@ async function uploadRef(blob: Blob, side: number, mime: string): Promise<{ ref:
   };
 }
 
-export default function Profile(): JSX.Element {
+/** Runs `action` once unsaved profile changes are saved or discarded (the
+ *  "Save changes?" dialog first when there are any). */
+export type ProfileGuard = (action: () => void) => void;
+
+export default function Profile(props: {
+  /** Cards drawn below the editor (Settings > Profile: Log out, Delete
+   *  account, `docs/ux/settings.md` section 3); their actions pass through
+   *  the guard so unsaved changes are asked about first. */
+  readonly after?: (guard: ProfileGuard) => JSX.Element;
+} = {}): JSX.Element {
   const auth = useAuth();
   const profiles = useProfiles();
   const portsFor = useRenamePorts();
@@ -116,7 +125,8 @@ export default function Profile(): JSX.Element {
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [cropSource, setCropSource] = createSignal<CropSource | null>(null);
   const [cameraOpen, setCameraOpen] = createSignal(false);
-  const [leaving, setLeaving] = createSignal<BeforeLeaveEventArgs | null>(null);
+  /** A navigation or an action waiting on the "Save changes?" answer. */
+  const [leaving, setLeaving] = createSignal<{ readonly retry: () => void } | null>(null);
   // UX 19.1c: the recovery email is the account's last second way in and
   // this device does not remember the address, so the username change asks
   // for it once and carries it (the email then moves to the new name).
@@ -479,7 +489,7 @@ export default function Profile(): JSX.Element {
     const decision = leaveDecision(dirty(), busy());
     if (decision === "leave") return;
     e.preventDefault();
-    if (decision === "ask") setLeaving(e);
+    if (decision === "ask") setLeaving({ retry: () => e.retry(true) });
   });
 
   async function answerLeave(answer: LeaveAnswer): Promise<void> {
@@ -501,8 +511,17 @@ export default function Profile(): JSX.Element {
       setPending({});
     }
     setLeaving(null);
-    if (effect.continueNavigation !== "never") e.retry(true);
+    if (effect.continueNavigation !== "never") e.retry();
   }
+
+  const guard: ProfileGuard = (action) => {
+    if (busy()) return;
+    if (!dirty()) {
+      action();
+      return;
+    }
+    setLeaving({ retry: action });
+  };
 
   // Closing or reloading the tab: the browser's own prompt, the one case the
   // platform leaves no other way.
@@ -792,6 +811,7 @@ export default function Profile(): JSX.Element {
           </button>
         </div>
       </ModalLayer>
+      {props.after?.(guard)}
       <UnsavedChangesDialog
         open={leaving() !== null}
         busy={busy()}

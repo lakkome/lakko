@@ -122,7 +122,6 @@ import {
 import { useGroupClosed } from "./GroupClosedContext";
 import { useGroupNames } from "./GroupNameContext";
 import { usePins } from "./PinContext";
-import { useSharedChannels } from "../discover/SharedChannelsContext";
 import { useReadWatermarks } from "./ReadWatermarkContext";
 import { readIsActive } from "./membership-ended";
 import {
@@ -333,7 +332,6 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
   const groupNames = useGroupNames();
   const groupClosed = useGroupClosed();
   const pins = usePins();
-  const sharedChannels = useSharedChannels();
   const readWatermarks = useReadWatermarks();
   const callHost = useCallHost();
   const sync = useDeviceGroupSync();
@@ -2151,13 +2149,6 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
         console.warn("background receive: pin receive failed", err);
       });
     }
-    // ADR-0059 section 6 — members' shared channel lists, filed per member.
-    for (const l of plan.sharedChannels) {
-      void sharedChannels.receive(entry, l).catch((err) => {
-        // eslint-disable-next-line no-console
-        console.warn("background receive: shared channels receive failed", err);
-      });
-    }
     for (const secret of plan.pushSecrets) {
       void receivePushRoutingSecretGated(
         account,
@@ -2215,7 +2206,6 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       profiles.groupGrew(groupIdB64);
       groupNames.groupGrew(groupIdB64);
       pins.groupGrew(groupIdB64);
-      sharedChannels.groupGrew(groupIdB64);
     }
     // ADR-0060 section 3 — a person left: this account's reach keys for the
     // group rotate and the profile carrying the new ones is republished.

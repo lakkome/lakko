@@ -53,16 +53,19 @@ fn suggested_name(query: Option<&str>) -> String {
     safe_name(name.as_deref().unwrap_or(""))
 }
 
-/// Answer `POST` [`PATH`]`?name=...`: `200` written, `204` the person
-/// cancelled.
-pub async fn handle<R: Runtime>(
-    app: &AppHandle<R>,
-    request: Request<Vec<u8>>,
-) -> Response<Vec<u8>> {
-    if request.method() != http::Method::POST {
-        return plain(StatusCode::METHOD_NOT_ALLOWED, "method");
-    }
-    let name = suggested_name(request.uri().query());
+/// What the save dialog answered.
+pub(crate) enum Chosen {
+    /// The file the person chose.
+    Path(std::path::PathBuf),
+    /// The person cancelled.
+    Cancelled,
+    /// The dialog gave something that is not a path.
+    Invalid,
+}
+
+/// Ask where to save a file suggested as `name` (already made safe), with
+/// the system save dialog opened at Downloads.
+pub(crate) async fn ask_path<R: Runtime>(app: &AppHandle<R>, name: String) -> Chosen {
     let mut dialog = app.dialog().file().set_file_name(name);
     if let Ok(downloads) = app.path().download_dir() {
         dialog = dialog.set_directory(downloads);
@@ -75,12 +78,34 @@ pub async fn handle<R: Runtime>(
         let _ = chosen.send(path);
     });
     let Ok(Some(path)) = answer.await else {
-        let mut r = Response::new(Vec::new());
-        *r.status_mut() = StatusCode::NO_CONTENT;
-        return r;
+        return Chosen::Cancelled;
     };
-    let Ok(path) = path.into_path() else {
-        return plain(StatusCode::BAD_REQUEST, "path");
+    path.into_path().map_or(Chosen::Invalid, Chosen::Path)
+}
+
+/// The suggested name of a request's `?name=` query, made safe.
+pub(crate) fn name_from_query(query: Option<&str>) -> String {
+    suggested_name(query)
+}
+
+/// Answer `POST` [`PATH`]`?name=...`: `200` written, `204` the person
+/// cancelled.
+pub async fn handle<R: Runtime>(
+    app: &AppHandle<R>,
+    request: Request<Vec<u8>>,
+) -> Response<Vec<u8>> {
+    if request.method() != http::Method::POST {
+        return plain(StatusCode::METHOD_NOT_ALLOWED, "method");
+    }
+    let name = suggested_name(request.uri().query());
+    let path = match ask_path(app, name).await {
+        Chosen::Path(p) => p,
+        Chosen::Cancelled => {
+            let mut r = Response::new(Vec::new());
+            *r.status_mut() = StatusCode::NO_CONTENT;
+            return r;
+        },
+        Chosen::Invalid => return plain(StatusCode::BAD_REQUEST, "path"),
     };
     let body = request.into_body();
     let written = tokio::task::spawn_blocking(move || std::fs::write(path, body)).await;

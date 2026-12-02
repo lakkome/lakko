@@ -627,6 +627,7 @@ internal fun membershipRefusalReason(error: Throwable): FfiRefusalReason? {
                 is FfiException.SupportersList,
                 is FfiException.ResetSeal,
                 is FfiException.OwnedChannels,
+                is FfiException.Export,
                 -> null
             }
         }

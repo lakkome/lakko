@@ -492,7 +492,9 @@ public func membershipRefusalReason(of error: Error) -> FfiRefusalReason? {
                 // credential and the open-items hand-over.
                 .Content, .Ballot, .AnonCred, .OpenItems,
                 // ADR-0099 message attestation and reports.
-                .Moderation:
+                .Moderation,
+                // docs/ux/settings.md section 9 — the data export archive.
+                .Export:
                 return nil
             }
         }

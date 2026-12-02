@@ -94,26 +94,24 @@ import me.lakko.app.ui.components.LkIcon
 import me.lakko.app.ui.components.LkIconSize
 
 /**
- * Settings > Security > Devices — docs/ux/client-redesign.md section 5.5.
+ * Settings > Devices — `docs/ux/settings.md` section 6: the device list as
+ * the section's content, drawn inline in the Settings list.
  *
  * The list of this account's devices ("This device" for the local one,
- * otherwise "Device N": the device record carries no name, platform or added
- * date yet) with a Remove action behind a confirmation and the existing
- * passkey-gated removal (G-13, ADR-0014 / ADR-0015), and one "Add a device"
- * button that opens [AddDeviceScreen]. The former five-way tab row is gone:
- * the authenticator and email-or-phone enrolments live under Settings >
- * Recovery.
+ * otherwise "Device N") with a Remove action behind a confirmation and the
+ * existing passkey-gated removal (G-13, ADR-0014 / ADR-0015), and one "Add a
+ * device" button that opens [AddDeviceScreen].
+ *
+ * UX 17.5: while Settings is shown, a pending new device counts as seen;
+ * [DevicesSeenWhileShown] is the hook the Settings screen installs.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-public fun DevicesScreen(
+public fun DevicesSectionContent(
     authRepository: AuthRepository,
-    onBack: () -> Unit,
     onAddDevice: () -> Unit,
     /** ADR-0050 — the chat side of a removal (retire its leaf from every
      *  chat). `null` in previews / tests. */
     chatRepository: me.lakko.app.chat.ChatRepository? = null,
-    modifier: Modifier = Modifier,
     /** UX 17.5 — `Change password` on the line shown after a device that
      *  carried `New` was removed. */
     onChangePassword: () -> Unit = {},
@@ -123,9 +121,97 @@ public fun DevicesScreen(
     val account = (authState as? AuthState.Session)?.account
     val secrets = identitySecrets
 
-    // UX 17.5 - opening this screen while a new device is pending is what
-    // counts as seen: every pending device is acknowledged for the account,
-    // and its row stays highlighted until the screen is left.
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // UX 15.3 (ADR-0073) - on the device that reset the account keys,
+        // one dismissible note for the rest of the session: the other
+        // devices were signed out and removed, add them again from here.
+        val resetThisSession by authRepository.resetThisSession.collectAsStateWithLifecycle()
+        if (resetThisSession) {
+            androidx.compose.material3.Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                ) {
+                    Text(
+                        t("settings.devices.reset_note"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { authRepository.dismissResetNote() }) {
+                        LkIcon(R.drawable.ic_lk_xmark, contentDescription = t("common.dismiss"), size = LkIconSize.Row)
+                    }
+                }
+            }
+        }
+        // UX 17.5 - a device was added to the account: the explanation
+        // above the list while a row carries `New`, or the line shown after
+        // a `New` device was removed.
+        NewDeviceExplanationBlock()
+        RemovedNewDeviceLine(onChangePassword = onChangePassword)
+
+        if (account == null || secrets == null) {
+            Text(
+                t("settings.devices.sign_in_first"),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(16.dp),
+            )
+            return@Column
+        }
+
+        DevicesList(
+            authRepository = authRepository,
+            accountIdBytes = secrets.accountId,
+            accountIdB64 = account.accountIdB64,
+            chatRepository = chatRepository,
+        )
+
+        // UX second-device.md section 2.1 - the last scan added a device
+        // but handed over no keys: the existing warning stays here until
+        // Add a device is pressed again.
+        val keysNotSentFor by me.lakko.app.devices.ScanLinkedNotice.shared.keysNotSentFor
+            .collectAsStateWithLifecycle()
+        if (keysNotSentFor == account.accountIdB64) {
+            Text(
+                t("device_link.keys_not_sent"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+
+        Button(
+            onClick = {
+                me.lakko.app.devices.ScanLinkedNotice.shared.clear()
+                onAddDevice()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            LkIcon(R.drawable.ic_lk_plus, contentDescription = null, size = LkIconSize.Row)
+            Text("  " + t("devices.add.title"))
+        }
+        Text(
+            t("settings.devices.list.lede"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/**
+ * UX 17.5 — opening the device list while a new device is pending is what
+ * counts as seen: every pending device is acknowledged while the list is
+ * shown, and its row stays highlighted until the list is left.
+ */
+@Composable
+public fun DevicesSeenWhileShown() {
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -139,116 +225,6 @@ public fun DevicesScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             me.lakko.app.devices.NewDeviceNotices.leaveDevices()
-        }
-    }
-
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(t("settings.devices.title")) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            // UX 15.3 (ADR-0073) - on the device that reset the account keys,
-            // one dismissible note for the rest of the session: the other
-            // devices were signed out and removed, add them again from here.
-            val resetThisSession by authRepository.resetThisSession.collectAsStateWithLifecycle()
-            if (resetThisSession) {
-                androidx.compose.material3.Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Row(
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                    ) {
-                        Text(
-                            t("settings.devices.reset_note"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = { authRepository.dismissResetNote() }) {
-                            LkIcon(R.drawable.ic_lk_xmark, contentDescription = t("common.dismiss"), size = LkIconSize.Row)
-                        }
-                    }
-                }
-            }
-            // UX 17.5 - a device was added to the account: the explanation
-            // above the list while a row carries `New` (opening this screen is
-            // the acknowledgement), or the line shown after a `New` device
-            // was removed.
-            NewDeviceExplanationBlock()
-            RemovedNewDeviceLine(onChangePassword = onChangePassword)
-            Text(
-                t("settings.devices.lede"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-
-            if (account == null || secrets == null) {
-                Text(
-                    t("settings.devices.sign_in_first"),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
-                )
-                return@Column
-            }
-
-            DevicesList(
-                authRepository = authRepository,
-                accountIdBytes = secrets.accountId,
-                accountIdB64 = account.accountIdB64,
-                chatRepository = chatRepository,
-            )
-
-            // UX second-device.md section 2.1 - the last scan added a device
-            // but handed over no keys: the existing warning stays here until
-            // Add a device is pressed again.
-            val keysNotSentFor by me.lakko.app.devices.ScanLinkedNotice.shared.keysNotSentFor
-                .collectAsStateWithLifecycle()
-            if (keysNotSentFor == account.accountIdB64) {
-                Text(
-                    t("device_link.keys_not_sent"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Button(
-                onClick = {
-                    me.lakko.app.devices.ScanLinkedNotice.shared.clear()
-                    onAddDevice()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            ) {
-                LkIcon(R.drawable.ic_lk_plus, contentDescription = null, size = LkIconSize.Row)
-                Text("  " + t("devices.add.title"))
-            }
-            Text(
-                t("settings.devices.list.lede"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
-            )
         }
     }
 }

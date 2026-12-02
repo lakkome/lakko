@@ -5593,10 +5593,6 @@
       "text": "Додавати випадкові теми",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "Рекомендацій поки немає. Виберіть теми або попросіть учасників ваших груп поділитися своїми каналами.",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "Вибір тем",
       "status": "machine"
@@ -5607,22 +5603,6 @@
     },
     "discover.pick.title": {
       "text": "Виберіть кілька тем.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{name} читає в групі «{group}»",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {{name} і ще # людина читають у групі «{group}»} few {{name} і ще # людини читають у групі «{group}»} many {{name} і ще # людей читають у групі «{group}»} other {{name} і ще # людини читають у групі «{group}»}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {Читає # людина в групі «{group}»} few {Читають # людини в групі «{group}»} many {Читають # людей у групі «{group}»} other {Читають # людини в групі «{group}»}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "одна з груп",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5655,42 +5635,6 @@
     },
     "discover.settings": {
       "text": "Налаштування огляду",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "Не вдалося змінити. Спробуйте ще раз.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "Ділитися моїми каналами з цією групою",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "Учасники цієї групи бачитимуть, які канали ви читаєте.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "Групи, учасники яких бачать, які канали ви читаєте.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "Ви не ділитеся своїми каналами з жодною групою.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "Групи, які бачать, які канали ви читаєте",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "Припинити ділитися",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "Не вдалося вимкнути. Спробуйте ще раз.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "Канали, якими я ділюся",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -8921,10 +8865,6 @@
       "text": "Версія",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "«Вийти» залишає ваші повідомлення на цьому пристрої. «Забути цей пристрій» видаляє їх з цього пристрою; акаунт залишається. «Видалити акаунт» видаляє акаунт назавжди.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "Ключі облікового запису нещодавно скинуто. Видалити обліковий запис неможливо до {date}.",
       "status": "machine"
@@ -8983,10 +8923,6 @@
     },
     "settings.account.forget_device.title": {
       "text": "Забути цей пристрій?",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "Ваші дані, вихід, цей пристрій і видалення облікового запису.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9085,32 +9021,8 @@
       "text": "Системна",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "Завантажено файл {file}.",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "Не вдалося експортувати дані. Спробуйте ще раз.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "Експортувати мої дані",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "Ваші повідомлення, контакти та групи захищені наскрізним шифруванням і зберігаються лише на ваших пристроях.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "Завантажте копію того, що сервери Lakko зберігають про ваш обліковий запис. Повідомлення й контакти захищені наскрізним шифруванням і залишаються на ваших пристроях, тому до цього файлу вони не входять.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "Експорт готовий. Натисніть «Поділитися», щоб зберегти його.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "Поділитися експортом",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9177,10 +9089,6 @@
       "text": "Не вдалося додати пристрій. Спробуйте ще раз.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "Телефони, планшети й комп’ютери, на яких виконано вхід у ваш обліковий запис.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "Видалений пристрій одразу втрачає доступ до ваших повідомлень. Під час видалення може знадобитися ключ доступу.",
       "status": "machine"
@@ -9191,10 +9099,6 @@
     },
     "settings.devices.new_badge": {
       "text": "Новий",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "Видалити: {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9241,10 +9145,6 @@
       "text": "Цей пристрій",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "Пристрій, яким ви зараз користуєтеся.",
-      "status": "machine"
-    },
     "settings.devices.title": {
       "text": "Пристрої",
       "status": "machine"
@@ -9287,10 +9187,6 @@
     },
     "settings.media.lede": {
       "text": "Відтворення на цьому пристрої.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "Поки Lakko закритий, сповіщення про нові дописи в каналах можуть надходити із запізненням.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9613,20 +9509,8 @@
       "text": "Про застосунок",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "Обліковий запис",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "Оформлення",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "Небезпечна зона",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "Дані",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9635,10 +9519,6 @@
     },
     "settings.section.media": {
       "text": "Медіа",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "Мережа",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9657,32 +9537,12 @@
       "text": "Безпека",
       "status": "machine"
     },
-    "settings.security.attention_a11y": {
-      "text": "Безпека. До вашого облікового запису додано пристрій",
-      "status": "machine"
-    },
     "settings.security.devices.sub": {
       "text": "Перегляд, додавання та видалення пристроїв цього облікового запису.",
       "status": "machine"
     },
-    "settings.security.devices_and_recovery": {
-      "text": "Пристрої та відновлення",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Як ви входите, які пристрої можуть читати ваші повідомлення і як повернутися в обліковий запис.",
-      "status": "machine"
-    },
     "settings.security.recovery.sub": {
       "text": "Фраза відновлення та інші способи повернутися в обліковий запис.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "Кожен контакт має код безпеки. Звірте його під час зустрічі або дзвінка: однакові коди означають, що між вами нікого немає. Він є в даних контакту.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "Коди безпеки",
       "status": "machine"
     },
     "settings.text_size.large": {

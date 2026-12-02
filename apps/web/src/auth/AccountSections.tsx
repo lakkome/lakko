@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * Settings > Data and Settings > Account: the data export (GDPR
- * portability), and the session / device / account controls, with the
- * destructive ones last and behind the in-page confirmation (ADR-0045 UX §14).
+ * The session / device / account controls of Settings
+ * (`docs/ux/settings.md`): Log out and Delete account under Profile, Forget
+ * this device under Devices. The destructive ones sit behind the app's own
+ * confirmation (ADR-0045 UX section 14). The data export is
+ * `settings/export/ExportPage.tsx`.
  */
 import { revokeAllMintedLinks } from "../contacts/own-links";
 import { deleteOwnedChannelVaults } from "../channels/channel-vault-head";
@@ -25,7 +27,6 @@ import { createProofGate, proofFailureFromError } from "./proof-gate";
 import { ProofBlock } from "./ProofBlock";
 import { ModalLayer } from "../ui/ModalLayer";
 import { requestConfirm } from "../ui/confirm-dialog";
-import { useWebauthnClient } from "./use-webauthn-client";
 import {
   WebauthnClient,
   WebauthnHttpError,
@@ -48,99 +49,23 @@ import { durableSnapshotHook } from "../chat/persist-hooks";
 import { loadWasm } from "../wasm";
 import { paths } from "../routes/paths";
 import { Icon } from "../ui/icons";
-import { t, type L10nArgs } from "../l10n";
+import { t } from "../l10n";
+import { isDesktop } from "../platform";
 import { deleteBlockedUntilMs } from "./recall";
 import { displayLocale } from "../l10n/display-locale";
 
-/** A catalog key, rendered at display time so it follows a language switch. */
-type Message = { readonly kind: "ok" | "error"; readonly key: string; readonly args?: L10nArgs } | null;
-
-const EXPORT_FILE_NAME = "lakko-account-export.json";
-
-/** Download a JSON of what the server holds about this account. The E2EE
- *  content (messages, contacts, groups) lives only on-device. */
-export function ExportDataCard(): JSX.Element {
-  const { client, username } = useWebauthnClient();
-  const [busy, setBusy] = createSignal(false);
-  const [message, setMessage] = createSignal<Message>(null);
-
-  async function onExport(): Promise<void> {
-    const c = client();
-    if (c === null) {
-      setMessage({ kind: "error", key: "common.error.session_not_ready" });
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      const server = await c.exportAccount();
-      const exportDoc = {
-        schema: "lakko/account-export/v1",
-        exported_at: new Date().toISOString(),
-        username: username(),
-        server,
-        note: t("settings.data.export_note"),
-      };
-      const blob = new Blob([JSON.stringify(exportDoc, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = EXPORT_FILE_NAME;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setMessage({ kind: "ok", key: "settings.data.downloaded", args: { file: EXPORT_FILE_NAME } });
-    } catch (err) {
-      console.warn("[account] export failed", err);
-      setMessage({ kind: "error", key: "settings.data.error.generic" });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section class="lk-card">
-      <h2>{t("settings.data.title")}</h2>
-      <p class="lk-card-desc">{t("settings.data.lede")}</p>
-      <div class="lk-actions">
-        <button type="button" disabled={busy()} onClick={() => void onExport()}>
-          <Icon name="database" size={20} />
-          {busy() ? t("common.preparing") : t("settings.data.export")}
-        </button>
-      </div>
-      <Show when={message()}>
-        {(m) => <div class={m().kind === "ok" ? "form-info" : "form-error"}>{t(m().key, m().args)}</div>}
-      </Show>
-    </section>
-  );
-}
-
-/** Log out · Forget this device · Delete account. */
-export function AccountCard(): JSX.Element {
+/** Settings > Profile: Log out (`docs/ux/settings.md` section 3). Keeps
+ *  local stores intact, so logging in again on this device stays cheap.
+ *  `guard` runs the action once unsaved profile changes are answered. */
+export function LogOutCard(props: { readonly guard: (action: () => void) => void }): JSX.Element {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [busy] = createSignal(false);
-  const [message, setMessage] = createSignal<Message>(null);
   function onLogout(): void {
-    // Keeps local stores intact: re-login on this device stays cheap.
     auth.logout();
     navigate(paths.login, { replace: true });
   }
-
-  async function onForgetDevice(): Promise<void> {
-    if (!(await requestConfirm(forgetDeviceConfirmation()))) return;
-    await auth.forgetDevice();
-    navigate(paths.login, { replace: true });
-  }
-
-  // GDPR erasure. The question, the proof and the deletion all live in the
-  // app's own dialog below (UX 17.3).
-  const [deleting, setDeleting] = createSignal(false);
-
   return (
-    <section class="lk-card danger">
-      <h2>{t("settings.section.account")}</h2>
+    <section class="lk-card">
       <div class="lk-card-row">
         <span class="lk-card-row-icon">
           <Icon name="logout" size={20} />
@@ -149,43 +74,31 @@ export function AccountCard(): JSX.Element {
           <span class="lk-card-row-title">{t("settings.account.log_out")}</span>
           <span class="lk-card-row-sub">{t("settings.account.log_out.sub")}</span>
         </div>
-        <button type="button" class="lk-card-row-action" onClick={onLogout}>
+        <button type="button" class="lk-card-row-action" onClick={() => props.guard(onLogout)}>
           {t("settings.account.log_out")}
         </button>
       </div>
-      <div class="lk-card-row">
-        <span class="lk-card-row-icon">
-          <Icon name="devices" size={20} />
-        </span>
-        <div class="lk-card-row-body">
-          <span class="lk-card-row-title">{t("settings.account.forget_device.label")}</span>
-          <span class="lk-card-row-sub">{t("settings.account.forget_device.sub")}</span>
-        </div>
-        <button
-          type="button"
-          class="danger lk-card-row-action"
-          disabled={busy()}
-          onClick={() => void onForgetDevice()}
-        >
-          {t("settings.account.forget_device.confirm")}
-        </button>
-      </div>
+    </section>
+  );
+}
+
+/** Settings > Profile, last: Delete account, the flow of section 17.3. */
+export function DeleteAccountCard(props: { readonly guard: (action: () => void) => void }): JSX.Element {
+  const [deleting, setDeleting] = createSignal(false);
+  return (
+    <section class="lk-card danger">
+      <h2>{t("settings.account.delete.confirm")}</h2>
       <div class="lk-card-row">
         <span class="lk-card-row-icon">
           <Icon name="person-circle-xmark" size={20} />
         </span>
         <div class="lk-card-row-body">
-          <span class="lk-card-row-title">{t("settings.account.delete.confirm")}</span>
           <span class="lk-card-row-sub">{t("settings.account.delete.sub")}</span>
         </div>
         <button
           type="button"
           class="danger lk-card-row-action"
-          disabled={busy()}
-          onClick={() => {
-            setMessage(null);
-            setDeleting(true);
-          }}
+          onClick={() => props.guard(() => setDeleting(true))}
         >
           {t("settings.account.delete.confirm")}
         </button>
@@ -193,9 +106,36 @@ export function AccountCard(): JSX.Element {
       <Show when={deleting()}>
         <DeleteAccountDialog onClose={() => setDeleting(false)} />
       </Show>
-      <Show when={message()}>
-        {(m) => <div class={m().kind === "ok" ? "form-info" : "form-error"}>{t(m().key, m().args)}</div>}
-      </Show>
+    </section>
+  );
+}
+
+/** Settings > Devices, last: Forget this device (`docs/ux/settings.md`
+ *  section 6); the confirmation is unchanged. */
+export function ForgetDeviceCard(): JSX.Element {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  async function onForgetDevice(): Promise<void> {
+    if (!(await requestConfirm(forgetDeviceConfirmation()))) return;
+    await auth.forgetDevice();
+    navigate(paths.login, { replace: true });
+  }
+  return (
+    <section class="lk-card danger">
+      <h2>{t("settings.account.forget_device.label")}</h2>
+      <div class="lk-card-row">
+        <span class="lk-card-row-icon">
+          <Icon name="devices" size={20} />
+        </span>
+        <div class="lk-card-row-body">
+          <span class="lk-card-row-sub">
+            {isDesktop() ? t("settings.account.forget_device.sub_desktop") : t("settings.account.forget_device.sub")}
+          </span>
+        </div>
+        <button type="button" class="danger lk-card-row-action" onClick={() => void onForgetDevice()}>
+          {t("settings.account.forget_device.confirm")}
+        </button>
+      </div>
     </section>
   );
 }

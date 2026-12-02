@@ -151,7 +151,6 @@ function idbRows(acct: string, acctUrl: string): { db: string; store: string; ro
     byId("lakko-feed-state", "state"),
     byId("lakko-feed-marks", "marks"),
     { db: "lakko-discover", store: "rows", row: { key: `${acct}|prefs`, ciphertext: ct } },
-    { db: "lakko-discover", store: "rows", row: { key: `${acct}|shared`, ciphertext: ct } },
     byId("lakko-profiles", "rows"),
     // ADR-0084: the decrypted-avatar cache, one row per blob.
     { db: "lakko-avatars", store: "blobs", row: { id: `${acct}|blob1`, ciphertext: ct } },

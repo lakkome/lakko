@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Lakko Contributors
+
+[package]
+name = "lakko-export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Selective data export (docs/ux/settings.md section 9): a streaming ZIP writer, file names, the readable chat page and the README, written once for every client"
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# CRC-32 of each archive entry. Already in the lock through other crates
+# (MIT OR Apache-2.0); a hand-written table would be one more thing to get
+# wrong.
+crc32fast.workspace = true
+
+[dev-dependencies]
+proptest = "1"

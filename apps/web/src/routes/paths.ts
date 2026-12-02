@@ -58,8 +58,8 @@ export const paths = {
   contact(keyB64Url: string): string {
     return `/contacts/${keyB64Url}`;
   },
-  /** Settings — Profile · Privacy · Security · Chat folders · Appearance · Language ·
-   *  Media · About · Account. */
+  /** Settings (docs/ux/settings.md): Profile · Privacy · Security · Devices ·
+   *  Notifications · Chat folders · Appearance · Language · Media · About. */
   settings: "/settings",
   /** Settings sub-sections; `settings` itself lands on Profile. `recovery`
    *  is reached from Security (the authenticator app), not from the
@@ -74,13 +74,14 @@ export const paths = {
       | "privacy-blocked"
       | "privacy-reports"
       | "security"
+      | "devices"
+      | "export"
       | "notifications"
       | "folders"
       | "appearance"
       | "language"
       | "media"
       | "about"
-      | "account"
       | "recovery"
       | "translation"
       | "text-size"
@@ -105,8 +106,8 @@ export const paths = {
    * here in normal flows.
    */
   dev: "/dev",
-  /** Multi-device management — pair / scan / list devices (2a3b2-ui). */
-  devices: "/devices",
+  /** Multi-device management: Settings > Devices (docs/ux/settings.md 6). */
+  devices: "/settings/devices",
   /**
    * Build a chat URL for a specific MLS group. `groupIdB64Url`
    * MUST be a URL-safe-base64-no-pad encoding of the group's

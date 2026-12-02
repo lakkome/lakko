@@ -5766,7 +5766,7 @@
       "status": "machine"
     },
     "discover.nothing_yet": {
-      "text": "Рекомендаций пока нет. Выберите темы или попросите участников ваших групп поделиться своими каналами.",
+      "text": "Пока нет предложений. Выберите темы, чтобы увидеть каналы.",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5779,22 +5779,6 @@
     },
     "discover.pick.title": {
       "text": "Выберите несколько тем.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{name} читает в группе «{group}»",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {{name} и ещё # человек читают в группе «{group}»} few {{name} и ещё # человека читают в группе «{group}»} many {{name} и ещё # человек читают в группе «{group}»} other {{name} и ещё # человека читают в группе «{group}»}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {Читает # человек в группе «{group}»} few {Читают # человека в группе «{group}»} many {Читают # человек в группе «{group}»} other {Читают # человека в группе «{group}»}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "одна из групп",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5827,42 +5811,6 @@
     },
     "discover.settings": {
       "text": "Настройки обзора",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "Не удалось изменить. Попробуйте ещё раз.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "Делиться моими каналами с этой группой",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "Участники этой группы смогут видеть, какие каналы вы читаете.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "Группы, участники которых видят, какие каналы вы читаете.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "Вы не делитесь своими каналами ни с одной группой.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "Группы, которые видят, какие каналы вы читаете",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "Перестать делиться",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "Не удалось отключить. Попробуйте ещё раз.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "Каналы, которыми я делюсь",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -9393,10 +9341,6 @@
       "text": "Версия",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "«Выйти» оставляет ваши сообщения на этом устройстве. «Забыть это устройство» удаляет их с этого устройства; аккаунт остаётся. «Удалить аккаунт» удаляет аккаунт навсегда.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "Ключи аккаунта недавно сброшены. Удалить аккаунт нельзя до {date}.",
       "status": "machine"
@@ -9455,10 +9399,6 @@
     },
     "settings.account.forget_device.title": {
       "text": "Забыть это устройство?",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "Ваши данные, выход, это устройство и удаление аккаунта.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9557,32 +9497,8 @@
       "text": "Системная",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "Скачан файл {file}.",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "Не удалось экспортировать данные. Попробуйте ещё раз.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "Экспортировать мои данные",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "Ваши сообщения, контакты и группы защищены сквозным шифрованием и хранятся только на ваших устройствах.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "Скачайте копию того, что хранится о вашем аккаунте на серверах Lakko. Сообщения и контакты защищены сквозным шифрованием и остаются на ваших устройствах, поэтому в этот файл они не входят.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "Экспорт готов. Нажмите «Поделиться», чтобы сохранить его.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "Поделиться экспортом",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9649,10 +9565,6 @@
       "text": "Не удалось добавить устройство. Попробуйте ещё раз.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "Телефоны, планшеты и компьютеры, на которых выполнен вход в ваш аккаунт.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "Удалённое устройство сразу теряет доступ к вашим сообщениям. При удалении может потребоваться ключ доступа.",
       "status": "machine"
@@ -9663,10 +9575,6 @@
     },
     "settings.devices.new_badge": {
       "text": "Новое",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "Удалить: {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9713,10 +9621,6 @@
       "text": "Это устройство",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "Устройство, которым вы сейчас пользуетесь.",
-      "status": "machine"
-    },
     "settings.devices.title": {
       "text": "Устройства",
       "status": "machine"
@@ -9759,10 +9663,6 @@
     },
     "settings.media.lede": {
       "text": "Воспроизведение на этом устройстве.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "Пока Lakko закрыт, уведомления о новых постах в каналах могут приходить с опозданием.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10125,20 +10025,8 @@
       "text": "О приложении",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "Аккаунт",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "Оформление",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "Опасная зона",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "Данные",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -10147,10 +10035,6 @@
     },
     "settings.section.media": {
       "text": "Медиа",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "Сеть",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -10169,32 +10053,16 @@
       "text": "Безопасность",
       "status": "machine"
     },
-    "settings.security.attention_a11y": {
-      "text": "Безопасность. В ваш аккаунт добавлено устройство",
-      "status": "machine"
-    },
     "settings.security.devices.sub": {
       "text": "Просмотр, добавление и удаление устройств этого аккаунта.",
       "status": "machine"
     },
-    "settings.security.devices_and_recovery": {
-      "text": "Устройства и восстановление",
-      "status": "machine"
-    },
     "settings.security.lede": {
-      "text": "Как вы входите, какие устройства могут читать ваши сообщения и как вернуться в аккаунт.",
+      "text": "Как вы входите и как вернуться в аккаунт.",
       "status": "machine"
     },
     "settings.security.recovery.sub": {
       "text": "Фраза восстановления и другие способы вернуться в аккаунт.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "У каждого контакта есть код безопасности. Сверьте его при встрече или во время звонка: совпадающие коды означают, что между вами никого нет. Он находится в сведениях о контакте.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "Коды безопасности",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -10919,6 +10787,134 @@
     },
     "chat.message.waiting_network": {
       "text": "Ожидание сети",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "Устройства",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "Устройства, которые могут читать ваши сообщения.",
+      "status": "machine"
+    },
+    "settings.security.recovery_title": {
+      "text": "Восстановление",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "Создать файл с профилем, контактами, чатами и настройками с этого устройства.",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "Назад: {section}",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "Экспорт моих данных",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "Файл собирается на этом устройстве из того, что на нём есть. Серверы Lakko не могут читать ваши сообщения, поэтому их нет в серверной копии.",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "Профиль",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "Ваше имя, имя пользователя и фото.",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "Контакты",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "Люди из ваших контактов с именами, которые вы им дали.",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "Чаты",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "Сообщения в ваших чатах, группах и каналах на этом устройстве.",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "Фото, видео и файлы",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "Вложения этих сообщений. Могут занимать много места.",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "Настройки",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "Папки, закрепления, заблокированные люди и кто может вас найти.",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "Данные аккаунта, которые хранит сервер Lakko (дата создания, ключи доступа, аутентификатор), всегда входят в файл.",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "Около {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "Экспортировать",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "Экспортировать · около {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "Подготовка…",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "Чаты: {done} из {total}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "Файлы: {done} из {total}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "Остановить экспорт?",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "Остановить",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "Продолжить",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "Файл готов.",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "Не удалось завершить экспорт.",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "Проверьте, что хватает места, и попробуйте снова.",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "Этот браузер не может создать такой большой файл. Снимите галочку «Фото, видео и файлы» или воспользуйтесь приложением Lakko либо другим браузером.",
       "status": "machine"
     }
   },

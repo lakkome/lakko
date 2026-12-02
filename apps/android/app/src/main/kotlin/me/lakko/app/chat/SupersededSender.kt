@@ -94,7 +94,6 @@ internal fun senderActOf(
     is IncomingChatEvent.AccountDeleted -> SenderAct.CONTROL to event.senderKey
     is IncomingChatEvent.HistoryRequest -> SenderAct.CONTROL to event.senderKey
     is IncomingChatEvent.Pin -> SenderAct.CONTROL to event.senderKey
-    is IncomingChatEvent.SharedChannels -> SenderAct.CONTROL to event.senderKey
     is IncomingChatEvent.RegistrarSeed -> SenderAct.CONTROL to event.senderKey
     is IncomingChatEvent.KnockKey -> SenderAct.CONTROL to event.senderKey
     is IncomingChatEvent.ScopedDiscovery -> SenderAct.CONTROL to event.senderKey

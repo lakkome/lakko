@@ -17,13 +17,15 @@ import Foundation
 ///
 /// `prefs` holds the picked topics and language, the "Mix in random topics"
 /// switch, the not-interested channels and hidden topics, the month's decoy
-/// draw and the cache of fetched buckets (``DiscoverPrefs``). `shared` holds
-/// the group-shared lists (``SharedChannels/Row``). Both are erased by
-/// `forgetDevice`.
+/// draw and the cache of fetched buckets (``DiscoverPrefs``). `shared` held
+/// the group-shared lists of the removed channel sharing
+/// (`docs/ux/settings.md` section 8); it is never written now and only
+/// erased. Both are erased by `forgetDevice`.
 final class DiscoverStore {
 
     enum Kind: String {
         case prefs
+        /// Removed with channel sharing; erased, never read or written.
         case shared
     }
 
@@ -46,8 +48,8 @@ final class DiscoverStore {
     }
 
     /// Throws ``AccountStoreGate/Sealed`` once the account's session has
-    /// ended: the Discover model and the shared-channels hub write after
-    /// waits, under the account they read before them.
+    /// ended: the Discover model writes after waits, under the account it
+    /// read before them.
     func save(accountIdB64: String, kind: Kind, plaintext: Data) throws {
         let gate = try AccountStoreGate.enterOrEnd(accountIdB64)
         defer { gate.leave() }
@@ -73,15 +75,6 @@ final class DiscoverStore {
 
     func savePrefs(accountIdB64: String, prefs: DiscoverPrefs) throws {
         try save(accountIdB64: accountIdB64, kind: .prefs, plaintext: prefs.encode())
-    }
-
-    func loadShared(accountIdB64: String) -> SharedChannels.Row {
-        guard let data = load(accountIdB64: accountIdB64, kind: .shared) else { return SharedChannels.Row() }
-        return SharedChannels.decode(data)
-    }
-
-    func saveShared(accountIdB64: String, row: SharedChannels.Row) throws {
-        try save(accountIdB64: accountIdB64, kind: .shared, plaintext: SharedChannels.encode(row))
     }
 
     /// Erase both rows of an account. Called from `forgetDevice`.

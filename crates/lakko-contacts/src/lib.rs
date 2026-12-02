@@ -182,7 +182,6 @@ pub mod rejoin_present;
 pub mod request;
 pub mod reset_verdict;
 pub mod safety;
-pub mod shared_channels;
 pub mod username;
 pub mod visibility;
 pub mod x25519_binding;
@@ -514,12 +513,6 @@ pub use reset_verdict::{
 pub use safety::{
     safety_number, safety_number_bytes, SAFETY_NUMBER_DIGITS, SAFETY_NUMBER_DIGITS_PER_GROUP,
     SAFETY_NUMBER_GROUPS,
-};
-pub use shared_channels::{
-    compose_shared_channels, decode_shared_channels, shared_channels_is_newer,
-    try_unwrap_shared_channels, SharedChannel, SharedChannels, SharedChannelsError,
-    SHARED_CHANNELS_ENVELOPE_DOMAIN_V1, SHARED_CHANNELS_ENVELOPE_MAX_LEN,
-    SHARED_CHANNELS_ENVELOPE_MIN_LEN, SHARED_CHANNELS_MAX, SHARED_CHANNELS_VERSION_V1,
 };
 pub use username::{
     check_canonical_username, login_handle, UsernameError, LOGIN_HANDLE_DOMAIN, LOGIN_HANDLE_LEN,

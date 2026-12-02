@@ -216,16 +216,7 @@ private struct DiscoverPickTopicsFixture: View {
     @StateObject private var model = DiscoverModel(
         accountIdB64: "uitest-fixture",
         client: ChannelsClient(),
-        hub: SharedChannelsHub(ports: SharedChannelsHub.Ports(
-            accountIdB64: { nil },
-            send: { _, _ in },
-            canSend: { _ in false },
-            nowMs: { 0 })),
         deps: DiscoverModel.Deps(
-            liveGroups: { [] },
-            groupTitle: { _ in "" },
-            contactName: { _ in nil },
-            ownKeyB64: { nil },
             following: { [] },
             publishing: { [] },
             resolveHandle: { _ in nil }))

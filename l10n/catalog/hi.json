@@ -5593,10 +5593,6 @@
       "text": "रैंडम विषय मिलाएँ",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "अभी कोई सुझाव नहीं। विषय चुनें, या अपने ग्रुप के लोगों से अपने चैनल शेयर करने को कहें।",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "विषय चुनें",
       "status": "machine"
@@ -5607,22 +5603,6 @@
     },
     "discover.pick.title": {
       "text": "कुछ विषय चुनें।",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{group} में {name} फ़ॉलो करते हैं",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {{group} में {name} और # अन्य फ़ॉलो करते हैं} other {{group} में {name} और # अन्य फ़ॉलो करते हैं}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {{group} में # व्यक्ति फ़ॉलो करता है} other {{group} में # लोग फ़ॉलो करते हैं}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "एक ग्रुप",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5655,42 +5635,6 @@
     },
     "discover.settings": {
       "text": "खोज की सेटिंग",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "इसे बदला नहीं जा सका। फिर से कोशिश करें।",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "इस ग्रुप के साथ मेरे चैनल शेयर करें",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "इस ग्रुप के लोग देख सकते हैं कि आप कौन-से चैनल फ़ॉलो करते हैं।",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "वे ग्रुप जिनके लोग देख सकते हैं कि आप कौन-से चैनल फ़ॉलो करते हैं।",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "आप अपने चैनल किसी ग्रुप के साथ शेयर नहीं करते।",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "वे ग्रुप जो देख सकते हैं कि आप कौन-से चैनल फ़ॉलो करते हैं",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "शेयर करना बंद करें",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "शेयर करना बंद नहीं हो सका। फिर से कोशिश करें।",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "मेरे शेयर किए चैनल",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -8921,10 +8865,6 @@
       "text": "वर्शन",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "लॉग आउट करने पर आपके संदेश इस डिवाइस पर रहते हैं। \"इस डिवाइस को भूल जाएँ\" उन्हें इस डिवाइस से हटा देता है; आपका खाता बना रहता है। \"खाता हटाएँ\" आपका खाता हमेशा के लिए हटा देता है।",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "अकाउंट की कुंजियाँ हाल ही में रीसेट की गई हैं। {date} तक अकाउंट मिटाया नहीं जा सकता।",
       "status": "machine"
@@ -8983,10 +8923,6 @@
     },
     "settings.account.forget_device.title": {
       "text": "इस डिवाइस को भूल जाएँ?",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "आपका डेटा, साइन आउट, यह डिवाइस और खाता मिटाना।",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9085,32 +9021,8 @@
       "text": "सिस्टम",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "{file} डाउनलोड हो गई।",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "आपका डेटा एक्सपोर्ट नहीं हो सका। फिर से कोशिश करें।",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "मेरा डेटा एक्सपोर्ट करें",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "आपके मैसेज, संपर्क और ग्रुप एंड-टू-एंड एन्क्रिप्टेड हैं और सिर्फ़ आपके डिवाइस पर रहते हैं।",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "Lakko के सर्वर आपके खाते के बारे में जो रखते हैं, उसकी एक कॉपी डाउनलोड करें। आपके मैसेज और संपर्क एंड-टू-एंड एन्क्रिप्टेड हैं और आपके डिवाइस पर रहते हैं, इसलिए वे इस फ़ाइल में शामिल नहीं हैं।",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "एक्सपोर्ट तैयार है। इसे सेव करने के लिए शेयर करें पर टैप करें।",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "एक्सपोर्ट शेयर करें",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9177,10 +9089,6 @@
       "text": "डिवाइस जोड़ा नहीं जा सका। फिर से कोशिश करें।",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "आपके खाते में साइन इन किए हुए फ़ोन, टैबलेट और कंप्यूटर।",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "हटाया गया डिवाइस उसी पल से आपके मैसेज तक पहुँच खो देता है। डिवाइस हटाने पर आपकी पासकी माँगी जा सकती है।",
       "status": "machine"
@@ -9191,10 +9099,6 @@
     },
     "settings.devices.new_badge": {
       "text": "नया",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "{device} हटाएँ",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9241,10 +9145,6 @@
       "text": "यह डिवाइस",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "वह डिवाइस जिसे आप अभी इस्तेमाल कर रहे हैं।",
-      "status": "machine"
-    },
     "settings.devices.title": {
       "text": "डिवाइस",
       "status": "machine"
@@ -9287,10 +9187,6 @@
     },
     "settings.media.lede": {
       "text": "इस डिवाइस पर प्लेबैक।",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "जब Lakko बंद होता है, तो नए चैनल पोस्ट की सूचनाएँ देर से आ सकती हैं।",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9613,20 +9509,8 @@
       "text": "जानकारी",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "खाता",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "रूप-रंग",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "जोखिम वाला क्षेत्र",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "डेटा",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9635,10 +9519,6 @@
     },
     "settings.section.media": {
       "text": "मीडिया",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "नेटवर्क",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9657,32 +9537,12 @@
       "text": "सुरक्षा",
       "status": "machine"
     },
-    "settings.security.attention_a11y": {
-      "text": "सुरक्षा. आपके खाते में एक डिवाइस जोड़ा गया",
-      "status": "machine"
-    },
     "settings.security.devices.sub": {
       "text": "इस खाते के डिवाइस देखें, जोड़ें और हटाएँ।",
       "status": "machine"
     },
-    "settings.security.devices_and_recovery": {
-      "text": "डिवाइस और रिकवरी",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "आप कैसे साइन इन करते हैं, कौन-से डिवाइस आपके मैसेज पढ़ सकते हैं, और आप वापस कैसे आते हैं।",
-      "status": "machine"
-    },
     "settings.security.recovery.sub": {
       "text": "आपकी रिकवरी फ़्रेज़ और अपने खाते में वापस आने के दूसरे तरीके।",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "हर संपर्क का एक सुरक्षा नंबर होता है। इसे आमने-सामने या कॉल पर मिलाएँ; नंबर मेल खाते हैं तो बीच में कोई नहीं है। यह संपर्क की जानकारी में मिलता है।",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "सुरक्षा नंबर",
       "status": "machine"
     },
     "settings.text_size.large": {

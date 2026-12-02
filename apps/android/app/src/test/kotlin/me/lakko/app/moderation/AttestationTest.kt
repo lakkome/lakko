@@ -80,7 +80,6 @@ class AttestationTest {
             decodeGroupClosed = { null },
             isProfileRequest = { false },
             decodePin = { null },
-            decodeSharedChannels = { null },
             isRegistrarSeed = { false },
             unwrapBody = { it.copyOfRange(ATTESTED_OVERHEAD, it.size) },
             evidenceOf = { plaintext, leaf ->

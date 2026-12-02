@@ -2,16 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * `/settings/:section?` — Profile · Privacy · Security · Notifications (desktop
- * only, docs/ux/desktop.md 3.1) · Chat folders · Appearance ·
- * Language · Media · About · Account (docs/ux/client-redesign.md section 5.5; Privacy is
- * docs/ux/who-can-find-me.md). A section list on the
- * left, the section on the right; a narrow screen shows one of the two.
- * `/settings` lands on Profile. `recovery` (the recovery phrase, passkeys,
- * devices, three words, the authenticator app: `settings/RecoveryPage`) is
- * a page under Security rather than a section of its own, and
- * `privacy-groups` (the chosen groups and channels) a page under Privacy. Account is last:
- * it holds the export and the danger zone.
+ * `/settings/:section?` (docs/ux/settings.md): Profile · Privacy · Security ·
+ * Devices · Notifications · Chat folders · Appearance · Language · Media ·
+ * About. A section list on the left, the section on the right; a narrow
+ * screen shows one of the two. `/settings` lands on Profile. Pages opened
+ * from a section (`settings/sections.ts`, `PAGE_SECTION`) show a back
+ * control naming that section above their title at every width.
  */
 import { TEXT_SIZE_LABEL_KEY, TEXT_SIZES, setTextSize, useTextSize } from "../ui/text-size";
 import { chooseQuickReaction, quickReactionOf } from "../chat/quick-reaction-register";
@@ -21,10 +17,9 @@ import { A, useParams } from "@solidjs/router";
 
 import { useAuth } from "../auth/AuthContext";
 import PasskeysSection from "../auth/PasskeysSection";
-import { AccountCard, ExportDataCard } from "../auth/AccountSections";
+import { DeleteAccountCard, LogOutCard } from "../auth/AccountSections";
 import { NewPasswordForm } from "../auth/NewPasswordForm";
 import { PasswordChangeGate } from "../auth/PasswordChangeGate";
-import { ChannelsIShareCard } from "../discover/ChannelsIShare";
 import { autoplayVideoNotes, setAutoplayVideoNotes } from "../media/media-prefs";
 import { useProfiles } from "../profile/ProfileContext";
 import { appLicense, appVersion } from "../ui/app-version";
@@ -41,6 +36,15 @@ import { RecoveryPage } from "../settings/RecoveryPage";
 import { ProtectionCard } from "../auth/protect/ProtectionCard";
 import { refreshProtection } from "../auth/protect/protection-state";
 import Profile from "./Profile";
+import DevicesSection from "./Devices";
+import { ExportPage } from "../settings/export/ExportPage";
+import {
+  isPageUnderSection,
+  sectionOf,
+  settingsPageOf,
+  type SettingsPage,
+  type SettingsSection,
+} from "../settings/sections";
 import { OWN_AVATAR_KEY } from "../profile/avatar-runtime";
 import { ChatFoldersSection } from "../chat/folders/ChatFoldersSection";
 import { TranslationSettingsSection } from "../translation/TranslationSettings";
@@ -55,51 +59,36 @@ import {
   KeyboardShortcutsCard,
 } from "../settings/DesktopSettings";
 import { sectionsForBuild, showsShortcutList } from "../settings/desktop-only";
-import { addedNotice, badgeVisible } from "../devices/added-notice";
 import { DevicesAttention, devicesNeedAttention } from "../devices/DeviceAddedNotice";
 import { BlockedPeopleList, PrivacyModerationRows, YourReportsList } from "../moderation/PrivacyModeration";
 
-type Section =
-  | "profile"
-  | "privacy"
-  | "security"
-  | "notifications"
-  | "folders"
-  | "appearance"
-  | "language"
-  | "media"
-  | "about"
-  | "account";
-type Page =
-  | Section
-  | "recovery"
-  | "privacy-groups"
-  | "privacy-contacts"
-  | "privacy-blocked"
-  | "privacy-reports"
-  | "translation"
-  | "text-size"
-  | "supporters";
+type Section = SettingsSection;
+type Page = SettingsPage;
 
-// Language sits after Appearance (`docs/ux/localization.md` section 1).
+// The order of `docs/ux/settings.md` section 1 (`settings/sections.ts`).
 const ALL_SECTIONS: ReadonlyArray<{ id: Section; labelKey: string; icon: IconName }> = [
   { id: "profile", labelKey: "settings.section.profile", icon: "person-square" },
   { id: "privacy", labelKey: "settings.section.privacy", icon: "eye" },
   { id: "security", labelKey: "settings.section.security", icon: "shield" },
+  { id: "devices", labelKey: "settings.section.devices", icon: "devices" },
   // docs/ux/desktop.md section 3.1; the browser build's has the reactions
   // switch alone (docs/ux/reactions-and-emoji.md section 12).
   { id: "notifications", labelKey: "settings.section.notifications", icon: "bell" },
-  // docs/ux/chat-folders.md section 4 - between Notifications and Appearance.
   { id: "folders", labelKey: "settings.section.folders", icon: "folder" },
   { id: "appearance", labelKey: "settings.section.appearance", icon: "appearance" },
   { id: "language", labelKey: "settings.language.title", icon: "globe" },
   { id: "media", labelKey: "settings.section.media", icon: "video" },
   { id: "about", labelKey: "settings.section.about", icon: "info-circle" },
-  { id: "account", labelKey: "settings.section.account", icon: "logout" },
 ];
 
 /** The sections this build has. */
 const SECTIONS = sectionsForBuild(ALL_SECTIONS, isDesktop());
+
+/** A section's name in the current language. */
+function sectionLabel(id: Section): string {
+  const key = ALL_SECTIONS.find((s) => s.id === id)?.labelKey;
+  return key === undefined ? "" : t(key);
+}
 
 /** The interface language in its own name: the Language row's trailing text. */
 function currentLanguageOwnName(): string {
@@ -107,20 +96,13 @@ function currentLanguageOwnName(): string {
 }
 
 function pageOf(s: string | undefined): Page | null {
-  if (s === "recovery") return "recovery";
-  if (s === "privacy-groups" || s === "privacy-contacts") return s;
-  // ADR-0099 - Blocked people and Your reports, sub-screens of Privacy.
-  if (s === "privacy-blocked" || s === "privacy-reports") return s;
-  // ADR-0082 / UX section 6 - a sub-screen of Language.
-  if (s === "translation") return "translation";
-  // docs/ux/text-size.md - a sub-screen of Appearance.
-  if (s === "text-size") return "text-size";
-  // docs/ux/supporters.md section 2 - a sub-screen of About; none without a
-  // pinned release key (no list can be verified).
-  if (s === "supporters") return pinnedReleaseKey() === null ? null : "supporters";
-  // The former Data section: its export card now sits under Account.
-  if (s === "data") return "account";
-  return SECTIONS.some((x) => x.id === s) ? (s as Section) : null;
+  return settingsPageOf(
+    s,
+    SECTIONS.map((x) => x.id),
+    // docs/ux/supporters.md section 2: none without a pinned release key (no
+    // list can be verified).
+    (page) => page !== "supporters" || pinnedReleaseKey() !== null,
+  );
 }
 
 export default function Settings(): JSX.Element {
@@ -141,16 +123,7 @@ export default function Settings(): JSX.Element {
   const page = (): Page | null => pageOf(params.section);
   const shown = (): Page => page() ?? "profile";
   // The list highlights the section a page belongs to.
-  const highlighted = (): Section => {
-    const p = shown();
-    if (p === "recovery") return "security";
-    if (p === "translation") return "language";
-    if (p === "text-size") return "appearance";
-    if (p === "supporters") return "about";
-    return p === "privacy-groups" || p === "privacy-contacts" || p === "privacy-blocked" || p === "privacy-reports"
-      ? "privacy"
-      : p;
-  };
+  const highlighted = (): Section => sectionOf(shown());
 
   const username = (): string => {
     const s = auth.state();
@@ -184,17 +157,17 @@ export default function Settings(): JSX.Element {
             classList={{ active: highlighted() === s.id && page() !== null }}
             activeClass=""
             inactiveClass=""
-            // The Devices row lives in Security: on a wide screen Settings
-            // opens on Profile, so the section entry carries the badge too.
+            // UX 17.5: the Devices entry carries the badge while a device
+            // that joined the account has not been looked at.
             aria-label={
-              s.id === "security" && devicesNeedAttention()
-                ? t("settings.security.attention_a11y")
+              s.id === "devices" && devicesNeedAttention()
+                ? t("settings.devices.attention_a11y")
                 : undefined
             }
           >
             <Icon name={s.icon} size={20} />
             <span>{t(s.labelKey)}</span>
-            <Show when={s.id === "security"}>
+            <Show when={s.id === "devices"}>
               <DevicesAttention />
             </Show>
             <Show when={s.id === "language"}>
@@ -207,17 +180,54 @@ export default function Settings(): JSX.Element {
       </nav>
       <div class="lk-settings-body">
         <div class="lk-page lk-stack">
-          <A href={paths.settings} class="ghost small lk-narrow-only" style={{ "align-self": "flex-start" }}>
-            <Icon name="chevron-back" size={20} />
-            {t("nav.settings")}
-          </A>
+          {/* docs/ux/settings.md section 7: a page under a section names that
+              section above its title at every width; a section itself goes
+              back to the list on a narrow screen. */}
+          <Show
+            when={(() => {
+              const p = shown();
+              return isPageUnderSection(p) ? sectionOf(p) : null;
+            })()}
+            fallback={
+              <A href={paths.settings} class="ghost small lk-narrow-only" style={{ "align-self": "flex-start" }}>
+                <Icon name="chevron-back" size={20} />
+                {t("nav.settings")}
+              </A>
+            }
+          >
+            {(section) => (
+              <A
+                href={paths.settingsSection(section())}
+                class="ghost small lk-settings-back"
+                style={{ "align-self": "flex-start" }}
+                aria-label={t("settings.back_to_section", { section: sectionLabel(section()) })}
+              >
+                <Icon name="chevron-back" size={20} />
+                {sectionLabel(section())}
+              </A>
+            )}
+          </Show>
           <Show when={shown() === "profile"}>
-            <Profile />
+            <Profile
+              after={(guard) => (
+                <>
+                  <LogOutCard guard={guard} />
+                  <DeleteAccountCard guard={guard} />
+                </>
+              )}
+            />
           </Show>
           <Show when={shown() === "privacy"}>
             <WhoCanFindMeSection />
             <ShowCitySection />
             <PrivacyModerationRows />
+            <YourDataCard />
+          </Show>
+          <Show when={shown() === "export"}>
+            <ExportPage />
+          </Show>
+          <Show when={shown() === "devices"}>
+            <DevicesSection />
           </Show>
           <Show when={shown() === "privacy-blocked"}>
             <BlockedPeopleList />
@@ -265,15 +275,6 @@ export default function Settings(): JSX.Element {
           </Show>
           <Show when={shown() === "supporters"}>
             <SupportersPage />
-          </Show>
-          <Show when={shown() === "account"}>
-            <div class="lk-page-head">
-              <h1>{t("settings.section.account")}</h1>
-              <p>{t("settings.account.lede")}</p>
-            </div>
-            <ExportDataCard />
-            <ProtectionCard />
-            <AccountCard />
           </Show>
         </div>
       </div>
@@ -341,33 +342,16 @@ function SecuritySection(): JSX.Element {
         <h1>{t("settings.section.security")}</h1>
         <p>{t("settings.security.lede")}</p>
       </div>
+      {/* docs/ux/settings.md section 5: Protect your account, Password,
+          Passkeys, Recovery. */}
+      <ProtectionCard />
       <PasswordCard />
       <PasskeysSection />
-      <ChannelsIShareCard />
       <Show when={isDesktop()}>
         <AntiCensorshipCard />
       </Show>
       <section class="lk-card">
-        <h2>{t("settings.security.devices_and_recovery")}</h2>
-        <div class="lk-card-row">
-          <span class="lk-card-row-icon">
-            <Icon name="devices" size={20} />
-          </span>
-          <div class="lk-card-row-body">
-            <span class="lk-card-row-title">
-              {t("settings.devices.title")}
-              <DevicesAttention />
-            </span>
-            <span class="lk-card-row-sub">{t("settings.security.devices.sub")}</span>
-          </div>
-          <A
-            href={paths.devices}
-            class="lk-card-row-action"
-            aria-label={badgeVisible(addedNotice()) ? t("settings.devices.attention_a11y") : undefined}
-          >
-            {t("common.manage")}
-          </A>
-        </div>
+        <h2>{t("settings.security.recovery_title")}</h2>
         <div class="lk-card-row">
           <span class="lk-card-row-icon">
             <Icon name="lifepreserver" size={20} />
@@ -380,17 +364,29 @@ function SecuritySection(): JSX.Element {
             {t("common.manage")}
           </A>
         </div>
-        <div class="lk-card-row">
-          <span class="lk-card-row-icon">
-            <Icon name="shield-check" size={20} />
-          </span>
-          <div class="lk-card-row-body">
-            <span class="lk-card-row-title">{t("settings.security.safety_numbers.title")}</span>
-            <span class="lk-card-row-sub">{t("settings.security.safety_numbers.sub")}</span>
-          </div>
-        </div>
       </section>
     </>
+  );
+}
+
+/** Settings > Privacy, last: Your data (`docs/ux/settings.md` section 4). */
+function YourDataCard(): JSX.Element {
+  return (
+    <section class="lk-card">
+      <h2>{t("settings.data.title")}</h2>
+      <div class="lk-card-row">
+        <span class="lk-card-row-icon">
+          <Icon name="database" size={20} />
+        </span>
+        <div class="lk-card-row-body">
+          <span class="lk-card-row-title">{t("settings.data.export")}</span>
+          <span class="lk-card-row-sub">{t("settings.data.row_sub")}</span>
+        </div>
+        <A href={paths.settingsSection("export")} class="lk-card-row-action">
+          {t("common.open")}
+        </A>
+      </div>
+    </section>
   );
 }
 
@@ -408,9 +404,11 @@ function AppearanceSection(): JSX.Element {
       </div>
       <section class="lk-card">
         <h2>{t("settings.appearance.theme")}</h2>
-        <div class="lk-segmented" role="radiogroup" aria-label={t("settings.appearance.theme")}>
+        {/* docs/ux/settings.md section 7.1: three cards, each a miniature
+            chat drawn in its own theme's tokens. */}
+        <div class="lk-theme-cards" role="radiogroup" aria-label={t("settings.appearance.theme")}>
           {options.map((o) => (
-            <label>
+            <label class="lk-theme-card" classList={{ selected: useTheme() === o.value }}>
               <input
                 type="radio"
                 name="theme"
@@ -418,8 +416,21 @@ function AppearanceSection(): JSX.Element {
                 checked={useTheme() === o.value}
                 onChange={() => setTheme(o.value)}
               />
-              <Icon name={o.icon} size={20} />
-              {t(o.labelKey)}
+              <span class="lk-theme-preview" aria-hidden="true">
+                <Show when={o.value === "system"} fallback={<ThemeMiniChat scheme={o.value === "dark" ? "dark" : "light"} />}>
+                  <ThemeMiniChat scheme="light" />
+                  <ThemeMiniChat scheme="dark" />
+                </Show>
+              </span>
+              <span class="lk-theme-card-label">
+                <Icon name={o.icon} size={18} />
+                {t(o.labelKey)}
+              </span>
+              <Show when={useTheme() === o.value}>
+                <span class="lk-theme-check" aria-hidden="true">
+                  <Icon name="checkmark" size={14} />
+                </span>
+              </Show>
             </label>
           ))}
         </div>
@@ -440,6 +451,33 @@ function AppearanceSection(): JSX.Element {
       </section>
       <QuickReactionCard />
     </>
+  );
+}
+
+/** One miniature chat in a fixed colour scheme (`docs/ux/settings.md`
+ *  7.1): the tokens resolve through `light-dark()` under the element's own
+ *  `color-scheme`, so Light always draws light and Dark always dark. Text is
+ *  drawn as bars, never letters. */
+function ThemeMiniChat(props: { readonly scheme: "light" | "dark" }): JSX.Element {
+  return (
+    <span class="lk-mini-chat" data-scheme={props.scheme}>
+      <span class="lk-mini-header">
+        <span class="lk-mini-avatar" />
+        <span class="lk-mini-bar lk-mini-name" />
+      </span>
+      <span class="lk-mini-messages">
+        <span class="lk-mini-bubble in">
+          <span class="lk-mini-bar" />
+          <span class="lk-mini-bar short" />
+        </span>
+        <span class="lk-mini-bubble out">
+          <span class="lk-mini-bar" />
+        </span>
+      </span>
+      <span class="lk-mini-composer">
+        <span class="lk-mini-bar" />
+      </span>
+    </span>
   );
 }
 

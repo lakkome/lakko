@@ -36,6 +36,7 @@ members = [
     "crates/lakko-ui-rules",
     "crates/lakko-feed",
     "crates/lakko-vault",
+    "crates/lakko-export",
     "crates/lakko-circle",
     "crates/lakko-ballot",
     "crates/lakko-open-items",
@@ -148,6 +149,9 @@ lettre = { version = "0.11", default-features = false, features = [
 # Serialization
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# CRC-32 of the export archive entries (lakko-export). MIT OR Apache-2.0,
+# already in the lock through other crates.
+crc32fast = "1.5"
 # CLDR plural categories for lakko-l10n (ADR-0061).
 icu_plurals = "2"
 icu_locale_core = "2"
@@ -221,6 +225,7 @@ lakko-noise = { path = "crates/lakko-noise", version = "0.0.0" }
 lakko-segment = { path = "crates/lakko-segment", version = "0.0.0", default-features = false }
 lakko-feed = { path = "crates/lakko-feed", version = "0.0.0" }
 lakko-vault = { path = "crates/lakko-vault", version = "0.0.0" }
+lakko-export = { path = "crates/lakko-export", version = "0.0.0" }
 lakko-circle = { path = "crates/lakko-circle", version = "0.0.0" }
 lakko-ballot = { path = "crates/lakko-ballot", version = "0.0.0" }
 lakko-open-items = { path = "crates/lakko-open-items", version = "0.0.0" }

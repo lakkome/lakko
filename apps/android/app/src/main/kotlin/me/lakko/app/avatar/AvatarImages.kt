@@ -114,6 +114,10 @@ public object AvatarImages {
         mutableRevision.update { it + 1 }
     }
 
+    /** `docs/ux/settings.md` section 9 — the still's bytes as this device
+     *  holds them (downloaded when not cached), `null` when unavailable. */
+    public suspend fun stillBytes(context: Context, blob: AvatarBlob): ByteArray? = bytes(context, blob, isVideo = false)
+
     /** Forget every cached avatar (forget device, sign-out of the session). */
     public fun clear(context: Context) {
         cache(context).clear()

@@ -203,35 +203,6 @@ public class DiscoverModel(
         )
     }
 
-    /** Group-shared channels as cards; a card opened this session carries its
-     *  fetched listing. */
-    public fun groupCards(
-        shared: List<GroupShared>,
-        groupTitle: (String) -> String,
-        contactName: (String) -> String?,
-    ): List<DirectoryCard> {
-        val extra = _details.value
-        return shared.map { s ->
-            val best = s.byGroup.entries.maxByOrNull { it.value.size }
-            val listing = extra[s.channelIdHex]
-            val decoded = listing?.let { backend.decodeListing(it.listing_b64) }
-            DirectoryCard(
-                channelIdHex = s.channelIdHex,
-                handle = s.handle,
-                name = s.name,
-                description = decoded?.description,
-                topic = decoded?.topic,
-                language = decoded?.language,
-                band = listing?.subscribers?.takeIf { it in SUBSCRIBER_BANDS },
-                source = CardSource.GROUP,
-                serverRank = 1000,
-                followers = best?.let { (g, keys) ->
-                    GroupFollowers(g, groupTitle(g), keys.size, keys.mapNotNull(contactName))
-                },
-            )
-        }
-    }
-
     public fun runSearch(query: String) {
         val q = query.trim()
         if (q.length < 2) {

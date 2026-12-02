@@ -313,12 +313,10 @@ public fun FeedScreen(
     }
     LaunchedEffect(discover) {
         discover.load()
-        runCatching { chatRepository.sharedChannels.open() }
     }
     val discoverPrefs by discover.prefs.collectAsStateWithLifecycle()
     val discoverDetails by discover.details.collectAsStateWithLifecycle()
     val discoverGone by discover.gone.collectAsStateWithLifecycle()
-    val sharedRow by chatRepository.sharedChannels.row.collectAsStateWithLifecycle()
     val suggestionRate = when (selectedSaved?.rule?.suggestions) {
         uniffi.lakko_ffi_uniffi.FeedSuggestions.RARELY -> me.lakko.app.discover.SuggestionRate.RARELY
         uniffi.lakko_ffi_uniffi.FeedSuggestions.SOMETIMES -> me.lakko.app.discover.SuggestionRate.SOMETIMES
@@ -329,30 +327,10 @@ public fun FeedScreen(
         if (suggestionRate != me.lakko.app.discover.SuggestionRate.NEVER && discoverLoaded) discover.refresh()
     }
     val discoverCards: List<me.lakko.app.discover.DirectoryCard> = remember(
-        discoverPrefs, discoverDetails, discoverGone, sharedRow, channelList, contactsState, chatState, nameVersion, groupNameVersion,
-        reading.hidden, strings,
+        discoverPrefs, discoverDetails, discoverGone, channelList, reading.hidden,
     ) {
-        val liveGroups = chatState.threads
-            .filter { !it.membershipEnded && isGroupConversation(chatRepository, it.groupIdHex) }
-            .map { it.groupIdHex }
-            .toSet()
-        val contactKeys = contactsState.accepted
-            .map { java.util.Base64.getEncoder().encodeToString(it.request.fromPubkey) }
-            .toSet()
-        // A group hidden from feeds suggests nothing either (UX spec section 5).
-        val shared = me.lakko.app.discover.aggregateShared(
-            sharedRow,
-            chatRepository.ownPersonKeyB64(),
-            // "Hide from feeds" is keyed on the conversation id (R.5).
-            liveGroups.filterTo(HashSet()) { chatRepository.conversationIdOf(it) !in reading.hidden },
-        )
-        val group = discover.groupCards(
-            shared = shared,
-            groupTitle = { hex -> conversationTitle(context, chatRepository, directory, hex, strings) },
-            contactName = { key -> if (key in contactKeys) directory.resolve(key).primary else null },
-        )
         me.lakko.app.discover.rankCards(
-            discover.bucketCards() + group,
+            discover.bucketCards(),
             discover.context(channelList.map { it.id }.toSet()),
         ).filter { it.channelIdHex !in reading.hidden }
     }

@@ -5593,10 +5593,6 @@
       "text": "混入随机主题",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "暂无推荐。选择一些主题，或请群组中的人分享他们的频道。",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "选择主题",
       "status": "machine"
@@ -5607,22 +5603,6 @@
     },
     "discover.pick.title": {
       "text": "选择几个主题。",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{group} 中的 {name} 关注了它",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, other {{group} 中的 {name} 和另外 # 人关注了它}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, other {{group} 中有 # 人关注了它}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "某个群组",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5655,42 +5635,6 @@
     },
     "discover.settings": {
       "text": "发现设置",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "无法更改。请重试。",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "与此群组分享我的频道",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "此群组中的人可以看到你关注了哪些频道。Lakko 服务器看不到。",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "群组中的人可以看到你关注了哪些频道。Lakko 服务器看不到。",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "你没有与任何群组分享你的频道。",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "可以看到你关注了哪些频道的群组",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "停止分享",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "无法关闭分享。请重试。",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "我分享的频道",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -8921,10 +8865,6 @@
       "text": "版本",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "退出登录会把你的消息保留在此设备上。忘记此设备会从此设备上移除它们，你的帐户仍然保留。删除帐户会永久删除你的帐户。",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "账号密钥最近被重置过。在 {date} 之前无法删除账号。",
       "status": "machine"
@@ -8983,10 +8923,6 @@
     },
     "settings.account.forget_device.title": {
       "text": "忘记此设备？",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "你的数据、退出登录、此设备以及删除账号。",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9085,32 +9021,8 @@
       "text": "跟随系统",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "已下载 {file}。",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "无法导出你的数据。请重试。",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "导出我的数据",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "你的消息、联系人和群组均为端到端加密，只保存在你的设备上。",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "下载 Lakko 服务器上关于你账号的数据副本。你的消息和联系人是端到端加密的，保存在你的设备上，因此不包含在此文件中。",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "导出已就绪。轻点“分享”以保存。",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "分享导出文件",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9177,10 +9089,6 @@
       "text": "无法添加该设备。请重试。",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "已登录你账号的手机、平板和电脑。添加设备的过程是端到端加密的，Lakko 的服务器无法读取。",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "被移除的设备从那一刻起将无法访问你的消息。移除设备可能需要你的通行密钥。",
       "status": "machine"
@@ -9191,10 +9099,6 @@
     },
     "settings.devices.new_badge": {
       "text": "新",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "移除{device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9241,10 +9145,6 @@
       "text": "此设备",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "你正在使用的设备。",
-      "status": "machine"
-    },
     "settings.devices.title": {
       "text": "设备",
       "status": "machine"
@@ -9287,10 +9187,6 @@
     },
     "settings.media.lede": {
       "text": "此设备上的播放。",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "Lakko 关闭时，新频道帖子的通知可能会延迟。",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9613,20 +9509,8 @@
       "text": "关于",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "账户",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "外观",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "危险区域",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "数据",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9635,10 +9519,6 @@
     },
     "settings.section.media": {
       "text": "媒体",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "网络",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9657,32 +9537,12 @@
       "text": "安全",
       "status": "machine"
     },
-    "settings.security.attention_a11y": {
-      "text": "安全。有设备添加到了你的账号",
-      "status": "machine"
-    },
     "settings.security.devices.sub": {
       "text": "查看、添加和移除此账号上的设备。",
       "status": "machine"
     },
-    "settings.security.devices_and_recovery": {
-      "text": "设备与恢复",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "你如何登录、哪些设备可以读取你的消息，以及如何找回账号。",
-      "status": "machine"
-    },
     "settings.security.recovery.sub": {
       "text": "你的恢复短语以及找回账号的其他方式。",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "每位联系人都有一个安全码。当面或在通话中核对；安全码一致，说明中间没有其他人。可在联系人详情中找到。",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "安全码",
       "status": "machine"
     },
     "settings.text_size.large": {

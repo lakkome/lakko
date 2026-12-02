@@ -8,14 +8,13 @@
  *
  * ```text
  *   db   "lakko-discover"  v1
- *   └── store "rows"  keyPath: "key"      key = "<accountId>|prefs" or "<accountId>|shared"
+ *   └── store "rows"  keyPath: "key"      key = "<accountId>|prefs"
  *         row { key, ciphertext: [12-byte IV | AES-GCM ct+tag] }
  * ```
  *
  * `prefs` holds the picked topics and language, the "Mix in random topics"
  * switch, the not-interested channels and hidden topics, the month's decoy
- * draw and the cache of fetched buckets. `shared` holds the group-shared
- * lists (`shared-channels.ts`). Both are wiped by `forgetDevice`.
+ * draw and the cache of fetched buckets. Wiped by `forgetDevice`.
  */
 
 import type { DeviceCipher } from "../auth/device-cipher";
@@ -178,7 +177,7 @@ const DB_NAME = "lakko-discover";
 const STORE = "rows";
 const IV_LEN = 12;
 
-export type DiscoverRowKind = "prefs" | "shared";
+export type DiscoverRowKind = "prefs";
 
 function rowKey(accountId: string, kind: DiscoverRowKind): string {
   return `${accountId}|${kind}`;
@@ -261,13 +260,12 @@ export async function saveDiscoverRow(
   }
 }
 
-/** Erase both rows of an account (forget device). */
+/** Erase the account's row (forget device). */
 export async function deleteDiscoverRows(accountId: string): Promise<void> {
   const db = await openDb();
   try {
     const tx = db.transaction(STORE, "readwrite");
     tx.objectStore(STORE).delete(rowKey(accountId, "prefs"));
-    tx.objectStore(STORE).delete(rowKey(accountId, "shared"));
     await done(tx);
   } finally {
     db.close();

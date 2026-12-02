@@ -110,14 +110,6 @@ export function RecoveryPage(): JSX.Element {
 
   return (
     <>
-      <A
-        href={paths.settingsSection("security")}
-        class="ghost small lk-wide-only"
-        style={{ "align-self": "flex-start" }}
-      >
-        <Icon name="chevron-back" size={20} />
-        {t("settings.section.security")}
-      </A>
       <div class="lk-page-head">
         <h1>{t("settings.recovery.title")}</h1>
       </div>

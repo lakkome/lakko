@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * Devices (Settings > Security > Devices; docs/ux/client-redesign.md
- * section 5.5): the list of this account's devices with "This device" and
+ * Settings > Devices (docs/ux/settings.md section 6, docs/ux/second-device.md
+ * section 3): the list of this account's devices with "This device" and
  * Remove, and one "Add a device" button that reveals the pairing flow as a
  * secondary panel — show a code for this device, or scan the code another
  * device shows. A device without a camera asks through the "Is this you?"
@@ -31,6 +31,7 @@ import {
 import { A } from "@solidjs/router";
 import { Icon } from "../ui/icons";
 import { useAuth } from "../auth/AuthContext";
+import { ForgetDeviceCard } from "../auth/AccountSections";
 import { newWordsShown } from "../auth/protect/account-protection";
 import { phraseProtectedHere } from "../auth/protect/protection-state";
 import { AuthClient } from "../auth/client";
@@ -132,7 +133,7 @@ function cameraFailure(err: unknown): () => string {
 
 type AddMode = "closed" | "pick" | "show" | "scan";
 
-export default function Devices(): JSX.Element {
+export default function DevicesSection(): JSX.Element {
   const auth = useAuth();
   const deviceSync = useDeviceGroupSync();
   // UX 17.5 "What counts as seen": opening this screen while a device is
@@ -193,15 +194,10 @@ export default function Devices(): JSX.Element {
   const hasUsername = (): boolean => (session()?.username.trim().length ?? 0) > 0;
 
   return (
-    <article>
-      <div class="lk-page lk-stack">
-        <A href={paths.settingsSection("security")} class="ghost small" style={{ "align-self": "flex-start" }}>
-          <Icon name="chevron-back" size={20} />
-          {t("settings.section.security")}
-        </A>
+    <>
         <div class="lk-page-head">
-          <h1>{t("settings.devices.title")}</h1>
-          <p>{t("settings.devices.lede")}</p>
+          <h1>{t("settings.section.devices")}</h1>
+          <p>{t("settings.devices.section_lede")}</p>
         </div>
         {/* UX 17.5: a device joined the account. The explanation stays for
             this visit; after a `New` device is removed, the line below it
@@ -310,8 +306,9 @@ export default function Devices(): JSX.Element {
             </section>
           </Show>
         </Show>
-      </div>
-    </article>
+        {/* docs/ux/settings.md section 6 - the last card of Devices. */}
+        <ForgetDeviceCard />
+    </>
   );
 }
 

@@ -429,7 +429,7 @@ export function dropsSupersededSender(
  * dropped there: a chat row, an op and a call offer (those are dropped in
  * every conversation, `dropsSupersededSender`) and also every control or
  * service envelope (a profile, a group name, a pin, a push-routing secret,
- * a committer beacon, a shared-channels list, a scoped-discovery envelope).
+ * a committer beacon, a scoped-discovery envelope).
  *
  * | sender's key retired by an accepted reset | conversation moved | reset case for that key | inert |
  * |-------------------------------------------|--------------------|-------------------------|-------|

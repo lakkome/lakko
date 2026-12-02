@@ -561,49 +561,6 @@ public class PasskeysViewModel(
         }
     }
 
-    /**
-     * A3 (GDPR portability) — fetch what the server holds about the account,
-     * wrap it in a portable JSON document, and hand it to [save], which asks
-     * the person where to put the file (the system's save picker; never a
-     * share sheet). The E2EE content lives on-device and is exported via the
-     * encrypted Backup, not here.
-     */
-    public fun exportData(save: (name: String, mime: String, bytes: ByteArray) -> Unit) {
-        rebindSession()
-        if (mutableState.value.busy) return
-        mutableState.update { it.copy(busy = true, message = null) }
-        viewModelScope.launch {
-            try {
-                val server = client.exportAccount()
-                val doc = ExportDoc(
-                    schema = "lakko/account-export/v1",
-                    exportedAt = java.time.Instant.now().toString(),
-                    server = server,
-                    note = UiText("settings.data.export_note").render(),
-                )
-                val jsonText = exportJson.encodeToString(doc)
-                save("lakko-account-export.json", "application/json", jsonText.toByteArray(Charsets.UTF_8))
-                // The save picker is the confirmation; no status line.
-                mutableState.update { it.copy(busy = false) }
-            } catch (e: WebauthnHttpError) {
-                mutableState.update {
-                    it.copy(busy = false, message = Message.Error(explain(e)))
-                }
-            } catch (e: Throwable) {
-                me.lakko.app.rethrowIfCancelled(e) {
-                    mutableState.update { it.copy(busy = false) }
-                }
-                mutableState.update {
-                    it.copy(
-                        busy = false,
-                        message = Message.Error(failure(e, UiText("settings.data.error.generic"))),
-                    )
-                }
-            }
-        }
-    }
-
-    private val exportJson = Json { prettyPrint = true }
 
     /** An HTTP refusal as a catalog message (ADR-0061: the server's body goes
      *  to the log, never to the screen). */
@@ -722,16 +679,6 @@ public sealed interface Message {
     public data class Ok(val text: UiText) : Message
     public data class Error(val text: UiText) : Message
 }
-
-/** A3 — the portable JSON document the person saves as a file. Wraps the
- *  server-held [AccountExport] with provenance + an E2EE-content note. */
-@Serializable
-private data class ExportDoc(
-    val schema: String,
-    @SerialName("exported_at") val exportedAt: String,
-    val server: AccountExport,
-    val note: String,
-)
 
 /**
  * The sentence for a `DELETE /account` the server refused. ADR-0074 section

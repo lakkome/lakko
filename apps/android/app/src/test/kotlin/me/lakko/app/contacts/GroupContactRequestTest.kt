@@ -272,7 +272,6 @@ class GroupContactRequestTest {
             decodeGroupName = { null },
             isProfileRequest = { false },
             decodePin = { null },
-            decodeSharedChannels = { null },
         )
         assertTrue("got $e", e is me.lakko.app.chat.IncomingChatEvent.GroupContactRequest)
         e as me.lakko.app.chat.IncomingChatEvent.GroupContactRequest

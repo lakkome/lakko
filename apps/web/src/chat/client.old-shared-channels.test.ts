@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * ADR-0059 section 6 — the FOREGROUND receive loop lifts a shared-channels
- * list out of the timeline, binds it to the sender's key resolved at receipt
- * (C-68), and never renders it, not even a malformed one. The fixture is
- * `client.pin-envelope.test.ts`'s: the REAL wasm core composes and parses.
+ * Channel sharing was removed (docs/ux/settings.md section 8). An old peer
+ * may still post its ADR-0059 shared-channels list; the bytes start with
+ * `lakko/`, the core classifies them as a service envelope, and the
+ * foreground receive loop drops them: never a bubble. The REAL wasm core
+ * parses; the list is built by hand since the core no longer composes it.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,6 @@ import initWasm, * as wasmNs from "../../wasm/lakko_ffi_wasm";
 import { ChatClient, type IncomingChatEvent } from "./client";
 import type { DsClient } from "../ds/client";
 import type { Group as WasmGroup, Identity as WasmIdentity } from "../../wasm/lakko_ffi_wasm";
-import { base64Encode } from "../auth/account-id";
 
 const IDENTITY_TOKEN = {} as unknown as WasmIdentity;
 let wasm: typeof wasmNs;
@@ -66,41 +66,26 @@ async function classify(senderLeaf: number, ...payloads: Uint8Array[]): Promise<
   return (await chat.pollMessages(null, group(freshGid(), senderLeaf), 0)).events;
 }
 
-const oneChannel = (stamp: bigint): Uint8Array =>
-  wasm.composeSharedChannelsEnvelope(stamp, new Uint8Array(16).fill(0xaa), ["alpha"], ["Alpha"]);
+/** An old peer's list: the retired domain, a version byte and some body. */
+const oldList = (): Uint8Array => {
+  const domain = new TextEncoder().encode("lakko/shared-channels/v1\0");
+  const out = new Uint8Array(domain.length + 12);
+  out.set(domain, 0);
+  out[domain.length] = 1;
+  out.fill(0x41, domain.length + 1);
+  return out;
+};
 
-describe("ADR-0059 — a shared-channels list is filtered in the foreground loop", () => {
-  it("is classified as a list carrying the sender's key", async () => {
-    const [ev] = await classify(3, oneChannel(1_700n));
-    expect(ev?.kind).toBe("shared-channels");
-    if (ev?.kind !== "shared-channels") throw new Error("unreachable");
-    expect(ev.list?.updatedAtMs).toBe(1_700n);
-    expect(ev.list?.channels).toEqual([{ channelIdHex: "aa".repeat(16), handle: "alpha", name: "Alpha" }]);
-    expect(ev.senderKey).toBe(base64Encode(SENDER_KEY));
-  });
-
-  it("the real parser never degrades the bytes to chat (the defect is closed in the core)", () => {
-    const parsed = wasm.parseBodyEnvelope(oneChannel(1n));
-    // The core classifies any `lakko/` plaintext as a service envelope; the
-    // arm is still what files the list in the shared-channels store.
+describe("an old peer's shared-channels list is dropped in the foreground loop", () => {
+  it("the core classifies it as a service envelope", () => {
+    const parsed = wasm.parseBodyEnvelope(oldList());
     expect(parsed.kind).toBe("service-envelope");
     expect(parsed.text).toBe("");
   });
 
-  it("a malformed list is dropped, not rendered", async () => {
-    const good = oneChannel(3n);
-    const bad = new Uint8Array(good.length + 1);
-    bad.set(good, 0);
-    bad[good.length] = 0x41;
-    const [ev] = await classify(3, bad);
-    expect(ev?.kind).toBe("shared-channels");
-    if (ev?.kind !== "shared-channels") throw new Error("unreachable");
-    expect(ev.list).toBeUndefined();
-  });
-
-  it("a chat message and a pin in the same batch are untouched", async () => {
+  it("never becomes a timeline row; a chat message beside it is untouched", async () => {
     const chat = new TextEncoder().encode(JSON.stringify({ v: 1, text: "hello", attachments: [] }));
-    const events = await classify(3, oneChannel(4n), wasm.composePinEnvelope(7n, true, 4n), chat);
-    expect(events.map((e) => e.kind)).toEqual(["shared-channels", "pin", "application"]);
+    const events = await classify(3, oldList(), chat);
+    expect(events.map((e) => e.kind)).toEqual(["application"]);
   });
 });

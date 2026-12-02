@@ -1554,8 +1554,6 @@ final class NseKeyRotationArmTests: XCTestCase {
             registrarSeedEnvelopeLen: 205,
             decodesAsScopedDiscovery: { _ in false },
             scopedDiscoveryEnvelopeLens: 1...2,
-            decodesAsSharedChannels: { _ in false },
-            sharedChannelsEnvelopeLens: 1...2,
             isKeyRotation: isKeyRotation,
             keyRotationEnvelopeLen: len)
     }

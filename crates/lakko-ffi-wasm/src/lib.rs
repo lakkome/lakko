@@ -94,6 +94,7 @@ pub mod discovery;
 pub mod donation;
 pub mod ds_proof;
 pub mod ds_statement;
+pub mod export;
 pub mod feed;
 pub mod group_contact_request;
 pub mod handles;

@@ -1337,7 +1337,6 @@ class ConversationReentryTest {
             "groupNameRepublish.publishNow(groupIdHex)",
             "groupSettingsRepublish.publishNow(groupIdHex)",
             "pinRepublish.onGrowth(groupIdHex)",
-            "sharedChannels.groupGrew(groupIdHex)",
             "distributeKnockKeyIfDueBestEffort(groupIdHex, afterReentry = true)",
         )) {
             assertTrue("$step missing", step in body)

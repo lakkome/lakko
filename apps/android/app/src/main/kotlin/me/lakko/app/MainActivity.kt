@@ -97,7 +97,6 @@ import me.lakko.app.ui.contacts.InviteLandingScreen
 import me.lakko.app.ui.contacts.InviteLandingViewModel
 import me.lakko.app.ui.contacts.keepsLinkParked
 import me.lakko.app.transport.AntiCensorshipManager
-import me.lakko.app.ui.devices.DevicesScreen
 import me.lakko.app.ui.settings.SettingsScreen
 import me.lakko.app.ui.chat.NewChatScreen
 import me.lakko.app.ui.chat.NewGroupScreen
@@ -1853,34 +1852,6 @@ private fun SessionRoot(
         }
     }
 
-    // ADR-0059 section 6 — the channels this device can share in a group:
-    // subscribed, listed by their own metadata, with a handle. `null` while the
-    // channel list is not bound to the signed-in account, so a list read
-    // before loading never withdraws what was shared. Any change of the list,
-    // the subscriptions or a channel's metadata re-sends (debounced) to every
-    // group the switch is on in whose last list differs.
-    LaunchedEffect(channelsState, chatRepository) {
-        chatRepository.sharedChannels.shareable = shareable@{
-            val acct = chatRepository.currentAccountIdB64() ?: return@shareable null
-            if (channelsState.boundAccount != acct) return@shareable null
-            val subscribed = channelsState.subscriberKeysByChannel.value.keys
-            channelsState.channels.value.map { c ->
-                me.lakko.app.discover.ShareableChannel(
-                    channelIdHex = c.id,
-                    subscribed = c.id in subscribed,
-                    listed = c.sharedListed,
-                    handle = c.handle.takeIf { it.isNotEmpty() },
-                    name = c.sharedName.ifBlank { c.localName },
-                )
-            }
-        }
-        kotlinx.coroutines.flow.combine(
-            channelsState.channels,
-            channelsState.subscriberKeysByChannel,
-        ) { list, keys -> list to keys.keys }
-            .collect { chatRepository.sharedChannels.followedSetChanged() }
-    }
-
     // The app-level receive loop: every group long-polled while the app is in
     // the foreground, WHATEVER screen is showing. Call signaling (the 1x1 call
     // host), group-call records and the chat list's unread counts all come from
@@ -2108,7 +2079,13 @@ private fun SessionRoot(
         // docs/ux/profile-screen.md §6 — a link leaving Settings > Profile
         // with unsaved changes asks first.
         me.lakko.app.ui.profile.ProfileLeaveGuard.run {
-            navController.navigate(Routes.DEVICES) { launchSingleTop = true }
+            // `docs/ux/settings.md` section 6 — the device list is the
+            // Devices section of the Settings tab.
+            me.lakko.app.ui.settings.SettingsSectionRequest.request(me.lakko.app.ui.settings.SettingsSection.DEVICES)
+            navController.navigate(Routes.SETTINGS) {
+                popUpTo(Routes.SETTINGS) { inclusive = false }
+                launchSingleTop = true
+            }
             me.lakko.app.devices.NewDeviceNotices.consumeOpenDevices()
         }
     }
@@ -3165,18 +3142,23 @@ private fun SessionRoot(
                         username = account.username.takeIf { it.isNotBlank() },
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },
                         onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
-                        onDeleteAccount = { navController.navigate(Routes.DELETE_ACCOUNT) },
                         onOpenPassword = { navController.navigate(Routes.PASSWORD) },
-                        onOpenDevices = { navController.navigate(Routes.DEVICES) },
+                        devices = {
+                            me.lakko.app.ui.devices.DevicesSectionContent(
+                                authRepository = authRepository,
+                                onAddDevice = { navController.navigate(Routes.DEVICES_ADD) },
+                                chatRepository = chatRepository,
+                                onChangePassword = { navController.navigate(Routes.PASSWORD) },
+                            )
+                        },
+                        onOpenExport = { navController.navigate(Routes.EXPORT) },
                         onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
                         onOpenAntiCensorship = { navController.navigate(Routes.ANTI_CENSORSHIP) },
-                        onOpenChannelsIShare = { navController.navigate(Routes.CHANNELS_I_SHARE) },
                         onOpenLanguage = { navController.navigate(Routes.LANGUAGE) },
                         onOpenTextSize = { navController.navigate(Routes.TEXT_SIZE) },
                         onOpenSupport = { navController.navigate(Routes.DONATIONS) },
                         onOpenSupporters = { navController.navigate(Routes.SUPPORTERS) },
                         onOpenChatFolders = { navController.navigate(Routes.FOLDERS) },
-                        onLogout = logout,
                         onForgetDevice = forgetDevice,
                         onOpenWhoCanFindMe = { navController.navigate(Routes.WHO_CAN_FIND_ME) },
                         onOpenBlockedPeople = { navController.navigate(Routes.BLOCKED_PEOPLE) },
@@ -3561,6 +3543,9 @@ private fun SessionRoot(
                                 }
                             },
                             onBack = { navController.popBackStack() },
+                            // `docs/ux/settings.md` section 3.
+                            onLogout = logout,
+                            onDeleteAccount = { navController.navigate(Routes.DELETE_ACCOUNT) },
                         )
                     } else {
                         LoadingScreen()
@@ -3589,14 +3574,45 @@ private fun SessionRoot(
                         )
                     }
                 }
-                composable(Routes.DEVICES) {
-                    DevicesScreen(
-                        authRepository = authRepository,
-                        onBack = { navController.popBackStack() },
-                        onAddDevice = { navController.navigate(Routes.DEVICES_ADD) },
-                        chatRepository = chatRepository,
-                        onChangePassword = { navController.navigate(Routes.PASSWORD) },
-                    )
+                // `docs/ux/settings.md` section 9 — Settings > Privacy > Export my data.
+                composable(Routes.EXPORT) {
+                    val secrets = identitySecrets
+                    if (secrets == null) {
+                        LoadingScreen()
+                    } else {
+                        val exportContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        val controller: me.lakko.app.export.DataExportController =
+                            androidx.lifecycle.viewmodel.compose.viewModel {
+                                me.lakko.app.export.DataExportController(
+                                    source = me.lakko.app.export.AppDataExportSource(
+                                        context = exportContext,
+                                        accountIdB64 = account.accountIdB64,
+                                        accountId = secrets.accountId,
+                                        username = account.username.takeIf { it.isNotBlank() },
+                                        authRepository = authRepository,
+                                        chatRepository = chatRepository,
+                                        contactsRepository = contactsRepository,
+                                        deviceGroupSync = deviceGroupSync,
+                                        channelTitle = { hex ->
+                                            channelsState.channels.value
+                                                .firstOrNull { it.id.equals(hex, ignoreCase = true) }
+                                                ?.let { c -> c.sharedName.ifBlank { c.localName } }
+                                        },
+                                        channelIsOwn = { hex ->
+                                            val c = channelsState.channels.value
+                                                .firstOrNull { it.id.equals(hex, ignoreCase = true) }
+                                            (c != null && c.role != me.lakko.app.channels.ChannelAccountRole.SUBSCRIBER) ||
+                                                channelsState.publishesHere(hex)
+                                        },
+                                    ),
+                                    resolver = exportContext.contentResolver,
+                                )
+                            }
+                        me.lakko.app.ui.settings.DataExportScreen(
+                            controller = controller,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
                 }
                 composable(Routes.DEVICES_ADD) {
                     // ADR-0050 — the scan side admits the new device to every chat
@@ -3670,20 +3686,18 @@ private fun SessionRoot(
                         authRepository = authRepository,
                         onBack = { navController.popBackStack() },
                         onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
-                        onOpenDevices = { navController.navigate(Routes.DEVICES) },
+                        onOpenDevices = {
+                            me.lakko.app.ui.settings.SettingsSectionRequest.request(
+                                me.lakko.app.ui.settings.SettingsSection.DEVICES,
+                            )
+                            navController.popBackStack(Routes.SETTINGS, inclusive = false)
+                        },
                         onOpenSavePhrase = { navController.navigate(Routes.SAVE_PHRASE) },
                     )
                 }
                 composable(Routes.PASSWORD) {
                     me.lakko.app.ui.settings.PasswordScreen(
                         authRepository = authRepository,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                // ADR-0059 section 6 — Settings -> Security -> Channels I share.
-                composable(Routes.CHANNELS_I_SHARE) {
-                    me.lakko.app.ui.discover.ChannelsIShareScreen(
-                        chatRepository = chatRepository,
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -3925,13 +3939,12 @@ private object Routes {
     const val PASSKEYS = "settings/passkeys"
     const val DELETE_ACCOUNT = "settings/delete-account"
     const val PASSWORD = "settings/password"
-    const val DEVICES = "settings/devices"
+    const val EXPORT = "settings/export"
     const val DEVICES_ADD = "settings/devices/add"
     const val RECOVERY = "settings/recovery"
     const val RECOVERY_EMAIL = "settings/recovery_email"
     const val SAVE_PHRASE = "settings/save_phrase"
     const val ANTI_CENSORSHIP = "settings/anti_censorship"
-    const val CHANNELS_I_SHARE = "settings/channels_i_share"
     const val LANGUAGE = "settings/language"
     const val TEXT_SIZE = "settings/text-size"
     /** `docs/ux/supporters.md` section 2.2. */

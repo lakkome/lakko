@@ -24,6 +24,8 @@ export const DESKTOP_COPY: Readonly<Record<string, string>> = {
   "camera.video_unsupported": "camera.video_unsupported_device",
   "call.screen_share.refused": "call.screen_share.refused_desktop",
   "call.screen_share.refused_macos": "call.screen_share.refused_macos_desktop",
+  // The desktop app saves through its host and never reaches this error.
+  "export.error.browser_too_large": "export.error.body",
   "chat.record.denied_camera": "chat.record.denied_camera_desktop",
   "chat.record.denied_microphone": "chat.record.denied_microphone_desktop",
   "chat.record.unsupported_video": "chat.record.unsupported_video_device",

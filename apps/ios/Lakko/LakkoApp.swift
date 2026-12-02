@@ -1448,6 +1448,11 @@ enum TabRoute: Hashable {
     /// The safety number with that contact, pushed from the detail.
     case safetyNumber(messageId: Int64)
     case profile
+    /// Settings > Privacy > Your data > Export my data (`docs/ux/settings.md`
+    /// section 9).
+    case exportData
+    /// Settings > Appearance > Text size (`docs/ux/text-size.md`).
+    case textSize
     case passkeys
     case devices
     case addDevice
@@ -1469,8 +1474,6 @@ enum TabRoute: Hashable {
     case antiCensorship
     /// Settings > About > Support Lakko (`docs/ux/donations.md` section 4).
     case donations
-    /// ADR-0059 section 6 — Settings -> Security -> Channels I share.
-    case channelsIShare
     /// Settings > Language (ADR-0061).
     case language
     /// `docs/ux/chat-folders.md` section 4 — Settings > Chat folders, opened
@@ -1556,7 +1559,6 @@ private final class SessionModels: ObservableObject {
     let chatsPeopleSearch: PeopleSearchModel
     let contactsPeopleSearch: PeopleSearchModel
     private var chatModels: [String: ChatViewModel] = [:]
-    private var sharedChannelsWatch: AnyCancellable?
     private var contactsWatch: AnyCancellable?
 
     init(services: AppServices, account: SessionAccount) {
@@ -1675,37 +1677,10 @@ private final class SessionModels: ObservableObject {
             guard let channels else { return }
             ChannelUnsubscribe.endedElsewhere(state: channels, channelIdHex: channelIdHex)
         }
-        let hub = chatRepository.sharedChannels
-        // ADR-0059 section 6 — the listed channels this device follows, as the
-        // share rule reads them: subscribed (a subscriber key is held), listed
-        // by the channel's own metadata v2, under the handle it was found by.
-        hub.shareable = {
-            channels.channels.map { c in
-                SharedChannels.Shareable(
-                    channelIdHex: c.id,
-                    subscribed: channels.subscriberKeysByChannel[c.id] != nil,
-                    listed: c.sharedListed,
-                    handle: String(c.handle.trimmingCharacters(in: .whitespaces).drop(while: { $0 == "@" })),
-                    name: c.sharedMeta?.name ?? c.localName)
-            }
-        }
         discoverModel = DiscoverModel(
             accountIdB64: accountIdB64,
             client: ChannelsClient(),
-            hub: hub,
             deps: DiscoverModel.Deps(
-                liveGroups: {
-                    Set(chatRepository.state.threads
-                        .filter { !$0.membershipEnded && chatList.kind(of: $0.groupIdHex) == .group }
-                        .map(\.groupIdHex))
-                },
-                groupTitle: { chatList.title(groupIdHex: $0) },
-                contactName: { key in
-                    guard contacts.state.accepted.contains(where: { base64Encode($0.request.fromPubkey) == key })
-                    else { return nil }
-                    return ProfileDirectory.shared.resolve(signatureKeyB64: key)?.name
-                },
-                ownKeyB64: { chatRepository.ownPersonKeyB64() },
                 following: { Set(channels.channels.map(\.id)) },
                 publishing: { Set(channels.keysByChannel.keys) },
                 resolveHandle: { try await ChannelDiscovery.resolvePublicChannel($0) },
@@ -1721,13 +1696,6 @@ private final class SessionModels: ObservableObject {
             discover: discoverModel,
             reading: reading,
             refreshCenter: feedRefresh)
-        // A change of the followed listed set (a subscribe, an unsubscribe, a
-        // channel becoming listed or unlisted): re-send to every group the
-        // switch is on in whose last list differs. Debounced, so a burst
-        // becomes one list (chosen, the web client's 3 s).
-        sharedChannelsWatch = channels.objectWillChange
-            .debounce(for: .seconds(3), scheduler: RunLoop.main)
-            .sink { _ in Task { @MainActor in await hub.resendChanged() } }
     }
 
     /// Fires on the main queue after the contacts or the outgoing list changed.
@@ -2036,13 +2004,16 @@ private struct SessionRoot: View, Equatable {
                         account: account,
                         authRepository: authRepository,
                         accountProtection: services.accountProtection,
+                        devices: SettingsScreen.DevicesWiring(
+                            removal: services.deviceRemoval,
+                            rotation: services.keyRotation,
+                            onDeviceRemoved: { deviceKey in
+                                // UX 17.5 — removing a device that carried
+                                // `New` ends its notice.
+                                NewDeviceNoticeCenter.shared.removed(signaturePublicKey: deviceKey)
+                            }),
                         onOpen: { settingsPath.append($0) },
-                        onLogout: authRepository.logout,
-                        onForgetDevice: forgetDevice,
-                        onAccountDeleted: { services.wipeAccountLocalData(accountIdB64: $0) },
-                        announceDeletion: { [chat = services.chatRepository] in
-                            try await chat.announceAccountDeleted()
-                        }
+                        onForgetDevice: forgetDevice
                     )
                     .navigationDestination(for: TabRoute.self) { routeView($0, tab: .settings) }
                 }
@@ -2805,8 +2776,29 @@ private struct SessionRoot: View, Equatable {
                         await chatRepository.sendIntroductions()
                     }),
                 proof: FreshAuthProofModel(surface: .changeUsername, repository: authRepository),
+                // `docs/ux/settings.md` section 3 — Log out and Delete
+                // account moved here from the Account section.
+                accountDeletion: PasskeysViewModel(
+                    authRepository: authRepository,
+                    wipeAfterDeletion: { services.wipeAccountLocalData(accountIdB64: $0) },
+                    announceDeletion: { [chat = services.chatRepository] in
+                        try await chat.announceAccountDeleted()
+                    }),
+                onLogout: authRepository.logout,
                 tintIdentity: account.accountIdB64
             )
+        case .exportData:
+            // `docs/ux/settings.md` section 9 — Privacy > Your data.
+            DataExportScreen(source: DataExportSource.live(
+                account: account,
+                authRepository: authRepository,
+                chatRepository: chatRepository,
+                chatList: chatListVM,
+                contacts: contactsRepository,
+                channels: channelsState,
+                sync: services.deviceGroupSync))
+        case .textSize:
+            TextSizePage()
         case .passkeys:
             PasskeysView(
                 viewModel: PasskeysViewModel(
@@ -2905,13 +2897,6 @@ private struct SessionRoot: View, Equatable {
             AntiCensorshipSettingsView(manager: AntiCensorshipManager.shared)
         case .donations:
             DonationsScreen()
-        case .channelsIShare:
-            ChannelsIShareScreen(
-                hub: chatRepository.sharedChannels,
-                title: { groupIdHex in
-                    chatRepository.state.threads.contains { $0.groupIdHex == groupIdHex }
-                        ? chatListVM.title(groupIdHex: groupIdHex) : nil
-                })
         case .language:
             LanguageScreen(showsTranslationSettings: true)
         case .supporters:

@@ -15,8 +15,6 @@ import SwiftUI
 public struct DevicesScreen: View {
 
     @ObservedObject public var authRepository: AuthRepository
-    /// UX 15.3 — the reset note was dismissed (for this screen instance).
-    @State private var resetNoteDismissed = false
     /// Push the pairing flow (show QR / scan QR).
     public var onAddDevice: () -> Void
     /// UX 17.5 — `Change password` on the line shown after a `New` device
@@ -33,8 +31,6 @@ public struct DevicesScreen: View {
     private let rotation: KeyRotationRunner?
 
     @ObservedObject private var l10n = Localization.shared
-    /// UX section 2.1 — the keys-not-sent line after a scan link.
-    @ObservedObject private var scanNotice = DeviceScanNotice.shared
 
     public init(
         authRepository: AuthRepository,
@@ -55,6 +51,47 @@ public struct DevicesScreen: View {
     public var body: some View {
         ScrollViewReader { proxy in
         List {
+            DevicesListContent(
+                authRepository: authRepository,
+                removal: removal,
+                rotation: rotation,
+                onAddDevice: onAddDevice,
+                onChangePassword: onChangePassword,
+                onDeviceRemoved: onDeviceRemoved,
+                scrollProxy: proxy)
+        }
+        .listStyle(.insetGrouped)
+        // A UIKit-backed List keeps the mirroring it was built with, so it
+        // is rebuilt when the layout direction changes.
+        .id(l10n.layoutDirection)
+        }
+        .navigationTitle(l10n.t("settings.devices.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        // UX 17.5 — opening this screen while a device is pending is the
+        // acknowledgement, for every pending device and for the whole
+        // account; the highlight stays until the screen is left.
+        .onAppear { NewDeviceNoticeCenter.shared.beginVisit() }
+        .onDisappear { NewDeviceNoticeCenter.shared.endVisit() }
+    }
+}
+
+/// The device list as sections of a list (`docs/ux/settings.md` section 6):
+/// the content of ``DevicesScreen`` and of the Devices section of Settings.
+struct DevicesListContent: View {
+    @ObservedObject var authRepository: AuthRepository
+    let removal: DeviceRemovalRunner
+    let rotation: KeyRotationRunner?
+    let onAddDevice: () -> Void
+    let onChangePassword: () -> Void
+    let onDeviceRemoved: (Data) -> Void
+    let scrollProxy: ScrollViewProxy?
+    /// UX 15.3 — the reset note was dismissed (for this screen instance).
+    @State private var resetNoteDismissed = false
+    @ObservedObject private var l10n = Localization.shared
+    /// UX section 2.1 — the keys-not-sent line after a scan link.
+    @ObservedObject private var scanNotice = DeviceScanNotice.shared
+
+    var body: some View {
             if let session = DeviceSession.current(authRepository) {
                 // UX 17.5 — the explanation of the devices this visit
                 // highlights, or the change-password line after a `New`
@@ -90,7 +127,7 @@ public struct DevicesScreen: View {
                     accountIdB64: session.accountIdB64,
                     sessionToken: session.sessionToken,
                     onDeviceRemoved: onDeviceRemoved,
-                    scrollProxy: proxy
+                    scrollProxy: scrollProxy
                 )
                 if scanNotice.showsKeysNotSent(accountIdB64: session.accountIdB64) {
                     // UX section 2.1 — the scan link added the device but
@@ -118,19 +155,6 @@ public struct DevicesScreen: View {
                         .foregroundStyle(Color.lakkoDanger)
                 }
             }
-        }
-        .listStyle(.insetGrouped)
-        // A UIKit-backed List keeps the mirroring it was built with, so it
-        // is rebuilt when the layout direction changes.
-        .id(l10n.layoutDirection)
-        }
-        .navigationTitle(l10n.t("settings.devices.title"))
-        .navigationBarTitleDisplayMode(.inline)
-        // UX 17.5 — opening this screen while a device is pending is the
-        // acknowledgement, for every pending device and for the whole
-        // account; the highlight stays until the screen is left.
-        .onAppear { NewDeviceNoticeCenter.shared.beginVisit() }
-        .onDisappear { NewDeviceNoticeCenter.shared.endVisit() }
     }
 }
 

@@ -126,57 +126,36 @@ class DiscoverPureTest {
 
     @Test
     fun `the score is the web weights and the order is total`() {
-        val base = DirectoryCard(id(1), "h", "B", "d", 1, "en", "1k+", CardSource.BUCKET, 0, null)
+        val base = DirectoryCard(id(1), "h", "B", "d", 1, "en", "1k+", CardSource.BUCKET, 0)
         assertEquals(100 + 50 + 30 + 100, scoreCard(base, ctx))
-        val grouped = base.copy(topic = 7, language = "de", band = null, serverRank = 1000,
-            followers = GroupFollowers("g", "G", 9, emptyList()))
-        assertEquals(200, scoreCard(grouped, ctx))
+        val other = base.copy(topic = 7, language = "de", band = null, serverRank = 1000)
+        assertEquals(0, scoreCard(other, ctx))
         val tie1 = base.copy(channelIdHex = id(2), name = "A")
         val tie2 = base.copy(channelIdHex = id(3), name = "A")
         assertEquals(listOf(id(2), id(3), id(1)), rankCards(listOf(base, tie2, tie1), ctx).map { it.channelIdHex })
     }
 
     @Test
-    fun `a channel seen twice merges into one card with the listing and the followers`() {
-        val bucket = DirectoryCard(id(1), "h", "N", "desc", 1, "en", "10+", CardSource.BUCKET, 4, null)
-        val group = DirectoryCard(id(1), "h", "N", null, null, null, null, CardSource.GROUP, 1000,
-            GroupFollowers("g", "Book club", 2, emptyList()))
-        val merged = rankCards(listOf(group, bucket), ctx).single()
+    fun `a channel seen twice merges into one card with the listing and the best rank`() {
+        val bucket = DirectoryCard(id(1), "h", "N", "desc", 1, "en", "10+", CardSource.BUCKET, 4)
+        val search = DirectoryCard(id(1), "h", "N", null, null, null, null, CardSource.SEARCH, 2)
+        val merged = rankCards(listOf(search, bucket), ctx).single()
         assertEquals("desc", merged.description)
-        assertEquals(4, merged.serverRank)
-        assertEquals(CardSource.GROUP, merged.source)
-        assertEquals("Book club", merged.followers?.groupTitle)
+        assertEquals(2, merged.serverRank)
+        assertEquals(CardSource.BUCKET, merged.source)
     }
 
     @Test
-    fun `the reason line counts people and names only contacts`() {
-        val c = DirectoryCard(id(1), "h", "N", null, 3, null, null, CardSource.GROUP, 0,
-            GroupFollowers("g", "Book club", 3, listOf("Anna")))
-        val group = mapOf("group" to "Book club")
-        assertEquals(
-            UiText("discover.reason.followed_by_others", mapOf("name" to "Anna") + group, counts = mapOf("count" to 2uL)),
-            reasonLine(c),
-        )
-        assertEquals(
-            UiText("discover.reason.followed_by", mapOf("name" to "Anna") + group),
-            reasonLine(c.copy(followers = c.followers!!.copy(count = 1))),
-        )
-        assertEquals(
-            UiText("discover.reason.followed_by_others", mapOf("name" to "Anna") + group, counts = mapOf("count" to 1uL)),
-            reasonLine(c.copy(followers = c.followers!!.copy(count = 2))),
-        )
-        assertEquals(
-            UiText("discover.reason.followed_count", group, counts = mapOf("count" to 1uL)),
-            reasonLine(c.copy(followers = GroupFollowers("g", "Book club", 1, emptyList()))),
-        )
-        assertEquals(UiText("discover.reason.search"), reasonLine(c.copy(followers = null, source = CardSource.SEARCH)))
+    fun `the reason line names the search or the topic`() {
+        val c = DirectoryCard(id(1), "h", "N", null, 3, null, null, CardSource.SEARCH, 0)
+        assertEquals(UiText("discover.reason.search"), reasonLine(c))
         assertEquals(
             UiText("discover.reason.popular", parts = mapOf("topic" to UiText("discover.topic.business"))),
-            reasonLine(c.copy(followers = null, source = CardSource.BUCKET, topic = 4)),
+            reasonLine(c.copy(source = CardSource.BUCKET, topic = 4)),
         )
         assertEquals(
             UiText("discover.reason.popular", parts = mapOf("topic" to UiText("discover.topic.other"))),
-            reasonLine(c.copy(followers = null, topic = null)),
+            reasonLine(c.copy(source = CardSource.BUCKET, topic = null)),
         )
     }
 

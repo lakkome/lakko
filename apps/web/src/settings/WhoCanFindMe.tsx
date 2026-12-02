@@ -351,14 +351,6 @@ export function WhoCanFindMeList(): JSX.Element {
 
   return (
     <>
-      <A
-        href={paths.settingsSection("privacy")}
-        class="ghost small lk-wide-only"
-        style={{ "align-self": "flex-start" }}
-      >
-        <Icon name="chevron-back" size={20} />
-        {COPY.title()}
-      </A>
       <div class="lk-page-head">
         <h1>{COPY.chosen()}</h1>
         <p>{groupsHelper({ groups: "chosen" }, chosenCount(scopes(), isOn), scopes().length)}</p>
@@ -432,14 +424,6 @@ export function WhoCanFindMeContactsList(): JSX.Element {
 
   return (
     <>
-      <A
-        href={paths.settingsSection("privacy")}
-        class="ghost small lk-wide-only"
-        style={{ "align-self": "flex-start" }}
-      >
-        <Icon name="chevron-back" size={20} />
-        {COPY.title()}
-      </A>
       <div class="lk-page-head">
         <h1>{COPY.contactsChosen()}</h1>
         <p>

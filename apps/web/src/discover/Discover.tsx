@@ -9,8 +9,7 @@
  * device, `discover-store.ts`) and the network: the once-a-day shortlist
  * refresh in rounds of eight buckets padded with the month's decoys
  * (`decoys.ts`), the explicit search (one `directory-search` token; the UI
- * says it is sent), the listing fetch of a group-shared card when it is
- * opened, and the handle check before subscribing (`cards.verifyDecision`).
+ * says it is sent), and the handle check before subscribing (`cards.verifyDecision`).
  * {@link DiscoverView} draws it; {@link DiscoverCardView} is one card, also
  * used where a feed mixes suggestions in.
  */
@@ -22,7 +21,7 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import { cardsWithoutHidden } from "../feed/feed-marks";
 import { useAuth } from "../auth/AuthContext";
 import { getDeviceKey } from "../auth/key-store";
-import { apiError, fetchBucket, fetchListing, searchDirectory, type DirectoryItem } from "../channels/api";
+import { apiError, fetchBucket, searchDirectory } from "../channels/api";
 import { lookupPublicChannel } from "../channels/channel-lookup";
 import { subscribeToPublicChannel } from "../channels/public-subscribe";
 import { bytesToHex } from "../channels/composer";
@@ -57,7 +56,6 @@ import { appLanguage, languageLabel, languageOptions } from "./languages";
 import { topicLabel } from "./topic-names";
 import { t } from "../l10n";
 import { createLiveText } from "../l10n/live-text";
-import { aggregateShared, type SharedChannelsRow } from "./shared-channels";
 import { screenAnchor } from "../ui/screen-anchor";
 import { LakkoPicker } from "../ui/LakkoPicker";
 import { openChannelReport } from "../moderation/channel-report";
@@ -132,13 +130,6 @@ export function decodeListingB64(w: ListingDecoder, listingB64: string): Decoded
 }
 
 export interface DiscoverDeps {
-  /** The groups this device is in, for the group-shared source. */
-  readonly liveGroups: Accessor<ReadonlySet<string>>;
-  readonly groupTitle: (groupIdB64: string) => string;
-  /** A contact's display name for a member key, `null` for a non-contact. */
-  readonly contactName: (memberKeyB64: string) => string | null;
-  readonly ownKeyB64: Accessor<string | null>;
-  readonly sharedRow: Accessor<SharedChannelsRow>;
   /** Conversations hidden from feeds on this device (`docs/ux/feed.md`
    *  section 5): left out of the suggestions before they are ranked. */
   readonly hiddenFromFeeds?: Accessor<ReadonlySet<string>>;
@@ -171,8 +162,6 @@ export interface DiscoverModel {
   refresh(force?: boolean): Promise<void>;
   runSearch(query: string): Promise<void>;
   clearSearch(): void;
-  /** Fetch the public listing of a group-shared card (description, topic). */
-  openCard(card: DirectoryCard): Promise<void>;
   /** Verify the handle, then go to the subscribe screen. */
   subscribe(card: DirectoryCard): Promise<void>;
   /** Whether the card's channel is this device's own, followed, or neither. */
@@ -193,7 +182,6 @@ export function createDiscoverModel(deps: DiscoverDeps): DiscoverModel {
   const [search, setSearch] = createSignal<SearchState>({ kind: "idle" });
   const [verified, setVerified] = createSignal<ReadonlySet<string>>(new Set());
   const [gone, setGone] = createSignal<ReadonlySet<string>>(new Set());
-  const [details, setDetails] = createSignal<ReadonlyMap<string, DirectoryItem>>(new Map());
   const [notice, setNotice] = createLiveText();
 
   const account = (): string | null => {
@@ -316,37 +304,6 @@ export function createDiscoverModel(deps: DiscoverDeps): DiscoverModel {
     };
   };
 
-  const groupCards = (): DirectoryCard[] => {
-    const shared = aggregateShared(deps.sharedRow(), deps.ownKeyB64(), deps.liveGroups());
-    const extra = details();
-    return shared.map((s) => {
-      let best: { g: string; keys: readonly string[] } | null = null;
-      for (const [g, keys] of s.byGroup) {
-        if (best === null || keys.length > best.keys.length) best = { g, keys };
-      }
-      const names = (best?.keys ?? [])
-        .map((k) => deps.contactName(k))
-        .filter((n): n is string => n !== null);
-      const listing = extra.get(s.channelIdHex);
-      const decoded = listing === undefined ? null : decodeListingB64(wasmOrThrow(), listing.listing_b64);
-      return {
-        channelIdHex: s.channelIdHex,
-        handle: s.handle,
-        name: s.name,
-        description: decoded?.description ?? null,
-        topic: decoded?.topic ?? null,
-        language: decoded?.language ?? null,
-        band: listing?.subscribers ?? null,
-        source: "group",
-        serverRank: 1000,
-        followers:
-          best === null
-            ? null
-            : { groupIdB64: best.g, groupTitle: deps.groupTitle(best.g), count: best.keys.length, contactNames: names },
-      } satisfies DirectoryCard;
-    });
-  };
-
   function wasmOrThrow(): ListingDecoder {
     const w = wasm();
     if (w === null) throw new Error("wasm not loaded");
@@ -364,7 +321,7 @@ export function createDiscoverModel(deps: DiscoverDeps): DiscoverModel {
       if (b !== undefined) fromBuckets.push(...cardsFromItems(b.items, "bucket", (x) => decodeListingB64(w, x)));
     }
     const hidden = deps.hiddenFromFeeds?.() ?? new Set<string>();
-    return rankCards(cardsWithoutHidden([...fromBuckets, ...groupCards()], hidden), ctx());
+    return rankCards(cardsWithoutHidden([...fromBuckets], hidden), ctx());
   });
 
   /** Bumped by every search and by clearing it: only the newest request may
@@ -393,23 +350,6 @@ export function createDiscoverModel(deps: DiscoverDeps): DiscoverModel {
     } catch (err) {
       if (mine !== searchSeq) return;
       setSearch({ kind: "error", message: () => searchErrorText(err) });
-    }
-  }
-
-  async function openCard(card: DirectoryCard): Promise<void> {
-    if (card.description !== null) return;
-    try {
-      const item = await fetchListing(card.channelIdHex);
-      if (item === null) {
-        setGone(new Set([...gone(), card.channelIdHex]));
-        setNotice(COPY.gone);
-        return;
-      }
-      const next = new Map(details());
-      next.set(card.channelIdHex, item);
-      setDetails(next);
-    } catch {
-      setNotice(COPY.unavailable);
     }
   }
 
@@ -483,7 +423,6 @@ export function createDiscoverModel(deps: DiscoverDeps): DiscoverModel {
       searchSeq += 1;
       setSearch({ kind: "idle" });
     },
-    openCard,
     subscribe,
     relation: (id) =>
       cardRelation(
@@ -525,17 +464,8 @@ export function DiscoverCardView(props: { readonly card: DirectoryCard; readonly
             <span class="lk-discover-handle">@{c().handle}</span>
           </div>
         </div>
-        <Show
-          when={c().description !== null}
-          fallback={
-            <button type="button" class="ghost lk-discover-more" onClick={() => void props.model.openCard(c())}>
-              {t("discover.card.show_description")}
-            </button>
-          }
-        >
-          <Show when={c().description !== ""}>
-            <p class="lk-discover-description">{c().description}</p>
-          </Show>
+        <Show when={c().description !== null && c().description !== ""}>
+          <p class="lk-discover-description">{c().description}</p>
         </Show>
         <div class="lk-discover-facts">
           <Show when={c().topic !== null}>

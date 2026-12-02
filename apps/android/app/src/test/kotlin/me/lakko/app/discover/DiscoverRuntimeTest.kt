@@ -16,146 +16,14 @@ import org.junit.Test
 import me.lakko.app.l10n.UiText
 
 /**
- * ADR-0059 S4 Android — the two runtimes behind their seams: the
- * shared-channels repository (switch, send, receive, growth re-send, the
- * debounced re-send on a change of the followed set) and the Discover model
- * (the daily refresh keeps picked buckets only, an all-failed refresh reads as
+ * ADR-0059 S4 Android — the Discover model behind its seam (the daily
+ * refresh keeps picked buckets only, an all-failed refresh reads as
  * unavailable, the handle check before subscribing).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiscoverRuntimeTest {
 
     private fun id(n: Int) = n.toString().padStart(32, '0')
-
-    // --- shared channels repository ---------------------------------------
-
-    private class Harness(scope: TestScope) {
-        val sent = mutableListOf<Pair<String, SharedList>>()
-        var stored: SharedChannelsRow = SharedChannelsRow()
-        var live = true
-        var failSend = false
-        /** ADR-0091 walk 3, W3-R2 — every send answers "held". */
-        var heldSend = false
-        var shareable: List<ShareableChannel>? = emptyList()
-        val repo = SharedChannelsRepository(
-            account = { "acct" },
-            broadcast = { g, envelope ->
-                if (failSend) throw IllegalStateException("network")
-                if (heldSend) {
-                    false
-                } else {
-                    sent += g to decodeFake(envelope)
-                    true
-                }
-            },
-            isLive = { live },
-            scope = scope,
-            compose = ::encodeFake,
-            isNewer = { a, b -> a > b },
-            load = { stored },
-            save = { _, r -> stored = r; true },
-            log = { _, _ -> },
-        ).also { it.shareable = { shareable } }
-
-        companion object {
-            // A stand-in for the core codec: the list round-trips through the
-            // row codec's JSON, which is enough to see what was sent.
-            fun encodeFake(l: SharedList): ByteArray =
-                encodeSharedChannelsRow(SharedChannelsRow(sent = mapOf("x" to l))).toByteArray()
-
-            fun decodeFake(b: ByteArray): SharedList = decodeSharedChannelsRow(String(b)).sent.getValue("x")
-        }
-    }
-
-    private val books = ShareableChannel(id(1), subscribed = true, listed = true, handle = "books", name = "Books")
-
-    @Test
-    fun `turning the switch on sends the listed channels, off sends an empty list`() = runTest {
-        val h = Harness(this)
-        h.shareable = listOf(books)
-        h.repo.setSharing("g", true)
-        assertTrue(h.repo.isSharing("g"))
-        assertEquals(listOf(SharedChannel(id(1), "books", "Books")), h.sent.single().second.channels)
-        h.repo.setSharing("g", false)
-        assertFalse(h.repo.isSharing("g"))
-        assertEquals(emptyList<SharedChannel>(), h.sent.last().second.channels)
-        assertTrue(h.sent.last().second.updatedAtMs > h.sent.first().second.updatedAtMs)
-        assertEquals(setOf<String>(), h.stored.shareOn)
-    }
-
-    @Test
-    fun `a failed send leaves the switch where it was`() = runTest {
-        val h = Harness(this)
-        h.failSend = true
-        runCatching { h.repo.setSharing("g", true) }
-        assertFalse(h.repo.isSharing("g"))
-        h.live = false
-        h.failSend = false
-        assertTrue(runCatching { h.repo.setSharing("g", true) }.isFailure)
-        assertTrue(h.sent.isEmpty())
-    }
-
-    @Test
-    fun `a held send records nothing, so the next change re-send sends the list`() = runTest {
-        // ADR-0091 walk 3, W3-R2 — the device may be behind in the group.
-        val h = Harness(this)
-        h.shareable = listOf(books)
-        h.heldSend = true
-        h.repo.setSharing("g", true)
-        assertTrue(h.sent.isEmpty())
-        assertTrue(h.stored.sent["g"] == null)
-        h.heldSend = false
-        h.repo.followedSetChanged()
-        advanceUntilIdle()
-        assertEquals(listOf(SharedChannel(id(1), "books", "Books")), h.sent.single().second.channels)
-    }
-
-    @Test
-    fun `received lists are filed per member, newest wins, in any order`() = runTest {
-        val h = Harness(this)
-        h.repo.receive("g", "m", SharedList(5uL, listOf(SharedChannel(id(2), "news", "News"))))
-        h.repo.receive("g", "m", SharedList(3uL, emptyList()))
-        h.repo.receive("g", null, SharedList(9uL, emptyList()))
-        advanceUntilIdle()
-        assertEquals(5uL, h.stored.received["g"]!!["m"]!!.updatedAtMs)
-        assertEquals(setOf("m"), h.stored.received["g"]!!.keys)
-    }
-
-    @Test
-    fun `a change of the followed set re-sends once after the debounce, only where it differs`() = runTest {
-        val h = Harness(this)
-        h.shareable = listOf(books)
-        h.repo.setSharing("g", true)
-        h.sent.clear()
-        h.repo.followedSetChanged()
-        advanceUntilIdle()
-        assertTrue("unchanged set must not re-send", h.sent.isEmpty())
-        h.shareable = listOf(books, ShareableChannel(id(2), true, true, "tech", "Tech"))
-        h.repo.followedSetChanged()
-        h.repo.followedSetChanged()
-        advanceTimeBy(2_000)
-        assertTrue(h.sent.isEmpty())
-        advanceUntilIdle()
-        assertEquals(1, h.sent.size)
-        assertEquals(2, h.sent.single().second.channels.size)
-        h.sent.clear()
-        h.shareable = null
-        h.repo.followedSetChanged()
-        advanceUntilIdle()
-        assertTrue("a channel list not loaded yet never withdraws", h.sent.isEmpty())
-    }
-
-    @Test
-    fun `forgetting a group drops its lists and its switch`() = runTest {
-        val h = Harness(this)
-        h.shareable = listOf(books)
-        h.repo.setSharing("g", true)
-        h.repo.receive("g", "m", SharedList(5uL, emptyList()))
-        advanceUntilIdle()
-        h.repo.forgetGroup("g")
-        advanceUntilIdle()
-        assertEquals(SharedChannelsRow(), h.stored)
-    }
 
     // --- Discover model ---------------------------------------------------
 

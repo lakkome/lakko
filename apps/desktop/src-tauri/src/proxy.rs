@@ -30,6 +30,7 @@ use std::sync::Arc;
 use tauri::Manager;
 
 use crate::save_file;
+use crate::save_stream;
 use crate::tunnel::{self, Route, Tunnel};
 use crate::{app_shell, call_window, device_key, engines, probe};
 
@@ -174,6 +175,9 @@ pub async fn handle<R: Runtime>(
     }
     if path == save_file::PATH {
         return save_file::handle(app, request).await;
+    }
+    if path.starts_with(save_stream::PATH) {
+        return save_stream::handle(app, request).await;
     }
     if path.starts_with(app_shell::PATH) {
         return match app.try_state::<app_shell::Shell>() {

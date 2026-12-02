@@ -145,7 +145,6 @@ import { requestChannelPostSync } from "../feed/ChannelPostSync";
 import { feedRefreshFailed, requestGroupCheck } from "../feed/feed-refresh-store";
 import { mixSuggestions } from "../discover/cards";
 import { createDiscoverModel, DiscoverCardView, DiscoverView } from "../discover/Discover";
-import { useSharedChannels } from "../discover/SharedChannelsContext";
 import { loadWasm } from "../wasm";
 import { paths } from "./paths";
 import { t } from "../l10n";
@@ -456,20 +455,7 @@ export default function Feed(): JSX.Element {
 
   // ----- Discover (ADR-0059) -----------------------------------------------
 
-  const sharedChannels = useSharedChannels();
   const discover = createDiscoverModel({
-    liveGroups: () => new Set(chats.groups().filter(isGroup).map((g) => g.groupIdB64)),
-    groupTitle: (groupIdB64) => {
-      const g = chats.get(groupIdB64);
-      return g === undefined ? t("discover.reason.group_fallback") : titleOf(g);
-    },
-    contactName: (key) => {
-      contactVersion();
-      if (!loadAccepted().some((a) => a.signaturePubkeyB64 === key)) return null;
-      return memberNameOf(profiles.resolve(key), "a Feed item author");
-    },
-    ownKeyB64: () => ownPersonKeyB64(chats.identity()),
-    sharedRow: () => sharedChannels.row(),
     hiddenFromFeeds: hiddenSet,
   });
 

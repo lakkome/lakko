@@ -175,6 +175,17 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
 
+  // docs/ux/settings.md section 9.2 — an export streamed from the page to a
+  // download (`src/settings/export/export-sink.ts`). Answered before every
+  // other branch: the one-off URL is never fetched from the network.
+  {
+    const answer = exportDownloadResponse(exportStreams, req);
+    if (answer !== null) {
+      event.respondWith(answer);
+      return;
+    }
+  }
+
   // SW only intercepts same-origin GETs. Cross-origin (CDN, third-
   // party fetches if any) and non-GET (POST to /api/*) skip the SW
   // and hit the network directly.
@@ -1358,6 +1369,96 @@ async function handleCallClick(intent) {
   }
 }
 
+// ----- export download (docs/ux/settings.md section 9.2) --------
+
+/**
+ * Export my data in a browser with no save picker: the page writes the ZIP
+ * archive to a `MessagePort` and this worker answers a navigation of a hidden
+ * frame to `/__export-download/<id>` with a streamed `attachment` response,
+ * so the browser's own download saves it and the archive is never held whole
+ * in memory. Back-pressure: the stream's `pull` asks the page for the next
+ * chunk (`{ type: "pull" }`), and the page sends one chunk per pull. The page
+ * ends it with `close`, or `abort` (Cancel), which fails the download.
+ * Nothing here is stored: an entry lives in memory from open to the end of
+ * its stream.
+ */
+const EXPORT_DOWNLOAD_PREFIX = "/__export-download/";
+const exportStreams = new Map();
+
+/** A download name a header can carry: ASCII letters, digits, `.`, `_`, `-`. */
+function exportDownloadName(name) {
+  const safe = String(name).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+  return safe.length > 0 ? safe : "lakko-export.zip";
+}
+
+/** Register the stream `id` fed from `port`. */
+function openExportStream(entries, id, name, port) {
+  let controller = null;
+  let pulled = null;
+  const settle = () => {
+    const r = pulled;
+    pulled = null;
+    if (r !== null) r();
+  };
+  const stream = new ReadableStream(
+    {
+      start(c) {
+        controller = c;
+      },
+      pull() {
+        return new Promise((resolve) => {
+          pulled = resolve;
+          port.postMessage({ type: "pull" });
+        });
+      },
+      cancel() {
+        // The person cancelled the download in the browser.
+        entries.delete(id);
+        port.postMessage({ type: "cancelled" });
+        settle();
+      },
+    },
+    { highWaterMark: 1 },
+  );
+  port.onmessage = (e) => {
+    const m = e.data;
+    if (m === null || typeof m !== "object") return;
+    if (m.type === "chunk" && m.bytes instanceof Uint8Array) {
+      controller.enqueue(m.bytes);
+      settle();
+    } else if (m.type === "close") {
+      entries.delete(id);
+      controller.close();
+      settle();
+    } else if (m.type === "abort") {
+      entries.delete(id);
+      controller.error(new Error("export cancelled"));
+      settle();
+    }
+  };
+  entries.set(id, { name: exportDownloadName(name), stream, port, taken: false });
+}
+
+/** The response for a request, or `null` when it is not an export
+ *  download. An unknown or already taken id is a 404. */
+function exportDownloadResponse(entries, req) {
+  if (req.method !== "GET") return null;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(EXPORT_DOWNLOAD_PREFIX)) return null;
+  const id = url.pathname.slice(EXPORT_DOWNLOAD_PREFIX.length);
+  const entry = entries.get(id);
+  if (entry === undefined || entry.taken) return new Response(null, { status: 404 });
+  entry.taken = true;
+  entry.port.postMessage({ type: "started" });
+  return new Response(entry.stream, {
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="${entry.name}"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 // ----- message (skip-waiting handshake) ------------------------
 
 self.addEventListener("message", (event) => {
@@ -1369,5 +1470,19 @@ self.addEventListener("message", (event) => {
   // the page-side counterpart.
   if (event.data && event.data.type === "SKIP_WAITING") {
     void self.skipWaiting();
+  }
+  // docs/ux/settings.md section 9.2 — the page asks whether this worker can
+  // stream an export, then opens one.
+  if (event.data && event.data.type === "EXPORT_STREAM_PING" && event.ports[0] !== undefined) {
+    event.ports[0].postMessage({ type: "pong" });
+  }
+  if (
+    event.data &&
+    event.data.type === "EXPORT_STREAM_OPEN" &&
+    typeof event.data.id === "string" &&
+    /^[0-9a-f]{32}$/.test(event.data.id) &&
+    event.ports[0] !== undefined
+  ) {
+    openExportStream(exportStreams, event.data.id, event.data.name, event.ports[0]);
   }
 });

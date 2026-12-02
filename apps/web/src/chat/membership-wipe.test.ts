@@ -100,7 +100,6 @@ function contexts(): GroupWipeContexts {
     forgetGroupName: async (g) => note("name")(g),
     forgetGroupClosed: async (g) => note("closed")(g),
     forgetReadWatermarks: note("watermarks"),
-    forgetSharedChannels: async (g) => note("shared")(g),
     forgetCallLog: note("call-log"),
     forgetTranslations: async (g) => note("translations")(g),
   };
@@ -132,7 +131,6 @@ describe("the list", () => {
       "group-name",
       "group-closed",
       "read-watermarks",
-      "shared-channels",
       "call-log",
       "translations",
       "group-calls",
@@ -178,7 +176,6 @@ describe("the list", () => {
         `name ${GROUP}`,
         `closed ${GROUP}`,
         `watermarks ${GROUP}`,
-        `shared ${GROUP}`,
         `call-log ${GROUP}`,
         `translations ${GROUP}`,
         `outbox ${GROUP}`,

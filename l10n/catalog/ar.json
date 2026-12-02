@@ -5593,10 +5593,6 @@
       "text": "مزج مواضيع عشوائية",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "لا توجد اقتراحات بعد. اختر مواضيع، أو اطلب من الأشخاص في مجموعاتك مشاركة قنواتهم.",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "اختيار المواضيع",
       "status": "machine"
@@ -5607,22 +5603,6 @@
     },
     "discover.pick.title": {
       "text": "اختر بعض المواضيع.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "يتابعها {name} في {group}",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, zero {يتابعها {name} في {group}} one {يتابعها {name} وشخص آخر في {group}} two {يتابعها {name} وشخصان آخران في {group}} few {يتابعها {name} و# أشخاص آخرين في {group}} many {يتابعها {name} و# شخصًا آخر في {group}} other {يتابعها {name} و# شخص آخر في {group}}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, zero {لا يتابعها أحد في {group}} one {يتابعها شخص واحد في {group}} two {يتابعها شخصان في {group}} few {يتابعها # أشخاص في {group}} many {يتابعها # شخصًا في {group}} other {يتابعها # شخص في {group}}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "إحدى المجموعات",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5655,42 +5635,6 @@
     },
     "discover.settings": {
       "text": "إعدادات الاستكشاف",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "تعذّر تغيير ذلك. حاول مرة أخرى.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "مشاركة قنواتي مع هذه المجموعة",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "يمكن للأشخاص في هذه المجموعة رؤية القنوات التي تتابعها.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "مجموعات يمكن لأعضائها رؤية القنوات التي تتابعها.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "لا تشارك قنواتك مع أي مجموعة.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "مجموعات يمكنها رؤية القنوات التي تتابعها",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "إيقاف المشاركة",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "تعذّر إيقاف المشاركة. حاول مرة أخرى.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "القنوات التي أشاركها",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -8921,10 +8865,6 @@
       "text": "الإصدار",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "تسجيل الخروج يُبقي رسائلك على هذا الجهاز. «نسيان هذا الجهاز» يزيلها من هذا الجهاز ويبقى حسابك. «حذف الحساب» يحذف حسابك نهائيًا.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "أُعيد تعيين مفاتيح الحساب مؤخرًا. لا يمكن حذف الحساب قبل {date}.",
       "status": "machine"
@@ -8983,10 +8923,6 @@
     },
     "settings.account.forget_device.title": {
       "text": "هل تريد نسيان هذا الجهاز؟",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "بياناتك، وتسجيل الخروج، وهذا الجهاز، وحذف حسابك.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9085,32 +9021,8 @@
       "text": "النظام",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "تم تنزيل {file}.",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "تعذّر تصدير بياناتك. حاول مجددًا.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "تصدير بياناتي",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "رسائلك وجهات اتصالك ومجموعاتك مشفّرة تشفيرًا تامًا بين الطرفين، ولا توجد إلا على أجهزتك.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "نزّل نسخة مما تحتفظ به خوادم Lakko عن حسابك. رسائلك وجهات اتصالك مشفّرة تشفيرًا تامًا بين الطرفين وتبقى على أجهزتك، لذا فهي ليست جزءًا من هذا الملف.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "التصدير جاهز. اضغط «مشاركة» لحفظه.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "مشاركة التصدير",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9177,10 +9089,6 @@
       "text": "تعذّرت إضافة الجهاز. حاول مجددًا.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "الهواتف والأجهزة اللوحية والحواسيب المسجّل دخولها إلى حسابك.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "يفقد الجهاز الذي تُزيله الوصول إلى رسائلك من تلك اللحظة. قد تتطلب إزالة جهاز مفتاح المرور الخاص بك.",
       "status": "machine"
@@ -9191,10 +9099,6 @@
     },
     "settings.devices.new_badge": {
       "text": "جديد",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "إزالة {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9241,10 +9145,6 @@
       "text": "هذا الجهاز",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "الجهاز الذي تستخدمه الآن.",
-      "status": "machine"
-    },
     "settings.devices.title": {
       "text": "الأجهزة",
       "status": "machine"
@@ -9287,10 +9187,6 @@
     },
     "settings.media.lede": {
       "text": "التشغيل على هذا الجهاز.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "عندما يكون Lakko مغلقًا، قد تصل إشعارات منشورات القنوات الجديدة متأخرة.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9613,20 +9509,8 @@
       "text": "حول",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "الحساب",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "المظهر",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "منطقة الخطر",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "البيانات",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9635,10 +9519,6 @@
     },
     "settings.section.media": {
       "text": "الوسائط",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "الشبكة",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9657,32 +9537,12 @@
       "text": "الأمان",
       "status": "machine"
     },
-    "settings.security.attention_a11y": {
-      "text": "الأمان. تمت إضافة جهاز إلى حسابك",
-      "status": "machine"
-    },
     "settings.security.devices.sub": {
       "text": "اعرض الأجهزة على هذا الحساب وأضفها وأزلها.",
       "status": "machine"
     },
-    "settings.security.devices_and_recovery": {
-      "text": "الأجهزة والاسترداد",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "كيف تسجّل الدخول، وأيّ الأجهزة يمكنها قراءة رسائلك، وكيف تعود إلى حسابك.",
-      "status": "machine"
-    },
     "settings.security.recovery.sub": {
       "text": "عبارة الاسترداد والطرق الأخرى للعودة إلى حسابك.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "لكل جهة اتصال رقم أمان. قارنه وجهًا لوجه أو في مكالمة؛ تطابق الأرقام يعني أن لا أحد بينكما. تجده في تفاصيل جهة الاتصال.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "أرقام الأمان",
       "status": "machine"
     },
     "settings.text_size.large": {

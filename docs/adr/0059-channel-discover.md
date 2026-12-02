@@ -151,6 +151,15 @@ target `channel_listing_decode`.
 
 ### 6. Channels shared in groups
 
+**Removed 2026-12-02 (maintainer).** The feature is deleted: the
+shared-channels group envelope (`lakko-contacts::shared_channels`), its
+dispatch kind, its fuzz target, its FFI on every surface and the client
+screens (the group-info switch, the Channels I share screen, the
+group-shared Discover source) are gone. Nothing replaces it; a channel is
+recommended by forwarding a post or its link. An envelope an older client
+still sends opens with `lakko/`, so a current client classifies it as an
+unknown service envelope and drops it. The text below is history.
+
 A new service envelope `lakko-contacts::shared_channels`:
 `lakko/shared-channels/v1\0 ‖ version ‖ updated_at_ms(8 BE) ‖ count(1) ‖
 [channel_id(16) ‖ handle_len ‖ handle ‖ name_len ‖ name]`, at most 32
