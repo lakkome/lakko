@@ -217,6 +217,33 @@ final class ResetRepairTests: XCTestCase {
         ])
     }
 
+    /// ADR-0073 R.7 case 2: the old leaves were removed before the new
+    /// devices were added; the person is no longer in the roster and is
+    /// followed through the group's awaited swaps.
+    func testAPersonWhoseOldDevicesAlreadyLeftIsStillACandidateWhileAwaited() {
+        let bob = Data(repeating: 0xB2, count: 16)
+        let annaB64 = anna.base64EncodedString()
+        let bobB64 = bob.base64EncodedString()
+        let eveB64 = Data(repeating: 0xE5, count: 16).base64EncodedString()
+        let out = DeviceReadmission.readmissionCandidates(
+            rosterPersonKeysB64: ["me", "bob"],
+            ownPersonKeyB64: "me",
+            contacts: [],
+            profileAccountIdOf: { $0 == "bob" ? bob : nil },
+            awaitedRetiredKeysB64: [
+                annaB64: "old",
+                // Already followed through the roster: not twice.
+                bobB64: "bob-old",
+                // Not a key a reset retired for that account: ignored.
+                eveB64: "eve-key",
+            ],
+            accountOfRetiredKey: { ["old": annaB64, "bob-old": bobB64][$0] })
+        XCTAssertEqual(out, [
+            DeviceReadmission.LookupCandidate(rosterKeyB64: "bob", accountId: bob),
+            DeviceReadmission.LookupCandidate(rosterKeyB64: "old", accountId: anna),
+        ])
+    }
+
     func testLookupStanding() {
         let pin = PeerPinStore.AccountPubkeyPin(
             pinnedSignaturePubkeyB64: "new", rotationMarker: 0, supersededKeysB64: ["old"])

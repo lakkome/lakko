@@ -9526,6 +9526,32 @@ public class ChatRepository(
         }
     }
 
+    /**
+     * ADR-0073 R.7 case 2 - the people of [groupIdHex] whose superseded
+     * devices left it and whose new devices have not arrived (the swap
+     * memory of [suppressMembersChangedRow]), each with ONE key a sealed
+     * reset retired for it: account id -> retired key, both base64. Read by
+     * the re-admission arm so the `Add` of the new devices is proposed after
+     * the `Remove` of the old leaves was swept.
+     */
+    private fun awaitedRetiredKeys(groupIdHex: String, movable: Map<String, String>): Map<String, String> {
+        val account = currentAccountIdB64.get() ?: return emptyMap()
+        val awaited = try {
+            continuityStore.row(account).swapping[groupIdHex].orEmpty()
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+        if (awaited.isEmpty()) return emptyMap()
+        val now = System.currentTimeMillis()
+        val out = LinkedHashMap<String, String>()
+        for ((accountId, sinceMs) in awaited) {
+            if (now - sinceMs >= DEVICE_SWAP_PAIR_WINDOW_MS) continue
+            val key = movable.entries.firstOrNull { it.value == accountId }?.key ?: continue
+            out[accountId] = key
+        }
+        return out
+    }
+
     /** The unrepairable key of each group as last computed (empty = none). */
     private val unrepairableCache = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<String>>()
 
@@ -13439,6 +13465,7 @@ public class ChatRepository(
             profileAccountIdB64Of = { key ->
                 directory.profiles.get(key)?.accountIdHex?.let { hex -> hexToBytes(hex)?.let { outboxB64(it) } }
             },
+            awaitedRetiredKeysB64 = awaitedRetiredKeys(groupIdHex, movable),
         )
         val pins = me.lakko.app.contacts.PeerPinStore.forBoundAccount(applicationContext)
         // The key a looked-up account's devices must be bound to, per person

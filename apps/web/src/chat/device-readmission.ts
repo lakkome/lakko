@@ -255,6 +255,18 @@ export function readmissionCandidates(input: {
   /** `profiles.accountIdHexOf`: the account id a member's own profile
    *  claims, or `null`. */
   readonly profileAccountIdHexOf: (personKeyB64: string) => string | null;
+  /**
+   * ADR-0073 R.7 case 2 — the people whose superseded devices already LEFT
+   * this group and whose new devices have not arrived (the group's awaited
+   * swaps): account id hex -> a key an accepted reset retired for it. The
+   * `Remove` of the old leaves and the `Add` of the new devices are two
+   * proposals; once the `Remove` is swept the person is no longer in the
+   * roster, and without this the `Add` is never proposed (seen on the test
+   * stack 2026-12-02 on Android; the same lookup here). The entry counts
+   * only when `accountHexOfRetiredKey` names the same account for the key.
+   */
+  readonly awaitedRetiredKeys?: ReadonlyMap<string, string>;
+  readonly accountHexOfRetiredKey?: (keyB64: string) => string | null;
 }): LookupCandidate[] {
   const out: LookupCandidate[] = [];
   const seen = new Set<string>();
@@ -270,6 +282,21 @@ export function readmissionCandidates(input: {
     if (accountIdHex === null || accountIdHex === undefined) continue;
     if (!/^[0-9a-f]{32}$/i.test(accountIdHex)) continue;
     out.push({ rosterKeyB64, accountIdHex: accountIdHex.toLowerCase() });
+  }
+  const followed = new Set(out.map((c) => c.accountIdHex));
+  const awaited = input.awaitedRetiredKeys;
+  if (awaited !== undefined) {
+    for (const accountIdHex of [...awaited.keys()].sort()) {
+      const retiredKeyB64 = awaited.get(accountIdHex);
+      if (retiredKeyB64 === undefined) continue;
+      const id = accountIdHex.toLowerCase();
+      if (!/^[0-9a-f]{32}$/.test(id) || followed.has(id)) continue;
+      if (retiredKeyB64 === input.ownPersonKeyB64 || seen.has(retiredKeyB64)) continue;
+      if (input.accountHexOfRetiredKey?.(retiredKeyB64)?.toLowerCase() !== id) continue;
+      seen.add(retiredKeyB64);
+      followed.add(id);
+      out.push({ rosterKeyB64: retiredKeyB64, accountIdHex: id });
+    }
   }
   return out;
 }

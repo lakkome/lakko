@@ -220,11 +220,13 @@ import { installDeadSessionGuard } from "./client";
 import { attachmentRefFromPersisted, persistedFromAttachmentRef } from "./persisted-attachment";
 import {
   adminRestoreStep,
+  DEVICE_SWAP_PAIR_WINDOW_MS,
   mayAddResetIdentity,
   repairPlan,
   resetCase,
   supersededSenderInert,
 } from "./reset-repair";
+import { bytesToHex } from "./blob-ids";
 import { conversationKindOf } from "./conversation-kind";
 import {
   membershipChangeOfBatch,
@@ -1633,11 +1635,34 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       ownerKeyB64 = undefined;
     }
     let ownRole: PushRotationRole | undefined;
+    // ADR-0073 R.7 case 2 — a person whose superseded devices already left
+    // this group is still looked up while their new devices are awaited.
+    const retired = loadSupersededKeys();
+    const hexOfB64 = (b64: string): string | null => {
+      try {
+        return bytesToHex(base64Decode(b64));
+      } catch {
+        return null;
+      }
+    };
+    const awaitedRetiredKeys = new Map<string, string>();
+    for (const [accountIdB64, sinceMs] of Object.entries(awaitedSwaps(account, entry.groupIdB64))) {
+      if (Date.now() - sinceMs >= DEVICE_SWAP_PAIR_WINDOW_MS) continue;
+      const hex = hexOfB64(accountIdB64);
+      if (hex === null) continue;
+      const key = [...retired].filter(([, id]) => id === accountIdB64).map(([k]) => k).sort()[0];
+      if (key !== undefined) awaitedRetiredKeys.set(hex, key);
+    }
     const candidates = readmissionCandidates({
       rosterPersonKeysB64: roster.map((l) => l.personKeyB64),
       ownPersonKeyB64: own,
       contacts: loadAccepted(),
       profileAccountIdHexOf: (k) => profiles.accountIdHexOf(k),
+      awaitedRetiredKeys,
+      accountHexOfRetiredKey: (k) => {
+        const id = retired.get(k);
+        return id === undefined ? null : hexOfB64(id);
+      },
     });
     for (const c of candidates) {
       const id = hexToBytes(c.accountIdHex);

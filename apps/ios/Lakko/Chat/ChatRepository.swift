@@ -7056,6 +7056,24 @@ public final class ChatRepository: ObservableObject {
     ///
     /// A one-to-one, an owned group and a group with no role table are not
     /// repaired here (R.7 cases 1, 3 and 4).
+    /// ADR-0073 R.7 case 2 — the people of a group whose superseded devices
+    /// left it and whose new devices have not arrived (the device-swap
+    /// memory of the membership rows), each with ONE key a reset retired for
+    /// it: account id -> retired key, both base64.
+    func awaitedRetiredKeys(groupIdHex: String, retired: [String: String]) -> [String: String] {
+        guard let groupIdB64 = groupIdB64(ofHex: groupIdHex) else { return [:] }
+        let awaited = continuityStore.awaitedSwaps(groupIdB64: groupIdB64)
+        guard !awaited.isEmpty else { return [:] }
+        let now = Self.nowMs()
+        var out: [String: String] = [:]
+        for (accountIdB64, sinceMs) in awaited where now - sinceMs < ResetRepair.deviceSwapPairWindowMs {
+            if let key = retired.filter({ $0.value == accountIdB64 }).keys.sorted().first {
+                out[accountIdB64] = key
+            }
+        }
+        return out
+    }
+
     func repairResetMember(
         groupIdHex: String, supersededKeyB64: String, newKeyB64: String, accountId: Data
     ) async {
@@ -7184,11 +7202,15 @@ public final class ChatRepository: ObservableObject {
         // against the directory through the verified binding, and
         // `lookupStanding` decides whether the id is followed to devices.
         let people = roster.map { $0.personKeyB64 }
+        // Only keys a SEALED reset retired (ADR-0101 section 11).
+        let retired = readmissionPins().loadSupersededKeysOfSealedResets()
         let candidates = DeviceReadmission.readmissionCandidates(
             rosterPersonKeysB64: people,
             ownPersonKeyB64: ownPerson,
             contacts: readmissionContactsProvider(),
-            profileAccountIdOf: { ProfileDirectory.shared.accountId(signatureKeyB64: $0) })
+            profileAccountIdOf: { ProfileDirectory.shared.accountId(signatureKeyB64: $0) },
+            awaitedRetiredKeysB64: awaitedRetiredKeys(groupIdHex: groupIdHex, retired: retired),
+            accountOfRetiredKey: { retired[$0] })
         // The roster, the lookups and the plan are this binding's.
         let bound = binding.capture()
         var accounts: [DeviceReadmission.AccountDevices] = []

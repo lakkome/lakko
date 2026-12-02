@@ -233,6 +233,28 @@ describe("readmissionCandidates (ADR-0073 R.2)", () => {
       }),
     ).toEqual([{ rosterKeyB64: "anna", accountIdHex: HEX_A }]);
   });
+  it("a person whose old devices already left is still looked up while awaited (R.7 case 2)", () => {
+    const HEX_C = "c".repeat(32);
+    expect(
+      readmissionCandidates({
+        rosterPersonKeysB64: ["me", "bob"],
+        ownPersonKeyB64: "me",
+        contacts: [],
+        profileAccountIdHexOf: (k) => (k === "bob" ? HEX_B : null),
+        awaitedRetiredKeys: new Map([
+          [HEX_A, "anna-old"],
+          // Already followed through the roster: not twice.
+          [HEX_B, "bob-old"],
+          // Not a key a reset retired for that account: ignored.
+          [HEX_C, "eve-key"],
+        ]),
+        accountHexOfRetiredKey: (k) => ({ "anna-old": HEX_A, "bob-old": HEX_B })[k] ?? null,
+      }),
+    ).toEqual([
+      { rosterKeyB64: "bob", accountIdHex: HEX_B },
+      { rosterKeyB64: "anna-old", accountIdHex: HEX_A },
+    ]);
+  });
 });
 
 describe("lookupStanding (ADR-0073 R.2 / R.7 case 2)", () => {

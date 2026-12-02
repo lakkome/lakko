@@ -42,13 +42,31 @@ public struct SaveFreshPhraseScreen: View {
     }
 
     public var body: some View {
-        if authRepository.freshPublishPending {
+        if authRepository.freshPublishPending && authRepository.freshPublishInFlight {
+            // UX 15.1 / 15.4: the reset's own publish is still running; the
+            // "could not finish" form is only for one that failed.
+            publishing
+        } else if authRepository.freshPublishPending {
             publishPending
         } else if authRepository.freshShowsWords {
             phraseGuide
         } else {
             // Not phrase-protected: no words; the session is landing.
             Color.lakkoBackground.ignoresSafeArea()
+        }
+    }
+
+    /// "Resetting..." while the first publish after the server step runs
+    /// (the same line as the reset panel's busy state).
+    private var publishing: some View {
+        AuthScreen {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(l10n.t("restore_identity.reset.resetting"))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.lakkoTextMuted)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 

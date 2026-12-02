@@ -164,6 +164,13 @@ public final class AuthRepository: ObservableObject {
     /// instead of the words; ``retryFreshPublish()`` clears it.
     @Published public private(set) var freshPublishPending: Bool = false
 
+    /// `true` while the FIRST publish of a key reset runs, right after the
+    /// server step (UX 15.1: the person still sees "Resetting..."). The
+    /// "could not finish" form of 15.4 is for a publish that failed; drawn
+    /// during the attempt it flashed an error and "Try again" on every
+    /// successful reset (seen on the test stack, 2026-12-02).
+    @Published public private(set) var freshPublishInFlight: Bool = false
+
     /// `true` when the owed publish may not run until the person signs in
     /// again: the stored attestation is older than the 30-day bound
     /// (ADR-0073 section 4.2, UX 15.4).
@@ -6564,6 +6571,8 @@ public final class AuthRepository: ObservableObject {
 
         // 4. The publish. The attestation was just minted: no freshness
         //    bound applies.
+        freshPublishInFlight = true
+        defer { freshPublishInFlight = false }
         do {
             try await runOwedKeyResetPublish(
                 accountIdB64: accountIdB64,

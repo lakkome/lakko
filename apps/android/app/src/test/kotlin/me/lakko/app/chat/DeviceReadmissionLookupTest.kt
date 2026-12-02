@@ -43,6 +43,33 @@ class DeviceReadmissionLookupTest {
     }
 
     @Test
+    fun `a person whose old devices already left is still a candidate while awaited`() {
+        // ADR-0073 R.7 case 2: the Remove of the old leaves was swept before
+        // the Add; the roster no longer names the person at all.
+        val candidates = DeviceReadmission.readmissionCandidates(
+            rosterPersonKeysB64 = listOf("me", "c-key"),
+            ownPersonKeyB64 = "me",
+            contacts = listOf(DeviceReadmission.LookupContact("b-new", idB)),
+            accountOfRetiredKey = { if (it == "b-old") idB else null },
+            profileAccountIdB64Of = { mapOf("c-key" to idC)[it] },
+            awaitedRetiredKeysB64 = mapOf(
+                idB to "b-old",
+                // Not a key a reset retired for that account: not followed.
+                idA to "a-key",
+                // Already a candidate through the roster: not twice.
+                idC to "c-key",
+            ),
+        )
+        assertEquals(
+            listOf(
+                DeviceReadmission.LookupCandidate("c-key", idC),
+                DeviceReadmission.LookupCandidate("b-old", idB),
+            ),
+            candidates,
+        )
+    }
+
+    @Test
     fun `a claimed id is followed to devices only for a key this device trusts`() {
         fun s(roster: String, chain: List<String>?, superseded: Set<String> = emptySet(), binding: String? = null) =
             DeviceReadmission.lookupStanding(roster, chain, superseded, binding)

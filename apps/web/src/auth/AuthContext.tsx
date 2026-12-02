@@ -788,6 +788,12 @@ export interface AuthApi {
    *  again" instead of the words; `retryFreshPublish` repeats only the
    *  publishing steps and never resets again. */
   readonly freshPublishOwed: Accessor<boolean>;
+  /** `true` while the FIRST publish of a key reset runs, right after the
+   *  server step (UX 15.1: still "Resetting..."). The "could not finish"
+   *  form of 15.4 is for a publish that failed; drawn during the attempt it
+   *  flashed an error and "Try again" on every successful reset (seen on
+   *  iOS on the test stack, 2026-12-02; the same order here). */
+  readonly freshPublishInFlight: Accessor<boolean>;
   /** The stored reset is older than the client-side bound and this page
    *  has not seen an explicit sign-in: the phrase screen asks for one
    *  ("Sign in again to finish publishing your new keys."). */
@@ -6259,6 +6265,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
   // The "publish owed" facts of the parked fresh phrase, re-read from the
   // record on every access (the record moves as steps land).
   const [owedVersion, setOwedVersion] = createSignal(0);
+  const [freshPublishInFlight, setFreshPublishInFlight] = createSignal(false);
   const freshOwedRecord = (): KeyResetOwed | null => {
     owedVersion();
     const pending = pendingFreshPhrase();
@@ -6445,6 +6452,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
     // DeviceGroup journal (the attested reset). A failure leaves the
     // record for "Try again" and the next session start; the screen says
     // what happened.
+    setFreshPublishInFlight(true);
     try {
       await retryKeyResetPublish(
         ctx.accountIdB64,
@@ -6459,6 +6467,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
         err instanceof Error ? err.name : "unknown",
       );
     } finally {
+      setFreshPublishInFlight(false);
       setOwedVersion((v) => v + 1);
     }
   }
@@ -7263,6 +7272,7 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
     identitySecrets,
     freshPhrase: () => pendingFreshPhrase()?.phrase ?? null,
     freshPublishOwed: () => freshOwedRecord() !== null,
+    freshPublishInFlight,
     freshPublishWaitUntilMs: () => freshOwedRecord()?.waitUntilMs ?? null,
     freshPublishSignInNeeded: () => {
       const record = freshOwedRecord();
