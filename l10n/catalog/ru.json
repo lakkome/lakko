@@ -9385,18 +9385,6 @@
       "text": "Забыть устройство",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "Забыть это устройство",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Удаляет данные аккаунта из этого браузера. Сообщения останутся на других ваших устройствах; чтобы вернуться сюда, понадобится другое устройство, ключ доступа, который восстанавливает ключи, фраза восстановления, если вы её сохранили, или пароль со вторым способом входа, чтобы сбросить ключи.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Удаляет данные аккаунта с этого устройства. Сообщения останутся на других ваших устройствах; чтобы вернуться сюда, понадобится другое устройство, ключ доступа, который восстанавливает ключи, фраза восстановления, если вы её сохранили, или пароль со вторым способом входа, чтобы сбросить ключи.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "Забыть это устройство?",
       "status": "machine"
@@ -9407,10 +9395,6 @@
     },
     "settings.account.log_out.body": {
       "text": "Ваши сообщения останутся на этом устройстве. Войдите снова с паролем или ключом доступа.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "Выход на этом устройстве. Данные останутся здесь до следующего входа.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -9466,7 +9450,7 @@
       "status": "machine"
     },
     "settings.appearance.lede": {
-      "text": "Тема на этом устройстве.",
+      "text": "Тема и фон чата на этом устройстве.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9619,10 +9603,6 @@
     },
     "settings.devices.this_device": {
       "text": "Это устройство",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "Устройства",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9873,38 +9853,6 @@
       "text": "Ваше имя",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "Другие устройства",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "Возвращает ваши чаты на новом устройстве",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "Позволяет войти, если вы забыли пароль",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "Фраза восстановления, другое устройство или ключ доступа, который восстанавливает ключи аккаунта, возвращают ваши чаты на новом устройстве. Три слова и код из аутентификатора только позволяют войти на устройстве, где ключи аккаунта уже есть.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# ключ доступа.} few {# ключа доступа.} many {# ключей доступа.} other {# ключа доступа.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "Не добавлено ни одного.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {Ни один не восстанавливает ключи аккаунта.} one {# восстанавливает ключи аккаунта.} few {# восстанавливают ключи аккаунта.} many {# восстанавливают ключи аккаунта.} other {# восстанавливают ключи аккаунта.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "Ключ доступа позволяет войти, а где это возможно, ещё и восстанавливает ваши ключи на новом устройстве.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Убедитесь, что никто другой не видит ваш экран.",
       "status": "machine"
@@ -9953,14 +9901,6 @@
       "text": "Неверный пароль.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Чтобы управлять восстановлением, сначала войдите.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "Восстановление",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "Для этого аккаунта уже настроен аутентификатор. Чтобы заменить его, сначала войдите снова с фразой восстановления или с другого устройства.",
       "status": "machine"
@@ -9995,10 +9935,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "Приложение-аутентификатор",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "Настройка аутентификатора сейчас недоступна.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -10053,16 +9989,8 @@
       "text": "Безопасность",
       "status": "machine"
     },
-    "settings.security.devices.sub": {
-      "text": "Просмотр, добавление и удаление устройств этого аккаунта.",
-      "status": "machine"
-    },
     "settings.security.lede": {
       "text": "Как вы входите и как вернуться в аккаунт.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "Фраза восстановления и другие способы вернуться в аккаунт.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -10797,10 +10725,6 @@
       "text": "Устройства, которые могут читать ваши сообщения.",
       "status": "machine"
     },
-    "settings.security.recovery_title": {
-      "text": "Восстановление",
-      "status": "machine"
-    },
     "settings.data.row_sub": {
       "text": "Создать файл с профилем, контактами, чатами и настройками с этого устройства.",
       "status": "machine"
@@ -10915,6 +10839,70 @@
     },
     "export.error.browser_too_large": {
       "text": "Этот браузер не может создать такой большой файл. Снимите галочку «Фото, видео и файлы» или воспользуйтесь приложением Lakko либо другим браузером.",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "Забыть",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "Анна",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "Доброе утро! Кофе в десять?",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "Да, до встречи!",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "Фон чата",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "Нет",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "Точки",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "Волны",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "Сетка",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "Рассвет",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "Закат",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "Море",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "Ваше фото",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "Выбрать фото",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "Убрать фото",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "Не удалось использовать это фото. Выберите другое.",
       "status": "machine"
     }
   },

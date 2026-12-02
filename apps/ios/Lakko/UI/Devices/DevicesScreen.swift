@@ -4,79 +4,8 @@
 import Foundation
 import SwiftUI
 
-/// Settings > Devices (UX spec section 5.5): the list of this account's
-/// devices with Remove, and one "Add a device" button that pushes
-/// ``AddDeviceScreen``. Pushed onto the Settings tab's stack; the system back
-/// button returns to Settings.
-///
-/// Mirror of `apps/web/src/routes/Devices.tsx`. The ways back into the
-/// account live under Settings > Security > Recovery
-/// (``RecoverySettingsScreen``).
-public struct DevicesScreen: View {
-
-    @ObservedObject public var authRepository: AuthRepository
-    /// Push the pairing flow (show QR / scan QR).
-    public var onAddDevice: () -> Void
-    /// UX 17.5 — `Change password` on the line shown after a `New` device
-    /// was removed.
-    public var onChangePassword: () -> Void
-    /// Called with a device's 32-byte key once it was signed out at the
-    /// server (ADR-0074 section 2.3); the removal itself, with its owed
-    /// steps, is the runner's.
-    public var onDeviceRemoved: (Data) -> Void
-    /// ADR-0074 section 2.3 — the removal flow and its owed records.
-    private let removal: DeviceRemovalRunner
-    /// ADR-0074 section 3.2 — "It was lost or stolen": remove the device and
-    /// change the account keys. `nil` offers the plain removal only.
-    private let rotation: KeyRotationRunner?
-
-    @ObservedObject private var l10n = Localization.shared
-
-    public init(
-        authRepository: AuthRepository,
-        removal: DeviceRemovalRunner,
-        rotation: KeyRotationRunner? = nil,
-        onAddDevice: @escaping () -> Void = {},
-        onChangePassword: @escaping () -> Void = {},
-        onDeviceRemoved: @escaping (Data) -> Void = { _ in }
-    ) {
-        self.authRepository = authRepository
-        self.removal = removal
-        self.rotation = rotation
-        self.onChangePassword = onChangePassword
-        self.onAddDevice = onAddDevice
-        self.onDeviceRemoved = onDeviceRemoved
-    }
-
-    public var body: some View {
-        ScrollViewReader { proxy in
-        List {
-            DevicesListContent(
-                authRepository: authRepository,
-                removal: removal,
-                rotation: rotation,
-                onAddDevice: onAddDevice,
-                onChangePassword: onChangePassword,
-                onDeviceRemoved: onDeviceRemoved,
-                scrollProxy: proxy)
-        }
-        .listStyle(.insetGrouped)
-        // A UIKit-backed List keeps the mirroring it was built with, so it
-        // is rebuilt when the layout direction changes.
-        .id(l10n.layoutDirection)
-        }
-        .navigationTitle(l10n.t("settings.devices.title"))
-        .navigationBarTitleDisplayMode(.inline)
-        // UX 17.5 — opening this screen while a device is pending is the
-        // acknowledgement, for every pending device and for the whole
-        // account; the highlight stays until the screen is left.
-        .onAppear { NewDeviceNoticeCenter.shared.beginVisit() }
-        .onDisappear { NewDeviceNoticeCenter.shared.endVisit() }
-    }
-}
-
 /// The device list as sections of a list (`docs/ux/settings.md` section 6):
-/// the content of ``DevicesScreen`` and of the Devices section of Settings.
+/// the Devices section of Settings.
 struct DevicesListContent: View {
     @ObservedObject var authRepository: AuthRepository
     let removal: DeviceRemovalRunner
@@ -85,6 +14,8 @@ struct DevicesListContent: View {
     let onChangePassword: () -> Void
     let onDeviceRemoved: (Data) -> Void
     let scrollProxy: ScrollViewProxy?
+    /// Forget on this device's row (Settings only).
+    var onForget: (() -> Void)? = nil
     /// UX 15.3 — the reset note was dismissed (for this screen instance).
     @State private var resetNoteDismissed = false
     @ObservedObject private var l10n = Localization.shared
@@ -127,7 +58,8 @@ struct DevicesListContent: View {
                     accountIdB64: session.accountIdB64,
                     sessionToken: session.sessionToken,
                     onDeviceRemoved: onDeviceRemoved,
-                    scrollProxy: scrollProxy
+                    scrollProxy: scrollProxy,
+                    onForget: onForget
                 )
                 if scanNotice.showsKeysNotSent(accountIdB64: session.accountIdB64) {
                     // UX section 2.1 — the scan link added the device but
@@ -710,6 +642,9 @@ private struct DevicesListView: View {
     let onDeviceRemoved: (Data) -> Void
     /// UX 17.5 — scrolls the first highlighted row into view.
     let scrollProxy: ScrollViewProxy?
+    /// `docs/ux/settings.md` section 6 — Forget on this device's row; `nil`
+    /// shows none.
+    var onForget: (() -> Void)? = nil
     /// The first highlighted row was scrolled to (once per screen).
     @State private var scrolledToNew = false
 
@@ -883,7 +818,17 @@ private struct DevicesListView: View {
                             removalPending: removal.pendingDeviceIds.contains(deviceIdB64),
                             waitingOnPerson: removal.waitingOnPersonDeviceIds.contains(deviceIdB64)) {
                         case .none:
-                            EmptyView()
+                            // `docs/ux/settings.md` section 6 — this device's
+                            // row carries Forget where the others carry Remove.
+                            if device.isSelf, let onForget {
+                                Button(role: .destructive, action: onForget) {
+                                    Text(l10n.t("settings.devices.forget"))
+                                        .foregroundStyle(Color.lakkoDanger)
+                                }
+                                .buttonStyle(.plain)
+                                .frame(minHeight: 44)
+                                .accessibilityIdentifier("device-forget")
+                            }
                         case .pending:
                             // UX 18.1 — signed out, removal still finishing:
                             // a label and no Remove control.
@@ -965,20 +910,6 @@ private struct DevicesListView: View {
                 if let current = ordered.current {
                     Section {
                         deviceRow(current, devices)
-                        if !ordered.others.isEmpty {
-                            Button(role: .destructive) {
-                                showingRemoveAll = true
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(l10n.t("devices.remove_all"))
-                                        .foregroundStyle(Color.lakkoDanger)
-                                    Text(l10n.t("devices.remove_all.sub"))
-                                        .font(.footnote)
-                                        .foregroundStyle(Color.lakkoTextMuted)
-                                }
-                            }
-                            .disabled(removingAll)
-                        }
                     } header: {
                         Text(l10n.t("devices.section.this_device"))
                     } footer: {
@@ -987,6 +918,20 @@ private struct DevicesListView: View {
                 }
                 if !ordered.others.isEmpty {
                     Section {
+                        // Section 6 (amended 2026-12-02) — under the Other
+                        // devices heading, only while there is one.
+                        Button(role: .destructive) {
+                            showingRemoveAll = true
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l10n.t("devices.remove_all"))
+                                    .foregroundStyle(Color.lakkoDanger)
+                                Text(l10n.t("devices.remove_all.sub"))
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.lakkoTextMuted)
+                            }
+                        }
+                        .disabled(removingAll)
                         ForEach(ordered.others, id: \.keyHex) { input in
                             deviceRow(input, devices)
                         }

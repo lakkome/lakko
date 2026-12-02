@@ -8909,18 +8909,6 @@
       "text": "Забути пристрій",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "Забути цей пристрій",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Видаляє дані облікового запису з цього браузера. Повідомлення залишаться на інших ваших пристроях; щоб повернутися сюди, знадобиться інший пристрій, ключ доступу, який відновлює ключі, фраза відновлення, якщо ви її зберегли, або пароль із другим способом входу, щоб скинути ключі.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Видаляє дані облікового запису з цього пристрою. Повідомлення залишаться на інших ваших пристроях; щоб повернутися сюди, знадобиться інший пристрій, ключ доступу, який відновлює ключі, фраза відновлення, якщо ви її зберегли, або пароль із другим способом входу, щоб скинути ключі.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "Забути цей пристрій?",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "Ваші повідомлення залишаться на цьому пристрої. Увійдіть знову з паролем або ключем доступу.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "Вихід на цьому пристрої. Дані залишаться тут до наступного входу.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "Приховувати Lakko від мережевих блокувань",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "Тема на цьому пристрої.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "Цей пристрій",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "Пристрої",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "Ваше ім’я",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "Інші пристрої",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "Повертає ваші чати на новому пристрої",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "Дає змогу увійти, якщо ви забули пароль",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "Фраза відновлення, інший пристрій або ключ доступу, який відновлює ключі облікового запису, повертають ваші чати на новому пристрої. Три слова й код з автентифікатора лише дають змогу увійти на пристрої, де ключі облікового запису вже є.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# ключ доступу.} few {# ключі доступу.} many {# ключів доступу.} other {# ключа доступу.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "Не додано жодного.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {Жоден не відновлює ключі облікового запису.} one {# відновлює ключі облікового запису.} few {# відновлюють ключі облікового запису.} many {# відновлюють ключі облікового запису.} other {# відновлюють ключі облікового запису.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "Ключ доступу дає змогу увійти, а де це можливо, ще й відновлює ваші ключі на новому пристрої.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Переконайтеся, що ніхто інший не бачить ваш екран.",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "Неправильний пароль.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Щоб керувати відновленням, спершу увійдіть.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "Відновлення",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "Для цього облікового запису вже налаштовано автентифікатор. Щоб замінити його, спершу увійдіть знову з фразою відновлення або з іншого пристрою.",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "Застосунок-автентифікатор",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "Налаштування автентифікатора зараз недоступне.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "Безпека",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "Перегляд, додавання та видалення пристроїв цього облікового запису.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "Фраза відновлення та інші способи повернутися в обліковий запис.",
       "status": "machine"
     },
     "settings.text_size.large": {

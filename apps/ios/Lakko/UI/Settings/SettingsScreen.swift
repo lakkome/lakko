@@ -108,7 +108,11 @@ struct SettingsScreen: View {
         return l10n.t("settings.me.guest")
     }
 
+    /// UX 17.5 — a tap on the new-device notification scrolls to Devices.
+    @ObservedObject private var scrollRequest = SettingsScrollRequest.shared
+
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             Section {
                 Button { onOpen(.profile) } label: {
@@ -172,14 +176,15 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("settings-export-data")
             }
 
-            // `docs/ux/settings.md` section 5 — Protect your account first,
-            // then Password, Passkeys, Recovery.
+            // `docs/ux/settings.md` section 5 — Protect your account (every
+            // way back in), then Password, Passkeys, Anti-censorship.
             if let accountProtection {
                 Section(l10n.t("settings.section.security")) {
                     // UX 19.1 / 19.2 / 19.5 — its own view observes the
                     // centre, so this screen is not re-evaluated by it.
                     AccountProtectionSection(
                         center: accountProtection,
+                        authRepository: authRepository,
                         hasUsername: !account.username.isEmpty,
                         onOpen: onOpen)
                 }
@@ -199,16 +204,18 @@ struct SettingsScreen: View {
             } header: {
                 if accountProtection == nil { Text(l10n.t("settings.section.security")) }
             }
-            Section(l10n.t("settings.security.recovery_title")) {
-                subRow(
-                    l10n.t("settings.recovery.title"), sub: l10n.t("settings.security.recovery.sub"),
-                    icon: .lifepreserver, trailing: l10n.t("common.manage")
-                ) { onOpen(.recoveryFactors) }
-            }
-
             // `docs/ux/settings.md` section 6 — the device list itself, then
             // Forget this device.
             Section {
+                // The scroll target of a new-device notification: a List
+                // scrolls only to a row, and this header has none of its own.
+                Color.clear
+                    .frame(height: 0)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .accessibilityHidden(true)
+                    .id(SettingsScrollRequest.devicesAnchor)
             } header: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(l10n.t("settings.section.devices"))
@@ -217,6 +224,7 @@ struct SettingsScreen: View {
                         .font(.footnote)
                 }
             }
+            .environment(\.defaultMinListRowHeight, 0)
             if let devices {
                 DevicesListContent(
                     authRepository: authRepository,
@@ -225,33 +233,9 @@ struct SettingsScreen: View {
                     onAddDevice: { onOpen(.addDevice) },
                     onChangePassword: { onOpen(.password) },
                     onDeviceRemoved: devices.onDeviceRemoved,
-                    scrollProxy: nil)
+                    scrollProxy: nil,
+                    onForget: { confirmingForget = true })
             }
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(l10n.t("settings.account.forget_device.label"))
-                        .foregroundStyle(Color.lakkoText)
-                    Text(l10n.t("settings.account.forget_device.sub_desktop"))
-                        .font(.footnote)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(role: .destructive) {
-                        confirmingForget = true
-                    } label: {
-                        Text(l10n.t("settings.account.forget_device.label"))
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Color.lakkoDanger)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: LakkoRadius.control)
-                                    .stroke(Color.lakkoDanger, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("settings-forget-device")
-                }
-                .padding(.vertical, 4)
-            }
-
             // Reactions-and-emoji spec section 12 — one switch, on by
             // default, per device (the notification extension reads it too).
             Section {
@@ -278,8 +262,14 @@ struct SettingsScreen: View {
             }
 
             Section {
-                // `docs/ux/settings.md` section 7.1 — three previews drawn in
-                // each theme's own colours.
+                // `docs/ux/settings.md` section 7.1 (amended 2026-12-02) — a
+                // live chat preview in the chosen theme, text size and
+                // background, then the three smaller theme cards.
+                AppearanceChatPreview(scale: ChatTextSize.from(stored: chatTextSizeRaw).factor)
+                    .listRowInsets(EdgeInsets())
+                Text(l10n.t("settings.appearance.lede"))
+                    .font(.footnote)
+                    .foregroundStyle(Color.lakkoTextMuted)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(l10n.t("settings.appearance.theme"))
                         .foregroundStyle(Color.lakkoText)
@@ -320,6 +310,10 @@ struct SettingsScreen: View {
                 Text(l10n.t("settings.section.appearance"))
             } footer: {
                 Text(l10n.t("settings.appearance.quick_reaction_sub"))
+            }
+            // Section 7.2 — the chat background.
+            Section(l10n.t("settings.appearance.background.title")) {
+                ChatBackgroundPicker()
             }
             .sheet(isPresented: $choosingQuickReaction) {
                 NavigationStack {
@@ -457,6 +451,11 @@ struct SettingsScreen: View {
 
         }
         .listStyle(.insetGrouped)
+        .onChange(of: scrollRequest.generation) { _, _ in scrollIfAsked(proxy) }
+        .onAppear {
+            scrollIfAsked(proxy)
+        }
+        }
         // Settings opened: the phrase-saved flag and the protection rows
         // follow the server. On the list, not on a row of it: a row with no
         // content still takes a row's height.
@@ -479,6 +478,16 @@ struct SettingsScreen: View {
         // a device is pending is the acknowledgement.
         .onAppear { NewDeviceNoticeCenter.shared.beginVisit() }
         .onDisappear { NewDeviceNoticeCenter.shared.endVisit() }
+    }
+
+    /// Scroll to the asked-for place once, a moment after the list laid out.
+    private func scrollIfAsked(_ proxy: ScrollViewProxy) {
+        guard let target = scrollRequest.take() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            // A little below the top, so the section header above the
+            // target row shows under the navigation bar.
+            withAnimation { proxy.scrollTo(target, anchor: UnitPoint(x: 0.5, y: 0.22)) }
+        }
     }
 
     private func row(_ title: String, icon: LkIcon, action: @escaping () -> Void) -> some View {
@@ -607,5 +616,26 @@ private struct TextSizePreview: View {
             .background(outgoing ? Color.lakkoAccent : Color.lakkoSurfaceSunken)
             .foregroundStyle(outgoing ? Color.lakkoAccentForeground : Color.lakkoText)
             .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.bubble, style: .continuous))
+    }
+}
+
+/// A place on the Settings list another screen asks to be shown (UX 17.5: the
+/// new-device notification lands on Devices). Taken once by the list.
+@MainActor
+final class SettingsScrollRequest: ObservableObject {
+    static let shared = SettingsScrollRequest()
+    static let devicesAnchor = "settings-devices"
+
+    @Published private(set) var generation = 0
+    private var pending: String?
+
+    func ask(_ anchor: String) {
+        pending = anchor
+        generation &+= 1
+    }
+
+    func take() -> String? {
+        defer { pending = nil }
+        return pending
     }
 }

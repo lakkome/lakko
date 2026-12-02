@@ -8909,18 +8909,6 @@
       "text": "忘记设备",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "忘记此设备",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "从此浏览器删除你的账户数据。你的消息会保留在你的其他设备上；要回到这里，你需要另一台设备、一个可恢复密钥的通行密钥、你保存过的恢复短语，或者用你的密码加上第二种登录方式来重置密钥。",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "从此设备删除你的账户数据。你的消息会保留在你的其他设备上；要回到这里，你需要另一台设备、一个可恢复密钥的通行密钥、你保存过的恢复短语，或者用你的密码加上第二种登录方式来重置密钥。",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "忘记此设备？",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "你的消息会保留在此设备上。使用密码或通行密钥重新登录。",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "在此设备上退出登录。你的数据会保留在这里，供下次登录使用。",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "对网络封锁隐藏 Lakko",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "此设备上的主题。",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "此设备",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "设备",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "你的名字",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "其他设备",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "在新设备上找回你的聊天",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "在你忘记密码时让你登录",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "恢复短语、另一台设备或可恢复账号密钥的通行密钥可以在新设备上找回你的聊天。三个词和身份验证器验证码只能让你在已有账号密钥的设备上登录。",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, other {# 个通行密钥。}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "尚未添加。",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {没有可恢复账号密钥的。} other {其中 # 个可恢复账号密钥。}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "通行密钥用于登录，并在条件允许时在新设备上恢复你的密钥。",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "请确保没有其他人能看到你的屏幕。",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "密码不正确。",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "请先登录再管理恢复方式。",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "恢复",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "此账号已设置了身份验证器。要更换，请先用恢复短语或从另一台设备重新登录。",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "身份验证器应用",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "身份验证器设置目前不可用。",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "安全",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "查看、添加和移除此账号上的设备。",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "你的恢复短语以及找回账号的其他方式。",
       "status": "machine"
     },
     "settings.text_size.large": {

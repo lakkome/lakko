@@ -8909,18 +8909,6 @@
       "text": "فراموش کردن دستگاه",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "فراموش کردن این دستگاه",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "داده‌های حساب شما را از این مرورگر حذف می‌کند. پیام‌هایتان روی دستگاه‌های دیگرتان می‌مانند؛ برای بازگشت به اینجا به دستگاهی دیگر، کلید عبوری که کلیدها را بازیابی می‌کند، عبارت بازیابی‌تان اگر آن را ذخیره کرده‌اید، یا رمز عبورتان همراه با راه دومی برای ورود برای بازنشانی کلیدها نیاز دارید.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "داده‌های حساب شما را از این دستگاه حذف می‌کند. پیام‌هایتان روی دستگاه‌های دیگرتان می‌مانند؛ برای بازگشت به اینجا به دستگاهی دیگر، کلید عبوری که کلیدها را بازیابی می‌کند، عبارت بازیابی‌تان اگر آن را ذخیره کرده‌اید، یا رمز عبورتان همراه با راه دومی برای ورود برای بازنشانی کلیدها نیاز دارید.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "این دستگاه فراموش شود؟",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "پیام‌هایتان روی این دستگاه می‌مانند. با رمز عبور یا کلید عبور دوباره وارد شوید.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "شما را در این دستگاه خارج می‌کند. داده‌هایتان برای ورود بعدی همین‌جا می‌مانند.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "پنهان کردن Lakko از مسدودسازی شبکه",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "پوسته در این دستگاه.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "این دستگاه",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "دستگاه‌ها",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "نام شما",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "دستگاه‌های دیگر",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "گفتگوهایتان را روی دستگاه جدید برمی‌گرداند",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "وقتی رمز عبورتان را فراموش می‌کنید شما را وارد می‌کند",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "عبارت بازیابی، دستگاه دیگر، یا کلید عبوری که کلیدهای حساب را بازیابی می‌کند، گفتگوهایتان را روی دستگاه جدید برمی‌گرداند. سه کلمه و کد برنامه احراز هویت فقط شما را در دستگاهی وارد می‌کند که از قبل کلیدهای حسابتان را دارد.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# کلید عبور.} other {# کلید عبور.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "هیچ‌کدام افزوده نشده است.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {هیچ‌کدام کلیدهای حساب را بازیابی نمی‌کند.} one {# مورد کلیدهای حساب را بازیابی می‌کند.} other {# مورد کلیدهای حساب را بازیابی می‌کنند.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "کلید عبور شما را وارد حساب می‌کند و هر جا بتواند، کلیدهایتان را هم روی دستگاه جدید بازیابی می‌کند.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "مطمئن شوید کس دیگری صفحه شما را نمی‌بیند.",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "این رمز عبور درست نیست.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "برای مدیریت بازیابی ابتدا وارد شوید.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "بازیابی",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "برای این حساب از قبل یک برنامه احراز هویت راه‌اندازی شده است. برای جایگزین کردن آن، ابتدا با عبارت بازیابی یا از دستگاه دیگری دوباره وارد شوید.",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "برنامه احراز هویت",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "راه‌اندازی برنامه احراز هویت اکنون در دسترس نیست.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "امنیت",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "دستگاه‌های این حساب را ببینید، اضافه یا حذف کنید.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "عبارت بازیابی شما و راه‌های دیگر بازگشت به حسابتان.",
       "status": "machine"
     },
     "settings.text_size.large": {

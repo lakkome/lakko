@@ -38,7 +38,6 @@ export const DESKTOP_COPY: Readonly<Record<string, string>> = {
   "location.allow_browser": "location.allow_desktop",
   "recovery.passkey.unsupported": "recovery.passkey.unsupported_desktop",
   "settings.account.forget_device.body": "settings.account.forget_device.body_device",
-  "settings.account.forget_device.sub": "settings.account.forget_device.sub_desktop",
   "settings.devices.error.no_device_key": "settings.devices.error.no_device_key_desktop",
   "settings.passkeys.error.unsupported": "settings.passkeys.error.unsupported_desktop",
   "settings.passkeys.unsupported_browser": "settings.passkeys.unsupported_desktop",

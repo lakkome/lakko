@@ -16,6 +16,7 @@
  * are gone. The machinery that kept a channel alive while the Manage page was
  * mounted runs app-wide (`channels/ChannelPublisherLoops.tsx`).
  */
+import { useChatBackground } from "../chat/chat-background-runtime";
 import { knownSubscriberCount } from "../channels/ui-cache";
 import { accountSuspended } from "../auth/suspension-state";
 import { SuspendedComposerLine } from "../auth/SuspendedReadOnly";
@@ -149,6 +150,7 @@ export default function ChannelConversation(): JSX.Element {
 }
 
 function ChannelConversationFor(props: { readonly id: string }): JSX.Element {
+  const chatBackground = useChatBackground();
   const id = untrack(() => props.id);
   const auth = useAuth();
   const chats = useChats();
@@ -823,7 +825,7 @@ function ChannelConversationFor(props: { readonly id: string }): JSX.Element {
             </div>
           }
         >
-          <div class="lk-chat-scroll lk-channel-scroll" ref={scroller}>
+          <div class="lk-chat-scroll lk-channel-scroll" ref={scroller} style={chatBackground.style()}>
             <Show when={removalLine()}>
               {(line) => (
                 <div class="lk-alert info lk-channel-notice lk-channel-removed" role="status">

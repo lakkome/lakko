@@ -44,22 +44,14 @@ struct DeviceOwnerGate {
     }
 }
 
-/// Settings > Security > Recovery: what brings the account back, as it
-/// stands on this device. Mirror of `apps/web/src/settings/RecoveryPage.tsx`.
-///
-///   - "Brings back your chats on a new device": the recovery phrase (shown
-///     only after the device confirmed its owner), passkeys (how many, how
-///     many restore keys), other devices.
-///   - "Signs you in when you forget your password": the three-word check
-///     (informational: there is nothing to set up) and the authenticator
-///     app.
-struct RecoverySettingsScreen: View {
+/// The recovery phrase row of Settings > Security > Protect your account
+/// (`docs/ux/settings.md` section 5, amended 2026-12-02; the separate
+/// Recovery page is gone): "Show recovery phrase" behind the device's own
+/// check, the words in place, Hide, and under it the three-words line of a
+/// device that holds the phrase. Shown only for an account whose phrase was
+/// saved; the "Save a recovery phrase" row is ``AccountProtectionSection``'s.
+struct RecoveryPhraseInline: View {
     @ObservedObject var authRepository: AuthRepository
-    /// What protects the account (UX 19.1c, 19.1d): the two notes at the
-    /// top, and whether the authenticator is on.
-    @ObservedObject var center: AccountProtectionCenter
-    /// Push a route on the Settings stack.
-    var onOpen: (TabRoute) -> Void = { _ in }
     var gate: DeviceOwnerGate = .live
 
     /// The phrase while it is on screen; `nil` when hidden.
@@ -72,8 +64,6 @@ struct RecoverySettingsScreen: View {
     @State private var retryBusy = false
     @State private var retryError: UiText?
     @StateObject private var retryWait = RetryCountdown()
-    /// `(passkeys, passkeys that restore keys)`; `nil` until loaded.
-    @State private var passkeyCounts: (total: Int, restoring: Int)?
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var l10n = Localization.shared
 
@@ -87,21 +77,12 @@ struct RecoverySettingsScreen: View {
         return DevicePhrase.isStored(accountIdB64: account.accountIdB64)
     }
 
-    /// ADR-0075 — whether the account's recovery phrase was saved. The
-    /// phrase row and the three-word row exist only then: an account that
-    /// never saved a phrase has no words the person could know.
-    private var phraseProtected: Bool {
-        guard let account else { return false }
-        return authRepository.protectionStore.phraseSaved(accountIdB64: account.accountIdB64)
-    }
-
     /// What "Show recovery phrase" does right now (``PhraseReveal``).
     private var reveal: PhraseReveal {
         PhraseReveal.decide(replaceOwed: credentialOwed, phraseStored: phraseStoredHere)
     }
 
-    /// The line of the informational three-word row
-    /// (``ThreeWords/settingsLineKey(phraseSaved:suspended:)``).
+    /// The three-words line (``ThreeWords/settingsLineKey(phraseSaved:suspended:)``).
     private var wordsLineKey: String {
         ThreeWords.settingsLineKey(
             phraseSaved: phraseStoredHere,
@@ -110,55 +91,18 @@ struct RecoverySettingsScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // UX 19.1c — the authenticator is the only second way in:
-                // the note stands here for as long as it is, and cannot be
-                // dismissed.
-                if let warning = center.authenticatorOnlyWarning {
-                    ProtectWarningNote(text: l10n.t(warning.key))
-                }
-                // UX 19.1d place 2 — the chats depend on the password.
-                if center.passwordOnly {
-                    PasswordOnlyNoticeView(
-                        showsPasskeyNoSeal: PasswordOnlyNotice.showsPasskeyNoSeal(
-                            factors: center.factors, seals: center.seals),
-                        onSavePhrase: { onOpen(.savePhrase) },
-                        onAddPasskey: account?.username.isEmpty == false ? { onOpen(.passkeys) } : nil)
-                }
-                card(titleKey: "settings.recovery.group.keys") {
-                    if phraseProtected {
-                        phraseRow
-                        Divider()
-                    }
-                    passkeysRow
-                    Divider()
-                    devicesRow
-                }
-                if phraseProtected {
-                    card(titleKey: "settings.recovery.group.signin") {
-                        wordsRow
-                    }
-                }
-                if DeviceSession.current(authRepository) != nil {
-                    card(titleKey: nil) {
-                        authenticatorRow
-                    }
-                } else {
-                    Text(l10n.t("settings.recovery.sign_in_first"))
-                        .foregroundStyle(Color.lakkoDanger)
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            phraseRow
+            // Section 5: under the row, on a device that holds the phrase.
+            if phraseStoredHere {
+                Text(l10n.t(wordsLineKey))
+                    .font(.footnote)
+                    .foregroundStyle(Color.lakkoTextMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(16)
         }
-        .background(Color.lakkoBackground.ignoresSafeArea())
-        .navigationTitle(l10n.t("settings.recovery.title"))
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            credentialOwed = authRepository.sessionPublishOwed
-            await center.refresh()
-            await loadPasskeyCounts()
-        }
+        .padding(.vertical, 4)
+        .task { credentialOwed = authRepository.sessionPublishOwed }
         // The words leave the screen when the app does.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { shownPhrase = nil }
@@ -172,7 +116,7 @@ struct RecoverySettingsScreen: View {
     private var phraseRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(l10n.t("recovery.method.phrase.title"), icon: .key)
-                .font(.headline)
+                .foregroundStyle(Color.lakkoText)
             Text(l10n.t("settings.recovery.phrase.sub"))
                 .font(.footnote)
                 .foregroundStyle(Color.lakkoTextMuted)
@@ -211,136 +155,6 @@ struct RecoverySettingsScreen: View {
                     action: showPhrase
                 )
             }
-        }
-    }
-
-    private var passkeysRow: some View {
-        Button { onOpen(.passkeys) } label: {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(l10n.t("settings.passkeys.title"), icon: .passkey)
-                        .font(.headline)
-                        .foregroundStyle(Color.lakkoText)
-                    Text(l10n.t("settings.recovery.passkeys.sub"))
-                        .font(.footnote)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                        .multilineTextAlignment(.leading)
-                    if let passkeyCounts {
-                        Text(passkeyStatus(passkeyCounts))
-                            .font(.subheadline)
-                            .foregroundStyle(Color.lakkoText)
-                    }
-                }
-                Spacer()
-                LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                    .foregroundStyle(Color.lakkoTextMuted)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func passkeyStatus(_ counts: (total: Int, restoring: Int)) -> String {
-        guard counts.total > 0 else { return l10n.t("settings.recovery.passkeys.none") }
-        return l10n.t("settings.recovery.passkeys.count", counts: ["count": UInt64(counts.total)])
-            + " "
-            + l10n.t("settings.recovery.passkeys.restoring", counts: ["count": UInt64(counts.restoring)])
-    }
-
-    private var devicesRow: some View {
-        Button { onOpen(.devices) } label: {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(l10n.t("settings.recovery.devices.title"), icon: .devices)
-                        .font(.headline)
-                        .foregroundStyle(Color.lakkoText)
-                    Text(l10n.t("settings.security.devices.sub"))
-                        .font(.footnote)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer()
-                LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                    .foregroundStyle(Color.lakkoTextMuted)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// The authenticator app (UX 19.1b): `On` once set up, else the row
-    /// that opens the setup screen.
-    @ViewBuilder
-    private var authenticatorRow: some View {
-        let on = center.status?.totp == true
-        Button { if !on { onOpen(.authenticator) } } label: {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(l10n.t("settings.recovery.totp.title"), icon: .lockRotation)
-                        .font(.headline)
-                        .foregroundStyle(Color.lakkoText)
-                    Text(l10n.t("settings.recovery.totp.lede"))
-                        .font(.footnote)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                        .multilineTextAlignment(.leading)
-                    if !on {
-                        Text(l10n.t("settings.recovery.totp.set_up"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.lakkoAccent)
-                    }
-                }
-                Spacer()
-                if on {
-                    Text(l10n.t("settings.recovery.totp.on"))
-                        .font(.subheadline)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                } else {
-                    LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(on)
-    }
-
-    /// Informational: the three-word check needs no setup and has no switch.
-    private var wordsRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(l10n.t("recovery.method.words.title"), icon: .words)
-                .font(.headline)
-            Text(l10n.t(wordsLineKey))
-                .font(.footnote)
-                .foregroundStyle(Color.lakkoTextMuted)
-        }
-    }
-
-    // MARK: - Card
-
-    @ViewBuilder
-    private func card<Content: View>(
-        titleKey: String?,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let titleKey {
-                Text(l10n.t(titleKey))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.lakkoTextMuted)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            VStack(alignment: .leading, spacing: 14) {
-                content()
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.lakkoSurface)
-            .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.card))
-            .overlay(
-                RoundedRectangle(cornerRadius: LakkoRadius.card)
-                    .stroke(Color.lakkoBorder, lineWidth: 1)
-            )
         }
     }
 
@@ -455,15 +269,5 @@ struct RecoverySettingsScreen: View {
             credentialOwed = authRepository.sessionPublishOwed
             retryBusy = false
         }
-    }
-
-    private func loadPasskeyCounts() async {
-        guard let token = authRepository.identitySecrets?.sessionToken else { return }
-        let client = WebauthnClient()
-        client.setSessionToken(token)
-        guard let credentials = try? await client.listCredentials().credentials else { return }
-        let withKeys = (try? await AuthClient().passkeyVaultList(sessionToken: token)) ?? []
-        let ids = Set(credentials.map(\.credential_id_b64))
-        passkeyCounts = (credentials.count, withKeys.filter { ids.contains($0) }.count)
     }
 }

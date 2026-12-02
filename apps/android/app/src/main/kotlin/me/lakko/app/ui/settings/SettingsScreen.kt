@@ -100,8 +100,8 @@ public object SettingsSectionRequest {
  * One list of the ten sections in order: Profile (the header row opens the
  * profile page, which holds Log out and Delete account), Privacy (with Your
  * data > Export my data), Security (Protect your account first, Password,
- * Passkeys, Anti-censorship, Recovery), Devices (the device list itself and
- * Forget this device), Notifications, Chat folders, Appearance (theme
+ * Passkeys, Anti-censorship), Devices (the device list itself, with Forget
+ * on this device's row), Notifications, Chat folders, Appearance (theme
  * previews), Language, Media and About.
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -115,14 +115,14 @@ public fun SettingsScreen(
     onOpenPasskeys: () -> Unit,
     /** Security -> Password: choose a new password from this device. */
     onOpenPassword: () -> Unit = {},
-    onOpenRecovery: () -> Unit,
     onOpenAntiCensorship: () -> Unit,
     onOpenLanguage: () -> Unit,
     /** docs/ux/text-size.md — Settings > Appearance > Text size. */
     onOpenTextSize: () -> Unit = {},
     onForgetDevice: () -> Unit,
-    /** Settings > Devices — the device list drawn inline (section 6). */
-    devices: @Composable () -> Unit = {},
+    /** Settings > Devices — the device list drawn inline (section 6); it
+     *  is handed what "Forget" on this device's row runs. */
+    devices: @Composable (requestForget: () -> Unit) -> Unit = {},
     modifier: Modifier = Modifier,
     /** docs/ux/chat-folders.md section 4. */
     onOpenChatFolders: () -> Unit = {},
@@ -169,12 +169,15 @@ public fun SettingsScreen(
         ?: username?.let { "@$it" }
         ?: t("settings.me.guest")
     val devicesAnchor = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val securityAnchor = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val requested by SettingsSectionRequest.requested.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(requested) {
-        if (requested == SettingsSection.DEVICES) {
-            devicesAnchor.bringIntoView()
-            SettingsSectionRequest.consume()
+        when (requested) {
+            SettingsSection.DEVICES -> devicesAnchor.bringIntoView()
+            SettingsSection.SECURITY -> securityAnchor.bringIntoView()
+            else -> return@LaunchedEffect
         }
+        SettingsSectionRequest.consume()
     }
 
     Scaffold(
@@ -205,7 +208,7 @@ public fun SettingsScreen(
                         )
                     }
                     SettingsSection.SECURITY -> {
-                        SectionLabel(t(section.titleKey))
+                        SectionLabel(t(section.titleKey), modifier = Modifier.bringIntoViewRequester(securityAnchor))
                         accountProtection()
                         // A guest account has no password to change.
                         if (username != null) {
@@ -224,13 +227,6 @@ public fun SettingsScreen(
                             R.drawable.ic_lk_network_shield,
                             onOpenAntiCensorship,
                         )
-                        SubLabel(t("settings.security.recovery_title"))
-                        SettingsRow(
-                            t("settings.recovery.title"),
-                            R.drawable.ic_lk_lifepreserver,
-                            onOpenRecovery,
-                            supporting = t("settings.security.recovery.sub"),
-                        )
                     }
                     SettingsSection.DEVICES -> {
                         SectionLabel(
@@ -243,22 +239,7 @@ public fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
-                        devices()
-                        SubLabel(t("settings.account.forget_device.label"), danger = true)
-                        Text(
-                            t("settings.account.forget_device.sub_desktop"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { confirmingForget = true },
-                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error,
-                            ),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        ) { Text(t("settings.account.forget_device.confirm")) }
+                        devices { confirmingForget = true }
                     }
                     SettingsSection.NOTIFICATIONS -> {
                         SectionLabel(t(section.titleKey))
@@ -282,6 +263,14 @@ public fun SettingsScreen(
                     SettingsSection.APPEARANCE -> {
                         SectionLabel(t(section.titleKey))
                         Text(
+                            t("settings.appearance.lede"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                        // Section 7.1 - the live chat preview, the app's own bubbles.
+                        AppearanceChatPreview(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        Text(
                             t("settings.appearance.theme"),
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -291,7 +280,8 @@ public fun SettingsScreen(
                             onSelect = { ThemePreference.set(it) },
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
-                        Spacer(Modifier.height(8.dp))
+                        // Section 7.2 - the chat background, under the theme cards.
+                        ChatBackgroundCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
                         // docs/ux/text-size.md — below Theme.
                         TextSizeSettingsRow(onClick = onOpenTextSize)
                         // reactions-and-emoji D4 — the quick reaction lives in Appearance.

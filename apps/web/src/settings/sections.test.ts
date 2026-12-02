@@ -24,6 +24,7 @@ describe("Settings sections (docs/ux/settings.md section 1)", () => {
   it("opens Profile for the old Account and Data URLs", () => {
     expect(settingsPageOf("account", SETTINGS_SECTIONS)).toBe("profile");
     expect(settingsPageOf("data", SETTINGS_SECTIONS)).toBe("profile");
+    expect(settingsPageOf("recovery", SETTINGS_SECTIONS)).toBe("security");
   });
 
   it("opens the device list as a section", () => {
@@ -33,7 +34,6 @@ describe("Settings sections (docs/ux/settings.md section 1)", () => {
 
   it("puts each page under its section, the export under Privacy", () => {
     expect(sectionOf("export")).toBe("privacy");
-    expect(sectionOf("recovery")).toBe("security");
     expect(sectionOf("translation")).toBe("language");
     expect(sectionOf("text-size")).toBe("appearance");
     expect(sectionOf("supporters")).toBe("about");

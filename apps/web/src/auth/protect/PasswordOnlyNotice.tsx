@@ -61,14 +61,4 @@ export function PasswordOnlyNotice(props: {
   );
 }
 
-/** The authenticator-only note of 19.1a and 19.1c, in the same style. */
-export function WarningNote(props: { readonly text: string }): JSX.Element {
-  return (
-    <div class="lk-warning-note" role="status">
-      <span class="lk-warning-note-icon" aria-hidden="true">
-        <Icon name="warning" size={20} />
-      </span>
-      <div class="lk-warning-note-body">{props.text}</div>
-    </div>
-  );
-}
+export { WarningNote } from "./WarningNote";

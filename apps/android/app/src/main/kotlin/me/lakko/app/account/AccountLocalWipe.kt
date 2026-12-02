@@ -401,9 +401,8 @@ public object AccountLocalWipe {
 
         // ---- feed + Discover (ADR-0063, ADR-0059) ---------------------------
         // The sealed feed rules, the channel-post log and the feed reading
-        // state (with its in-memory copy), then the Discover rows: picked
-        // topics, cached buckets, the share switches and the lists members
-        // shared.
+        // state (with its in-memory copy), then the Discover row: picked
+        // topics and cached buckets.
         Step("feed") { ctx, acct -> me.lakko.app.feed.FeedSealedStore.deleteAccount(ctx, acct) },
         // docs/ux/channel-notifications.md section 5 — the last post notified
         // per channel on this device.
@@ -412,6 +411,8 @@ public object AccountLocalWipe {
         // the session that is ending.
         Step("feed-prefs") { ctx, _ -> me.lakko.app.feed.FeedPrefs.clear(ctx) },
         Step("discover") { ctx, acct -> me.lakko.app.discover.DiscoverStore.deleteAccount(ctx, acct) },
+        // `docs/ux/settings.md` section 7.2 - the chat background and its photo.
+        Step("chat-background") { ctx, acct -> me.lakko.app.ui.theme.ChatBackgroundStore.deleteAccount(ctx, acct) },
         // The in-memory owner / co-publisher role cache (ADR-0059 section 9):
         // its keys are derived from this account's seed.
         Step("channel-publisher-roles") { _, _ -> me.lakko.app.channels.ChannelPublisherRoles.shared.clear() },

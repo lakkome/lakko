@@ -1484,7 +1484,7 @@ a.lk-row:hover .lk-row-actions {
    whatever theme the app shows. */
 .lk-theme-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 120px));
   gap: 12px;
 }
 .lk-theme-card {
@@ -1675,6 +1675,47 @@ a.lk-row:hover .lk-row-actions {
 }
 .lk-export-result h2 {
   margin: 0;
+}
+/* docs/ux/settings.md 7.1 - the live chat preview at the top of Appearance:
+   the timeline's own bubble classes over the chosen chat background. */
+.lk-appearance-preview {
+  padding: 0;
+  overflow: hidden;
+}
+.lk-appearance-preview-chat {
+  padding: 16px;
+  background-color: var(--surface-bg);
+}
+/* docs/ux/settings.md 7.2 - the chat background tiles. */
+.lk-bg-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lk-bg-tile {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--surface-muted);
+  cursor: pointer;
+}
+.lk-bg-tile.selected {
+  border: 2px solid var(--accent);
+}
+.lk-bg-tile.none::after {
+  /* None: a thin diagonal stroke says "no background". */
+  content: "";
+  position: absolute;
+  inset: 14px;
+  background: linear-gradient(135deg, transparent 48%, var(--surface-faint) 48%, var(--surface-faint) 52%, transparent 52%);
+  pointer-events: none;
 }
 .lk-grid-2 {
   display: grid;

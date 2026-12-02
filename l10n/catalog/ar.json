@@ -8909,18 +8909,6 @@
       "text": "نسيان الجهاز",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "نسيان هذا الجهاز",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "يزيل بيانات حسابك من هذا المتصفح. تبقى رسائلك على أجهزتك الأخرى؛ وللعودة إلى هنا ستحتاج إلى جهاز آخر، أو مفتاح مرور يستعيد المفاتيح، أو عبارة الاسترداد إن كنت قد حفظتها، أو كلمة مرورك مع طريقة ثانية للدخول لإعادة تعيين المفاتيح.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "يزيل بيانات حسابك من هذا الجهاز. تبقى رسائلك على أجهزتك الأخرى؛ وللعودة إلى هنا ستحتاج إلى جهاز آخر، أو مفتاح مرور يستعيد المفاتيح، أو عبارة الاسترداد إن كنت قد حفظتها، أو كلمة مرورك مع طريقة ثانية للدخول لإعادة تعيين المفاتيح.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "هل تريد نسيان هذا الجهاز؟",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "تبقى رسائلك على هذا الجهاز. سجّل الدخول مجددًا بكلمة المرور أو مفتاح المرور.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "يسجّل خروجك على هذا الجهاز. تبقى بياناتك هنا لتسجيل الدخول التالي.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "إخفاء Lakko عن حظر الشبكة",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "السمة على هذا الجهاز.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "هذا الجهاز",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "الأجهزة",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "اسمك",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "أجهزة أخرى",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "يعيد دردشاتك على جهاز جديد",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "يسجّل دخولك عندما تنسى كلمة المرور",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "عبارة الاسترداد، أو جهاز آخر، أو مفتاح مرور يستعيد مفاتيح الحساب، تعيد دردشاتك على جهاز جديد. أما الكلمات الثلاث ورمز تطبيق المصادقة فتسجّل دخولك فقط على جهاز توجد عليه مفاتيح حسابك بالفعل.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, zero {لا مفاتيح مرور.} one {مفتاح مرور واحد.} two {مفتاحا مرور.} few {# مفاتيح مرور.} many {# مفتاح مرور.} other {# مفتاح مرور.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "لم يُضف أي مفتاح.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {لا أحد منها يستعيد مفاتيح الحساب.} zero {لا أحد منها يستعيد مفاتيح الحساب.} one {واحد منها يستعيد مفاتيح الحساب.} two {اثنان منها يستعيدان مفاتيح الحساب.} few {# منها تستعيد مفاتيح الحساب.} many {# منها تستعيد مفاتيح الحساب.} other {# منها تستعيد مفاتيح الحساب.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "مفتاح المرور يسجّل دخولك، ويستعيد مفاتيحك أيضًا على جهاز جديد حين يستطيع ذلك.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "تأكّد من أن لا أحد غيرك يرى شاشتك.",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "كلمة المرور هذه غير صحيحة.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "سجّل الدخول أولًا لإدارة الاسترداد.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "الاسترداد",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "تم إعداد تطبيق مصادقة لهذا الحساب بالفعل. لاستبداله، سجّل الدخول مجددًا بعبارة الاسترداد أو من جهاز آخر أولًا.",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "تطبيق المصادقة",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "إعداد تطبيق المصادقة غير متاح الآن.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "الأمان",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "اعرض الأجهزة على هذا الحساب وأضفها وأزلها.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "عبارة الاسترداد والطرق الأخرى للعودة إلى حسابك.",
       "status": "machine"
     },
     "settings.text_size.large": {

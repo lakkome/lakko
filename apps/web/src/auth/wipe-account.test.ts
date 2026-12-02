@@ -182,6 +182,8 @@ function idbRows(acct: string, acctUrl: string): { db: string; store: string; ro
     byId("lakko-call-log", "rows"),
     // ADR-0089: the person's own background photos, sealed under the device key.
     { db: "lakko-call-backgrounds", store: "photos", row: { id: `${acct}|p1`, addedAt: 1, ciphertext: ct } },
+    // docs/ux/settings.md 7.2: the chat background photo.
+    { db: "lakko-chat-background", store: "photo", row: { account: acct, ciphertext: ct } },
     byId("lakko-device-sync", "rows"),
     { db: "lakko-minted-links", store: "rows", row: { key: `${acct}|contact|slug1`, ciphertext: ct } },
     { db: "lakko-minted-links", store: "rows", row: { key: `${acct}|call|slug2`, ciphertext: ct } },
@@ -328,6 +330,7 @@ function seedAccount(acct: string, acctUrl: string): void {
   put(`lakko.link-claims.v1.${acct}`, JSON.stringify({ v: 1, seen: {}, own: {} }));
   put(`lakko.blob-deletes-owed.v1.${acct}`, JSON.stringify(["00".repeat(32)]));
   put(`lakko.blob-keeps.v1.${acct}`, JSON.stringify({ v: 1, last: {} }));
+  put(`lakko.chatBackground.${acct}`, "dots");
   put(`lakko.link-row-deletions-owed.v1.${acct}`, JSON.stringify(["00"]));
   writeRenameOwed(local, acct, { v: 1, oldUsername: "alice", newUsername: "alicia", phase: "binding" });
   put(
@@ -704,6 +707,7 @@ const CLASSIFIED: Record<string, "account" | "device" | "retired" | "not-storage
   "lakko-read-watermarks": "account",
   "lakko-call-log": "account",
   "lakko-call-backgrounds": "account",
+  "lakko-chat-background": "account",
   "lakko-device-sync": "account",
   "lakko-minted-links": "account",
   "lakko-sent-request-intros": "account",
@@ -774,6 +778,7 @@ const CLASSIFIED: Record<string, "account" | "device" | "retired" | "not-storage
   "lakko.link-claims.v1.": "account",
   "lakko.blob-deletes-owed.v1.": "account",
   "lakko.blob-keeps.v1.": "account",
+  "lakko.chatBackground.": "account",
   "lakko.link-row-deletions-owed.v1.": "account",
   "lakko:username-change-owed:": "account",
   "lakko.contacts.verified-bindings.v1.": "account",

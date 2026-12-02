@@ -115,6 +115,9 @@ public fun DevicesSectionContent(
     /** UX 17.5 — `Change password` on the line shown after a device that
      *  carried `New` was removed. */
     onChangePassword: () -> Unit = {},
+    /** `docs/ux/settings.md` section 6 - "Forget" on this device's row,
+     *  opening the Forget this device confirmation. */
+    onForgetThisDevice: (() -> Unit)? = null,
 ) {
     val authState by authRepository.state.collectAsStateWithLifecycle()
     val identitySecrets by authRepository.identitySecrets.collectAsStateWithLifecycle()
@@ -168,6 +171,7 @@ public fun DevicesSectionContent(
             accountIdBytes = secrets.accountId,
             accountIdB64 = account.accountIdB64,
             chatRepository = chatRepository,
+            onForgetThisDevice = onForgetThisDevice,
         )
 
         // UX second-device.md section 2.1 - the last scan added a device
@@ -898,6 +902,8 @@ private fun DevicesList(
     accountIdBytes: ByteArray,
     accountIdB64: String,
     chatRepository: me.lakko.app.chat.ChatRepository?,
+    /** `docs/ux/settings.md` section 6 - "Forget" on this device's row. */
+    onForgetThisDevice: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1127,6 +1133,12 @@ private fun DevicesList(
                                         }
                                     },
                                 ) { Text(t(RemovalCopy.ROW_FINISH)) }
+                            } else if (device.isSelf && onForgetThisDevice != null) {
+                                // `docs/ux/settings.md` section 6 - where the
+                                // others have Remove, this device has Forget.
+                                TextButton(onClick = onForgetThisDevice) {
+                                    Text(t("settings.devices.forget"), color = MaterialTheme.colorScheme.error)
+                                }
                             } else if (!device.isSelf && !isPending && run != RowRun.Removing) {
                                 TextButton(
                                     enabled = !removingAll,
@@ -1156,23 +1168,22 @@ private fun DevicesList(
             if (current != null) {
                 SectionHeader(t("devices.section.this_device"))
                 DeviceRow(current)
-                if (others.isNotEmpty()) {
-                    // UX section 3: under the first section, in the
-                    // destructive colour, with its line.
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        TextButton(enabled = !removingAll, onClick = { showRemoveAll = true }) {
-                            Text(t("devices.remove_all"), color = MaterialTheme.colorScheme.error)
-                        }
-                        Text(
-                            t("devices.remove_all.sub"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
             }
             if (others.isNotEmpty()) {
                 SectionHeader(t("devices.section.other_devices"))
+                // `docs/ux/settings.md` section 6: under the "Other devices"
+                // heading, only when there is one, in the destructive colour,
+                // with its line.
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    TextButton(enabled = !removingAll, onClick = { showRemoveAll = true }) {
+                        Text(t("devices.remove_all"), color = MaterialTheme.colorScheme.error)
+                    }
+                    Text(
+                        t("devices.remove_all.sub"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 for (input in others) DeviceRow(input)
             }
             if (rotatedDone) {

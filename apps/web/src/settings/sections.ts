@@ -21,7 +21,6 @@ export type SettingsSection =
 
 /** A page opened from a section, never listed itself. */
 export type SettingsSubPage =
-  | "recovery"
   | "privacy-groups"
   | "privacy-contacts"
   | "privacy-blocked"
@@ -50,7 +49,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 /** The section each page belongs to: its back control and the highlighted
  *  entry of the section list. */
 export const PAGE_SECTION: Readonly<Record<SettingsSubPage, SettingsSection>> = {
-  recovery: "security",
   "privacy-groups": "privacy",
   "privacy-contacts": "privacy",
   "privacy-blocked": "privacy",
@@ -79,7 +77,7 @@ export function isPageUnderSection(page: SettingsPage): page is SettingsSubPage 
 /**
  * The page a `/settings/<segment>` URL opens, or `null` for none (the list
  * alone on a narrow screen). The removed Account section and the older
- * Data section open Profile; `/settings/devices` is the device list.
+ * Data section open Profile, the removed Recovery page opens Security; `/settings/devices` is the device list.
  * `hasPage` drops a page this build does not have (Supporters without a
  * pinned release key).
  */
@@ -90,6 +88,8 @@ export function settingsPageOf(
 ): SettingsPage | null {
   if (segment === undefined) return null;
   if (segment === "account" || segment === "data") return "profile";
+  // The Recovery page is gone; what it held is in Security.
+  if (segment === "recovery") return "security";
   if (isSubPage(segment)) return hasPage(segment) ? segment : null;
   return sections.includes(segment) ? (segment as SettingsSection) : null;
 }

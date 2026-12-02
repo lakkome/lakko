@@ -90,6 +90,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import me.lakko.app.ui.theme.conversationBackground
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -1190,6 +1191,9 @@ public fun ChatScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                // `docs/ux/settings.md` section 7.2 - the chat background,
+                // the message area only.
+                .conversationBackground()
                 .padding(horizontal = 12.dp),
         ) {
             if (showsEmptyTimeline(timeline, state.messages.isEmpty(), true, state.messagesKnown)) {

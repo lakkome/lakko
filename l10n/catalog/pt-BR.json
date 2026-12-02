@@ -8909,18 +8909,6 @@
       "text": "Esquecer dispositivo",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "Esquecer este dispositivo",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Remove os dados da sua conta deste navegador. Suas mensagens continuam nos seus outros dispositivos; para voltar aqui, você vai precisar de outro dispositivo, de uma chave de acesso que restaure as chaves, da sua frase de recuperação, se você a salvou, ou da sua senha com uma segunda forma de entrar para redefinir as chaves.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Remove os dados da sua conta deste dispositivo. Suas mensagens continuam nos seus outros dispositivos; para voltar aqui, você vai precisar de outro dispositivo, de uma chave de acesso que restaure as chaves, da sua frase de recuperação, se você a salvou, ou da sua senha com uma segunda forma de entrar para redefinir as chaves.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "Esquecer este dispositivo?",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "Suas mensagens ficam neste dispositivo. Entre novamente com sua senha ou chave de acesso.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "Encerra a sessão neste dispositivo. Seus dados ficam aqui para o próximo login.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "Ocultar o Lakko dos bloqueios de rede",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "O tema neste dispositivo.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "Este dispositivo",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "Dispositivos",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "Seu nome",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "Outros dispositivos",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "Traz suas conversas de volta em um novo dispositivo",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "Faz você entrar quando esquece a senha",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "Sua frase de recuperação, outro dispositivo ou uma chave de acesso que restaura as chaves da conta trazem suas conversas de volta em um novo dispositivo. Três palavras e um código do autenticador só fazem você entrar em um dispositivo que já tem as chaves da sua conta.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# chave de acesso.} other {# chaves de acesso.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "Nenhuma adicionada.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {Nenhuma restaura as chaves da conta.} one {# restaura as chaves da conta.} other {# restauram as chaves da conta.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "Uma chave de acesso faz seu login e, quando pode, também restaura suas chaves em um dispositivo novo.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Verifique se mais ninguém pode ver sua tela.",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "Essa senha não está certa.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Entre primeiro para gerenciar a recuperação.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "Recuperação",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "Esta conta já tem um autenticador configurado. Para substituí-lo, entre novamente com sua frase de recuperação ou por outro dispositivo primeiro.",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "App autenticador",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "A configuração do autenticador não está disponível agora.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "Segurança",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "Veja, adicione e remova os dispositivos desta conta.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "Sua frase de recuperação e as outras formas de voltar à sua conta.",
       "status": "machine"
     },
     "settings.text_size.large": {

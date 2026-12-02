@@ -31,6 +31,7 @@
  * surface) is also a follow-up — current composer is a plain
  * `<input>`, no edit history.
  */
+import { useChatBackground } from "../chat/chat-background-runtime";
 import { fileReceivedProfile } from "../profile/returned-profile";
 import { accountSuspended } from "../auth/suspension-state";
 import { SuspendedComposerLine } from "../auth/SuspendedReadOnly";
@@ -853,6 +854,7 @@ function ChatView(props: {
   >;
   onLeave: () => void;
 }): JSX.Element {
+  const chatBackground = useChatBackground();
   // 1.16e6c2: wire the canonical Identity + post-mutation
   // snapshot persist into ChatClient so `sendMessage` /
   // `pollMessages` flush MLS state to IDB on every successful
@@ -9318,6 +9320,8 @@ function ChatView(props: {
       <div
         class="lk-chat-scroll"
         ref={scrollEl}
+        // docs/ux/settings.md 7.2: this device's chat background.
+        style={chatBackground.style()}
       >
       {/* The in-call UI and the remote audio sinks of both call kinds are the
           call host's (`calls/CallHostContext.tsx`), rendered on every screen. */}

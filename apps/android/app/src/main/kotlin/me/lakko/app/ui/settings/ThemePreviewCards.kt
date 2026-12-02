@@ -91,7 +91,7 @@ private fun ThemeCard(mode: ThemeMode, selected: Boolean, onClick: () -> Unit, m
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(88.dp)
+                .height(56.dp)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant,

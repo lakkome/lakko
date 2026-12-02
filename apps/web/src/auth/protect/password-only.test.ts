@@ -65,14 +65,14 @@ describe("when the chats hang on the password alone (UX 19.1d)", () => {
 describe("its three places", () => {
   it("the step and Settings > Security > Recovery show it for as long as it applies", () => {
     expect(passwordOnlyShownIn("step", { applies: true })).toBe(true);
-    expect(passwordOnlyShownIn("settings-recovery", { applies: true })).toBe(true);
+    expect(passwordOnlyShownIn("step", { applies: true })).toBe(true);
     // A seen dialog does not hide the two standing places.
     expect(passwordOnlyShownIn("step", { applies: true, dialogSeen: true })).toBe(true);
-    expect(passwordOnlyShownIn("settings-recovery", { applies: true, dialogSeen: true })).toBe(true);
+    expect(passwordOnlyShownIn("step", { applies: true, dialogSeen: true })).toBe(true);
   });
 
   it("nowhere when it does not apply", () => {
-    for (const place of ["step", "settings-recovery", "dialog"] as const) {
+    for (const place of ["step", "dialog"] as const) {
       expect(passwordOnlyShownIn(place, { applies: false })).toBe(false);
     }
   });
@@ -92,12 +92,12 @@ describe("its three places", () => {
     expect(passwordOnlyOffersPasskey(true, false)).toBe(false);
   });
 
-  it("is drawn by exactly the three surfaces and nowhere else", () => {
-    // The one component, and the three files that mount it.
+  it("is drawn by exactly the two surfaces and nowhere else", () => {
+    // The one component, and the two files that mount it (Security says it
+    // in the Protect your account status line).
     const users = [
       "./ProtectAccountPrompt.tsx",
       "./AccountNotices.tsx",
-      "../../settings/RecoveryPage.tsx",
     ];
     for (const file of users) expect(read(file).includes("<PasswordOnlyNotice"), file).toBe(true);
     for (const file of [

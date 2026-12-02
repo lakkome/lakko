@@ -199,7 +199,7 @@ describe("the one setup screen", () => {
 
   it("is the same component on the step and in Settings", () => {
     expect(read("./ProtectAccountPrompt.tsx").includes("<TotpSetup onDone={back} onBack={back} />")).toBe(true);
-    expect(screen.includes("export function TotpEnrollView(")).toBe(true);
+    expect(screen.includes("export function AuthenticatorRow(")).toBe(true);
     expect(screen.match(/<TotpSetup\b/g)?.length).toBe(1);
     expect(screen.includes('t("settings.recovery.totp.on")')).toBe(true);
   });

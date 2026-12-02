@@ -1454,9 +1454,7 @@ enum TabRoute: Hashable {
     /// Settings > Appearance > Text size (`docs/ux/text-size.md`).
     case textSize
     case passkeys
-    case devices
     case addDevice
-    case recoveryFactors
     /// ADR-0075 — "Protect your account" behind the banner's `Protect it`.
     case protectAccount
     /// Settings > Account > Recovery email: add or replace, or (`remove`)
@@ -1677,6 +1675,8 @@ private final class SessionModels: ObservableObject {
             guard let channels else { return }
             ChannelUnsubscribe.endedElsewhere(state: channels, channelIdHex: channelIdHex)
         }
+        // `docs/ux/settings.md` section 7.2 — this account's chat background.
+        ChatBackgroundCenter.shared.bind(accountIdB64: accountIdB64)
         discoverModel = DiscoverModel(
             accountIdB64: accountIdB64,
             client: ChannelsClient(),
@@ -1923,11 +1923,12 @@ private struct SessionRoot: View, Equatable {
                     recalledNotice: RecalledNoticeBanner(
                         authRepository: authRepository,
                         // UX 18.3 — `Show new phrase` opens Settings >
-                        // Security > Recovery, which asks for the proof as it
-                        // always does.
+                        // Security, whose phrase row asks for the proof as it
+                        // always does (the Recovery page is gone,
+                        // `docs/ux/settings.md` section 5).
                         onShowNewPhrase: {
                             selectedTab = .settings
-                            setSettingsPath([.recoveryFactors])
+                            setSettingsPath([])
                         }),
                     keysUpdatingLabel: KeysUpdatingLabel(authRepository: authRepository),
                     peopleSearch: models.chatsPeopleSearch,
@@ -2805,22 +2806,6 @@ private struct SessionRoot: View, Equatable {
                     authRepository: authRepository,
                     wipeAfterDeletion: { services.wipeAccountLocalData(accountIdB64: $0) })
             )
-        case .devices:
-            DevicesScreen(
-                authRepository: authRepository,
-                removal: services.deviceRemoval,
-                rotation: services.keyRotation,
-                onAddDevice: { push(.addDevice, on: tab) },
-                onChangePassword: { push(.password, on: tab) },
-                onDeviceRemoved: { deviceKey in
-                    // UX 17.5 — removing a device that carried `New` ends its
-                    // notice and raises the change-password line.
-                    NewDeviceNoticeCenter.shared.removed(signaturePublicKey: deviceKey)
-                    // The removal itself (the sign-out at the server, the
-                    // directory row, the DeviceGroup, every chat) and its
-                    // retries are ``DeviceRemovalRunner``'s (ADR-0074 2.3).
-                }
-            )
         case .addDevice:
             AddDeviceScreen(
                 authRepository: authRepository,
@@ -2849,12 +2834,6 @@ private struct SessionRoot: View, Equatable {
                 },
                 // UX section 2.1 — linked: back to the Devices list.
                 onLinked: { pop(.addDevice, from: tab) }
-            )
-        case .recoveryFactors:
-            RecoverySettingsScreen(
-                authRepository: authRepository,
-                center: services.accountProtection,
-                onOpen: { push($0, on: tab) }
             )
         case .protectAccount:
             ProtectAccountScreen(
@@ -3146,10 +3125,12 @@ private struct SessionRoot: View, Equatable {
         chatsPath = GroupInfoNavigation.openInfo(chatsPath, groupIdHex: conversationIdHex)
     }
 
-    /// UX 17.5 — a tap on the new-device notification: Settings > Devices.
+    /// UX 17.5 — a tap on the new-device notification: Settings, scrolled to
+    /// its Devices section (`docs/ux/settings.md` section 6).
     private func openDevices() {
         selectedTab = .settings
-        if settingsPath.last != .devices { setSettingsPath([.devices]) }
+        if !settingsPath.isEmpty { setSettingsPath([]) }
+        SettingsScrollRequest.shared.ask(SettingsScrollRequest.devicesAnchor)
     }
 
     /// Remove `route` from `tab`'s stack (the last occurrence, and everything

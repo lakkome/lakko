@@ -8909,18 +8909,6 @@
       "text": "Cihazı unut",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "Bu cihazı unut",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Hesap verilerinizi bu tarayıcıdan kaldırır. Mesajlarınız diğer cihazlarınızda kalır; buraya geri dönmek için başka bir cihaza, anahtarları geri yükleyen bir geçiş anahtarına, kaydettiyseniz kurtarma ifadenize ya da anahtarları sıfırlamak için şifrenize ve ikinci bir giriş yoluna ihtiyacınız olacak.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Hesap verilerinizi bu cihazdan kaldırır. Mesajlarınız diğer cihazlarınızda kalır; buraya geri dönmek için başka bir cihaza, anahtarları geri yükleyen bir geçiş anahtarına, kaydettiyseniz kurtarma ifadenize ya da anahtarları sıfırlamak için şifrenize ve ikinci bir giriş yoluna ihtiyacınız olacak.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "Bu cihaz unutulsun mu?",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "Mesajlarınız bu cihazda kalır. Şifrenizle veya geçiş anahtarınızla tekrar giriş yapın.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "Bu cihazda oturumunuzu kapatır. Verileriniz bir sonraki giriş için burada kalır.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "Lakko'yu ağ engellemesinden gizle",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "Bu cihazdaki tema.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "Bu cihaz",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "Cihazlar",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "Adınız",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "Diğer cihazlar",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "Sohbetlerinizi yeni bir cihazda geri getirir",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "Şifrenizi unuttuğunuzda giriş yapmanızı sağlar",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "Kurtarma ifadeniz, başka bir cihaz veya hesap anahtarlarını geri yükleyen bir geçiş anahtarı sohbetlerinizi yeni bir cihazda geri getirir. Üç kelime ve kimlik doğrulayıcı kodu yalnızca hesap anahtarlarınızın zaten bulunduğu bir cihazda giriş yapmanızı sağlar.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# geçiş anahtarı.} other {# geçiş anahtarı.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "Hiç eklenmedi.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {Hiçbiri hesap anahtarlarını geri yüklemiyor.} one {# tanesi hesap anahtarlarını geri yüklüyor.} other {# tanesi hesap anahtarlarını geri yüklüyor.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "Geçiş anahtarı giriş yapmanızı sağlar ve mümkün olduğunda yeni bir cihazda anahtarlarınızı da geri yükler.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Ekranınızı başka kimsenin göremediğinden emin olun.",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "Bu şifre doğru değil.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Kurtarmayı yönetmek için önce giriş yapın.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "Kurtarma",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "Bu hesap için zaten bir kimlik doğrulayıcı kurulmuş. Değiştirmek için önce kurtarma ifadenizle veya başka bir cihazdan tekrar giriş yapın.",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "Kimlik doğrulayıcı uygulaması",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "Kimlik doğrulayıcı kurulumu şu anda kullanılamıyor.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "Güvenlik",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "Bu hesaptaki cihazları görün, ekleyin ve kaldırın.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "Kurtarma ifadeniz ve hesabınıza geri dönmenin diğer yolları.",
       "status": "machine"
     },
     "settings.text_size.large": {

@@ -17,7 +17,7 @@ import { A, useParams } from "@solidjs/router";
 
 import { useAuth } from "../auth/AuthContext";
 import PasskeysSection from "../auth/PasskeysSection";
-import { DeleteAccountCard, LogOutCard } from "../auth/AccountSections";
+import { DeleteAccountCard, LogOutButton } from "../auth/AccountSections";
 import { NewPasswordForm } from "../auth/NewPasswordForm";
 import { PasswordChangeGate } from "../auth/PasswordChangeGate";
 import { autoplayVideoNotes, setAutoplayVideoNotes } from "../media/media-prefs";
@@ -32,7 +32,6 @@ import { currentLanguage, supportedLanguages, t } from "../l10n";
 import { LanguagePicker } from "../l10n/LanguagePicker";
 import { WhoCanFindMeContactsList, WhoCanFindMeList, WhoCanFindMeSection } from "../settings/WhoCanFindMe";
 import { setShowCityToOwnDevices, showCityToOwnDevices } from "../devices/device-card-runtime";
-import { RecoveryPage } from "../settings/RecoveryPage";
 import { ProtectionCard } from "../auth/protect/ProtectionCard";
 import { refreshProtection } from "../auth/protect/protection-state";
 import Profile from "./Profile";
@@ -49,6 +48,9 @@ import { OWN_AVATAR_KEY } from "../profile/avatar-runtime";
 import { ChatFoldersSection } from "../chat/folders/ChatFoldersSection";
 import { TranslationSettingsSection } from "../translation/TranslationSettings";
 import { paths } from "./paths";
+import { BUILT_IN_BACKGROUNDS, chatBackgroundStyle, type ChatBackgroundId } from "../chat/chat-background";
+import { resolvedDark, useChatBackground } from "../chat/chat-background-runtime";
+import { displayLocale } from "../l10n/display-locale";
 import { SupportersPage, SupportersRow } from "../supporters/Supporters";
 import { pinnedReleaseKey } from "../update/release-check";
 import { isDesktop } from "../platform";
@@ -211,7 +213,7 @@ export default function Settings(): JSX.Element {
             <Profile
               after={(guard) => (
                 <>
-                  <LogOutCard guard={guard} />
+                  <LogOutButton guard={guard} />
                   <DeleteAccountCard guard={guard} />
                 </>
               )}
@@ -243,9 +245,6 @@ export default function Settings(): JSX.Element {
           </Show>
           <Show when={shown() === "security"}>
             <SecuritySection />
-          </Show>
-          <Show when={shown() === "recovery"}>
-            <RecoveryPage />
           </Show>
           <Show when={shown() === "notifications"}>
             <Show when={isDesktop()} fallback={<BrowserNotificationsSection />}>
@@ -350,21 +349,6 @@ function SecuritySection(): JSX.Element {
       <Show when={isDesktop()}>
         <AntiCensorshipCard />
       </Show>
-      <section class="lk-card">
-        <h2>{t("settings.security.recovery_title")}</h2>
-        <div class="lk-card-row">
-          <span class="lk-card-row-icon">
-            <Icon name="lifepreserver" size={20} />
-          </span>
-          <div class="lk-card-row-body">
-            <span class="lk-card-row-title">{t("settings.recovery.title")}</span>
-            <span class="lk-card-row-sub">{t("settings.security.recovery.sub")}</span>
-          </div>
-          <A href={paths.settingsSection("recovery")} class="lk-card-row-action">
-            {t("common.manage")}
-          </A>
-        </div>
-      </section>
     </>
   );
 }
@@ -396,12 +380,40 @@ function AppearanceSection(): JSX.Element {
     { value: "light", labelKey: "settings.appearance.theme.light", icon: "sun" },
     { value: "dark", labelKey: "settings.appearance.theme.dark", icon: "moon" },
   ];
+  const background = useChatBackground();
   return (
     <>
       <div class="lk-page-head">
         <h1>{t("settings.section.appearance")}</h1>
         <p>{t("settings.appearance.lede")}</p>
       </div>
+      {/* docs/ux/settings.md 7.1: a live chat in the chosen theme, text
+          size and background, drawn with the timeline's own bubble markup
+          and styles. The whole page follows the theme, so System is what it
+          resolves to now. */}
+      <section class="lk-card lk-appearance-preview" aria-hidden="true">
+        <div class="lk-appearance-preview-chat" style={background.style()}>
+          <ul class="lk-text-size-preview-list">
+            <li class="lk-bubble-row incoming run-start run-end">
+              <div class="lk-bubble incoming run-start run-end">
+                <div class="lk-sender">{t("settings.appearance.preview.author")}</div>
+                <div class="lk-bubble-text" dir="auto">{t("settings.appearance.preview.incoming")}</div>
+                <div class="lk-bubble-meta">
+                  <span>{previewTime(-3)}</span>
+                </div>
+              </div>
+            </li>
+            <li class="lk-bubble-row outgoing run-start run-end">
+              <div class="lk-bubble outgoing run-start run-end">
+                <div class="lk-bubble-text" dir="auto">{t("settings.appearance.preview.outgoing")}</div>
+                <div class="lk-bubble-meta">
+                  <span>{previewTime(-1)}</span>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
       <section class="lk-card">
         <h2>{t("settings.appearance.theme")}</h2>
         {/* docs/ux/settings.md section 7.1: three cards, each a miniature
@@ -423,7 +435,7 @@ function AppearanceSection(): JSX.Element {
                 </Show>
               </span>
               <span class="lk-theme-card-label">
-                <Icon name={o.icon} size={18} />
+                <Icon name={o.icon} size={16} />
                 {t(o.labelKey)}
               </span>
               <Show when={useTheme() === o.value}>
@@ -435,6 +447,7 @@ function AppearanceSection(): JSX.Element {
           ))}
         </div>
       </section>
+      <ChatBackgroundCard />
       {/* docs/ux/text-size.md - below Theme, the current step trailing. */}
       <section class="lk-card">
         <div class="lk-card-row">
@@ -451,6 +464,122 @@ function AppearanceSection(): JSX.Element {
       </section>
       <QuickReactionCard />
     </>
+  );
+}
+
+/** The preview bubbles' times: a few minutes before now, in the interface
+ *  language's short time format. */
+function previewTime(minutesAgo: number): string {
+  return new Date(Date.now() + minutesAgo * 60_000).toLocaleTimeString(displayLocale(), {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+const BACKGROUND_LABEL_KEY: Readonly<Record<Exclude<ChatBackgroundId, "photo">, string>> = {
+  none: "settings.appearance.background.none",
+  dots: "settings.appearance.background.dots",
+  waves: "settings.appearance.background.waves",
+  grid: "settings.appearance.background.grid",
+  dawn: "settings.appearance.background.dawn",
+  dusk: "settings.appearance.background.dusk",
+  sea: "settings.appearance.background.sea",
+};
+
+/** docs/ux/settings.md 7.2 - Chat background: None, the six built-ins and
+ *  the person's photo, as square tiles; the choice is this device's. */
+function ChatBackgroundCard(): JSX.Element {
+  const background = useChatBackground();
+  const [error, setError] = createSignal(false);
+  const [busy, setBusy] = createSignal(false);
+  let input: HTMLInputElement | undefined;
+  const ids: readonly Exclude<ChatBackgroundId, "photo">[] = ["none", ...BUILT_IN_BACKGROUNDS];
+  async function onPicked(file: File | undefined): Promise<void> {
+    if (file === undefined) return;
+    setError(false);
+    setBusy(true);
+    try {
+      await background.choosePhoto(file);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+      if (input !== undefined) input.value = "";
+    }
+  }
+  return (
+    <section class="lk-card">
+      <h2>{t("settings.appearance.background.title")}</h2>
+      <div class="lk-bg-tiles" role="radiogroup" aria-label={t("settings.appearance.background.title")}>
+        <For each={ids}>
+          {(id) => (
+            <button
+              type="button"
+              role="radio"
+              class="lk-bg-tile"
+              classList={{ selected: background.choice() === id, none: id === "none" }}
+              aria-checked={background.choice() === id}
+              aria-label={t(BACKGROUND_LABEL_KEY[id])}
+              title={t(BACKGROUND_LABEL_KEY[id])}
+              style={chatBackgroundStyle(id, resolvedDark())}
+              onClick={() => background.choose(id)}
+            >
+              <Show when={background.choice() === id}>
+                <span class="lk-theme-check" aria-hidden="true">
+                  <Icon name="checkmark" size={14} />
+                </span>
+              </Show>
+            </button>
+          )}
+        </For>
+        <button
+          type="button"
+          role="radio"
+          class="lk-bg-tile photo"
+          classList={{ selected: background.choice() === "photo" }}
+          aria-checked={background.choice() === "photo"}
+          aria-label={t("settings.appearance.background.photo")}
+          title={t("settings.appearance.background.photo")}
+          disabled={busy()}
+          style={background.photoUrl() === null ? {} : chatBackgroundStyle("photo", resolvedDark(), background.photoUrl())}
+          onClick={() => {
+            if (background.photoUrl() === null) input?.click();
+            else background.choose("photo");
+          }}
+        >
+          <Show when={background.photoUrl() === null}>
+            <Icon name="photo" size={22} />
+          </Show>
+          <Show when={background.choice() === "photo"}>
+            <span class="lk-theme-check" aria-hidden="true">
+              <Icon name="checkmark" size={14} />
+            </span>
+          </Show>
+        </button>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => void onPicked(e.currentTarget.files?.[0])}
+      />
+      <div class="lk-actions">
+        <button type="button" disabled={busy()} onClick={() => input?.click()}>
+          {t("settings.appearance.background.choose_photo")}
+        </button>
+        <Show when={background.photoUrl() !== null}>
+          <button type="button" class="ghost" disabled={busy()} onClick={() => void background.removePhoto()}>
+            {t("settings.appearance.background.remove_photo")}
+          </button>
+        </Show>
+      </div>
+      <Show when={error()}>
+        <p class="form-error" role="alert">
+          {t("settings.appearance.background.photo_error")}
+        </p>
+      </Show>
+    </section>
   );
 }
 

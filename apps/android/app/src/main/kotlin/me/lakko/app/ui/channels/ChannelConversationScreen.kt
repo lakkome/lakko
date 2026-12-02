@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import me.lakko.app.ui.theme.conversationBackground
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -842,7 +843,7 @@ private fun ChannelTimelineView(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().conversationBackground()) {
             val width = maxWidth - 24.dp
             val items = timeline?.posts.orEmpty().let { posts ->
                 // Section 9 — the posts in their hold, in their place.

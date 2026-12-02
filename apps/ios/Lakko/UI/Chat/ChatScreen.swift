@@ -431,6 +431,9 @@ public struct ChatScreen: View {
                 }
             }
             messagesList
+                // `docs/ux/settings.md` section 7.2 — the chat background,
+                // behind the message area only.
+                .background { ChatBackgroundLayer() }
             Divider()
             // Section 8 — the composer is REPLACED by the action bar while
             // selecting, the way the header is replaced by the selection bar.

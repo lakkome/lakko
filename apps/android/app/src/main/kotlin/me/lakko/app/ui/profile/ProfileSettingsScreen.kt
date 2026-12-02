@@ -241,14 +241,13 @@ public fun ProfileSettingsScreen(
                 // each behind the "Save changes?" question when the editor
                 // holds unsaved changes.
                 if (onLogout != null) {
+                    // `docs/ux/settings.md` section 3 (amended): one
+                    // secondary button, no card, title or line around it.
                     Spacer(Modifier.height(12.dp))
-                    AccountActionCard(
-                        title = t("settings.account.log_out"),
-                        line = t("settings.account.log_out.sub"),
-                        button = t("settings.account.log_out"),
-                        danger = false,
+                    androidx.compose.material3.OutlinedButton(
                         onClick = { requestLeave { confirmingLogout = true } },
-                    )
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(t("settings.account.log_out")) }
                 }
                 if (onDeleteAccount != null) {
                     AccountActionCard(

@@ -82,7 +82,6 @@ export const paths = {
       | "language"
       | "media"
       | "about"
-      | "recovery"
       | "translation"
       | "text-size"
       | "supporters",

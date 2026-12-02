@@ -26,13 +26,13 @@ export function passwordOnlyNoticeApplies(
   return factors !== null && hasSecondFactor(factors) && chatsKeptBy(seals) === "password";
 }
 
-/** The three places of the notice. */
-export type PasswordOnlyPlace = "step" | "settings-recovery" | "dialog";
+/** The places of the notice (Security says it in its status line). */
+export type PasswordOnlyPlace = "step" | "dialog";
 
 /**
  * Whether the notice is shown in `place`.
  *
- *   - `step` and `settings-recovery`: for as long as it applies; it cannot
+ *   - `step`: for as long as it applies; it cannot
  *     be dismissed there.
  *   - `dialog`: once on a device, the first time the app opens after a
  *     sign-in there. Not while a step that comes before every route is up,

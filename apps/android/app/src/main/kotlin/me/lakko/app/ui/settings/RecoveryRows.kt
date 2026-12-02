@@ -51,205 +51,6 @@ import me.lakko.app.R
 import me.lakko.app.ui.components.LkIcon
 import me.lakko.app.ui.components.LkIconSize
 
-/**
- * Settings > Security > Recovery: the ways back into the account, on one
- * screen, in the two groups the recovery list itself uses.
- *
- *   - **Brings back your chats on a new device**: the recovery phrase
- *     (whether it is saved on this device, and "Show recovery phrase" behind
- *     the device's own authentication), the passkeys (how many, how many
- *     restore keys), the other devices.
- *   - **Signs you in when you forget your password**: one informational
- *     line about three words (nothing to configure: the check is local and
- *     works wherever the phrase is saved), and the authenticator app with
- *     its enrolment.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-public fun RecoveryScreen(
-    authRepository: AuthRepository,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenPasskeys: () -> Unit = {},
-    onOpenDevices: () -> Unit = {},
-    /** `Save a recovery phrase` of the 19.1d notice. */
-    onOpenSavePhrase: () -> Unit = {},
-) {
-    val authState by authRepository.state.collectAsStateWithLifecycle()
-    val identitySecrets by authRepository.identitySecrets.collectAsStateWithLifecycle()
-    val account = (authState as? AuthState.Session)?.account
-    val secrets = identitySecrets
-    val context = LocalContext.current
-
-    // Whether the phrase is saved on this phone; read off the main thread —
-    // it is an EncryptedSharedPreferences open.
-    var phraseOnDevice: Boolean? by remember { mutableStateOf(null) }
-    // Whether three words are paused here after a refused log in.
-    var wordsSuspended by remember { mutableStateOf(false) }
-    LaunchedEffect(account?.accountIdB64) {
-        val id = account?.accountIdB64 ?: return@LaunchedEffect
-        // Read before the phrase flag flips, so the row never shows
-        // "available" for a route that is paused.
-        wordsSuspended = withContext(Dispatchers.IO) { authRepository.threeWordsSuspended() }
-        phraseOnDevice = withContext(Dispatchers.IO) {
-            me.lakko.app.backup.DevicePhrase.isStored(context, id)
-        }
-    }
-
-    // The account's passkeys and which of them restore keys; `null` while
-    // loading or when the server could not say.
-    var passkeys: PasskeyCounts? by remember { mutableStateOf(null) }
-    LaunchedEffect(secrets?.sessionToken) {
-        val token = secrets?.sessionToken ?: return@LaunchedEffect
-        passkeys = try {
-            val total = me.lakko.app.webauthn.WebauthnClient().use { client ->
-                client.setSessionToken(token)
-                client.listCredentials().credentials.size
-            }
-            PasskeyCounts(total = total, restoring = authRepository.passkeysWithKeys(token)?.size ?: 0)
-        } catch (cause: Throwable) {
-            if (cause is kotlinx.coroutines.CancellationException) throw cause
-            null
-        }
-    }
-
-    var authenticatorOpen by remember { mutableStateOf(false) }
-
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(t("settings.recovery.title")) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                t("settings.recovery.lede"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-            if (account == null || secrets == null) {
-                Text(
-                    t("settings.recovery.sign_in_first"),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
-                )
-                return@Column
-            }
-
-            // ADR-0075 / UX 19.1 - the phrase and the three words exist only
-            // for an account whose owner saved the phrase (read from the
-            // account's published protection, else the flag this device kept).
-            val protection by authRepository.recoveryEmail.collectAsStateWithLifecycle()
-            val factors by authRepository.accountFactors.collectAsStateWithLifecycle()
-            val seals by authRepository.sealView.collectAsStateWithLifecycle()
-            LaunchedEffect(account.accountIdB64) { authRepository.refreshAccountFactors() }
-            val phraseProtected = seals?.phrase != null ||
-                remember(account.accountIdB64, seals) { authRepository.phraseProtected() }
-            // UX 19.1c - the authenticator as the account's only second way
-            // in: said at the top for as long as it stays so; not dismissable.
-            factors?.let { me.lakko.app.auth.totpOnlyWarningKey(it, phraseProtected) }?.let { key ->
-                me.lakko.app.ui.auth.WarningNote(
-                    body = t(key),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-            // UX 19.1d, place 2 - "Your chats depend on your password", for
-            // as long as the account is kept by the password only.
-            if (me.lakko.app.auth.passwordOnlyNoticeShown(factors?.any == true, seals?.keptBy)) {
-                me.lakko.app.ui.auth.PasswordOnlyNotice(
-                    onSavePhrase = onOpenSavePhrase,
-                    onAddPasskey = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) onOpenPasskeys else null,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-            SectionLabel(t("settings.recovery.group.keys"))
-            if (phraseProtected) {
-                RecoveryPhraseRow(
-                    authRepository = authRepository,
-                    phraseOnDevice = phraseOnDevice,
-                    hasUsername = account.username.isNotBlank(),
-                )
-            }
-            ListItem(
-                headlineContent = { Text(t("settings.passkeys.title")) },
-                supportingContent = {
-                    Column {
-                        Text(t("settings.recovery.passkeys.sub"))
-                        passkeys?.let { Text(passkeyCountsLine(it)) }
-                    }
-                },
-                leadingContent = { LkIcon(R.drawable.ic_lk_passkey, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row) },
-                trailingContent = {
-                    LkIcon(R.drawable.ic_lk_chevron_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Mark)
-                },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                modifier = Modifier.clickable(onClick = onOpenPasskeys),
-            )
-            ListItem(
-                headlineContent = { Text(t("settings.recovery.devices.title")) },
-                supportingContent = { Text(t("settings.security.devices.sub")) },
-                leadingContent = { LkIcon(R.drawable.ic_lk_devices, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row) },
-                trailingContent = {
-                    LkIcon(R.drawable.ic_lk_chevron_forward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Mark)
-                },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                modifier = Modifier.clickable(onClick = onOpenDevices),
-            )
-
-            SectionLabel(t("settings.recovery.group.signin"))
-            // Informational only: there is nothing to turn on or off.
-            if (phraseProtected) ListItem(
-                headlineContent = { Text(t("recovery.method.words.title")) },
-                supportingContent = {
-                    Text(
-                        when (val saved = phraseOnDevice) {
-                            null -> t("common.checking")
-                            else -> t(threeWordsSettingsLine(phraseSaved = saved, suspended = wordsSuspended))
-                        },
-                    )
-                },
-                leadingContent = { LkIcon(R.drawable.ic_lk_words, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-            )
-            ExpandableRow(
-                title = t("settings.recovery.totp.title"),
-                supporting = t("recovery.method.totp.sub"),
-                icon = R.drawable.ic_lk_lock_rotation,
-                expanded = authenticatorOpen,
-                onToggle = { authenticatorOpen = !authenticatorOpen },
-            ) {
-                TotpCard(authRepository = authRepository, enabled = protection?.totp == true)
-            }
-        }
-    }
-}
-
-/** How many passkeys the account has and how many of them restore keys. */
-internal class PasskeyCounts(val total: Int, val restoring: Int)
-
-@Composable
-private fun passkeyCountsLine(counts: PasskeyCounts): String =
-    if (counts.total == 0) {
-        t("settings.recovery.passkeys.none")
-    } else {
-        t("settings.recovery.passkeys.count", emptyMap(), mapOf("count" to counts.total.toULong())) + " " +
-            t("settings.recovery.passkeys.restoring", emptyMap(), mapOf("count" to counts.restoring.toULong()))
-    }
-
 /** What "Show recovery phrase" is doing. */
 private sealed interface PhraseReveal {
     data object Hidden : PhraseReveal
@@ -278,7 +79,7 @@ private sealed interface PhraseReveal {
  * asked, and the phrase is shown after the warning line.
  */
 @Composable
-private fun RecoveryPhraseRow(
+internal fun RecoveryPhraseRow(
     authRepository: AuthRepository,
     phraseOnDevice: Boolean?,
     hasUsername: Boolean,
@@ -533,75 +334,36 @@ public fun PasswordScreen(
     }
 }
 
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun ExpandableRow(
-    title: String,
-    supporting: String,
-    @androidx.annotation.DrawableRes icon: Int,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(supporting) },
-        leadingContent = { LkIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row) },
-        trailingContent = {
-            LkIcon(
-                icon = if (expanded) R.drawable.ic_lk_chevron_up else R.drawable.ic_lk_chevron_down,
-                contentDescription = if (expanded) t("common.collapse") else t("common.expand"),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = LkIconSize.Row,
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        modifier = Modifier.clickable(onClick = onToggle),
-    )
-    if (expanded) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            content()
-        }
-    }
-}
-
 // ---- Authenticator app - UX 19.1b ---------------------------------
 
 /**
- * The authenticator card: "On" for an account that has one, else `Set up`,
- * which opens the one setup screen (the same as on the sign-up step) above
- * this one. The screen needs the 17.1 proof and draws its block itself.
+ * Security > Protect your account > Authenticator app (`docs/ux/settings.md`
+ * section 5): "On" for an account that has one, else "Set up
+ * authenticator", which opens the one setup screen (the same as on the
+ * sign-up step) in the app's own full-screen dialog. The screen needs the
+ * 17.1 proof and draws its block itself.
  */
 @Composable
-private fun TotpCard(authRepository: AuthRepository, enabled: Boolean) {
+internal fun AuthenticatorRow(authRepository: AuthRepository, enabled: Boolean) {
     var setupOpen by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            t("settings.recovery.totp.lede"),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (enabled) {
-            Text(
-                t("settings.recovery.totp.on"),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
+    ListItem(
+        headlineContent = { Text(t("settings.recovery.totp.title")) },
+        supportingContent = { Text(t("recovery.method.totp.sub")) },
+        leadingContent = {
+            LkIcon(R.drawable.ic_lk_lock_rotation, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = LkIconSize.Row)
+        },
+        trailingContent = if (enabled) {
+            { Text(t("settings.recovery.totp.on"), fontWeight = FontWeight.SemiBold) }
         } else {
-            Button(onClick = { setupOpen = true }) { Text(t("settings.recovery.totp.set_up")) }
-        }
+            null
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+    )
+    if (!enabled) {
+        androidx.compose.material3.TextButton(
+            onClick = { setupOpen = true },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) { Text(t("settings.recovery.totp.set_up")) }
     }
     if (setupOpen) {
         androidx.compose.ui.window.Dialog(

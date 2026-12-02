@@ -8909,18 +8909,6 @@
       "text": "שכחת המכשיר",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "שכחת המכשיר הזה",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "מסיר את נתוני החשבון שלך מהדפדפן הזה. ההודעות שלך נשארות במכשירים האחרים שלך; כדי לחזור לכאן יהיה צורך במכשיר אחר, במפתח גישה שמשחזר מפתחות, בביטוי השחזור שלך אם שמרת אותו, או בסיסמה שלך עם דרך כניסה נוספת כדי לאפס את המפתחות.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "מסיר את נתוני החשבון שלך מהמכשיר הזה. ההודעות שלך נשארות במכשירים האחרים שלך; כדי לחזור לכאן יהיה צורך במכשיר אחר, במפתח גישה שמשחזר מפתחות, בביטוי השחזור שלך אם שמרת אותו, או בסיסמה שלך עם דרך כניסה נוספת כדי לאפס את המפתחות.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "לשכוח את המכשיר הזה?",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "ההודעות נשארות במכשיר הזה. התחברו שוב עם הסיסמה או מפתח הגישה.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "מנתק אתכם במכשיר הזה. הנתונים נשארים כאן להתחברות הבאה.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "הסתרת Lakko מחסימות רשת",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "ערכת הנושא במכשיר הזה.",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "המכשיר הזה",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "מכשירים",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "השם שלכם",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "מכשירים אחרים",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "מחזיר את הצ׳אטים שלכם במכשיר חדש",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "מחבר אתכם כששכחתם את הסיסמה",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "ביטוי השחזור, מכשיר אחר או מפתח גישה שמשחזר את מפתחות החשבון מחזירים את הצ׳אטים שלכם במכשיר חדש. שלוש מילים וקוד מאפליקציית האימות רק מחברים אתכם במכשיר שכבר יש בו מפתחות החשבון.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {מפתח גישה אחד.} two {שני מפתחות גישה.} other {# מפתחות גישה.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "לא נוסף אף אחד.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {אף אחד לא משחזר את מפתחות החשבון.} one {אחד משחזר את מפתחות החשבון.} two {שניים משחזרים את מפתחות החשבון.} other {# משחזרים את מפתחות החשבון.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "מפתח גישה מכניס אותך לחשבון, ובמקום שהוא יכול הוא גם משחזר את המפתחות שלך במכשיר חדש.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "ודאו שאף אחד אחר לא רואה את המסך שלכם.",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "הסיסמה הזו לא נכונה.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "כדי לנהל את השחזור, התחברו קודם.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "שחזור",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "לחשבון הזה כבר מוגדרת אפליקציית אימות. כדי להחליף אותה, קודם התחברו שוב עם ביטוי השחזור או ממכשיר אחר.",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "אפליקציית אימות",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "הגדרת אפליקציית אימות לא זמינה כרגע.",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "אבטחה",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "צפייה, הוספה והסרה של המכשירים בחשבון הזה.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "ביטוי השחזור והדרכים האחרות לחזור לחשבון שלכם.",
       "status": "machine"
     },
     "settings.text_size.large": {

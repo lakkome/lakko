@@ -124,6 +124,7 @@ import { clearVerifiedBindingsForAccount } from "../contacts/verified-binding";
 import { deleteFeedState } from "../feed/feed-store";
 import { deleteFeedMarks } from "../feed/feed-marks-store";
 import { deleteDiscoverRows } from "../discover/discover-store";
+import { deleteChatBackground } from "../chat/chat-background-store";
 import { clearFeedSelection } from "../feed/feed-selection-store";
 import { deletePendingRootSeedRow, deleteRegistrarSeedRow } from "../ds/registrar-seed-idb";
 import { clearAppointmentRecords } from "../ds/appointments";
@@ -277,6 +278,8 @@ export function accountWipeSteps(accountIdB64: string): WipeStep[] {
     { name: "read-watermarks", run: () => deleteReadWatermarkRow(accountIdB64) },
     { name: "call-log", run: () => deleteCallLogRow(accountIdB64) },
     { name: "call-backgrounds", run: () => deleteBackgroundPhotos(accountIdB64) },
+    // docs/ux/settings.md 7.2: the chat background choice and photo.
+    { name: "chat-background", run: () => deleteChatBackground(accountIdB64) },
     { name: "device-sync", run: () => deleteSyncState(accountIdB64) },
     { name: "minted-links", run: () => deleteMintedLinksForAccount(accountIdB64) },
     // The intro text of the unanswered contact requests this device sent,

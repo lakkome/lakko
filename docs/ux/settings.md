@@ -47,9 +47,9 @@ From top to bottom:
 
 1. The profile editor as today (`docs/ux/profile-screen.md`): photo, name,
    username, Save.
-2. A card with one row: **Log out**, the line "Signs you out on this device.
-   Your data stays here for the next login.", a secondary button Log out.
-   Same confirmation as today.
+2. One secondary button **Log out**, no card, title or explanation around
+   it (amended 2026-12-02: people know what Log out does). Same
+   confirmation as today.
 3. A card titled in the danger colour with one row: **Delete account**, the
    line "Permanently erases your account and everything in it, and wipes
    this device. This cannot be undone.", a danger outline button. Same
@@ -69,23 +69,39 @@ device.", which opens the export screen (section 9).
 
 From top to bottom:
 
-1. **Protect your account**, as it was under Account (the status line,
-   recovery email, recovery phrase, passkey).
+1. **Protect your account**: every way back into the account in one card
+   (amended 2026-12-02; the separate Recovery card and Recovery page are
+   removed, and a link to the old page opens Security):
+   - the status line as today;
+   - **Recovery phrase**: "Save a recovery phrase" when none is saved;
+     once saved, "Show recovery phrase" (the existing password or device
+     check, the words shown in place, Hide). Under the row, on a device
+     that holds the phrase, one line: the three-words sign-in line of
+     today (`settings.recovery.words.*`);
+   - **Recovery email**: as today;
+   - **Authenticator app**: "Set up authenticator" (the existing set-up
+     flow, opened in place or in a dialog), or "On" once set up.
+   The "Passkeys" and "Other devices" rows of the old Recovery page are
+   gone: Passkeys has its own card below and Devices its own section.
 2. **Password** (Change password).
 3. **Passkeys**.
-4. **Recovery**: the one row "Recovery", "Your recovery phrase and the
-   other ways back into your account.", Manage. The card title is
-   "Recovery" (it was "Devices and recovery").
+4. **Anti-censorship** where the platform has it.
 
 No Devices row, no Channels I share, no Safety numbers row.
 
 ## 6. Devices
 
-The device list that the Devices screen showed, as the section's content:
-this device first, the others by last activity, Add a device, Remove,
-Remove all other devices (`docs/ux/second-device.md` section 3). Then a
-last card **Forget this device** with the text and the danger button that
-were under Account; the confirmation is unchanged.
+The device list that the Devices screen showed, as the section's content
+(amended 2026-12-02):
+- **This device** first; on its row, where the others have Remove, a
+  danger text button **Forget**, which opens the Forget this device
+  confirmation. The explanation of what it takes to come back (the text
+  that was under the old card) is the confirmation's body. There is no
+  separate Forget this device card.
+- **Other devices** by last activity, each with Remove. Under the "Other
+  devices" heading, only when there is at least one, "Remove all other
+  devices" with its line.
+- **Add a device** at the end.
 
 The section's lede: "The devices that can read your messages."
 
@@ -104,6 +120,16 @@ The section's lede: "The devices that can read your messages."
 - **Appearance > Theme.** See section 7.1.
 
 ### 7.1 Theme previews
+
+**Amended 2026-12-02 (maintainer): a live chat preview above the choices,
+as the earlier Lakko client had.** At the top of Appearance, a preview of
+a chat drawn with the app's own message bubbles (not bars) in the chosen
+theme, text size and chat background: an incoming bubble with an author
+name, a short text and a time, and an outgoing bubble with a text and a
+time (`settings.appearance.preview.*`). It changes at once when the theme,
+text size or background changes; for System it follows what System
+resolves to now. Below it the three theme cards, smaller, as described
+next.
 
 The theme control is three cards side by side (one row; on a phone narrower
 than three cards of 96 pt they still share the row and shrink). Each card
@@ -125,6 +151,30 @@ is a preview with its label under it:
   looks light, Dark always dark.
 - Accessibility: each card is one radio button named by its label; the
   preview is decorative.
+
+### 7.2 Chat background
+
+Decided 2026-12-02 (maintainer): built-in backgrounds plus the person's own
+photo; the choice is kept on this device only, like the theme.
+
+A card **Chat background** under the theme cards: a row of square tiles
+(wrapping, 64 pt to 80 pt each):
+- **None**: the theme's plain chat colour (the default).
+- **Six built-in backgrounds**, drawn by code with no image files, each with
+  a light and a dark variant that follows the theme: Dots, Waves, Grid,
+  Dawn, Dusk, Sea (soft gradients; the patterns low-contrast so bubbles stay
+  readable). Accessible names are their names.
+- **Your photo**: "Choose a photo" opens the platform photo picker (the one
+  system UI used here: no other way to reach the person's photos). The
+  photo is scaled down on the device and kept with the device's local data,
+  behind the same store protection as other account data; it is never
+  uploaded. Once chosen, the tile shows it and the selected state; a second
+  action "Remove photo" goes back to None.
+The selected tile has the accent border and check badge of the theme cards.
+The background is drawn behind the messages of every conversation (chats,
+groups, channels) on this device, covering the message area only, with a
+scrim in dark mode so text contrast stays as on the plain colour. Forget
+device and log out with wipe delete the photo.
 
 ## 8. Channel sharing removed
 

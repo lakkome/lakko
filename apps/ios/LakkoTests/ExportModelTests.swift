@@ -155,3 +155,16 @@ final class ExportModelTests: XCTestCase {
         XCTAssertEqual(merged.refs.count, 2)
     }
 }
+
+/// UX 17.5 — the new-device notification asks Settings to show Devices once.
+@MainActor
+final class SettingsScrollRequestTests: XCTestCase {
+    func testAnAskIsTakenOnce() {
+        let request = SettingsScrollRequest()
+        let before = request.generation
+        request.ask(SettingsScrollRequest.devicesAnchor)
+        XCTAssertNotEqual(request.generation, before)
+        XCTAssertEqual(request.take(), SettingsScrollRequest.devicesAnchor)
+        XCTAssertNil(request.take())
+    }
+}

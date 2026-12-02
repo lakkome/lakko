@@ -8909,18 +8909,6 @@
       "text": "डिवाइस भूल जाएँ",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "इस डिवाइस को भूल जाएँ",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "इस ब्राउज़र से आपके अकाउंट का डेटा हटा देता है। आपके मैसेज आपके दूसरे डिवाइस पर बने रहते हैं; यहाँ वापस आने के लिए आपको कोई दूसरा डिवाइस, कुंजियाँ वापस लाने वाली कोई पासकी, आपकी रिकवरी फ़्रेज़ (अगर सेव की थी), या कुंजियाँ रीसेट करने के लिए आपका पासवर्ड और साइन इन का दूसरा तरीका चाहिए होगा।",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "इस डिवाइस से आपके अकाउंट का डेटा हटा देता है। आपके मैसेज आपके दूसरे डिवाइस पर बने रहते हैं; यहाँ वापस आने के लिए आपको कोई दूसरा डिवाइस, कुंजियाँ वापस लाने वाली कोई पासकी, आपकी रिकवरी फ़्रेज़ (अगर सेव की थी), या कुंजियाँ रीसेट करने के लिए आपका पासवर्ड और साइन इन का दूसरा तरीका चाहिए होगा।",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "इस डिवाइस को भूल जाएँ?",
       "status": "machine"
@@ -8931,10 +8919,6 @@
     },
     "settings.account.log_out.body": {
       "text": "आपके मैसेज इस डिवाइस पर रहते हैं। अपने पासवर्ड या पासकी से फिर से लॉग इन करें।",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "इस डिवाइस पर आपको साइन आउट करता है। आपका डेटा अगले लॉग इन के लिए यहीं रहता है।",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -8987,10 +8971,6 @@
     },
     "settings.anti_censorship.toggle": {
       "text": "Lakko को नेटवर्क ब्लॉकिंग से छिपाएँ",
-      "status": "machine"
-    },
-    "settings.appearance.lede": {
-      "text": "इस डिवाइस पर थीम।",
       "status": "machine"
     },
     "settings.appearance.quick_reaction": {
@@ -9143,10 +9123,6 @@
     },
     "settings.devices.this_device": {
       "text": "यह डिवाइस",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "डिवाइस",
       "status": "machine"
     },
     "settings.language.load_failed": {
@@ -9357,38 +9333,6 @@
       "text": "आपका नाम",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "दूसरे डिवाइस",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "नए डिवाइस पर आपकी चैट वापस लाता है",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "पासवर्ड भूल जाने पर आपको लॉग इन कराता है",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "आपकी रिकवरी फ़्रेज़, दूसरा डिवाइस, या कुंजियाँ रिस्टोर करने वाली पासकी नए डिवाइस पर आपकी चैट वापस लाती है। तीन शब्द और ऑथेंटिकेटर कोड सिर्फ़ उस डिवाइस पर लॉग इन कराते हैं जिसमें आपकी कुंजियाँ पहले से हैं।",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# पासकी।} other {# पासकी।}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "कोई नहीं जोड़ी गई।",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {कोई भी कुंजियाँ रिस्टोर नहीं करती।} one {# कुंजियाँ रिस्टोर करती है।} other {# कुंजियाँ रिस्टोर करती हैं।}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "पासकी से आप साइन इन करते हैं, और जहाँ संभव हो वह नए डिवाइस पर आपकी कुंजियाँ भी वापस ले आती है।",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "पक्का कर लें कि कोई और आपकी स्क्रीन नहीं देख सकता।",
       "status": "machine"
@@ -9437,14 +9381,6 @@
       "text": "यह पासवर्ड सही नहीं है।",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "रिकवरी प्रबंधित करने के लिए पहले साइन इन करें।",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "रिकवरी",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "इस खाते के लिए पहले से एक ऑथेंटिकेटर सेट अप है। उसे बदलने के लिए, पहले अपने रिकवरी फ़्रेज़ से या दूसरे डिवाइस से फिर से साइन इन करें।",
       "status": "machine"
@@ -9479,10 +9415,6 @@
     },
     "settings.recovery.totp.title": {
       "text": "ऑथेंटिकेटर ऐप",
-      "status": "machine"
-    },
-    "settings.recovery.totp.unavailable": {
-      "text": "ऑथेंटिकेटर सेट अप अभी उपलब्ध नहीं है।",
       "status": "machine"
     },
     "settings.recovery.totp.open_app": {
@@ -9535,14 +9467,6 @@
     },
     "settings.section.security": {
       "text": "सुरक्षा",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "इस खाते के डिवाइस देखें, जोड़ें और हटाएँ।",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "आपकी रिकवरी फ़्रेज़ और अपने खाते में वापस आने के दूसरे तरीके।",
       "status": "machine"
     },
     "settings.text_size.large": {

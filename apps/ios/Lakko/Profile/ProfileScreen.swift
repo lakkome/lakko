@@ -389,23 +389,14 @@ struct ProfileScreen: View {
 
     private var accountCards: some View {
         VStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(l10n.t("settings.account.log_out"))
-                    .font(.headline)
-                    .foregroundStyle(Color.lakkoText)
-                Text(l10n.t("settings.account.log_out.sub"))
-                    .font(.footnote)
-                    .foregroundStyle(Color.lakkoTextMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                AuthSecondaryButton(
-                    title: l10n.t("settings.account.log_out"), icon: .logout,
-                    disabled: accountDeletion.isBusy
-                ) {
-                    afterUnsaved { confirmingLogout = true }
-                }
-                .accessibilityIdentifier("profile-log-out")
+            // Section 3 (amended 2026-12-02): one button, nothing around it.
+            AuthSecondaryButton(
+                title: l10n.t("settings.account.log_out"), icon: .logout,
+                disabled: accountDeletion.isBusy
+            ) {
+                afterUnsaved { confirmingLogout = true }
             }
-            .modifier(ProfileCard(danger: false))
+            .accessibilityIdentifier("profile-log-out")
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.t("settings.account.delete.confirm"))
                     .font(.headline)

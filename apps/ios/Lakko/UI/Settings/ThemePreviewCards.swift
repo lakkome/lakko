@@ -33,7 +33,7 @@ struct ThemePreviewCards: View {
         return Button { selection = option } label: {
             VStack(spacing: 8) {
                 preview(option)
-                    .frame(height: 96)
+                    .frame(height: 64)
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.control))
                     .accessibilityHidden(true)
@@ -101,35 +101,35 @@ struct ThemePreviewCards: View {
 /// environment's colour scheme, so the same view draws either theme.
 private struct MiniChat: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Circle().fill(Color.lakkoAccentSoft).frame(width: 10, height: 10)
                 bar(Color.lakkoText.opacity(0.7), width: 26, height: 4)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 6)
-            .frame(height: 16)
+            .frame(height: 13)
             .background(Color.lakkoSurface)
             VStack(alignment: .leading, spacing: 2) {
                 bar(Color.lakkoText.opacity(0.6), width: 30, height: 3)
                 bar(Color.lakkoText.opacity(0.6), width: 20, height: 3)
             }
-            .padding(5)
+            .padding(4)
             .background(RoundedRectangle(cornerRadius: 6).fill(Color.lakkoSurfaceSunken))
             .padding(.leading, 6)
             HStack {
                 Spacer(minLength: 0)
                 bar(Color.lakkoAccentForeground.opacity(0.9), width: 24, height: 3)
-                    .padding(5)
+                    .padding(4)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.lakkoAccent))
             }
             .padding(.trailing, 6)
             Spacer(minLength: 0)
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color.lakkoSurfaceSunken)
-                .frame(height: 10)
+                .frame(height: 8)
                 .padding(.horizontal, 6)
-                .padding(.bottom, 5)
+                .padding(.bottom, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.lakkoBackground)

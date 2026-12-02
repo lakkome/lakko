@@ -4,7 +4,7 @@
 /**
  * The session / device / account controls of Settings
  * (`docs/ux/settings.md`): Log out and Delete account under Profile, Forget
- * this device under Devices. The destructive ones sit behind the app's own
+ * on this device's row under Devices. The destructive ones sit behind the app's own
  * confirmation (ADR-0045 UX section 14). The data export is
  * `settings/export/ExportPage.tsx`.
  */
@@ -54,10 +54,11 @@ import { isDesktop } from "../platform";
 import { deleteBlockedUntilMs } from "./recall";
 import { displayLocale } from "../l10n/display-locale";
 
-/** Settings > Profile: Log out (`docs/ux/settings.md` section 3). Keeps
- *  local stores intact, so logging in again on this device stays cheap.
- *  `guard` runs the action once unsaved profile changes are answered. */
-export function LogOutCard(props: { readonly guard: (action: () => void) => void }): JSX.Element {
+/** Settings > Profile: Log out, one secondary button (`docs/ux/settings.md`
+ *  section 3). Keeps local stores intact, so logging in again on this device
+ *  stays cheap. `guard` runs the action once unsaved profile changes are
+ *  answered. */
+export function LogOutButton(props: { readonly guard: (action: () => void) => void }): JSX.Element {
   const auth = useAuth();
   const navigate = useNavigate();
   function onLogout(): void {
@@ -65,20 +66,11 @@ export function LogOutCard(props: { readonly guard: (action: () => void) => void
     navigate(paths.login, { replace: true });
   }
   return (
-    <section class="lk-card">
-      <div class="lk-card-row">
-        <span class="lk-card-row-icon">
-          <Icon name="logout" size={20} />
-        </span>
-        <div class="lk-card-row-body">
-          <span class="lk-card-row-title">{t("settings.account.log_out")}</span>
-          <span class="lk-card-row-sub">{t("settings.account.log_out.sub")}</span>
-        </div>
-        <button type="button" class="lk-card-row-action" onClick={() => props.guard(onLogout)}>
-          {t("settings.account.log_out")}
-        </button>
-      </div>
-    </section>
+    <div class="lk-actions">
+      <button type="button" onClick={() => props.guard(onLogout)}>
+        {t("settings.account.log_out")}
+      </button>
+    </div>
   );
 }
 
@@ -110,34 +102,17 @@ export function DeleteAccountCard(props: { readonly guard: (action: () => void) 
   );
 }
 
-/** Settings > Devices, last: Forget this device (`docs/ux/settings.md`
- *  section 6); the confirmation is unchanged. */
-export function ForgetDeviceCard(): JSX.Element {
+/** Settings > Devices, the "This device" row's Forget (`docs/ux/settings.md`
+ *  section 6): the Forget this device confirmation, whose body says what it
+ *  takes to come back, then the wipe. */
+export function useForgetThisDevice(): () => Promise<void> {
   const auth = useAuth();
   const navigate = useNavigate();
-  async function onForgetDevice(): Promise<void> {
-    if (!(await requestConfirm(forgetDeviceConfirmation()))) return;
+  return async () => {
+    if (!(await requestConfirm(forgetDeviceConfirmation(isDesktop())))) return;
     await auth.forgetDevice();
     navigate(paths.login, { replace: true });
-  }
-  return (
-    <section class="lk-card danger">
-      <h2>{t("settings.account.forget_device.label")}</h2>
-      <div class="lk-card-row">
-        <span class="lk-card-row-icon">
-          <Icon name="devices" size={20} />
-        </span>
-        <div class="lk-card-row-body">
-          <span class="lk-card-row-sub">
-            {isDesktop() ? t("settings.account.forget_device.sub_desktop") : t("settings.account.forget_device.sub")}
-          </span>
-        </div>
-        <button type="button" class="danger lk-card-row-action" onClick={() => void onForgetDevice()}>
-          {t("settings.account.forget_device.confirm")}
-        </button>
-      </div>
-    </section>
-  );
+  };
 }
 
 /**

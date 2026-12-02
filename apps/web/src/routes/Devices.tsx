@@ -31,7 +31,7 @@ import {
 import { A } from "@solidjs/router";
 import { Icon } from "../ui/icons";
 import { useAuth } from "../auth/AuthContext";
-import { ForgetDeviceCard } from "../auth/AccountSections";
+import { useForgetThisDevice } from "../auth/AccountSections";
 import { newWordsShown } from "../auth/protect/account-protection";
 import { phraseProtectedHere } from "../auth/protect/protection-state";
 import { AuthClient } from "../auth/client";
@@ -306,8 +306,6 @@ export default function DevicesSection(): JSX.Element {
             </section>
           </Show>
         </Show>
-        {/* docs/ux/settings.md section 6 - the last card of Devices. */}
-        <ForgetDeviceCard />
     </>
   );
 }
@@ -350,6 +348,7 @@ function DevicesListView(props: {
   /** Read the list again when this changes (a device was linked here). */
   readonly reloadKey: () => number;
 }): JSX.Element {
+  const forgetThisDevice = useForgetThisDevice();
   /** UX 17.5: the row is a device the notice is about (pending, or seen on
    *  this visit). */
   const isNew = (device: DeviceListItem): boolean =>
@@ -912,6 +911,18 @@ function DevicesListView(props: {
                     <Show when={view().activity !== ""}>
                       <span class="lk-meta">{view().activity}</span>
                     </Show>
+                    {/* docs/ux/settings.md section 6: this device's row
+                        has Forget where the others have Remove. */}
+                    <Show when={input.isSelf}>
+                      <button
+                        type="button"
+                        class="ghost small"
+                        style={{ color: "var(--danger)" }}
+                        onClick={() => void forgetThisDevice()}
+                      >
+                        {t("settings.devices.forget")}
+                      </button>
+                    </Show>
                     <Show when={!input.isSelf && device !== null && run() !== "removing"}>
                       <Show
                         when={device !== null && !finishing(device)}
@@ -958,26 +969,25 @@ function DevicesListView(props: {
                     <section class="lk-stack" style={{ gap: "6px" }} aria-label={t("devices.section.this_device")}>
                       <h3>{t("devices.section.this_device")}</h3>
                       <ul class="lk-list tight">{row(self())}</ul>
-                      <Show when={sections().others.length > 0}>
-                        <div class="lk-stack" style={{ gap: "2px" }}>
-                          <button
-                            type="button"
-                            class="ghost"
-                            style={{ color: "var(--danger)", "align-self": "flex-start" }}
-                            disabled={removal.blocked() || working()}
-                            onClick={openRemoveAll}
-                          >
-                            {t("devices.remove_all")}
-                          </button>
-                          <span class="lk-meta">{t("devices.remove_all.sub")}</span>
-                        </div>
-                      </Show>
                     </section>
                   )}
                 </Show>
                 <Show when={sections().others.length > 0}>
                   <section class="lk-stack" style={{ gap: "6px" }} aria-label={t("devices.section.other_devices")}>
                     <h3>{t("devices.section.other_devices")}</h3>
+                    {/* Under the heading, only when there is one to remove. */}
+                    <div class="lk-stack" style={{ gap: "2px" }}>
+                      <button
+                        type="button"
+                        class="ghost"
+                        style={{ color: "var(--danger)", "align-self": "flex-start" }}
+                        disabled={removal.blocked() || working()}
+                        onClick={openRemoveAll}
+                      >
+                        {t("devices.remove_all")}
+                      </button>
+                      <span class="lk-meta">{t("devices.remove_all.sub")}</span>
+                    </div>
                     <ul class="lk-list tight">
                       <For each={sections().others}>{(input) => row(input)}</For>
                     </ul>

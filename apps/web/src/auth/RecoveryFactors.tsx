@@ -5,7 +5,7 @@
  * Setting up an authenticator app (docs/ux/identity-recovery.md 19.1b;
  * ADR-0018 factor (c); ADR-0073 and ADR-0075, amended 2026-11-26): ONE
  * screen, used by the "Protect your account" step (`TotpSetup`) and by
- * Settings > Security > Recovery (`TotpEnrollView`, the card around it).
+ * Settings > Security > Protect your account (`AuthenticatorRow`).
  *
  * The code signs the person in and confirms a key reset; it never brings
  * keys. The setup needs the 17.1 proof (it adds one of the reset's second
@@ -41,6 +41,7 @@ import { t } from "../l10n";
 import { tRich } from "../l10n/rich";
 import { BrandedQr } from "../ui/BrandedQr";
 import { Icon } from "../ui/icons";
+import { ModalLayer } from "../ui/ModalLayer";
 
 /** The proof block's lines on this surface: the recovery email's, with the
  *  authenticator's own helper. */
@@ -355,54 +356,42 @@ export function TotpSetup(props: {
 }
 
 /**
- * The Authenticator app card of Settings > Security > Recovery: "On" once
- * an authenticator is set up, else `Set up authenticator`, which opens the
- * setup in place.
+ * The Authenticator app row of Settings > Security > Protect your account
+ * (`docs/ux/settings.md` section 5): "On" once an authenticator is set up,
+ * else `Set up authenticator`, which opens the setup in the app's own dialog.
  */
-export function TotpEnrollView(): JSX.Element {
+export function AuthenticatorRow(): JSX.Element {
   const auth = useAuth();
   const [open, setOpen] = createSignal(false);
-  const [justDone, setJustDone] = createSignal(false);
   const accountId = (): string | null => {
     const s = auth.state();
     return s.kind === "session" ? s.account.accountId : null;
   };
   const enabled = (): boolean => accountFactors(accountId())?.totp === true;
-
   return (
-    <div class="lk-stack">
-      <p class="lk-card-desc">{t("settings.recovery.totp.lede")}</p>
-      <Switch>
-        <Match when={justDone()}>
-          <p class="form-info" role="status">
-            {t("settings.recovery.totp.done")}
-          </p>
-          <p>
-            <span class="lk-badge muted">{t("settings.recovery.totp.on")}</span>
-          </p>
-        </Match>
-        <Match when={enabled()}>
-          <p>
-            <span class="lk-badge muted">{t("settings.recovery.totp.on")}</span>
-          </p>
-        </Match>
-        <Match when={open()}>
-          <TotpSetup
-            onDone={() => {
-              setJustDone(true);
-              setOpen(false);
-            }}
-            onBack={() => setOpen(false)}
-          />
-        </Match>
-        <Match when={true}>
-          <div>
-            <button class="primary" type="button" onClick={() => setOpen(true)}>
-              {t("settings.recovery.totp.set_up")}
-            </button>
-          </div>
-        </Match>
-      </Switch>
+    <div class="lk-card-row">
+      <span class="lk-card-row-icon">
+        <Icon name="lock-shield" size={20} />
+      </span>
+      <div class="lk-card-row-body">
+        <span class="lk-card-row-title">{t("settings.recovery.totp.title")}</span>
+        <span class="lk-card-row-sub">{t("settings.recovery.totp.lede")}</span>
+      </div>
+      <Show
+        when={enabled()}
+        fallback={
+          <button type="button" class="lk-card-row-action" onClick={() => setOpen(true)}>
+            {t("settings.recovery.totp.set_up")}
+          </button>
+        }
+      >
+        <span class="lk-badge muted">{t("settings.recovery.totp.on")}</span>
+      </Show>
+      <ModalLayer open={open()} title={t("settings.recovery.totp.title")} onClose={() => setOpen(false)}>
+        <Show when={open()}>
+          <TotpSetup onDone={() => setOpen(false)} onBack={() => setOpen(false)} />
+        </Show>
+      </ModalLayer>
     </div>
   );
 }

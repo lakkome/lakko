@@ -1521,6 +1521,11 @@ private fun SessionRoot(
     // id, so repeated emissions cost nothing. A non-idempotent
     // bootstrap ends by republishing this device's KeyPackage from the
     // long-lived identity (ChatRepository.requestKeyPackageRepublish).
+    // `docs/ux/settings.md` section 7.2 - this account's chat background.
+    val backgroundContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(account.accountIdB64) {
+        me.lakko.app.ui.theme.ChatBackgroundStore.bind(backgroundContext, account.accountIdB64)
+    }
     val identitySecrets by authRepository.identitySecrets.collectAsStateWithLifecycle()
     LaunchedEffect(identitySecrets) {
         val secrets = identitySecrets ?: return@LaunchedEffect
@@ -1705,6 +1710,15 @@ private fun SessionRoot(
     }
 
     val navController = rememberNavController()
+    // `docs/ux/settings.md` - a link to a page that is now a Settings section
+    // (Devices, the old Recovery page) opens the Settings tab at that section.
+    val openSettingsSection: (me.lakko.app.ui.settings.SettingsSection) -> Unit = { section ->
+        me.lakko.app.ui.settings.SettingsSectionRequest.request(section)
+        navController.navigate(Routes.SETTINGS) {
+            popUpTo(Routes.SETTINGS) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
     // Shared by every Channels destination (the list, a channel, its subscribe
     // route, Manage, New channel, Join as co-publisher): one local channels
     // state (Keystore-backed key persistence) and one REST client.
@@ -2081,11 +2095,7 @@ private fun SessionRoot(
         me.lakko.app.ui.profile.ProfileLeaveGuard.run {
             // `docs/ux/settings.md` section 6 — the device list is the
             // Devices section of the Settings tab.
-            me.lakko.app.ui.settings.SettingsSectionRequest.request(me.lakko.app.ui.settings.SettingsSection.DEVICES)
-            navController.navigate(Routes.SETTINGS) {
-                popUpTo(Routes.SETTINGS) { inclusive = false }
-                launchSingleTop = true
-            }
+            openSettingsSection(me.lakko.app.ui.settings.SettingsSection.DEVICES)
             me.lakko.app.devices.NewDeviceNotices.consumeOpenDevices()
         }
     }
@@ -2736,7 +2746,9 @@ private fun SessionRoot(
                     // dismissible notice. Never a full-screen state.
                     me.lakko.app.ui.devices.KeysRotatedNotice(
                         repository = authRepository,
-                        onShowPhrase = { navController.navigate(Routes.RECOVERY) { launchSingleTop = true } },
+                        // `docs/ux/settings.md` section 5 - the phrase is shown
+                        // in Settings > Security > Protect your account.
+                        onShowPhrase = { openSettingsSection(me.lakko.app.ui.settings.SettingsSection.SECURITY) },
                     )
                     val invitedAll by contactsRepository.invited.collectAsStateWithLifecycle()
                     val contactsNow by contactsRepository.state.collectAsStateWithLifecycle()
@@ -3143,16 +3155,16 @@ private fun SessionRoot(
                         onOpenProfile = { navController.navigate(Routes.PROFILE) },
                         onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
                         onOpenPassword = { navController.navigate(Routes.PASSWORD) },
-                        devices = {
+                        devices = { requestForget ->
                             me.lakko.app.ui.devices.DevicesSectionContent(
                                 authRepository = authRepository,
                                 onAddDevice = { navController.navigate(Routes.DEVICES_ADD) },
                                 chatRepository = chatRepository,
                                 onChangePassword = { navController.navigate(Routes.PASSWORD) },
+                                onForgetThisDevice = requestForget,
                             )
                         },
                         onOpenExport = { navController.navigate(Routes.EXPORT) },
-                        onOpenRecovery = { navController.navigate(Routes.RECOVERY) },
                         onOpenAntiCensorship = { navController.navigate(Routes.ANTI_CENSORSHIP) },
                         onOpenLanguage = { navController.navigate(Routes.LANGUAGE) },
                         onOpenTextSize = { navController.navigate(Routes.TEXT_SIZE) },
@@ -3171,7 +3183,6 @@ private fun SessionRoot(
                                 repository = authRepository,
                                 onOpenRecoveryEmail = { navController.navigate(Routes.RECOVERY_EMAIL) },
                                 onOpenSavePhrase = { navController.navigate(Routes.SAVE_PHRASE) },
-                                onOpenShowPhrase = { navController.navigate(Routes.RECOVERY) },
                                 onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
                             )
                         },
@@ -3681,20 +3692,6 @@ private fun SessionRoot(
                         onDone = { navController.popBackStack() },
                     )
                 }
-                composable(Routes.RECOVERY) {
-                    me.lakko.app.ui.settings.RecoveryScreen(
-                        authRepository = authRepository,
-                        onBack = { navController.popBackStack() },
-                        onOpenPasskeys = { navController.navigate(Routes.PASSKEYS) },
-                        onOpenDevices = {
-                            me.lakko.app.ui.settings.SettingsSectionRequest.request(
-                                me.lakko.app.ui.settings.SettingsSection.DEVICES,
-                            )
-                            navController.popBackStack(Routes.SETTINGS, inclusive = false)
-                        },
-                        onOpenSavePhrase = { navController.navigate(Routes.SAVE_PHRASE) },
-                    )
-                }
                 composable(Routes.PASSWORD) {
                     me.lakko.app.ui.settings.PasswordScreen(
                         authRepository = authRepository,
@@ -3941,7 +3938,6 @@ private object Routes {
     const val PASSWORD = "settings/password"
     const val EXPORT = "settings/export"
     const val DEVICES_ADD = "settings/devices/add"
-    const val RECOVERY = "settings/recovery"
     const val RECOVERY_EMAIL = "settings/recovery_email"
     const val SAVE_PHRASE = "settings/save_phrase"
     const val ANTI_CENSORSHIP = "settings/anti_censorship"
