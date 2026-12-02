@@ -51,9 +51,6 @@ struct CallBackgroundSection: View {
                     .font(.footnote)
                     .foregroundColor(Color.lakkoDanger)
             }
-            Text(l10n.t("call.settings.background_hint"))
-                .font(.footnote)
-                .foregroundColor(Color.lakkoTextMuted)
         }
         .onAppear {
             expanded = false

@@ -1425,10 +1425,6 @@
       "text": "पृष्ठभूमि",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "दूसरे लोग इसे आपके पीछे देखते हैं। यह इसी डिवाइस पर रहता है।",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "डिवाइस",
       "status": "machine"

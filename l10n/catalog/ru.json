@@ -1553,10 +1553,6 @@
       "text": "Фон",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Остальные видят это позади вас. Хранится только на этом устройстве.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Аудио- и видеоустройства",
       "status": "machine"

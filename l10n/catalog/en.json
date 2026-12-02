@@ -1816,10 +1816,6 @@
       "text": "Background",
       "comment": "Heading of the section in the call settings where the person picks what the others see behind them on camera: blur, a picture, or their own photo."
     },
-    "call.settings.background_hint": {
-      "text": "The others see this behind you. It stays on this device.",
-      "comment": "Hint under the row of background choices in the call settings. The choice is stored on this device only and never sent."
-    },
     "call.settings.call_name.a11y_cleared": {
       "text": "Your name in this call is your profile name again.",
       "comment": "Spoken (screen reader) confirmation after saving an empty name for the call, which goes back to the profile name."

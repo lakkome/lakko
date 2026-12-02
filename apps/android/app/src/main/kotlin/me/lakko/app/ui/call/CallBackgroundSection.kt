@@ -320,7 +320,6 @@ internal fun CallBackgroundSection(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
-    Text(t("call.settings.background_hint"), color = LakkoDark.textMuted, fontSize = 13.sp)
 }
 
 /** The preview: what the others receive, 16:9, never mirrored. */

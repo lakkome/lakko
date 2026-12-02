@@ -1425,10 +1425,6 @@
       "text": "Arka plan",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Diğerleri bunu arkanızda görür. Bu cihazda kalır.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Ses ve görüntü aygıtları",
       "status": "machine"

@@ -18,6 +18,9 @@ struct ContactPickerScreen: View {
     var footer: String? = nil
     /// Called with the picked contact's chat.
     let onPick: (String) -> Void
+    /// With nobody to pick: the screen's `Add a contact` opens Contacts, as
+    /// Android's New chat does (`NewChatScreen.kt`).
+    let onOpenContacts: () -> Void
     /// ADR-0061 — every line follows the interface language.
     @ObservedObject private var l10n = Localization.shared
 
@@ -29,6 +32,39 @@ struct ContactPickerScreen: View {
     }
 
     var body: some View {
+        Group {
+            if offered.isEmpty && footer == nil {
+                emptyState
+            } else {
+                list
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Nobody to pick: what happened, what to do, and the way there; the
+    /// same three lines as Android's New chat.
+    private var emptyState: some View {
+        VStack(spacing: 4) {
+            Text(l10n.t("chats.new_chat.no_contacts"))
+                .font(.headline)
+                .foregroundStyle(Color.lakkoText)
+            Text(l10n.t("chats.new_chat.no_contacts_body"))
+                .font(.subheadline)
+                .foregroundStyle(Color.lakkoTextMuted)
+                .multilineTextAlignment(.center)
+            Button(l10n.t("chats.new_chat.add_contact"), action: onOpenContacts)
+                .buttonStyle(.borderedProminent)
+                .tint(Color.lakkoAccent)
+                .padding(.top, 12)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.lakkoBackground.ignoresSafeArea())
+    }
+
+    private var list: some View {
         List {
             if let footer {
                 Section {
@@ -101,7 +137,5 @@ struct ContactPickerScreen: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

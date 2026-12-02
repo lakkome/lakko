@@ -1425,10 +1425,6 @@
       "text": "Фон",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Інші бачать це позаду вас. Зберігається лише на цьому пристрої.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Аудіо- й відеопристрої",
       "status": "machine"

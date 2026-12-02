@@ -1425,10 +1425,6 @@
       "text": "الخلفية",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "يرى الآخرون هذا خلفك. يبقى على هذا الجهاز.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "الأجهزة",
       "status": "machine"

@@ -508,7 +508,6 @@ export const CallBackgroundSection: Component = () => {
               {t("call.background.photo_unusable")}
             </span>
           </Show>
-          <span class="lk-call-settings-hint">{t("call.settings.background_hint")}</span>
         </Show>
         <Show when={menu()}>
           {(m) => (

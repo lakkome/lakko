@@ -678,7 +678,7 @@ list column never changes because of it.
 | Destination | List column | Content column | Nothing open |
 |---|---|---|---|
 | Chats | the conversation list, the folder bar, search, the create button | the open conversation; the list row of it is drawn selected | the hint `chats.empty.select` ("Select a chat to start messaging") as a pill centred on the page surface, as on web |
-| Feed | none | one column at most 720 wide (web `--content-w`), centred between the rail and the end edge. Opening an item switches to Chats with that conversation open in the content column at that message, as on web | not applicable |
+| Feed | none | one column at most 720 wide (web `--content-w`), centred between the rail and the end edge; the title stands in the column over the chips (on web it is the column's header) and the page beside the column is the same surface as the column. Opening an item switches to Chats with that conversation open in the content column at that message, as on web | not applicable |
 | Contacts | requests, contacts, add | the selected contact's screen, without a back icon (section 3.1 of `conversation-info.md`: nothing is covered); the invite links panel from the add menu. `Message` switches to Chats with the conversation open | the empty page surface with no text, as on web |
 | Calls | none | the calls list across the whole area right of the rail, as web's single pane. A row opens its conversation in Chats; the call button places the call | not applicable |
 | Settings | the section list (the profile header and the sections), at most 280 wide | the chosen section; a page reached from a section (Devices, a Privacy page) opens here with a back icon to the section | Profile is shown and no section row is drawn selected, as on web |

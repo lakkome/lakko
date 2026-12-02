@@ -1425,10 +1425,6 @@
       "text": "پس‌زمینه",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "دیگران این را پشت سر شما می‌بینند. فقط روی همین دستگاه می‌ماند.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "دستگاه‌ها",
       "status": "machine"

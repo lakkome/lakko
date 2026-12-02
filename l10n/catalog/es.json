@@ -1425,10 +1425,6 @@
       "text": "Fondo",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Los demás ven esto detrás de ti. Se queda en este dispositivo.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Dispositivos",
       "status": "machine"

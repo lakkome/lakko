@@ -2544,13 +2544,18 @@ private struct SessionRoot: View, Equatable {
                     openItem(.channelSubscribe(channelId: channelId, handle: handle, name: name), from: .feed)
                 }
             )
-            // Section 9.2 — one column at most 720 wide, centred between the
-            // rail and the end edge, in a wide window.
-            .frame(maxWidth: wide ? 720 : .infinity)
-            .frame(maxWidth: .infinity)
+            .stackSideMargins(wide: wide)
             .toolbar(wide ? .hidden : .automatic, for: .tabBar)
             .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .feed) }
         }
+        // Section 9.2 — one column at most 720 wide, centred between the
+        // rail and the end edge, in a wide window. The whole stack is the
+        // column, so the title stands over the chips and the items (as on
+        // web, where the header is inside the column), and the page around
+        // it is the same surface as the column.
+        .frame(maxWidth: wide ? FeedLayout.maxContentWidth : .infinity)
+        .frame(maxWidth: .infinity)
+        .background(Color.lakkoBackground.ignoresSafeArea())
         .toolbar(wide ? .hidden : .automatic, for: .tabBar)
     }
 
@@ -2589,6 +2594,7 @@ private struct SessionRoot: View, Equatable {
             // opens empty while the conversation list next to it is
             // visibly showing calls.
             .task { services.chatRepository.backfillCallHistory() }
+            .stackSideMargins(wide: wide)
             .toolbar(wide ? .hidden : .automatic, for: .tabBar)
             .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .calls) }
         }
@@ -2631,6 +2637,7 @@ private struct SessionRoot: View, Equatable {
             set: { asked in asked.forEach { openFromList($0, from: tab) } })
         ) {
             list()
+                .stackSideMargins(wide: true)
                 .toolbar(.hidden, for: .tabBar)
                 .navigationDestination(for: TabRoute.self) { _ in Color.clear }
         }
@@ -2655,6 +2662,7 @@ private struct SessionRoot: View, Equatable {
         switch ShellNavigation.stackRoot(tab, wide: wide) {
         case .destination:
             destination()
+                .stackSideMargins(wide: wide)
                 .toolbar(wide ? .hidden : .automatic, for: .tabBar)
         case .chatsHint:
             ChatsSelectHint()
@@ -2668,6 +2676,7 @@ private struct SessionRoot: View, Equatable {
         case .profile:
             routeView(.profile, tab: .settings)
                 .environment(\.lakkoIsContentRoot, true)
+                .stackSideMargins(wide: wide)
                 .toolbar(.hidden, for: .tabBar)
         }
     }
@@ -2688,11 +2697,13 @@ private struct SessionRoot: View, Equatable {
             // the system back beside its own).
             routeView(route, tab: tab)
                 .environment(\.lakkoIsContentRoot, contentRoot)
+                .stackSideMargins(wide: wide)
                 .toolbar(wide ? .hidden : .automatic, for: .tabBar)
         default:
             routeView(route, tab: tab)
                 .environment(\.lakkoIsContentRoot, contentRoot)
                 .navigationBarBackButtonHidden(contentRoot)
+                .stackSideMargins(wide: wide)
                 .toolbar(wide ? .hidden : .automatic, for: .tabBar)
         }
     }
@@ -3000,6 +3011,12 @@ private struct SessionRoot: View, Equatable {
                 title: l10n.t("chats.create.chat"),
                 onPick: { groupIdHex in
                     replaceTop(route, with: .chat(groupIdHex: groupIdHex), in: tab)
+                },
+                // `Add a contact` with nobody to pick: the picker closes and
+                // Contacts opens, as New group's `Go to Contacts` does.
+                onOpenContacts: {
+                    pop(route, from: tab)
+                    guardedTab.wrappedValue = .contacts
                 }
             )
         case .saved:

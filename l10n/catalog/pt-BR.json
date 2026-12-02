@@ -1425,10 +1425,6 @@
       "text": "Fundo",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "Os outros veem isto atrás de você. Fica neste dispositivo.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "Dispositivos de áudio e vídeo",
       "status": "machine"

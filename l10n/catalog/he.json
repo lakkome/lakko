@@ -1425,10 +1425,6 @@
       "text": "רקע",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "האחרים רואים את זה מאחוריך. נשמר במכשיר הזה בלבד.",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "מכשירים",
       "status": "machine"

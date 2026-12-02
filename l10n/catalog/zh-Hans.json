@@ -1425,10 +1425,6 @@
       "text": "背景",
       "status": "machine"
     },
-    "call.settings.background_hint": {
-      "text": "其他人会在你身后看到这个。仅保存在此设备上。",
-      "status": "machine"
-    },
     "call.settings.devices": {
       "text": "音视频设备",
       "status": "machine"

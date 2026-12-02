@@ -65,7 +65,6 @@ Background
   [ preview of my camera, as the others see it ]
   ( None ) ( Blur ) ( Strong ) ( img ) ( img ) ( img )
                                                   More v
-  The others see this behind you. It stays on this device.
 ```
 
 Expanded (after `More`):
@@ -77,7 +76,6 @@ Background
   ( img )  ( img )  ( img )    ( img ) ( img ) ( img )
   ( img )  ( img )  ( img )    ( my )  ( my )  (  +  )
                                                   Less ^
-  The others see this behind you. It stays on this device.
 ```
 
 - **The preview** is the person's own camera with the chosen background, at the
@@ -285,7 +283,6 @@ Twelve pictures of real-looking places, in this order:
 | Where | Text |
 |---|---|
 | Section heading | `Background` |
-| Hint under the grid | `The others see this behind you. It stays on this device.` |
 | Tiles | `None`, `Blur`, `Strong blur`, the twelve names, `Your photo`, `Add photo` |
 | Expand / collapse button | `More` / `Less` |
 | Preview with the camera off | `Only you see this. Your camera is off.` |
