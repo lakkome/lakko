@@ -79,8 +79,8 @@ impl DonationMethod {
     }
 
     /// The coin mark drawn in the centre of a crypto method's QR: `"none"`
-    /// (a plain QR; always for a payment method), `"btc"`, `"eth"` or
-    /// `"ton"`. Signed with the statement.
+    /// (a plain QR; always for a payment method), `"btc"`, `"eth"`,
+    /// `"ton"` or `"trx"`. Signed with the statement.
     #[wasm_bindgen(getter)]
     pub fn icon(&self) -> String {
         self.inner.icon.as_str().to_string()

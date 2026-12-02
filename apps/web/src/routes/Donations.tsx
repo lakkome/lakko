@@ -217,7 +217,7 @@ function CryptoCard(props: {
           {props.address}
         </span>
         <p class="lk-donate-warning">
-          {/* Bitcoin carries only its coin; Ethereum and TON also carry
+          {/* Bitcoin carries only its coin; Ethereum, TON and Tron also carry
               tokens to the same address, so there only the network is
               named (donations.md 2.2, maintainer 2026-12-02). */}
           {props.icon === "btc"

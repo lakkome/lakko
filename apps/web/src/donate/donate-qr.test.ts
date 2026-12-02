@@ -75,14 +75,15 @@ function rasterize(p: DonateQrPlan, px: number): { data: Uint8ClampedArray; side
 describe("coin marks", () => {
   it("draws the mark the statement names, and none for none", () => {
     expect(coinMarkFor("none")).toBeNull();
-    for (const icon of ["btc", "eth", "ton"] as const) expect(coinMarkFor(icon)).not.toBeNull();
+    for (const icon of ["btc", "eth", "ton", "trx"] as const) expect(coinMarkFor(icon)).not.toBeNull();
     expect(coinMarkFor("btc")?.body).toContain("#F7931A");
     expect(coinMarkFor("eth")?.body).toContain("#627EEA");
     expect(coinMarkFor("ton")?.body).toContain("#0098EA");
+    expect(coinMarkFor("trx")?.body).toContain("#FF0013");
   });
 
   it("is the shared artwork of apps/shared/donation-marks, verbatim", () => {
-    for (const icon of ["btc", "eth", "ton"] as const) {
+    for (const icon of ["btc", "eth", "ton", "trx"] as const) {
       const path = fileURLToPath(new URL(`../../../shared/donation-marks/${icon}.svg`, import.meta.url));
       const file = readFileSync(path, "utf8");
       const m = /<svg[^>]*viewBox="0 0 (\d+) \1"[^>]*>([\s\S]*)<\/svg>/.exec(file);
@@ -117,7 +118,7 @@ describe("planDonateQr", () => {
 
   it("scans with each mark and without one", () => {
     for (const address of ADDRESSES) {
-      for (const icon of ["none", "btc", "eth", "ton"] as const) {
+      for (const icon of ["none", "btc", "eth", "ton", "trx"] as const) {
         for (const px of [4, 6]) {
           const img = rasterize(plan(address, icon), px);
           const got = jsQR(img.data, img.side, img.side, { inversionAttempts: "dontInvert" })?.data ?? null;

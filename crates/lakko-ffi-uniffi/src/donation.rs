@@ -79,6 +79,8 @@ pub enum DonationIcon {
     Eth,
     /// The TON mark.
     Ton,
+    /// The Tron mark. Appended last: UniFFI lowers an enum by ordinal.
+    Trx,
 }
 
 impl From<InnerIcon> for DonationIcon {
@@ -88,6 +90,7 @@ impl From<InnerIcon> for DonationIcon {
             InnerIcon::Btc => Self::Btc,
             InnerIcon::Eth => Self::Eth,
             InnerIcon::Ton => Self::Ton,
+            InnerIcon::Trx => Self::Trx,
         }
     }
 }
@@ -260,6 +263,7 @@ mod tests {
             (InnerIcon::Btc, DonationIcon::Btc),
             (InnerIcon::Eth, DonationIcon::Eth),
             (InnerIcon::Ton, DonationIcon::Ton),
+            (InnerIcon::Trx, DonationIcon::Trx),
         ] {
             assert_eq!(DonationIcon::from(inner), outer);
         }

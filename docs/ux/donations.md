@@ -147,6 +147,8 @@ iOS and Android: section 4).
   - `btc`: an orange circle with a white Bitcoin "B";
   - `eth`: the white Ethereum octahedron on a blue (`#627EEA`) circle;
   - `ton`: a blue circle with the white TON diamond;
+  - `trx`: a red (`#FF0013`) circle with the white faceted TRON triangle
+    (maintainer, 2026-12-02);
   - `none`: a plain QR, no centre mark.
   One small SVG per coin, authored by hand as simple geometry, the SAME
   artwork on web (inline SVG strings), iOS (asset-catalog SVG or SwiftUI
@@ -184,9 +186,9 @@ country sees); it cannot change one.
   - `kind`: `sbp` | `revolut` | `bmc` | `crypto` (the client picks the
     description line and the group by kind);
   - `icon`: the coin mark in the centre of a crypto QR (section 2.4); on
-    wasm the string `"none"` | `"btc"` | `"eth"` | `"ton"`, on UniFFI the enum
-    `DonationIcon` (`.none` / `.btc` / `.eth` / `.ton`, Kotlin `NONE` /
-    `BTC` / `ETH` / `TON`). Always `none` for a payment method; a closed list
+    wasm the string `"none"` | `"btc"` | `"eth"` | `"ton"` | `"trx"`, on UniFFI the
+    enum `DonationIcon` (`.none` / `.btc` / `.eth` / `.ton` / `.trx`, Kotlin
+    `NONE` / `BTC` / `ETH` / `TON` / `TRX`, `trx` appended last). Always `none` for a payment method; a closed list
     the statement signs (an unknown value does not verify);
   - `link` (optional): the payment URL, `https://` only;
   - `qrSha256` (optional, 32 bytes): a QR image exists, and its SHA-256;

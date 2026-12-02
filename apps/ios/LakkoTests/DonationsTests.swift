@@ -391,7 +391,7 @@ final class DonationsTests: XCTestCase {
 
     func testEveryCoinMarkIsInTheAssetCatalog() {
         XCTAssertNil(DonationQr.markAsset(.none))
-        for icon in [DonationIcon.btc, .eth, .ton] {
+        for icon in [DonationIcon.btc, .eth, .ton, .trx] {
             let name = DonationQr.markAsset(icon)
             XCTAssertNotNil(name)
             XCTAssertNotNil(UIImage(named: name ?? ""), "asset \(name ?? "")")
@@ -403,7 +403,7 @@ final class DonationsTests: XCTestCase {
         XCTAssertNil(plain.markAsset)
         XCTAssertFalse(plain.cleared.contains(true))
 
-        for icon in [DonationIcon.btc, .eth, .ton] {
+        for icon in [DonationIcon.btc, .eth, .ton, .trx] {
             let marked = try XCTUnwrap(DonationQr.plan(address: Self.btcAddress, icon: icon))
             XCTAssertEqual(marked.size, plain.size)
             let n = marked.size

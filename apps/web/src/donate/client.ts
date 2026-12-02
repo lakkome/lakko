@@ -21,7 +21,7 @@ export type DonateKind = "sbp" | "revolut" | "bmc" | "crypto";
 
 /** The coin mark in the centre of a crypto QR (`docs/ux/donations.md`
  *  section 2.4), as the signed statement names it. */
-export type DonateIcon = "none" | "btc" | "eth" | "ton";
+export type DonateIcon = "none" | "btc" | "eth" | "ton" | "trx";
 
 /** One verified way to donate. Every field comes from the signed statement. */
 export interface DonateMethod {
@@ -47,7 +47,7 @@ export interface DonateMethod {
 export interface VerifiedStatement {
   readonly id: string;
   readonly kind: string;
-  /** `"none"` | `"btc"` | `"eth"` | `"ton"` (version 2 statements). */
+  /** `"none"` | `"btc"` | `"eth"` | `"ton"` | `"trx"` (version 2 statements). */
   readonly icon: string;
   readonly link: string | null | undefined;
   readonly coin: string | null | undefined;
@@ -62,7 +62,7 @@ export interface VerifiedStatement {
 export type MethodVerifier = (statement: Uint8Array, key: Uint8Array) => VerifiedStatement;
 
 const KINDS: ReadonlySet<string> = new Set(["sbp", "revolut", "bmc", "crypto"]);
-const ICONS: ReadonlySet<string> = new Set(["none", "btc", "eth", "ton"]);
+const ICONS: ReadonlySet<string> = new Set(["none", "btc", "eth", "ton", "trx"]);
 const SHA256_LEN = 32;
 const KEY_LEN = 32;
 /** Largest QR image accepted (the signing tool and discovery refuse larger). */

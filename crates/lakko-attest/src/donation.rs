@@ -19,7 +19,7 @@
 //! method statement (DOMAIN_METHOD = b"lakko/donation-method/v1")
 //!   version(1)=0x02 ‖ signed_at_unix_millis(8 BE i64)
 //!   ‖ id_len(1) ‖ id ‖ kind(1: 1 sbp, 2 revolut, 3 bmc, 4 crypto)
-//!   ‖ icon(1: 0 none, 1 btc, 2 eth, 3 ton)
+//!   ‖ icon(1: 0 none, 1 btc, 2 eth, 3 ton, 4 trx)
 //!   ‖ link_len(2 BE) ‖ link ‖ coin_len(1) ‖ coin ‖ network_len(1) ‖ network
 //!   ‖ address_len(2 BE) ‖ address
 //!   ‖ qr_sha256_flag(1: 0|1) ‖ [qr_sha256(32)] ‖ has_phone(1: 0|1)
@@ -242,6 +242,8 @@ pub enum DonationIcon {
     Eth,
     /// The TON mark (wire 3).
     Ton,
+    /// The Tron mark (wire 4).
+    Trx,
 }
 
 impl DonationIcon {
@@ -253,6 +255,7 @@ impl DonationIcon {
             Self::Btc => 1,
             Self::Eth => 2,
             Self::Ton => 3,
+            Self::Trx => 4,
         }
     }
 
@@ -267,11 +270,12 @@ impl DonationIcon {
             1 => Ok(Self::Btc),
             2 => Ok(Self::Eth),
             3 => Ok(Self::Ton),
+            4 => Ok(Self::Trx),
             _ => Err(DonationError::BadField("icon")),
         }
     }
 
-    /// The lower-case name (`none`, `btc`, `eth`, `ton`).
+    /// The lower-case name (`none`, `btc`, `eth`, `ton`, `trx`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -279,6 +283,7 @@ impl DonationIcon {
             Self::Btc => "btc",
             Self::Eth => "eth",
             Self::Ton => "ton",
+            Self::Trx => "trx",
         }
     }
 
@@ -290,6 +295,7 @@ impl DonationIcon {
             "btc" => Some(Self::Btc),
             "eth" => Some(Self::Eth),
             "ton" => Some(Self::Ton),
+            "trx" => Some(Self::Trx),
             _ => None,
         }
     }
@@ -878,6 +884,7 @@ mod tests {
             DonationIcon::Btc,
             DonationIcon::Eth,
             DonationIcon::Ton,
+            DonationIcon::Trx,
         ] {
             let mut m = usdt();
             m.icon = icon;
@@ -980,7 +987,7 @@ mod tests {
             DonationMethod::open(&bad, &vk),
             Err(DonationError::BadSignature)
         );
-        for unknown in [4u8, 0x80, 0xFF] {
+        for unknown in [5u8, 0x80, 0xFF] {
             let mut bad = wire.clone();
             bad[at] = unknown;
             assert_eq!(
@@ -1024,6 +1031,7 @@ mod tests {
             DonationIcon::Btc,
             DonationIcon::Eth,
             DonationIcon::Ton,
+            DonationIcon::Trx,
         ] {
             assert_eq!(DonationIcon::from_name(icon.as_str()), Some(icon));
             assert_eq!(DonationIcon::from_byte(icon.to_byte()), Ok(icon));
@@ -1204,7 +1212,8 @@ mod tests {
                 Just(DonationIcon::None),
                 Just(DonationIcon::Btc),
                 Just(DonationIcon::Eth),
-                Just(DonationIcon::Ton)
+                Just(DonationIcon::Ton),
+                Just(DonationIcon::Trx)
             ],
             text_strategy(64),
             "[A-Za-z0-9 ()-]{1,64}",

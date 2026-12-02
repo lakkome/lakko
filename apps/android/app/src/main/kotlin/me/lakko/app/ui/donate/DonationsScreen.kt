@@ -328,7 +328,7 @@ private fun CryptoCard(crypto: DonateCrypto) {
             )
         }
         Text(
-            // Bitcoin carries only its coin; Ethereum and TON also carry tokens
+            // Bitcoin carries only its coin; Ethereum, TON and Tron also carry tokens
             // to the same address, so there only the network is named
             // (donations.md 2.2, maintainer 2026-12-02).
             if (crypto.icon == DonateIcon.BTC) {
@@ -350,6 +350,7 @@ private fun markDrawable(icon: DonateIcon): Int? = when (icon) {
     DonateIcon.BTC -> R.drawable.ic_donate_mark_btc
     DonateIcon.ETH -> R.drawable.ic_donate_mark_eth
     DonateIcon.TON -> R.drawable.ic_donate_mark_ton
+    DonateIcon.TRX -> R.drawable.ic_donate_mark_trx
 }
 
 /**

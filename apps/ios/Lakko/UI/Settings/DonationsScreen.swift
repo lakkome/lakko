@@ -359,7 +359,7 @@ private struct CryptoDonationCard: View {
                 .padding(10)
                 .background(Color.lakkoSurfaceSunken)
                 .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.control))
-            // Bitcoin carries only its coin; Ethereum and TON also carry tokens
+            // Bitcoin carries only its coin; Ethereum, TON and Tron also carry tokens
             // to the same address, so there only the network is named
             // (donations.md 2.2, maintainer 2026-12-02).
             Text(crypto.icon == .btc
