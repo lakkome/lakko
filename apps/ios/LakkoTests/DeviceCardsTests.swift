@@ -103,6 +103,7 @@ final class DeviceCardsTests: XCTestCase {
 
     func testNamesCommonIPhonesAndFallsBackToTheIdentifier() {
         XCTAssertEqual(DeviceCards.appleModelName("iPhone17,1"), "iPhone 16 Pro")
+        XCTAssertEqual(DeviceCards.appleModelName("iPad17,2"), "iPad Pro 11-inch (M5)")
         XCTAssertEqual(DeviceCards.appleModelName("iPhone99,9"), "iPhone99,9")
     }
 

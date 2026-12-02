@@ -904,6 +904,18 @@ struct AccountProtectionSection: View {
                 }
                 .buttonStyle(.borderless)
             }
+            // docs/ux/settings.md section 5: the phrase, then the recovery
+            // email, then the authenticator app (as web and Android).
+            switch rows.phrase {
+            case .save:
+                valueRow(
+                    title: l10n.t("protect.phrase.title"), icon: .key, value: nil
+                ) { onOpen(.savePhrase) }
+                .modifier(SettingsRowSelection(route: .savePhrase))
+            case .show:
+                // Shown in place, behind the device's own check.
+                RecoveryPhraseInline(authRepository: authRepository)
+            }
             switch rows.email {
             case .absent:
                 EmptyView()
@@ -941,16 +953,6 @@ struct AccountProtectionSection: View {
                     }
                     .buttonStyle(.borderless)
                 }
-            }
-            switch rows.phrase {
-            case .save:
-                valueRow(
-                    title: l10n.t("protect.phrase.title"), icon: .key, value: nil
-                ) { onOpen(.savePhrase) }
-                .modifier(SettingsRowSelection(route: .savePhrase))
-            case .show:
-                // Shown in place, behind the device's own check.
-                RecoveryPhraseInline(authRepository: authRepository)
             }
             authenticatorRow
                 .sheet(isPresented: $settingUpAuthenticator) {

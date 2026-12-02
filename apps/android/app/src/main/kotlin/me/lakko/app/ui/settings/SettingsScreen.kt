@@ -367,7 +367,9 @@ private fun ProfileHeader(
                 maxLines = if (bareUsername) 1 else 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
-            username?.let {
+            // docs/ux/profile-names.md section 4: with no profile name the
+            // first line already is `@username`, so it is not repeated.
+            username?.takeIf { headerName != "@$it" }?.let {
                 // A username is always laid out LTR (docs/ux/localization.md
                 // section 6), isolated from an RTL interface around it.
                 Text(

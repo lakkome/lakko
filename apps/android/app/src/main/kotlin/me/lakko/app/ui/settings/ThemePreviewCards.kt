@@ -25,6 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.lakko.app.R
 import me.lakko.app.l10n.t
 import me.lakko.app.ui.components.LkIcon
@@ -136,21 +141,35 @@ private fun ThemeCard(mode: ThemeMode, selected: Boolean, onClick: () -> Unit, m
             }
         }
         Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LkIcon(
-                themeIcon(mode),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = LkIconSize.Mark,
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                t(themeLabelKey(mode)),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // The icon over the label, on every card at every width: in the
+        // wide layout's Settings list column (navigation.md 9.2, 240 to
+        // 280 dp) a label beside its icon was cut, and stacking only the
+        // card that did not fit made the cards differ in height.
+        LkIcon(
+            themeIcon(mode),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            size = LkIconSize.Mark,
+        )
+        Spacer(Modifier.height(2.dp))
+        // Label size: in the narrowest list column (240 dp) a card is about
+        // 55 dp inside, and "Системная" (ru) is the longest label; a label
+        // that does not fit shrinks (down to 9 sp) instead of being cut.
+        val label = t(themeLabelKey(mode))
+        val baseSize = MaterialTheme.typography.labelMedium.fontSize
+        var labelSize by remember(label, baseSize) { mutableStateOf(baseSize) }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = labelSize),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            onTextLayout = { result ->
+                if (result.hasVisualOverflow && labelSize.value > 9f) {
+                    labelSize = (labelSize.value * 0.9f).sp
+                }
+            },
+        )
     }
 }
 

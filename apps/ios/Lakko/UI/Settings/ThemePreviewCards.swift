@@ -13,7 +13,7 @@ struct ThemePreviewCards: View {
     @ObservedObject private var l10n = Localization.shared
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ForEach(AppearanceSetting.allCases) { option in
                 card(option)
             }
@@ -37,16 +37,17 @@ struct ThemePreviewCards: View {
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.control))
                     .accessibilityHidden(true)
-                HStack(spacing: 4) {
+                // The icon over the label, on every card at every width:
+                // in the iPad Settings list column (about 280 pt) the label
+                // beside its icon was cut ("Sys..."), and stacking only the
+                // card that did not fit made the cards differ in height.
+                VStack(spacing: 2) {
                     LkIconView(icon(option), size: 16, relativeTo: .footnote)
-                    Text(l10n.t(option.labelKey))
-                        .font(.footnote)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                    label(option)
                 }
                 .foregroundStyle(Color.lakkoText)
             }
-            .padding(6)
+            .padding(4)
             .background(Color.lakkoSurface)
             .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.card))
             .overlay(
@@ -67,6 +68,15 @@ struct ThemePreviewCards: View {
         .accessibilityLabel(l10n.t(option.labelKey))
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityIdentifier("theme-\(option.rawValue)")
+    }
+
+    private func label(_ option: AppearanceSetting) -> some View {
+        // Caption size: in the iPad Settings list column a card is about
+        // 55 pt inside, and "Системная" (ru) is the longest label.
+        Text(l10n.t(option.labelKey))
+            .font(.caption)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 
     @ViewBuilder

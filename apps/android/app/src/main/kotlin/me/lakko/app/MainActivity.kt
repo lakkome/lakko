@@ -3070,6 +3070,11 @@ private fun SessionRoot(
             if (secrets != null) {
                 val ctx = chatRepository.context
                 val accountId = secrets.accountId
+                // `docs/ux/settings.md` section 3 — the Delete account
+                // confirmation opens over Profile. It used to navigate to
+                // the Passkeys route, which in a wide window drew the
+                // Passkeys page behind the dialog.
+                var deletingAccount by remember { mutableStateOf(false) }
                 val ownProfileRevision by me.lakko.app.profile.OwnProfileStore.revision
                     .collectAsStateWithLifecycle()
                 me.lakko.app.ui.profile.ProfileSettingsScreen(
@@ -3143,8 +3148,29 @@ private fun SessionRoot(
                     onBack = onBack,
                     // `docs/ux/settings.md` section 3.
                     onLogout = logout,
-                    onDeleteAccount = { navController.navigate(Routes.DELETE_ACCOUNT) },
+                    onDeleteAccount = { deletingAccount = true },
                 )
+                if (deletingAccount) {
+                    val deleteContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                    val deleteVm: me.lakko.app.webauthn.PasskeysViewModel = viewModel(
+                        key = "profile-delete-account",
+                        factory = singletonViewModelFactory {
+                            me.lakko.app.webauthn.PasskeysViewModel(
+                                repo = authRepository,
+                                onAccountDeleted = forgetDevice,
+                                // ADR-0098 — the statement to every
+                                // conversation, between the auth delete
+                                // and the wipe.
+                                announceDeletion = { seeds, sent -> chatRepository.announceAccountDeleted(seeds, sent) },
+                                appContext = deleteContext,
+                            )
+                        },
+                    )
+                    me.lakko.app.webauthn.DeleteAccountConfirmation(
+                        viewModel = deleteVm,
+                        onClose = { deletingAccount = false },
+                    )
+                }
             } else {
                 LoadingScreen()
             }

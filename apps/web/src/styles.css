@@ -1609,11 +1609,15 @@ a.lk-row:hover .lk-row-actions {
   border-radius: 4px;
   background: var(--surface-sunken);
 }
+/* The icon over the label on every card: a label beside its icon was cut in
+   a narrow column, and wrapping only the card that did not fit made the cards
+   differ in height. */
 .lk-theme-card-label {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   font-size: 14px;
   font-weight: 500;
   color: var(--surface-muted);

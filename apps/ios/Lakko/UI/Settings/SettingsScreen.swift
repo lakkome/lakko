@@ -100,6 +100,11 @@ struct SettingsScreen: View {
         )
     }
 
+    private var hasProfileName: Bool {
+        !(profiles.ownProfile?.displayName?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
+    }
+
     private var displayName: String {
         let name = profiles.ownProfile?.displayName?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -515,7 +520,9 @@ struct SettingsScreen: View {
                 .foregroundStyle(Color.lakkoText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            if !account.username.isEmpty {
+            // docs/ux/profile-names.md section 4: with no profile name the
+            // first line already is `@username`, so it is not repeated.
+            if hasProfileName, !account.username.isEmpty {
                 Text("@\(account.username)")
                     .font(.subheadline)
                     .foregroundStyle(Color.lakkoTextMuted)

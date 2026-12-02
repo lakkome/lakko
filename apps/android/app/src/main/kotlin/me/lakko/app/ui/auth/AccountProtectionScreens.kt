@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -967,6 +968,16 @@ public fun AccountProtectionSection(
     val proof = rememberProofController(repository, ProofSurface.RecoveryEmail, key = "remove")
     val background = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
 
+    // docs/ux/settings.md section 5: the card is titled "Protect your
+    // account" (as on web and iOS), a card title inside Security.
+    Text(
+        t("protect.title"),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .padding(start = 16.dp, top = 12.dp, bottom = 2.dp)
+            .semantics { heading() },
+    )
     if (kept != null) {
         val warn = me.lakko.app.auth.passwordOnlyNoticeShown(factors?.any == true, kept)
         ListItem(

@@ -12,6 +12,13 @@ import UIKit
 struct AppearanceChatPreview: View {
     let scale: CGFloat
     @ObservedObject private var l10n = Localization.shared
+    /// The preview's own width: in the iPad Settings list column (about
+    /// 280 pt) a fixed 260 pt bubble beside the author column was cut
+    /// ("Good mornin..."); the bubbles take the share of the width a chat
+    /// gives them (ChatScreen: 0.78), at most 260 pt.
+    @State private var width: CGFloat = 320
+
+    private var bubbleWidth: CGFloat { min(260, max(120, width * 0.78)) }
 
     private var time: String {
         Date().formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(l10n.locale))
@@ -28,10 +35,14 @@ struct AppearanceChatPreview: View {
                 authorName: l10n.t("settings.appearance.preview.author"),
                 showsSenderColumn: true,
                 timeLabel: time,
-                maxBubbleWidth: 260,
+                maxBubbleWidth: bubbleWidth,
                 actionsAvailable: false,
                 readState: nil,
                 onPreview: { _ in }, onEdit: {}, onDelete: {}, onReact: { _ in })
+                // In a List row a wrapping text beside the author column was
+                // given one line and cut ("Good mornin..."); take the height
+                // the text needs at the width offered.
+                .fixedSize(horizontal: false, vertical: true)
             MessageRow(
                 message: ChatMessage(
                     messageId: 2, direction: .outgoing,
@@ -39,14 +50,16 @@ struct AppearanceChatPreview: View {
                     createdAt: "2026-12-02T10:01:00Z", authorKeyB64: nil),
                 ownIdentity: nil,
                 timeLabel: time,
-                maxBubbleWidth: 260,
+                maxBubbleWidth: bubbleWidth,
                 actionsAvailable: false,
                 readState: .read,
                 onPreview: { _ in }, onEdit: {}, onDelete: {}, onReact: { _ in })
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background { ChatBackgroundLayer() }
         .environment(\.chatTextScale, scale)
         .allowsHitTesting(false)
