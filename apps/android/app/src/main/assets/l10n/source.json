@@ -6747,6 +6747,10 @@
       "text": "Send only {coin} on the {network} network to this address. Anything else is lost.",
       "comment": "Warning under a crypto wallet address. coin is e.g. USDT, network e.g. TRON (TRC-20)."
     },
+    "donate.crypto_warning_network": {
+      "text": "Send only on the {network} network to this address. Anything sent on another network may be lost.",
+      "comment": "Warning under a wallet address on a network that also carries tokens (Ethereum, TON, TRON): the coin is in the card's title. network is e.g. Ethereum."
+    },
     "donate.error": {
       "text": "Couldn't load the ways to donate. Check your connection and try again.",
       "comment": "Donations page when the list could not be loaded."

@@ -5869,6 +5869,10 @@
       "text": "أرسل إلى هذا العنوان {coin} فقط على شبكة {network}. أي شيء آخر سيضيع.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "أرسل إلى هذا العنوان على شبكة {network} فقط. ما يُرسل على شبكة أخرى قد يضيع.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "تعذّر تحميل طرق التبرع. تحقّق من اتصالك وحاول مرة أخرى.",
       "status": "machine"

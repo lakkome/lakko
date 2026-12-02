@@ -5869,6 +5869,10 @@
       "text": "请只向此地址发送 {network} 网络上的 {coin}。发送其他任何内容都会丢失。",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "请仅通过 {network} 网络向此地址发送。通过其他网络发送的资产可能会丢失。",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "无法加载捐款方式。请检查网络连接后重试。",
       "status": "machine"

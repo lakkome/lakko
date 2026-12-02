@@ -5869,6 +5869,10 @@
       "text": "इस पते पर केवल {network} नेटवर्क पर {coin} भेजें। बाकी कुछ भी खो जाएगा।",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "इस पते पर केवल {network} नेटवर्क पर भेजें। किसी दूसरे नेटवर्क पर भेजा गया पैसा खो सकता है।",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "दान के तरीके लोड नहीं हो सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
       "status": "machine"

@@ -5869,6 +5869,10 @@
       "text": "Bu adrese yalnızca {network} ağında {coin} gönderin. Başka her şey kaybolur.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "Bu adrese yalnızca {network} ağında gönderin. Başka bir ağda gönderilenler kaybolabilir.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "Bağış yolları yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
       "status": "machine"

@@ -5869,6 +5869,10 @@
       "text": "שלחו לכתובת הזו רק {coin} ברשת {network}. כל דבר אחר יאבד.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "שלחו לכתובת הזו רק ברשת {network}. מה שנשלח ברשת אחרת עלול ללכת לאיבוד.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "לא ניתן לטעון את דרכי התרומה. בדקו את החיבור ונסו שוב.",
       "status": "machine"

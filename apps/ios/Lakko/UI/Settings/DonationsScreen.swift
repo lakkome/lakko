@@ -359,7 +359,12 @@ private struct CryptoDonationCard: View {
                 .padding(10)
                 .background(Color.lakkoSurfaceSunken)
                 .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.control))
-            Text(l10n.t("donate.crypto_warning", texts: ["coin": crypto.coin, "network": crypto.network]))
+            // Bitcoin carries only its coin; Ethereum and TON also carry tokens
+            // to the same address, so there only the network is named
+            // (donations.md 2.2, maintainer 2026-12-02).
+            Text(crypto.icon == .btc
+                ? l10n.t("donate.crypto_warning", texts: ["coin": crypto.coin, "network": crypto.network])
+                : l10n.t("donate.crypto_warning_network", texts: ["network": crypto.network]))
                 .font(.footnote)
                 .foregroundStyle(Color.lakkoWarning)
                 .fixedSize(horizontal: false, vertical: true)

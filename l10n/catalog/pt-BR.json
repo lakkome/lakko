@@ -5869,6 +5869,10 @@
       "text": "Envie para este endereço apenas {coin} na rede {network}. Qualquer outra coisa será perdida.",
       "status": "machine"
     },
+    "donate.crypto_warning_network": {
+      "text": "Envie para este endereço somente pela rede {network}. O que for enviado por outra rede pode ser perdido.",
+      "status": "machine"
+    },
     "donate.error": {
       "text": "Não foi possível carregar as formas de doar. Verifique sua conexão e tente de novo.",
       "status": "machine"
