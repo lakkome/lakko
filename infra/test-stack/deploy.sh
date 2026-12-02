@@ -93,6 +93,7 @@ if [[ ${SKIP_WEB:-0} != 1 ]]; then
   # 2026-11-19); the browser build never inherits it.
   (cd "$REPO/apps/web" && unset VITE_LAKKO_PLATFORM && VITE_LAKKO_SFU_URL="wss://$DOMAIN/sfu" \
     VITE_LAKKO_PUBLIC_ORIGIN="https://$DOMAIN" \
+    LAKKO_LEGAL_DRAFTS=1 \
     VITE_LAKKO_DEVICE_LINK_ANSWER_LIMIT=off \
     VITE_LAKKO_ANON_TOKEN_REFILL=on-demand \
     VITE_LAKKO_MODERATION_ROOT_KEY="$moderation_root" \

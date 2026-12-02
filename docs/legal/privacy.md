@@ -12,14 +12,14 @@ code does not do it yet (docs/beta-launch-checklist.md).
 
 # Lakko Privacy Policy
 
-Last updated: TODO (date of publication)
+Last updated: [TODO: date of publication]
 
 This policy is in English only during the beta.
 
 ## Who we are
 
 Lakko is run by **VVG**, a sole proprietorship registered in the Netherlands
-(KvK TODO), TODO postal address. VVG is the controller of the personal data described
+(KvK [TODO: number]), [TODO: postal address]. VVG is the controller of the personal data described
 here. Contact: privacy@lakko.me.
 
 Lakko is in **public beta**. Its security has not yet been checked by an independent
@@ -73,8 +73,8 @@ them, for at most **30 days**, then they are deleted.
 **Files.** Encrypted files you send (photos, videos, voice messages and the like) are
 stored as ciphertext under a random-looking name, with their size and the day they were
 last opened. They are deleted **365 days after they were last opened** (sooner if the
-sender chose a shorter life), or when the sender deletes them. TODO: if files are kept
-in Hetzner Object Storage, say so here.
+sender chose a shorter life), or when the sender deletes them. [TODO: if files are kept
+in Hetzner Object Storage, say so here.]
 
 **Encrypted backup of your account.** One encrypted backup of your account state, which
 only your recovery phrase opens.
@@ -129,23 +129,23 @@ advertising or crash-reporting code.
 - **GIPHY** answers GIF searches. Our server sends your search words to GIPHY; GIPHY does
   not see your IP address or your account. Our server sees the searches of your account.
 - **Zoho** (Zoho Corporation) is our mail provider: it sends recovery-email codes and
-  sees the address. TODO: link Zoho's data processing terms and say where the mail is
-  processed.
+  sees the address ([Zoho's privacy policy](https://www.zoho.com/privacy.html)). [TODO: sign
+  Zoho's data processing addendum (offered on request) and say where the mail is processed.]
 - **Calls** go through our own relay servers. They see the network addresses of the
   participants while a call runs, not its content, and do not log them.
 - **Cloudflare, Inc.** proxies our website and API (lakko.me, www.lakko.me and
   api.lakko.me) and protects them against attacks. It sees your IP address and the
   address of each request; message content stays end-to-end encrypted inside them. We
   do not ask Cloudflare for its request logs. Its processing may take place outside the
-  EU, under the EU's standard contractual clauses. TODO: link Cloudflare's data
-  processing terms.
+  EU, under the EU's standard contractual clauses
+  ([Cloudflare's data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)).
 
 **Reports.** When you report something, our moderators receive what you chose to send:
 what is reported, the reason, and any messages you attached, encrypted so that only our
 moderators can read them. A report does not say who sent it. If we suspend an account or
 a channel, a signed record of that decision is published in a public log, naming the
-account only by a one-way hash. TODO: how long reports are kept (no limit is set in the
-code yet).
+account only by a one-way hash. [TODO: how long reports are kept; no limit is set in the
+code yet.]
 
 We do not sell personal data and do not share it with advertisers.
 
@@ -172,8 +172,7 @@ and object to processing, by writing to privacy@lakko.me. Because almost everyth
 we hold is encrypted or hashed, we may not be able to identify which data is yours unless
 you are signed in. You can make a copy of your data yourself in Settings > Privacy >
 Export my data: your device builds a file with your profile, contacts, chats, files and
-settings, together with the account details our server holds. [FIX BEFORE PUBLISHING if
-the export has not shipped on every app by then.] You can complain to the Dutch data protection authority, the Autoriteit Persoonsgegevens
+settings, together with the account details our server holds. You can complain to the Dutch data protection authority, the Autoriteit Persoonsgegevens
 (autoriteitpersoonsgegevens.nl).
 
 ## Age

@@ -9,15 +9,15 @@ allow to be excluded). Fill every TODO.
 
 # Lakko Terms of Service
 
-Last updated: TODO (date of publication)
+Last updated: [TODO: date of publication]
 
 These terms are in English only during the beta.
 
 ## 1. Who you agree with
 
 The Lakko service (the servers at lakko.me and the apps that use them) is provided by
-**VVG**, a sole proprietorship registered in the Netherlands (KvK TODO), TODO postal
-address, contact hello@lakko.me. By creating an account you agree to these terms
+**VVG**, a sole proprietorship registered in the Netherlands (KvK [TODO: number]), [TODO: postal
+address], contact hello@lakko.me. By creating an account you agree to these terms
 and to the [Privacy Policy](https://lakko.me/privacy).
 
 ## 2. A beta, not yet audited

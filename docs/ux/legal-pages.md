@@ -6,7 +6,10 @@
 **Status:** accepted 2026-11-19 (maintainer). Built the same day on web and desktop, iOS and
 Android, unit-tested, not walked. The web build renders the pages
 (`apps/web/scripts/legal-pages.mjs`); the service worker never caches them. Page texts are drafts with
-TODOs; until they are filled, the pages show "This page is being prepared."
+TODOs; until they are filled, the pages show "This page is being prepared." On the test stack
+(`infra/test-stack/deploy.sh` sets `LAKKO_LEGAL_DRAFTS=1`, maintainer 2026-12-02) the draft text is shown
+instead, with a line on top saying it is a draft and not in force, and each `[TODO: ...]` gap read as
+"[to be added]".
 **Surfaces:** the two pages on lakko.me; web and desktop, iOS, Android.
 
 ## 1. The pages
