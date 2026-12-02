@@ -96,7 +96,13 @@ async function show(): Promise<void> {
   renderUi(() => <ProtectAccountPrompt />);
   await settle();
 }
-const rows = (): string[] => all(".lk-method-row-title").map((el) => el.textContent ?? "");
+// A row's title, then " Done" when the trailing Done mark stands (19.1a).
+const rows = (): string[] =>
+  all(".lk-method-row").map((row) => {
+    const title = row.querySelector(".lk-method-row-title")?.textContent ?? "";
+    const done = row.querySelector(".lk-method-row-done")?.textContent;
+    return done ? `${title} ${done}` : title;
+  });
 const button = (label: string): HTMLButtonElement | undefined =>
   all<HTMLButtonElement>("button").find((b) => b.textContent === label);
 const rowButtons = (): HTMLButtonElement[] => all<HTMLButtonElement>("button.lk-method-row");

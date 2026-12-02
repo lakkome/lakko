@@ -217,15 +217,17 @@ export default function ProtectAccountPrompt(): JSX.Element {
           <Icon name={view.icon} size={20} />
         </span>
         <span class="lk-method-row-body">
-          <span class="lk-method-row-title">
-            {t(view.titleKey)}
-            <Show when={isDone()}>
-              {" "}
-              <span class="lk-badge muted">{t("protect.done")}</span>
-            </Show>
-          </span>
+          <span class="lk-method-row-title">{t(view.titleKey)}</span>
           <span class="lk-method-row-sub">{t(view.bodyKey)}</span>
         </span>
+        {/* Done: a green check and the word at the trailing edge, where
+            the chevron of an open row stands (19.1a, maintainer 2026-12-02). */}
+        <Show when={isDone()}>
+          <span class="lk-method-row-done">
+            <Icon name="checkmark-circle-fill" size={16} />
+            {t("protect.done")}
+          </span>
+        </Show>
       </>
     );
     return (

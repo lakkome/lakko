@@ -75,6 +75,37 @@ protocol AccountDirectory {
         conversationLink: Data?,
         sessionToken: String
     ) async throws
+
+    // The next two are requirements (with defaults below for test fakes) so
+    // a call through an `AccountDirectory` value reaches the conforming
+    // type's implementation. Declared in the extension only, they were
+    // dispatched statically to the defaults: the account's seal
+    // announcement was never published from iOS (the default refuses), so
+    // the 19.1d notice and the Settings > Account status line never showed,
+    // and a key reset was published without its reset seal.
+
+    /// ADR-0101 section 10 — the attested publish of a key reset with its
+    /// reset seal (`nil` for an unsealed reset).
+    func publishResetIdentityBundle(
+        accountId: Data,
+        signaturePubkey: Data,
+        x25519Pubkey: Data,
+        x25519Binding: Data,
+        leafAuth: Data?,
+        keyResetAttest: Data?,
+        resetSeal: Data?,
+        sessionToken: String
+    ) async throws
+
+    /// ADR-0101 section 10 — publish the account's seal announcement.
+    func publishSealAnnouncement(
+        accountId: Data,
+        signaturePubkey: Data,
+        x25519Pubkey: Data,
+        x25519Binding: Data,
+        announcement: Data,
+        sessionToken: String
+    ) async throws
 }
 
 extension AccountDirectory {

@@ -871,10 +871,12 @@ struct AccountProtectionSection: View {
 
     var body: some View {
         if let rows = center.rows {
-            HStack {
-                Label(l10n.t(rows.statusKey), icon: rows.statusIsWarning ? .warning : .lockShield)
-                    .foregroundStyle(rows.statusIsWarning ? Color.lakkoWarning : Color.lakkoText)
-                Spacer()
+            if let statusKey = rows.statusKey {
+                HStack {
+                    Label(l10n.t(statusKey), icon: rows.statusIsWarning ? .warning : .lockShield)
+                        .foregroundStyle(rows.statusIsWarning ? Color.lakkoWarning : Color.lakkoText)
+                    Spacer()
+                }
             }
             if rows.statusIsWarning {
                 // UX 19.1c — the status line of an account kept by its

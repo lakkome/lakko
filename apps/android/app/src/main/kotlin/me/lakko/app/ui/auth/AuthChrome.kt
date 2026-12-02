@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import me.lakko.app.R
 import me.lakko.app.l10n.UiText
@@ -318,6 +319,10 @@ public fun MethodRow(
     subtitle: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    // A row of the protect step that is turned on: a green check and this
+    // word at the trailing edge in place of the chevron (UX
+    // identity-recovery 19.1a, maintainer 2026-12-02).
+    doneLabel: String? = null,
 ) {
     androidx.compose.material3.ListItem(
         headlineContent = { Text(title) },
@@ -326,12 +331,33 @@ public fun MethodRow(
             LkIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, size = LkIconSize.Row)
         },
         trailingContent = {
-            LkIcon(
-                R.drawable.ic_lk_chevron_forward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = LkIconSize.Mark,
-            )
+            if (doneLabel != null) {
+                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                val success = if (dark) me.lakko.app.ui.theme.LakkoDark.success else me.lakko.app.ui.theme.LakkoLight.success
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    LkIcon(
+                        R.drawable.ic_lk_checkmark_circle_fill,
+                        contentDescription = null,
+                        tint = success,
+                        size = LkIconSize.Mark,
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
+                    Text(
+                        doneLabel,
+                        color = success,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            } else {
+                LkIcon(
+                    R.drawable.ic_lk_chevron_forward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = LkIconSize.Mark,
+                )
+            }
         },
         colors = androidx.compose.material3.ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surface,

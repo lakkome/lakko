@@ -380,8 +380,11 @@ public struct ProtectionRows: Equatable {
         case show
     }
 
-    /// `protect.status.phrase` / `.passkey_seal` / `.password_only`.
-    public let statusKey: String
+    /// `protect.status.phrase` / `.passkey_seal` / `.password_only`; `nil`
+    /// while what keeps the chats is not known (the account's protection
+    /// was never read on this device): no line is drawn rather than a wrong
+    /// one, as on web and Android.
+    public let statusKey: String?
     /// The status line is drawn in the warning colour with the 19.1d
     /// actions.
     public let statusIsWarning: Bool
@@ -390,13 +393,19 @@ public struct ProtectionRows: Equatable {
     /// Whether any "three words" surface exists for this account.
     public let showsThreeWords: Bool
 
-    public static func decide(_ status: RecoveryEmailStatus, seals: AccountSeals?) -> ProtectionRows {
-        let kept = seals?.keptBy ?? .passwordOnly
-        let statusKey: String
+    /// - Parameter phraseSavedHere: this device's own note that the phrase
+    ///   was saved, used only while the account's protection is unknown
+    ///   (it can say "phrase", never "password only").
+    public static func decide(
+        _ status: RecoveryEmailStatus, seals: AccountSeals?, phraseSavedHere: Bool = false
+    ) -> ProtectionRows {
+        let kept: AccountSeals.KeptBy? = seals?.keptBy ?? (phraseSavedHere ? .phrase : nil)
+        let statusKey: String?
         switch kept {
         case .phrase: statusKey = "protect.status.phrase"
         case .passkey: statusKey = "protect.status.passkey_seal"
         case .passwordOnly: statusKey = "protect.status.password_only"
+        case nil: statusKey = nil
         }
         let email: EmailRow
         if status.enabled {
@@ -407,8 +416,7 @@ public struct ProtectionRows: Equatable {
         let phraseSaved = seals?.phraseSaved ?? false
         return ProtectionRows(
             statusKey: statusKey,
-            // Unknown seals warn about nothing.
-            statusIsWarning: seals != nil && kept == .passwordOnly,
+            statusIsWarning: kept == .passwordOnly,
             email: email,
             phrase: phraseSaved ? .show : .save,
             showsThreeWords: phraseSaved)

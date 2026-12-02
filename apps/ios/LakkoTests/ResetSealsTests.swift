@@ -529,4 +529,46 @@ final class ResetSealsTests: XCTestCase {
         XCTAssertEqual(opened.entries, [try passwordEntry()])
         XCTAssertEqual(opened.seq, 6)
     }
+
+    /// Found walking a sign-up on an iPad (2026-12-02): both calls were
+    /// declared in the protocol extension only, so through an
+    /// `AccountDirectory` value they dispatched to the refusing / dropping
+    /// defaults and the real directory's implementation never ran. The
+    /// announcement was never published from iOS, and a reset went out
+    /// without its seal.
+    func testThroughTheProtocolTheConformingDirectoryPublishesTheAnnouncementAndTheResetSeal() async throws {
+        final class Recording: AccountDirectory {
+            var announcements: [Data] = []
+            var resetSeals: [Data?] = []
+            func registerUsername(accountId: Data, username: String, sessionToken: String) async throws
+                -> RegisterResult { throw DiscoveryClientError.argument("unused") }
+            func publishIdentityBundle(
+                accountId: Data, signaturePubkey: Data, x25519Pubkey: Data, x25519Binding: Data,
+                leafAuth: Data?, genesisAttest: Data?, keyResetAttest: Data?, sessionToken: String
+            ) async throws {}
+            func publishRotatedIdentityBundle(
+                accountId: Data, signaturePubkey: Data, x25519Pubkey: Data, x25519Binding: Data,
+                supersessionProof: Data?, keyResetAttest: Data?, conversationLink: Data?, sessionToken: String
+            ) async throws {}
+            func publishResetIdentityBundle(
+                accountId: Data, signaturePubkey: Data, x25519Pubkey: Data, x25519Binding: Data,
+                leafAuth: Data?, keyResetAttest: Data?, resetSeal: Data?, sessionToken: String
+            ) async throws { resetSeals.append(resetSeal) }
+            func publishSealAnnouncement(
+                accountId: Data, signaturePubkey: Data, x25519Pubkey: Data, x25519Binding: Data,
+                announcement: Data, sessionToken: String
+            ) async throws { announcements.append(announcement) }
+        }
+        let recording = Recording()
+        let directory: AccountDirectory = recording
+        try await directory.publishSealAnnouncement(
+            accountId: Data(count: 16), signaturePubkey: Data(count: 32), x25519Pubkey: Data(count: 32),
+            x25519Binding: Data(count: 64), announcement: Data([1, 2, 3]), sessionToken: "t")
+        try await directory.publishResetIdentityBundle(
+            accountId: Data(count: 16), signaturePubkey: Data(count: 32), x25519Pubkey: Data(count: 32),
+            x25519Binding: Data(count: 64), leafAuth: nil, keyResetAttest: Data([9]), resetSeal: Data([4]),
+            sessionToken: "t")
+        XCTAssertEqual(recording.announcements, [Data([1, 2, 3])])
+        XCTAssertEqual(recording.resetSeals, [Data([4])])
+    }
 }

@@ -225,17 +225,12 @@ struct CallsScreen: View {
 
     // MARK: - Empty
 
+    /// docs/ux/navigation.md 5.2: "No calls yet" and nothing else; the
+    /// screen's one action, `New call`, stays in the toolbar (as on web and
+    /// Android, where it is the header button and the floating button).
     private var emptyState: some View {
         ContentUnavailableView {
             Label(l10n.t("call.history.empty"), icon: .phone, size: 48, relativeTo: nil)
-        } description: {
-            Text(l10n.t("call.history.empty_body"))
-        } actions: {
-            if !accountSuspended {
-                Button(l10n.t("call.history.new_call"), action: startCall)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(starting)
-            }
         }
     }
 

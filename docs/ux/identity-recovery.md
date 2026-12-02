@@ -2894,7 +2894,11 @@ step. The authenticator-only warning stays, since it is about the factors.
 - **Rows done.** Each of the three runs its flow (email 19.2, authenticator
   19.1b, passkey the existing creation) and returns here with the row marked
   `Done`; the person may add another before `Continue`. A row marked `Done`
-  can be opened again only from Settings.
+  can be opened again only from Settings. **How `Done` is drawn**
+  (maintainer, 2026-12-02): at the row's trailing edge, in place of the
+  chevron, a filled check icon followed by the word `Done`
+  (`protect.done`), both in the `--success` colour; the title stays as it
+  is. The same on every client.
 - **The phrase.** Not on the step since 2026-11-29 (maintainer). Until
   then `Save a recovery phrase` ran 19.5 from a row of the step and returned
   here with the row marked `Done` (before 2026-11-26 it ended the step).

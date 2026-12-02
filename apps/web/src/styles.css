@@ -1859,6 +1859,15 @@ a.lk-row:hover .lk-row-actions {
   font-size: 13px;
   color: var(--surface-muted);
 }
+.lk-method-row-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--success);
+}
 .lk-code-input,
 .lk-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

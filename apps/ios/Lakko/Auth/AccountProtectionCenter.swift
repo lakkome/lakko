@@ -153,7 +153,7 @@ final class AccountProtectionCenter: ObservableObject {
 
     /// The rows of Settings > Account, or `nil` while nothing is known.
     var rows: ProtectionRows? {
-        status.map { ProtectionRows.decide($0, seals: seals) }
+        status.map { ProtectionRows.decide($0, seals: seals, phraseSavedHere: phraseSaved) }
     }
 
     /// Whether the account's phrase was saved: its published protection

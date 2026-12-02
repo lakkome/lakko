@@ -771,10 +771,11 @@ public fun ProtectAccountStep(
         for (method in me.lakko.app.auth.protectStepOrder(rows)) when (method) {
             me.lakko.app.auth.ProtectMethod.TOTP -> MethodRow(
                 icon = R.drawable.ic_lk_smartphone,
-                title = t("protect.totp.title") + if (done.totp) " · $doneMark" else "",
+                title = t("protect.totp.title"),
                 subtitle = t("protect.totp.body"),
                 onClick = { sub = ProtectSub.Totp },
                 enabled = !done.totp,
+                doneLabel = doneMark.takeIf { done.totp },
             )
             me.lakko.app.auth.ProtectMethod.PASSKEY -> {
                 // The biometric rows this phone reports, then always
@@ -784,7 +785,7 @@ public fun ProtectAccountStep(
                 for (kind in passkeyKinds) {
                     MethodRow(
                         icon = passkeyRowIcon(kind),
-                        title = t(kind.titleKey) + if (done.passkey) " · $doneMark" else "",
+                        title = t(kind.titleKey),
                         subtitle = t(kind.bodyKey),
                         onClick = {
                             passkeyLine = null
@@ -794,6 +795,7 @@ public fun ProtectAccountStep(
                             }
                         },
                         enabled = !done.passkey && !passkeyBusy,
+                        doneLabel = doneMark.takeIf { done.passkey },
                     )
                     // The no-keys line belongs to a done row; the others only
                     // stand while nothing was turned on.
@@ -811,10 +813,11 @@ public fun ProtectAccountStep(
             }
             me.lakko.app.auth.ProtectMethod.EMAIL -> MethodRow(
                 icon = R.drawable.ic_lk_envelope,
-                title = t("protect.email.title") + if (done.email) " · $doneMark" else "",
+                title = t("protect.email.title"),
                 subtitle = t("protect.email.body"),
                 onClick = { sub = ProtectSub.Email },
                 enabled = !done.email,
+                doneLabel = doneMark.takeIf { done.email },
             )
         }
         // The authenticator as the only one of the three: allowed, said.

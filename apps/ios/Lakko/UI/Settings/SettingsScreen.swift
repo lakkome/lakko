@@ -107,7 +107,9 @@ struct SettingsScreen: View {
         let name = profiles.ownProfile?.displayName?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !name.isEmpty { return name }
-        if !account.username.isEmpty { return account.username }
+        // docs/ux/profile-names.md section 4: an account with no name shows
+        // `@username` (as web and Android do).
+        if !account.username.isEmpty { return "@\(account.username)" }
         return l10n.t("settings.me.guest")
     }
 

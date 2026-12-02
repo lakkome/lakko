@@ -203,6 +203,11 @@ final class ProtectStepTests: XCTestCase {
         XCTAssertFalse(ProtectionRows.decide(on, seals: phrase).statusIsWarning)
         // Unknown seals warn about nothing.
         XCTAssertFalse(ProtectionRows.decide(on, seals: nil).statusIsWarning)
+        // Unknown protection draws no line (web, Android); this device's own
+        // note of a saved phrase may still say so.
+        XCTAssertNil(ProtectionRows.decide(on, seals: nil).statusKey)
+        XCTAssertEqual(
+            ProtectionRows.decide(on, seals: nil, phraseSavedHere: true).statusKey, "protect.status.phrase")
         // `Show recovery phrase` and the three words only once it was saved.
         XCTAssertEqual(ProtectionRows.decide(on, seals: phrase).phrase, .show)
         XCTAssertTrue(ProtectionRows.decide(on, seals: phrase).showsThreeWords)
