@@ -1148,6 +1148,13 @@ occupies the most valuable line on the screen.
 - The chip is absent when the call's encryption is not armed, and the call refuses to
   start rather than continuing unencrypted. That refusal is a call state
   (`Couldn't connect`), never a silent fallback.
+- **The number follows the current call key** (maintainer decision, 2026-12-02). When
+  someone joins or leaves a group or link call, the call key rotates (ADR-0029) and the
+  number changes with it, on every device at once, so everyone in the call keeps
+  seeing the same number. The change is silent: no note, toast, highlight or
+  animation, on the chip or in an open encryption sheet, because people join and leave
+  all the time and a signal on every change would alarm them. The number shown is
+  never one of a key the call no longer uses.
 
 ## 6. What a call leaves behind
 

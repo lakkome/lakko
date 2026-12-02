@@ -13,7 +13,8 @@ protocol GroupCallHandle: AnyObject {
     func connect() async throws
     /// Tear the session down. Idempotent.
     func hangUp()
-    /// Rotate the SFrame key (G-18 / ADR-0029). No-op for an unchanged seed.
+    /// Rotate the SFrame key (G-18 / ADR-0029) and the safety number the
+    /// encryption chip shows with it. No-op for an unchanged seed.
     func rekey(newSeed: Data)
     /// Gate the local microphone track. Touches no UI state.
     func setMicrophoneTrackEnabled(_ on: Bool)
@@ -106,7 +107,6 @@ final class GroupCallHost: ObservableObject {
         /// `Group call`, and the three clients in one call agree (aligned
         /// 2026-10-23).
         var groupName: @MainActor (_ groupIdHex: String) -> String?
-        var safetyNumber: (_ seed: Data) -> String?
         var mintCallId: () -> Data
         /// `docs/ux/calls.md` §6 — file the finished call's row in the
         /// conversation it happened in. Defaulted so hosts that never record
@@ -826,11 +826,8 @@ final class GroupCallHost: ObservableObject {
             handle.rekey(newSeed: key.seed)
             call.keyedEpoch = currentEpoch
             activeCall = call
-            // The safety number follows the key: peers that derive it at the new
-            // epoch must see the same digits.
-            if let ui, ui.e2ee.active {
-                ui.setE2ee(CallUiState.E2eeState(active: true, shortFingerprint: ports.safetyNumber(key.seed)))
-            }
+            // The handle moves the chip's safety number with the key (and a
+            // rekey before the call connected is what it shows on connect).
         }
     }
 
@@ -1063,7 +1060,6 @@ extension GroupCallHost {
                 return handle
             },
             groupName: { [weak repository] in repository?.groupName(groupIdHex: $0) },
-            safetyNumber: { try? callSafetyNumber(seed: $0) },
             mintCallId: { CallSession.mintCallId() },
             recordCall: { [weak repository] call in
                 repository?.recordFinishedCall(call)

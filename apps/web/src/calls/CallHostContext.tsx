@@ -2005,6 +2005,15 @@ export function CallHostProvider(props: { children: JSX.Element }): JSX.Element 
               callIdHex: hex,
               profileName: ownProfileName(),
               safetyNumber: m.safetyNumber,
+              // ADR-0029: a mid-call rekey changes the seed, so the chip's
+              // number is derived again from the new one.
+              safetyNumberFor: (seed) => {
+                try {
+                  return m.wasm.callSafetyNumber(seed);
+                } catch {
+                  return undefined;
+                }
+              },
               resolveDisplayName: callNameOfPerson,
               onSessionStateChange: (state) => onGroupSessionState(hex, state),
             },

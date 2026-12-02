@@ -101,6 +101,41 @@ private final class OwnCallNameBox {
     init(name: String) { self.name = name }
 }
 
+/// The call safety number the encryption chip shows, and the seed it was
+/// derived from (`docs/ux/calls.md` section 5). Both follow every rekey
+/// (ADR-0029): a number of a seed the call has left would vouch for a key no
+/// longer in use and disagree with anyone who joined after the rekey. Held by
+/// reference so the init-time state callback reads the current number.
+@MainActor
+final class CallSafetyNumberTracker {
+    private(set) var number: String?
+    private var seed: Data?
+    private let derive: (Data) -> String?
+
+    /// `derive` is `callSafetyNumber(seed:)` in production; a failure is
+    /// `nil`, and the chip then shows no number rather than a wrong one.
+    init(seed: Data?, derive: @escaping (Data) -> String? = { try? callSafetyNumber(seed: $0) }) {
+        self.seed = seed
+        self.derive = derive
+        self.number = seed.flatMap(derive)
+    }
+
+    /// The call moved to `newSeed`. Publishes the new number to `ui` at once
+    /// when `connected` (before that, the `connected` transition publishes
+    /// the number held then). An unchanged seed changes nothing.
+    func rekey(_ newSeed: Data, connected: Bool, ui: CallUiState) {
+        if let seed, seed == newSeed { return }
+        seed = newSeed
+        number = derive(newSeed)
+        if connected { publish(to: ui) }
+    }
+
+    /// The chip: armed, with the current number.
+    func publish(to ui: CallUiState) {
+        ui.setE2ee(CallUiState.E2eeState(active: true, shortFingerprint: number))
+    }
+}
+
 @MainActor
 final class SfuCallUi {
     /// The underlying session (for direct control if needed).
@@ -113,6 +148,8 @@ final class SfuCallUi {
     /// The remote camera / microphone states last announced, cleared on
     /// hang-up.
     private let mediaTracker: CameraStateTracker
+    /// The number the encryption chip shows; follows every rekey.
+    private let safetyNumber: CallSafetyNumberTracker
 
     /// Optional observer for the mid-call camera-on lifecycle (piece B) —
     /// the analog of the web `onVideoPublishState`. Set it to drive a
@@ -156,8 +193,9 @@ final class SfuCallUi {
         // for an out-of-band man-in-the-middle check. Display-only +
         // non-critical: a derivation failure (only on a wrong-length seed,
         // which the MLS exporter never emits) must never break the call,
-        // so it degrades to no fingerprint.
-        let safetyNumber = config.seed.flatMap { try? callSafetyNumber(seed: $0) }
+        // so it degrades to no fingerprint. Re-derived on every rekey.
+        let safetyNumber = CallSafetyNumberTracker(seed: config.seed)
+        self.safetyNumber = safetyNumber
 
         let callbacks = SfuCallSession.Callbacks(
             onStateChange: { state in
@@ -170,7 +208,7 @@ final class SfuCallUi {
                     // encrypted the moment we are connected. The safety
                     // number (derived from the same shared seed) lets
                     // participants verify the E2EE root key out-of-band.
-                    ui.setE2ee(CallUiState.E2eeState(active: true, shortFingerprint: safetyNumber))
+                    safetyNumber.publish(to: ui)
                     speaking.start()
                 case .failed, .closed:
                     speaking.stop()
@@ -459,6 +497,9 @@ final class SfuCallUi {
     /// web `SfuCallUiHandle.rekey`.
     func rekey(newSeed: Data) {
         session.rekey(newSeed: newSeed)
+        // The chip's number follows the key at once; a rekey before the call
+        // connected is what the `connected` transition then shows.
+        safetyNumber.rekey(newSeed, connected: session.state == .connected, ui: ui)
     }
 
     /// Mute / unmute the local mic — drives the real track + mirrors the

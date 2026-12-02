@@ -624,7 +624,6 @@ final class GroupCallHostTests: XCTestCase {
                 return handle
             },
             groupName: { _ in "Test group" },
-            safetyNumber: { _ in nil },
             mintCallId: { Data(repeating: 0x0A, count: 16) },
             recordCall: { call in h.rows.append(call) },
             nowMs: { h.nowMs },
