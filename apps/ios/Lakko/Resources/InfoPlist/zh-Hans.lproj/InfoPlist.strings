@@ -16,4 +16,4 @@
 
 "NSSpeechRecognitionUsageDescription" = "在你要求时，Lakko 会把语音消息和视频消息转成文字。这在你的设备上完成，录音绝不会被发送到任何地方进行转写。";
 
-"NSLocationWhenInUseUsageDescription" = "Lakko uses your location only when you choose to send where you are in a conversation. Nothing is sent before you tap Send.";
+"NSLocationWhenInUseUsageDescription" = "只有当你选择在对话中发送你所在的位置时，Lakko 才会使用你的位置。在你轻点“发送”之前不会发送任何内容。";

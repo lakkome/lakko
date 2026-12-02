@@ -44,7 +44,10 @@ struct LanguageScreen: View {
             if showsTranslationSettings, query.isEmpty {
                 Section {
                     NavigationLink {
+                        // `docs/ux/settings.md` section 7 — "‹ Language" in
+                        // a wide window.
                         TranslationSettingsScreen()
+                            .modifier(SettingsSectionBack(titleKey: SettingsSectionId.language.titleKey))
                     } label: {
                         Label(l10n.t("settings.translation.title"), icon: .translate)
                             .foregroundStyle(Color.lakkoText)

@@ -1506,6 +1506,9 @@ enum TabRoute: Hashable {
     case yourReports
     /// Settings > About > Supporters (ADR-0097 section 2).
     case supporters
+    /// `docs/ux/navigation.md` 9.2 — one Settings section in the wide
+    /// content column (its pages open over it).
+    case settingsSection(SettingsSectionId)
     /// Deep links (`/i/`, `/g/`, `/c/`), pushed over the current tab rather
     /// than replacing the app (UX spec section 3).
     case inviteLanding(slug: String)
@@ -2483,8 +2486,9 @@ private struct SessionRoot: View, Equatable {
                 .id(SessionTab.contacts)
         case .settings:
             listColumn(.settings) {
-                settingsList
-                    .environment(\.lakkoSelectedSettingsRoute, settingsPath.first)
+                settingsList(.index)
+                    // The section the open page belongs to is drawn selected.
+                    .environment(\.lakkoSelectedSettingsRoute, SettingsSectionId.of(settingsPath.first)?.route)
             }
             .id(SessionTab.settings)
         case .feed, .calls:
@@ -2570,7 +2574,10 @@ private struct SessionRoot: View, Equatable {
         .toolbar(wide ? .hidden : .automatic, for: .tabBar)
     }
 
-    private var settingsList: some View {
+    /// Settings in one of its drawings (``SettingsScreen/Mode``): a list
+    /// (narrow, or the wide list column) opens a page in place of the open
+    /// one; a section in the wide content column pushes its pages over it.
+    private func settingsList(_ mode: SettingsScreen.Mode) -> some View {
         SettingsScreen(
             account: account,
             authRepository: authRepository,
@@ -2583,14 +2590,32 @@ private struct SessionRoot: View, Equatable {
                     // its notice.
                     NewDeviceNoticeCenter.shared.removed(signaturePublicKey: deviceKey)
                 }),
-            onOpen: { openFromList($0, from: .settings) },
+            mode: mode,
+            onOpen: { route in
+                if case .section = mode {
+                    push(route, on: .settings)
+                } else {
+                    openFromList(route, from: .settings)
+                }
+            },
             onForgetDevice: forgetDevice
         )
     }
 
+    /// `docs/ux/settings.md` section 7 — the back of a page under a Settings
+    /// section, wide: to the page under it, or (a page left first in the
+    /// content column by a width change) to its section.
+    private func settingsBack(from route: TabRoute, to section: SettingsSectionId) {
+        if let index = settingsPath.lastIndex(of: route), index > 0 {
+            setSettingsPath(Array(settingsPath.prefix(index)))
+        } else {
+            setSettingsPath([section.route])
+        }
+    }
+
     private var settingsTab: some View {
         NavigationStack(path: guardedSettingsPath) {
-            stackRoot(.settings) { settingsList }
+            stackRoot(.settings) { settingsList(.all) }
                 .navigationDestination(for: TabRoute.self) { routeDestination($0, tab: .settings) }
         }
         .toolbar(wide ? .hidden : .automatic, for: .tabBar)
@@ -2672,9 +2697,14 @@ private struct SessionRoot: View, Equatable {
                 .stackSideMargins(wide: wide)
                 .toolbar(wide ? .hidden : .automatic, for: .tabBar)
         default:
+            let parent = tab == .settings ? SettingsSectionId.parent(of: route) : nil
             routeView(route, tab: tab)
                 .environment(\.lakkoIsContentRoot, contentRoot)
                 .navigationBarBackButtonHidden(contentRoot)
+                // `docs/ux/settings.md` section 7 — "‹ Section" in a wide window.
+                .modifier(SettingsSectionBack(
+                    titleKey: parent?.titleKey,
+                    action: parent.map { section in { settingsBack(from: route, to: section) } }))
                 .stackSideMargins(wide: wide)
                 .toolbar(wide ? .hidden : .automatic, for: .tabBar)
         }
@@ -3223,6 +3253,8 @@ private struct SessionRoot: View, Equatable {
             LanguageScreen(showsTranslationSettings: true)
         case .supporters:
             SupportersScreen(center: SupportersListCenter.shared)
+        case .settingsSection(let section):
+            settingsList(.section(section))
         case .chatFolders(let reorder):
             ChatFoldersSettingsScreen(
                 startInReorder: reorder, viewModel: chatListVM, channels: channelsState,
@@ -3479,6 +3511,11 @@ private struct SessionRoot: View, Equatable {
     /// its Devices section (`docs/ux/settings.md` section 6).
     private func openDevices() {
         selectedTab = .settings
+        if wide {
+            // navigation.md 9.2 — the section opens in the content column.
+            setSettingsPath([SettingsSectionId.devices.route])
+            return
+        }
         if !settingsPath.isEmpty { setSettingsPath([]) }
         SettingsScrollRequest.shared.ask(SettingsScrollRequest.devicesAnchor)
     }

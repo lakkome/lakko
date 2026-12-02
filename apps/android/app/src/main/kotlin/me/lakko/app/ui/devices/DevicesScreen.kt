@@ -256,6 +256,10 @@ public fun AddDeviceScreen(
     val account = (authState as? AuthState.Session)?.account
     val secrets = identitySecrets
     var mode: AddDeviceMode? by remember { mutableStateOf(null) }
+    // A step of this page goes back to its first step (system back and the
+    // "‹ …" control above the page in a wide window, docs/ux/settings.md 7).
+    androidx.activity.compose.BackHandler(enabled = mode != null) { mode = null }
+    if (mode != null) me.lakko.app.ui.settings.SettingsBackTitleOverride(t("devices.add.title"))
 
     Scaffold(
         modifier = modifier,
@@ -271,8 +275,10 @@ public fun AddDeviceScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { if (mode == null) onBack() else mode = null }) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                    if (!me.lakko.app.ui.shell.LocalScreenBackReplaced.current) {
+                        IconButton(onClick = { if (mode == null) onBack() else mode = null }) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                        }
                     }
                 },
             )

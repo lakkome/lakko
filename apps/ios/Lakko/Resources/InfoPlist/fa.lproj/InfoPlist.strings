@@ -16,4 +16,4 @@
 
 "NSSpeechRecognitionUsageDescription" = "Lakko پیام‌های صوتی و پیام‌های ویدیویی را وقتی بخواهید به متن تبدیل می‌کند. این کار روی دستگاه شما انجام می‌شود و ضبط‌ها هرگز برای تبدیل به متن به جایی فرستاده نمی‌شوند.";
 
-"NSLocationWhenInUseUsageDescription" = "Lakko uses your location only when you choose to send where you are in a conversation. Nothing is sent before you tap Send.";
+"NSLocationWhenInUseUsageDescription" = "Lakko فقط وقتی از مکان شما استفاده می‌کند که خودتان بخواهید محل‌تان را در گفتگو بفرستید. پیش از اینکه روی ارسال ضربه بزنید چیزی فرستاده نمی‌شود.";

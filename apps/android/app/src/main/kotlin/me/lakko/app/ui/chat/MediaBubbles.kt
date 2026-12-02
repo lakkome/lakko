@@ -1247,7 +1247,14 @@ public fun AutoplayVideoNotesSetting(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(me.lakko.app.l10n.t("settings.media.autoplay_video_notes.title"), style = MaterialTheme.typography.bodyLarge)
+            // A long word ("Автовоспроизведение") is hyphenated, never cut.
+            Text(
+                me.lakko.app.l10n.t("settings.media.autoplay_video_notes.title"),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
+                    lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
+                ),
+            )
             Text(
                 me.lakko.app.l10n.t("settings.media.autoplay_video_notes.sub"),
                 style = MaterialTheme.typography.bodySmall,

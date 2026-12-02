@@ -1787,10 +1787,18 @@ private fun SessionRoot(
     // `docs/ux/settings.md` - a link to a page that is now a Settings section
     // (Devices, the old Recovery page) opens the Settings tab at that section.
     val openSettingsSection: (me.lakko.app.ui.settings.SettingsSection) -> Unit = { section ->
-        me.lakko.app.ui.settings.SettingsSectionRequest.request(section)
         navController.navigate(Routes.SETTINGS) {
             popUpTo(Routes.SETTINGS) { inclusive = false }
             launchSingleTop = true
+        }
+        if (me.lakko.app.ui.shell.WindowLayout.wide.value) {
+            // navigation.md 9.2 — the section opens in the content column.
+            navController.navigate(me.lakko.app.ui.settings.SettingsSectionRoutes.sectionRoute(section)) {
+                popUpTo(Routes.SETTINGS) { inclusive = false }
+                launchSingleTop = true
+            }
+        } else {
+            me.lakko.app.ui.settings.SettingsSectionRequest.request(section)
         }
     }
     // Shared by every Channels destination (the list, a channel, its subscribe
@@ -3010,7 +3018,14 @@ private fun SessionRoot(
                 },
             )
     }
-    val settingsListBody: @Composable () -> Unit = {
+    // docs/ux/navigation.md 9.2 — Settings in one of three drawings: every
+    // section (narrow), the section list (wide list column), one section
+    // (wide content column). [open] opens a page from it.
+    val settingsBody: @Composable (
+        me.lakko.app.ui.settings.SettingsScreenMode,
+        (String) -> Unit,
+        (() -> Unit)?,
+    ) -> Unit = { mode, open, onBack ->
             val secrets = identitySecrets
             // ADR-0048 section 4a — the name may change on another of
             // the account's devices: re-read on every store write.
@@ -3024,41 +3039,85 @@ private fun SessionRoot(
                 displayName = ownProfile?.displayName,
                 ownAvatar = ownProfile?.avatar,
                 username = account.username.takeIf { it.isNotBlank() },
-                onOpenProfile = { listOpen(Routes.SETTINGS, Routes.PROFILE) },
-                onOpenPasskeys = { listOpen(Routes.SETTINGS, Routes.PASSKEYS) },
-                onOpenPassword = { listOpen(Routes.SETTINGS, Routes.PASSWORD) },
+                onOpenProfile = { open(Routes.PROFILE) },
+                onOpenPasskeys = { open(Routes.PASSKEYS) },
+                onOpenPassword = { open(Routes.PASSWORD) },
                 devices = { requestForget ->
                     me.lakko.app.ui.devices.DevicesSectionContent(
                         authRepository = authRepository,
-                        onAddDevice = { listOpen(Routes.SETTINGS, Routes.DEVICES_ADD) },
+                        onAddDevice = { open(Routes.DEVICES_ADD) },
                         chatRepository = chatRepository,
-                        onChangePassword = { listOpen(Routes.SETTINGS, Routes.PASSWORD) },
+                        onChangePassword = { open(Routes.PASSWORD) },
                         onForgetThisDevice = requestForget,
                     )
                 },
-                onOpenExport = { listOpen(Routes.SETTINGS, Routes.EXPORT) },
-                onOpenAntiCensorship = { listOpen(Routes.SETTINGS, Routes.ANTI_CENSORSHIP) },
-                onOpenLanguage = { listOpen(Routes.SETTINGS, Routes.LANGUAGE) },
-                onOpenTextSize = { listOpen(Routes.SETTINGS, Routes.TEXT_SIZE) },
-                onOpenSupport = { listOpen(Routes.SETTINGS, Routes.DONATIONS) },
-                onOpenSupporters = { listOpen(Routes.SETTINGS, Routes.SUPPORTERS) },
-                onOpenChatFolders = { listOpen(Routes.SETTINGS, Routes.FOLDERS) },
+                onOpenExport = { open(Routes.EXPORT) },
+                onOpenAntiCensorship = { open(Routes.ANTI_CENSORSHIP) },
+                onOpenLanguage = { open(Routes.LANGUAGE) },
+                onOpenTextSize = { open(Routes.TEXT_SIZE) },
+                onOpenSupport = { open(Routes.DONATIONS) },
+                onOpenSupporters = { open(Routes.SUPPORTERS) },
+                onOpenChatFolders = { open(Routes.FOLDERS) },
                 onForgetDevice = forgetDevice,
-                onOpenWhoCanFindMe = { listOpen(Routes.SETTINGS, Routes.WHO_CAN_FIND_ME) },
-                onOpenBlockedPeople = { listOpen(Routes.SETTINGS, Routes.BLOCKED_PEOPLE) },
-                onOpenYourReports = { listOpen(Routes.SETTINGS, Routes.YOUR_REPORTS) },
+                onOpenWhoCanFindMe = { open(Routes.WHO_CAN_FIND_ME) },
+                onOpenBlockedPeople = { open(Routes.BLOCKED_PEOPLE) },
+                onOpenYourReports = { open(Routes.YOUR_REPORTS) },
                 onSetQuickReaction = { emoji ->
                     quickReactionScope.launch { runCatching { deviceGroupSync.setQuickReaction(emoji) } }
                 },
+                screenMode = mode,
+                onOpenSection = { open(me.lakko.app.ui.settings.SettingsSectionRoutes.sectionRoute(it)) },
+                onBack = onBack,
                 accountProtection = {
                     me.lakko.app.ui.auth.AccountProtectionSection(
                         repository = authRepository,
-                        onOpenRecoveryEmail = { listOpen(Routes.SETTINGS, Routes.RECOVERY_EMAIL) },
-                        onOpenSavePhrase = { listOpen(Routes.SETTINGS, Routes.SAVE_PHRASE) },
-                        onOpenPasskeys = { listOpen(Routes.SETTINGS, Routes.PASSKEYS) },
+                        onOpenRecoveryEmail = { open(Routes.RECOVERY_EMAIL) },
+                        onOpenSavePhrase = { open(Routes.SAVE_PHRASE) },
+                        onOpenPasskeys = { open(Routes.PASSKEYS) },
                     )
                 },
             )
+    }
+    val settingsListBody: @Composable () -> Unit = {
+        settingsBody(
+            if (drawingNow.value.rail) {
+                me.lakko.app.ui.settings.SettingsScreenMode.Index
+            } else {
+                me.lakko.app.ui.settings.SettingsScreenMode.All
+            },
+            { route -> listOpen(Routes.SETTINGS, route) },
+            null,
+        )
+    }
+    // docs/ux/settings.md section 7 — a page under a Settings section: in a
+    // wide window "‹ Section" above its title (the press is the system
+    // back, so a page's own leave guard still asks); a page left as the
+    // first item of the content column by a width change goes to its
+    // section instead. Narrow: the page as it is, with its own back icon.
+    val settingsSubPage: @Composable (String, @Composable () -> Unit) -> Unit = { route, page ->
+        val parent = me.lakko.app.ui.settings.settingsParentSection(route)
+        if (drawingNow.value.rail && parent != null) {
+            val dispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+                ?.onBackPressedDispatcher
+            me.lakko.app.ui.settings.SettingsSectionBack(
+                sectionTitle = me.lakko.app.l10n.t(parent.titleKey),
+                onBack = {
+                    val below = navController.previousBackStackEntry?.destination?.route
+                    if (below == Routes.SETTINGS) {
+                        navController.navigate(me.lakko.app.ui.settings.SettingsSectionRoutes.sectionRoute(parent)) {
+                            popUpTo(Routes.SETTINGS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    } else if (dispatcher != null) {
+                        dispatcher.onBackPressed()
+                    } else {
+                        navController.popBackStack()
+                    }
+                },
+            ) { page() }
+        } else {
+            page()
+        }
     }
     // Settings > Profile; [onBack] `null` draws it with no back icon (the
     // filler of the wide Settings, navigation.md 9.2).
@@ -3731,35 +3790,56 @@ private fun SessionRoot(
                 composable(Routes.SETTINGS) {
                     rootContent(Routes.SETTINGS) { settingsListBody() }
                 }
+                // docs/ux/navigation.md 9.2 — one section in the wide content
+                // column; its pages open over it.
+                composable(Routes.SETTINGS_SECTION) { entry ->
+                    val section = me.lakko.app.ui.settings.SettingsSectionRoutes
+                        .sectionOfArgument(entry.arguments?.getString("section"))
+                        ?: me.lakko.app.ui.settings.SettingsSection.PRIVACY
+                    settingsBody(
+                        me.lakko.app.ui.settings.SettingsScreenMode.Section(section),
+                        { route -> navController.navigate(route) },
+                        { navController.popBackStack() },
+                    )
+                }
                 // ADR-0075 / UX 19.2 - Settings > Account > Recovery email.
                 composable(Routes.RECOVERY_EMAIL) {
+                    settingsSubPage(Routes.RECOVERY_EMAIL) {
                     me.lakko.app.ui.auth.RecoveryEmailScreen(
                         repository = authRepository,
                         onDone = { navController.popBackStack() },
                         onBack = { navController.popBackStack() },
                     )
                 }
+                }
                 // ADR-0075 / UX 19.5 - Settings > Account > Recovery phrase.
                 composable(Routes.SAVE_PHRASE) {
+                    settingsSubPage(Routes.SAVE_PHRASE) {
                     me.lakko.app.ui.auth.SaveRecoveryPhraseScreen(
                         repository = authRepository,
                         onDone = { navController.popBackStack() },
                         onBack = { navController.popBackStack() },
                     )
                 }
+                }
 
                 // ADR-0099 — Settings > Privacy > Blocked people / Your reports.
                 composable(Routes.BLOCKED_PEOPLE) {
+                    settingsSubPage(Routes.BLOCKED_PEOPLE) {
                     me.lakko.app.ui.moderation.BlockedPeopleScreen(
                         contactsRepository = contactsRepository,
                         onBack = { navController.popBackStack() },
                     )
                 }
+                }
                 composable(Routes.YOUR_REPORTS) {
+                    settingsSubPage(Routes.YOUR_REPORTS) {
                     me.lakko.app.ui.moderation.YourReportsScreen(onBack = { navController.popBackStack() })
+                }
                 }
 
                 composable(Routes.WHO_CAN_FIND_ME) {
+                    settingsSubPage(Routes.WHO_CAN_FIND_ME) {
                     // docs/ux/who-can-find-me.md — Settings > Privacy > Who can
                     // find me. The groups and channels this account is in are
                     // what "Only the ones I choose" lists.
@@ -3819,6 +3899,7 @@ private fun SessionRoot(
                         contacts = findMeContacts,
                         onBack = { navController.popBackStack() },
                     )
+                }
                 }
 
                 composable(Routes.NEW_CHAT) {
@@ -4023,6 +4104,7 @@ private fun SessionRoot(
                 }
                 for (route in listOf(Routes.PASSKEYS, Routes.DELETE_ACCOUNT)) {
                     composable(route) {
+                        settingsSubPage(route) {
                         val passkeysAppContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
                         val passkeysVm: me.lakko.app.webauthn.PasskeysViewModel = viewModel(
                             factory = singletonViewModelFactory {
@@ -4043,9 +4125,11 @@ private fun SessionRoot(
                             deleteAccountOnly = route == Routes.DELETE_ACCOUNT,
                         )
                     }
+                    }
                 }
                 // `docs/ux/settings.md` section 9 — Settings > Privacy > Export my data.
                 composable(Routes.EXPORT) {
+                    settingsSubPage(Routes.EXPORT) {
                     val secrets = identitySecrets
                     if (secrets == null) {
                         LoadingScreen()
@@ -4084,7 +4168,9 @@ private fun SessionRoot(
                         )
                     }
                 }
+                }
                 composable(Routes.DEVICES_ADD) {
+                    settingsSubPage(Routes.DEVICES_ADD) {
                     // ADR-0050 — the scan side admits the new device to every chat
                     // (`chatRepository.requestAdmitDevice`) inside the screen, as
                     // before the redesign.
@@ -4093,6 +4179,7 @@ private fun SessionRoot(
                         onBack = { navController.popBackStack() },
                         chatRepository = chatRepository,
                     )
+                }
                 }
                 // docs/ux/chat-folders.md section 4 — Settings > Chat folders.
                 // ADR-0065 section 4 / UX section 3 — the saved messages.
@@ -4152,29 +4239,39 @@ private fun SessionRoot(
                     )
                 }
                 composable(Routes.PASSWORD) {
+                    settingsSubPage(Routes.PASSWORD) {
                     me.lakko.app.ui.settings.PasswordScreen(
                         authRepository = authRepository,
                         onBack = { navController.popBackStack() },
                     )
                 }
+                }
                 composable(Routes.LANGUAGE) {
                     me.lakko.app.ui.settings.LanguageScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.TEXT_SIZE) {
+                    settingsSubPage(Routes.TEXT_SIZE) {
                     me.lakko.app.ui.settings.TextSizeScreen(onBack = { navController.popBackStack() })
+                }
                 }
                 // `docs/ux/supporters.md` section 2.2.
                 composable(Routes.SUPPORTERS) {
+                    settingsSubPage(Routes.SUPPORTERS) {
                     me.lakko.app.ui.settings.SupportersScreen(onBack = { navController.popBackStack() })
                 }
+                }
                 composable(Routes.DONATIONS) {
+                    settingsSubPage(Routes.DONATIONS) {
                     me.lakko.app.ui.donate.DonationsScreen(onBack = { navController.popBackStack() })
                 }
+                }
                 composable(Routes.ANTI_CENSORSHIP) {
+                    settingsSubPage(Routes.ANTI_CENSORSHIP) {
                     AntiCensorshipSettingsScreen(
                         manager = antiCensorship,
                         onBack = { navController.popBackStack() },
                     )
+                }
                 }
 
                 composable(Routes.INVITE) { entry ->
@@ -4420,7 +4517,9 @@ private object Routes {
     const val DELETE_ACCOUNT = me.lakko.app.ui.settings.SettingsSectionRoutes.DELETE_ACCOUNT
     const val PASSWORD = me.lakko.app.ui.settings.SettingsSectionRoutes.PASSWORD
     const val EXPORT = me.lakko.app.ui.settings.SettingsSectionRoutes.EXPORT
-    const val DEVICES_ADD = "settings/devices/add"
+    const val DEVICES_ADD = me.lakko.app.ui.settings.SettingsSectionRoutes.DEVICES_ADD
+    /** `docs/ux/navigation.md` 9.2 — one Settings section in the wide content column. */
+    const val SETTINGS_SECTION = me.lakko.app.ui.settings.SettingsSectionRoutes.SECTION
     const val RECOVERY_EMAIL = me.lakko.app.ui.settings.SettingsSectionRoutes.RECOVERY_EMAIL
     const val SAVE_PHRASE = me.lakko.app.ui.settings.SettingsSectionRoutes.SAVE_PHRASE
     const val ANTI_CENSORSHIP = me.lakko.app.ui.settings.SettingsSectionRoutes.ANTI_CENSORSHIP

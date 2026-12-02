@@ -38,14 +38,30 @@ struct SettingsScreen: View {
     /// of "Protect your account" (Security, first).
     private let accountProtection: AccountProtectionCenter?
 
+    /// What this screen draws (`docs/ux/navigation.md` 9.2, Settings row).
+    enum Mode: Equatable {
+        /// Every section, one under another: a narrow window.
+        case all
+        /// The profile header and one row per section: the wide list column.
+        case index
+        /// One section, titled by its name: the wide content column.
+        case section(SettingsSectionId)
+    }
+
+    private let mode: Mode
+    /// UX 17.5 — the Devices row of the section list carries the badge.
+    @ObservedObject private var deviceNotice = NewDeviceNoticeCenter.shared
+
     init(
         account: SessionAccount,
         authRepository: AuthRepository,
         accountProtection: AccountProtectionCenter? = nil,
         devices: DevicesWiring? = nil,
+        mode: Mode = .all,
         onOpen: @escaping (TabRoute) -> Void,
         onForgetDevice: @escaping () -> Void
     ) {
+        self.mode = mode
         self.account = account
         self.authRepository = authRepository
         self.accountProtection = accountProtection
@@ -121,353 +137,20 @@ struct SettingsScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
         List {
-            Section {
-                Button { onOpen(.profile) } label: {
-                    // The name and the username on one line each, never
-                    // broken mid-word: beside the avatar when they fit, under
-                    // it in the narrow list column of a wide window (240 to
-                    // 280 wide), shrunk a little and then shortened only if
-                    // even that is too narrow.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) {
-                            headerAvatar
-                            headerNames.fixedSize(horizontal: true, vertical: false)
-                            Spacer(minLength: 8)
-                            headerChevron
-                        }
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                headerAvatar
-                                Spacer(minLength: 8)
-                                headerChevron
-                            }
-                            headerNames
-                        }
-                    }
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .modifier(SettingsRowSelection(route: .profile))
-                .accessibilityIdentifier("settings-profile")
-            } header: {
-                Text(l10n.t("settings.section.profile"))
+            if mode == .index {
+                indexRows
+            } else {
+                if mode == .all { profileSection }
+                if shows(.privacy) { privacySections }
+                if shows(.security) { securitySections }
+                if shows(.devices) { devicesSections }
+                if shows(.notifications) { notificationsSection }
+                if shows(.folders) { foldersSection }
+                if shows(.appearance) { appearanceSections }
+                if shows(.language) { languageSection }
+                if shows(.media) { mediaSection }
+                if shows(.about) { aboutSection }
             }
-
-            // `docs/ux/who-can-find-me.md` section 2 — Privacy, after Profile.
-            Section {
-                row(l10n.t("who_can_find_me.title"), icon: .person2Gear, route: .whoCanFindMe) {
-                    onOpen(.whoCanFindMe)
-                }
-                // ADR-0099 / UX 1.1, 2.3.
-                row(l10n.t("block.list.title"), icon: .personCircleXmark, route: .blockedPeople) { onOpen(.blockedPeople) }
-                row(l10n.t("report.list.title"), icon: .flag, route: .yourReports) { onOpen(.yourReports) }
-                // ADR-0080 — per device, on by default.
-                Toggle(isOn: Binding(
-                    get: { deviceCards.showCity },
-                    set: { deviceCards.setShowCity($0) }
-                )) {
-                    Label(l10n.t("settings.privacy.show_city"), icon: .location)
-                        .foregroundStyle(Color.lakkoText)
-                }
-            } header: {
-                Text(l10n.t("settings.section.privacy"))
-            } footer: {
-                Text(l10n.t("settings.privacy.show_city.sub"))
-            }
-            // `docs/ux/settings.md` section 4 — the last card of Privacy.
-            Section(l10n.t("settings.data.title")) {
-                subRow(
-                    l10n.t("settings.data.export"), sub: l10n.t("settings.data.row_sub"), icon: .download
-                ) { onOpen(.exportData) }
-                    .modifier(SettingsRowSelection(route: .exportData))
-                    .accessibilityIdentifier("settings-export-data")
-            }
-
-            // `docs/ux/settings.md` section 5 — Protect your account (every
-            // way back in), then Password, Passkeys, Anti-censorship.
-            if let accountProtection {
-                Section(l10n.t("settings.section.security")) {
-                    // UX 19.1 / 19.2 / 19.5 — its own view observes the
-                    // centre, so this screen is not re-evaluated by it.
-                    AccountProtectionSection(
-                        center: accountProtection,
-                        authRepository: authRepository,
-                        hasUsername: !account.username.isEmpty,
-                        onOpen: onOpen)
-                }
-            }
-            Section {
-                // Choosing a new password needs the login handle of a
-                // username, so a guest account has no row.
-                if !account.username.isEmpty {
-                    row(l10n.t("settings.password.title"), icon: .lock, route: .password) { onOpen(.password) }
-                }
-                row(l10n.t("settings.passkeys.title"), icon: .passkey, route: .passkeys) { onOpen(.passkeys) }
-                // `docs/ux/settings.md` — Anti-censorship sits in Security,
-                // after Passkeys; there is no Network section.
-                row(l10n.t("settings.anti_censorship.title"), icon: .networkShield, route: .antiCensorship) {
-                    onOpen(.antiCensorship)
-                }
-            } header: {
-                if accountProtection == nil { Text(l10n.t("settings.section.security")) }
-            }
-            // `docs/ux/settings.md` section 6 — the device list itself, then
-            // Forget this device.
-            Section {
-                // The scroll target of a new-device notification: a List
-                // scrolls only to a row, and this header has none of its own.
-                Color.clear
-                    .frame(height: 0)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .accessibilityHidden(true)
-                    .id(SettingsScrollRequest.devicesAnchor)
-            } header: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(l10n.t("settings.section.devices"))
-                    Text(l10n.t("settings.devices.section_lede"))
-                        .textCase(nil)
-                        .font(.footnote)
-                }
-            }
-            .environment(\.defaultMinListRowHeight, 0)
-            if let devices {
-                DevicesListContent(
-                    authRepository: authRepository,
-                    removal: devices.removal,
-                    rotation: devices.rotation,
-                    onAddDevice: { onOpen(.addDevice) },
-                    onChangePassword: { onOpen(.password) },
-                    onDeviceRemoved: devices.onDeviceRemoved,
-                    scrollProxy: nil,
-                    onForget: { confirmingForget = true })
-            }
-            // Reactions-and-emoji spec section 12 — one switch, on by
-            // default, per device (the notification extension reads it too).
-            Section {
-                Toggle(isOn: Binding(
-                    get: { reactionNotifications },
-                    set: { reactionNotifications = $0; ReactionNotificationPreference.isOn = $0 }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(l10n.t("settings.notifications.reactions"))
-                        Text(l10n.t("settings.notifications.reactions_sub"))
-                            .font(.footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
-                    }
-                }
-                .tint(Color.lakkoAccent)
-            } header: {
-                Text(l10n.t("settings.section.notifications"))
-            }
-
-            // `docs/ux/chat-folders.md` section 4 — between Notifications
-            // (not a section on this client) and Appearance.
-            Section {
-                row(l10n.t("settings.section.folders"), icon: .folder, route: .chatFolders(reorder: false)) { onOpen(.chatFolders(reorder: false)) }
-            }
-
-            Section {
-                // `docs/ux/settings.md` section 7.1 (amended 2026-12-02) — a
-                // live chat preview in the chosen theme, text size and
-                // background, then the three smaller theme cards.
-                AppearanceChatPreview(scale: ChatTextSize.from(stored: chatTextSizeRaw).factor)
-                    .listRowInsets(EdgeInsets())
-                Text(l10n.t("settings.appearance.lede"))
-                    .font(.footnote)
-                    .foregroundStyle(Color.lakkoTextMuted)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(l10n.t("settings.appearance.theme"))
-                        .foregroundStyle(Color.lakkoText)
-                    ThemePreviewCards(selection: appearance)
-                }
-                .padding(.vertical, 4)
-                // `docs/ux/text-size.md` — below Theme, the current step as
-                // trailing text; opening it shows the steps and a preview.
-                Button { onOpen(.textSize) } label: {
-                    HStack {
-                        Label(l10n.t("settings.text_size.title"), icon: .textSize)
-                            .foregroundStyle(Color.lakkoText)
-                        Spacer()
-                        Text(l10n.t(ChatTextSize.from(stored: chatTextSizeRaw).labelKey))
-                            .foregroundStyle(Color.lakkoTextMuted)
-                        LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .modifier(SettingsRowSelection(route: .textSize))
-                .accessibilityIdentifier("settings-text-size")
-                // Section 6 (D4) — the quick reaction: the current emoji,
-                // tapping opens the picker; a pick saves and closes.
-                Button { choosingQuickReaction = true } label: {
-                    HStack {
-                        Label(l10n.t("settings.appearance.quick_reaction"), icon: .thumbsup)
-                            .foregroundStyle(Color.lakkoText)
-                        Spacer()
-                        Text(quickReaction.current).font(.title3)
-                        LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            } header: {
-                Text(l10n.t("settings.section.appearance"))
-            } footer: {
-                Text(l10n.t("settings.appearance.quick_reaction_sub"))
-            }
-            // Section 7.2 — the chat background.
-            Section(l10n.t("settings.appearance.background.title")) {
-                ChatBackgroundPicker()
-            }
-            .sheet(isPresented: $choosingQuickReaction) {
-                Group {
-                    NavigationStack {
-                        EmojiTab(onPick: { emoji in
-                            quickReaction.choose(emoji)
-                            choosingQuickReaction = false
-                        })
-                        .navigationTitle(l10n.t("settings.appearance.quick_reaction"))
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button(l10n.t("common.done")) { choosingQuickReaction = false }
-                            }
-                        }
-                    }
-                    .presentationDetents([.medium, .large])
-                }
-                .lakkoSheetWidth()
-            }
-
-            // UX spec `docs/ux/localization.md` section 1: a top-level row
-            // after Appearance, trailing text = the current language in its
-            // own name.
-            Section {
-                Button { onOpen(.language) } label: {
-                    HStack {
-                        Label(l10n.t("settings.language.title"), icon: .globe)
-                            .foregroundStyle(Color.lakkoText)
-                        Spacer()
-                        Text(l10n.ownName(of: l10n.language))
-                            .foregroundStyle(Color.lakkoTextMuted)
-                        LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .modifier(SettingsRowSelection(route: .language))
-            }
-
-            Section {
-                Toggle(isOn: $autoplayVideoNotes) {
-                    Label(l10n.t("settings.media.autoplay_video_notes.title"), icon: .playCircle)
-                }
-            } header: {
-                Text(l10n.t("settings.section.media"))
-            } footer: {
-                Text(l10n.t("settings.media.autoplay_video_notes.sub"))
-            }
-
-
-            Section(l10n.t("settings.section.about")) {
-                // `docs/ux/beta-notice.md` section 4: first in About, so any
-                // claim about protection is read with the caveat. Static
-                // text, one accessibility element, not a button.
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(l10n.t(BetaNoticeBanner.titleKey))
-                            .foregroundStyle(Color.lakkoText)
-                        Text(l10n.t(BetaNoticeBanner.bodyKey))
-                            .font(.footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } icon: {
-                    LkIconView(.infoCircle, size: 20)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(
-                    l10n.t(BetaNoticeBanner.titleKey) + ". " + l10n.t(BetaNoticeBanner.bodyKey)))
-                HStack {
-                    Label(l10n.t("settings.about.version"), icon: .infoCircle)
-                        .foregroundStyle(Color.lakkoText)
-                    Spacer()
-                    Text(versionLabel)
-                        .foregroundStyle(Color.lakkoTextMuted)
-                }
-                HStack {
-                    Label(l10n.t("settings.about.licence"), icon: .docText)
-                        .foregroundStyle(Color.lakkoText)
-                    Spacer()
-                    Text("AGPL-3.0-or-later")
-                        .foregroundStyle(Color.lakkoTextMuted)
-                }
-                // docs/ux/donations.md section 4 — the app's own donations
-                // screen (maintainer decision, 2026-11-16).
-                row(l10n.t("settings.about.support"), icon: .heart, route: .donations) {
-                    onOpen(.donations)
-                }
-                // The same row as web and Android, after the licence: static
-                // text, one accessibility element.
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(l10n.t("settings.about.protection.title"))
-                            .foregroundStyle(Color.lakkoText)
-                        Text(l10n.t("settings.about.protection.body"))
-                            .font(.footnote)
-                            .foregroundStyle(Color.lakkoTextMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } icon: {
-                    LkIconView(.lockShield, size: 20)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(
-                    l10n.t("settings.about.protection.title") + ". "
-                        + l10n.t("settings.about.protection.body")))
-                // ADR-0097 / `docs/ux/supporters.md` section 2.1 — only while
-                // a checked list with at least one name is held.
-                if supporters.showsRow {
-                    row(l10n.t("settings.about.supporters"), icon: .star, route: .supporters) {
-                        onOpen(.supporters)
-                    }
-                }
-                // `docs/ux/faq.md` section 3 and `docs/ux/legal-pages.md`
-                // section 2: the FAQ and the two legal pages, opened in the
-                // system browser.
-                if let url = FaqPage.url() {
-                    row(l10n.t("settings.about.faq"), icon: .infoCircle) {
-                        openURL(url)
-                    }
-                }
-                ForEach([LegalPage.terms, LegalPage.privacy], id: \.path) { page in
-                    if let url = page.url() {
-                        row(l10n.t(page.titleKey), icon: .doc) {
-                            openURL(url)
-                        }
-                    }
-                }
-                // ADR-0080 — the city database's attribution (CC BY 4.0).
-                Text(l10n.t("settings.about.city_data"))
-                    .font(.footnote)
-                    .foregroundStyle(Color.lakkoTextMuted)
-                // ADR-0061 section 5 — only while a signed translation
-                // update is active (UX spec section 7).
-                if let signedAt = l10n.translationsSignedAtMillis {
-                    Text(l10n.t(
-                        "settings.about.translations_updated",
-                        texts: ["date": Self.translationsDate(signedAt, locale: l10n.locale)]
-                    ))
-                    .foregroundStyle(Color.lakkoTextMuted)
-                }
-            }
-
         }
         .listStyle(.insetGrouped)
         .onChange(of: scrollRequest.generation) { _, _ in scrollIfAsked(proxy) }
@@ -484,8 +167,27 @@ struct SettingsScreen: View {
         // environment's layout direction flips under it (its glyphs come out
         // mirrored), so the list is rebuilt when the direction changes.
         .id(l10n.layoutDirection)
-        .navigationTitle(l10n.t("nav.settings"))
+        .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $choosingQuickReaction) {
+            Group {
+                NavigationStack {
+                    EmojiTab(onPick: { emoji in
+                        quickReaction.choose(emoji)
+                        choosingQuickReaction = false
+                    })
+                    .navigationTitle(l10n.t("settings.appearance.quick_reaction"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(l10n.t("common.done")) { choosingQuickReaction = false }
+                        }
+                    }
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .lakkoSheetWidth()
+        }
         .lakkoDialog(
             isPresented: $confirmingForget,
             title: l10n.t("settings.account.forget_device.title"),
@@ -493,19 +195,455 @@ struct SettingsScreen: View {
         ) {
             [.danger(l10n.t("settings.account.forget_device.confirm"), perform: onForgetDevice), .cancel()]
         }
-        // UX 17.5 — the device list is on this page now: opening it while
-        // a device is pending is the acknowledgement.
-        .onAppear { NewDeviceNoticeCenter.shared.beginVisit() }
-        .onDisappear { NewDeviceNoticeCenter.shared.endVisit() }
+        // UX 17.5 — the device list is on this page: opening it while a
+        // device is pending is the acknowledgement (not the section list).
+        .onAppear { if shows(.devices) { NewDeviceNoticeCenter.shared.beginVisit() } }
+        .onDisappear { if shows(.devices) { NewDeviceNoticeCenter.shared.endVisit() } }
+    }
+
+    /// Whether `section`'s rows are drawn: all of them in a narrow window,
+    /// the chosen one in the wide content column.
+    private func shows(_ section: SettingsSectionId) -> Bool {
+        mode == .all || mode == .section(section)
+    }
+
+    /// A section shown alone is titled by the navigation bar, so its own
+    /// header is not repeated.
+    private var titled: Bool { mode == .all }
+
+    private var navigationTitle: String {
+        if case .section(let section) = mode { return l10n.t(section.titleKey) }
+        return l10n.t("nav.settings")
+    }
+
+    /// `docs/ux/navigation.md` 9.2 — the list column of a wide window: the
+    /// profile header and the sections; the chosen one opens beside it and
+    /// is drawn selected.
+    @ViewBuilder private var indexRows: some View {
+        Section {
+            profileHeaderButton
+        }
+        Section {
+            ForEach(SettingsSectionId.allCases.filter { $0 != .profile }, id: \.self) { section in
+                Button { onOpen(section.route) } label: {
+                    HStack(spacing: 12) {
+                        Label {
+                            // One line: a long name ("Конфиденциальность")
+                            // shrinks a little rather than breaking mid-word.
+                            Text(l10n.t(section.titleKey))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        } icon: {
+                            LkIconView(section.icon, size: 20)
+                        }
+                        .foregroundStyle(Color.lakkoText)
+                        .layoutPriority(1)
+                        Spacer(minLength: 4)
+                        if section == .devices, deviceNotice.badgeVisible {
+                            NewDeviceAttentionBadge()
+                        }
+                        if section == .language {
+                            // Smaller than the title, so both fit the
+                            // 280-wide column without shrinking the title.
+                            Text(l10n.ownName(of: l10n.language))
+                                .font(.subheadline)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .foregroundStyle(Color.lakkoTextMuted)
+                        }
+                        // No chevron: a sidebar row opens beside the list
+                        // (as on web), and the name needs the width.
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .modifier(SettingsRowSelection(route: section.route))
+                .accessibilityLabel(
+                    section == .devices && deviceNotice.badgeVisible
+                        ? l10n.t("settings.devices.attention_a11y") : l10n.t(section.titleKey))
+                .accessibilityIdentifier("settings-section-\(section.rawValue)")
+            }
+        }
+    }
+
+    private var profileHeaderButton: some View {
+        Button { onOpen(.profile) } label: {
+            // The name and the username on one line each, never
+            // broken mid-word: beside the avatar when they fit, under
+            // it in the narrow list column of a wide window (240 to
+            // 280 wide), shrunk a little and then shortened only if
+            // even that is too narrow.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    headerAvatar
+                    headerNames.fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 8)
+                    headerChevron
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        headerAvatar
+                        Spacer(minLength: 8)
+                        headerChevron
+                    }
+                    headerNames
+                }
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(SettingsRowSelection(route: .profile))
+        .accessibilityIdentifier("settings-profile")
+    }
+
+    @ViewBuilder private var profileSection: some View {
+        Section {
+            profileHeaderButton
+        } header: {
+            Text(l10n.t("settings.section.profile"))
+        }
+    }
+
+    // `docs/ux/who-can-find-me.md` section 2 — Privacy, after Profile.
+    @ViewBuilder private var privacySections: some View {
+        Section {
+            row(l10n.t("who_can_find_me.title"), icon: .person2Gear, route: .whoCanFindMe) {
+                onOpen(.whoCanFindMe)
+            }
+            // ADR-0099 / UX 1.1, 2.3.
+            row(l10n.t("block.list.title"), icon: .personCircleXmark, route: .blockedPeople) { onOpen(.blockedPeople) }
+            row(l10n.t("report.list.title"), icon: .flag, route: .yourReports) { onOpen(.yourReports) }
+            // ADR-0080 — per device, on by default.
+            Toggle(isOn: Binding(
+                get: { deviceCards.showCity },
+                set: { deviceCards.setShowCity($0) }
+            )) {
+                Label(l10n.t("settings.privacy.show_city"), icon: .location)
+                    .foregroundStyle(Color.lakkoText)
+            }
+        } header: {
+            if titled { Text(l10n.t("settings.section.privacy")) }
+        } footer: {
+            Text(l10n.t("settings.privacy.show_city.sub"))
+        }
+        // `docs/ux/settings.md` section 4 — the last card of Privacy.
+        Section(l10n.t("settings.data.title")) {
+            subRow(
+                l10n.t("settings.data.export"), sub: l10n.t("settings.data.row_sub"), icon: .download
+            ) { onOpen(.exportData) }
+                .modifier(SettingsRowSelection(route: .exportData))
+                .accessibilityIdentifier("settings-export-data")
+        }
+    }
+
+    // `docs/ux/settings.md` section 5 — Protect your account (every way back
+    // in), then Password, Passkeys, Anti-censorship.
+    @ViewBuilder private var securitySections: some View {
+        if let accountProtection {
+            Section {
+                // UX 19.1 / 19.2 / 19.5 — its own view observes the
+                // centre, so this screen is not re-evaluated by it.
+                AccountProtectionSection(
+                    center: accountProtection,
+                    authRepository: authRepository,
+                    hasUsername: !account.username.isEmpty,
+                    onOpen: onOpen)
+            } header: {
+                if titled { Text(l10n.t("settings.section.security")) }
+            }
+        }
+        Section {
+            // Choosing a new password needs the login handle of a
+            // username, so a guest account has no row.
+            if !account.username.isEmpty {
+                row(l10n.t("settings.password.title"), icon: .lock, route: .password) { onOpen(.password) }
+            }
+            row(l10n.t("settings.passkeys.title"), icon: .passkey, route: .passkeys) { onOpen(.passkeys) }
+            // `docs/ux/settings.md` — Anti-censorship sits in Security,
+            // after Passkeys; there is no Network section.
+            row(l10n.t("settings.anti_censorship.title"), icon: .networkShield, route: .antiCensorship) {
+                onOpen(.antiCensorship)
+            }
+            // The scroll target of a new-device notification (one list
+            // only): the last row before Devices, scrolled to the top.
+            .id(SettingsScrollRequest.devicesAnchor)
+        } header: {
+            if titled, accountProtection == nil { Text(l10n.t("settings.section.security")) }
+        }
+    }
+
+    // `docs/ux/settings.md` section 6 — the device list itself, with Forget
+    // on this device's row.
+    @ViewBuilder private var devicesSections: some View {
+        if let devices {
+            DevicesListContent(
+                authRepository: authRepository,
+                removal: devices.removal,
+                rotation: devices.rotation,
+                onAddDevice: { onOpen(.addDevice) },
+                onChangePassword: { onOpen(.password) },
+                onDeviceRemoved: devices.onDeviceRemoved,
+                scrollProxy: nil,
+                onForget: { confirmingForget = true })
+            // The title and lede sit in the list's first header: an empty
+            // section of their own left a band before "This device".
+            .environment(\.lakkoDevicesLead, DevicesLead(
+                title: titled ? l10n.t("settings.section.devices") : nil,
+                lede: l10n.t("settings.devices.section_lede")))
+        }
+    }
+
+    // Reactions-and-emoji spec section 12 — one switch, on by default, per
+    // device (the notification extension reads it too).
+    @ViewBuilder private var notificationsSection: some View {
+        Section {
+            Toggle(isOn: Binding(
+                get: { reactionNotifications },
+                set: { reactionNotifications = $0; ReactionNotificationPreference.isOn = $0 }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.t("settings.notifications.reactions"))
+                    Text(l10n.t("settings.notifications.reactions_sub"))
+                        .font(.footnote)
+                        .foregroundStyle(Color.lakkoTextMuted)
+                }
+            }
+            .tint(Color.lakkoAccent)
+        } header: {
+            if titled { Text(l10n.t("settings.section.notifications")) }
+        }
+    }
+
+    // `docs/ux/chat-folders.md` section 4 — between Notifications and
+    // Appearance.
+    @ViewBuilder private var foldersSection: some View {
+        Section {
+            row(l10n.t("settings.section.folders"), icon: .folder, route: .chatFolders(reorder: false)) { onOpen(.chatFolders(reorder: false)) }
+        }
+    }
+
+    @ViewBuilder private var appearanceSections: some View {
+        Section {
+            // `docs/ux/settings.md` section 7.1 (amended 2026-12-02) — a
+            // live chat preview in the chosen theme, text size and
+            // background, then the three smaller theme cards.
+            AppearanceChatPreview(scale: ChatTextSize.from(stored: chatTextSizeRaw).factor)
+                .listRowInsets(EdgeInsets())
+            Text(l10n.t("settings.appearance.lede"))
+                .font(.footnote)
+                .foregroundStyle(Color.lakkoTextMuted)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(l10n.t("settings.appearance.theme"))
+                    .foregroundStyle(Color.lakkoText)
+                ThemePreviewCards(selection: appearance)
+            }
+            .padding(.vertical, 4)
+            // `docs/ux/text-size.md` — below Theme, the current step as
+            // trailing text; opening it shows the steps and a preview.
+            Button { onOpen(.textSize) } label: {
+                HStack {
+                    Label(l10n.t("settings.text_size.title"), icon: .textSize)
+                        .foregroundStyle(Color.lakkoText)
+                    Spacer()
+                    Text(l10n.t(ChatTextSize.from(stored: chatTextSizeRaw).labelKey))
+                        .foregroundStyle(Color.lakkoTextMuted)
+                    LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
+                        .foregroundStyle(Color.lakkoTextMuted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(SettingsRowSelection(route: .textSize))
+            .accessibilityIdentifier("settings-text-size")
+            // Section 6 (D4) — the quick reaction: the current emoji,
+            // tapping opens the picker; a pick saves and closes.
+            Button { choosingQuickReaction = true } label: {
+                HStack {
+                    Label(l10n.t("settings.appearance.quick_reaction"), icon: .thumbsup)
+                        .foregroundStyle(Color.lakkoText)
+                    Spacer()
+                    Text(quickReaction.current).font(.title3)
+                    LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
+                        .foregroundStyle(Color.lakkoTextMuted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } header: {
+            if titled { Text(l10n.t("settings.section.appearance")) }
+        } footer: {
+            Text(l10n.t("settings.appearance.quick_reaction_sub"))
+        }
+        // Section 7.2 — the chat background.
+        Section(l10n.t("settings.appearance.background.title")) {
+            ChatBackgroundPicker()
+        }
+    }
+
+    // UX spec `docs/ux/localization.md` section 1: a top-level row after
+    // Appearance, trailing text = the current language in its own name.
+    @ViewBuilder private var languageSection: some View {
+        Section {
+            Button { onOpen(.language) } label: {
+                HStack {
+                    Label(l10n.t("settings.language.title"), icon: .globe)
+                        .foregroundStyle(Color.lakkoText)
+                    Spacer()
+                    Text(l10n.ownName(of: l10n.language))
+                        .foregroundStyle(Color.lakkoTextMuted)
+                    LkIconView(.chevronForward, size: 14, relativeTo: .footnote)
+                        .foregroundStyle(Color.lakkoTextMuted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(SettingsRowSelection(route: .language))
+        }
+    }
+
+    @ViewBuilder private var mediaSection: some View {
+        Section {
+            Toggle(isOn: $autoplayVideoNotes) {
+                Label {
+                    // Two lines rather than a word cut in the middle
+                    // ("Автовоспроизведение").
+                    Text(l10n.t("settings.media.autoplay_video_notes.title"))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                } icon: {
+                    LkIconView(.playCircle, size: 20)
+                }
+            }
+        } header: {
+            if titled { Text(l10n.t("settings.section.media")) }
+        } footer: {
+            Text(l10n.t("settings.media.autoplay_video_notes.sub"))
+        }
+    }
+
+    /// `docs/ux/settings.md` section 7.3 — About's rows in the order every
+    /// client draws them (``SettingsAboutRow/order``).
+    @ViewBuilder private var aboutSection: some View {
+        Section {
+            ForEach(SettingsAboutRow.order, id: \.self) { item in
+                aboutRow(item)
+            }
+        } header: {
+            if titled { Text(l10n.t("settings.section.about")) }
+        }
+    }
+
+    @ViewBuilder private func aboutRow(_ item: SettingsAboutRow) -> some View {
+        switch item {
+        case .betaNotice:
+            // `docs/ux/beta-notice.md` section 4: first in About, so any
+            // claim about protection is read with the caveat. Static text,
+            // one accessibility element, not a button.
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.t(BetaNoticeBanner.titleKey))
+                        .foregroundStyle(Color.lakkoText)
+                    Text(l10n.t(BetaNoticeBanner.bodyKey))
+                        .font(.footnote)
+                        .foregroundStyle(Color.lakkoTextMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                LkIconView(.infoCircle, size: 20)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(
+                l10n.t(BetaNoticeBanner.titleKey) + ". " + l10n.t(BetaNoticeBanner.bodyKey)))
+        case .version:
+            HStack {
+                Label(l10n.t("settings.about.version"), icon: .infoCircle)
+                    .foregroundStyle(Color.lakkoText)
+                Spacer()
+                Text(versionLabel)
+                    .foregroundStyle(Color.lakkoTextMuted)
+            }
+        case .translationsUpdated:
+            // ADR-0061 section 5 — only while a signed translation update is
+            // active (UX spec section 7).
+            if let signedAt = l10n.translationsSignedAtMillis {
+                Text(l10n.t(
+                    "settings.about.translations_updated",
+                    texts: ["date": Self.translationsDate(signedAt, locale: l10n.locale)]
+                ))
+                .foregroundStyle(Color.lakkoTextMuted)
+            }
+        case .support:
+            // docs/ux/donations.md section 4 — the app's own donations
+            // screen (maintainer decision, 2026-11-16).
+            row(l10n.t("settings.about.support"), icon: .heart, route: .donations) {
+                onOpen(.donations)
+            }
+        case .licence:
+            HStack {
+                Label(l10n.t("settings.about.licence"), icon: .docText)
+                    .foregroundStyle(Color.lakkoText)
+                Spacer()
+                Text("AGPL-3.0-or-later")
+                    .foregroundStyle(Color.lakkoTextMuted)
+            }
+        case .protection:
+            // Static text, one accessibility element.
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.t("settings.about.protection.title"))
+                        .foregroundStyle(Color.lakkoText)
+                    Text(l10n.t("settings.about.protection.body"))
+                        .font(.footnote)
+                        .foregroundStyle(Color.lakkoTextMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                LkIconView(.lockShield, size: 20)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(
+                l10n.t("settings.about.protection.title") + ". "
+                    + l10n.t("settings.about.protection.body")))
+        case .supporters:
+            // ADR-0097 / `docs/ux/supporters.md` section 2.1 — only while a
+            // checked list with at least one name is held.
+            if supporters.showsRow {
+                row(l10n.t("settings.about.supporters"), icon: .star, route: .supporters) {
+                    onOpen(.supporters)
+                }
+            }
+        case .faq:
+            // `docs/ux/faq.md` section 3, opened in the system browser.
+            if let url = FaqPage.url() {
+                row(l10n.t("settings.about.faq"), icon: .infoCircle) {
+                    openURL(url)
+                }
+            }
+        case .terms:
+            // `docs/ux/legal-pages.md` section 2.
+            if let url = LegalPage.terms.url() {
+                row(l10n.t(LegalPage.terms.titleKey), icon: .doc) { openURL(url) }
+            }
+        case .privacyPolicy:
+            if let url = LegalPage.privacy.url() {
+                row(l10n.t(LegalPage.privacy.titleKey), icon: .doc) { openURL(url) }
+            }
+        case .cityData:
+            // ADR-0080 — the city database's attribution (CC BY 4.0).
+            Text(l10n.t("settings.about.city_data"))
+                .font(.footnote)
+                .foregroundStyle(Color.lakkoTextMuted)
+        }
     }
 
     /// Scroll to the asked-for place once, a moment after the list laid out.
     private func scrollIfAsked(_ proxy: ScrollViewProxy) {
         guard let target = scrollRequest.take() else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            // A little below the top, so the section header above the
-            // target row shows under the navigation bar.
-            withAnimation { proxy.scrollTo(target, anchor: UnitPoint(x: 0.5, y: 0.22)) }
+            // The row before Devices at the top: the Devices header and its
+            // list follow right under it.
+            withAnimation { proxy.scrollTo(target, anchor: .top) }
         }
     }
 
@@ -709,5 +847,128 @@ final class SettingsScrollRequest: ObservableObject {
     func take() -> String? {
         defer { pending = nil }
         return pending
+    }
+}
+
+/// The sections of Settings, in order (`docs/ux/settings.md` section 1).
+enum SettingsSectionId: String, CaseIterable, Hashable {
+    case profile, privacy, security, devices, notifications, folders, appearance, language, media, about
+
+    var titleKey: String {
+        switch self {
+        case .profile: return "settings.section.profile"
+        case .privacy: return "settings.section.privacy"
+        case .security: return "settings.section.security"
+        case .devices: return "settings.section.devices"
+        case .notifications: return "settings.section.notifications"
+        case .folders: return "settings.section.folders"
+        case .appearance: return "settings.section.appearance"
+        case .language: return "settings.language.title"
+        case .media: return "settings.section.media"
+        case .about: return "settings.section.about"
+        }
+    }
+
+    /// The icon of its row in the wide section list (web's icons).
+    var icon: LkIcon {
+        switch self {
+        case .profile: return .personSquare
+        case .privacy: return .eye
+        case .security: return .shield
+        case .devices: return .devices
+        case .notifications: return .bell
+        case .folders: return .folder
+        case .appearance: return .appearance
+        case .language: return .globe
+        case .media: return .video
+        case .about: return .infoCircle
+        }
+    }
+
+    /// What its row in the wide section list opens: Profile, Chat folders
+    /// and Language are pages of their own, the others one section.
+    var route: TabRoute {
+        switch self {
+        case .profile: return .profile
+        case .folders: return .chatFolders(reorder: false)
+        case .language: return .language
+        default: return .settingsSection(self)
+        }
+    }
+
+    /// The section a Settings route belongs to: the section itself, or the
+    /// one a page is opened from. `nil` for a route outside Settings.
+    static func of(_ route: TabRoute?) -> SettingsSectionId? {
+        guard let route else { return nil }
+        switch route {
+        case .settingsSection(let section): return section
+        case .profile: return .profile
+        case .whoCanFindMe, .blockedPeople, .yourReports, .exportData: return .privacy
+        case .password, .passkeys, .antiCensorship, .recoveryEmail, .savePhrase, .authenticator:
+            return .security
+        case .addDevice: return .devices
+        case .chatFolders: return .folders
+        case .textSize: return .appearance
+        case .language: return .language
+        case .donations, .supporters: return .about
+        default: return nil
+        }
+    }
+
+    /// `docs/ux/settings.md` section 7 — the section a page is opened from,
+    /// which its back control names; `nil` for a section itself.
+    static func parent(of route: TabRoute) -> SettingsSectionId? {
+        guard let section = of(route), section.route != route else { return nil }
+        return section
+    }
+}
+
+/// The rows of Settings > About.
+enum SettingsAboutRow: Hashable {
+    case betaNotice, version, translationsUpdated, support, licence, protection, supporters, faq, terms,
+         privacyPolicy, cityData
+
+    /// `docs/ux/settings.md` section 7.3 — the order every client draws
+    /// (a row a client lacks is left out).
+    static let order: [SettingsAboutRow] = [
+        .betaNotice, .version, .translationsUpdated, .support, .licence, .protection, .supporters,
+        .faq, .terms, .privacyPolicy, .cityData,
+    ]
+}
+
+/// `docs/ux/settings.md` section 7 — a page opened from a Settings section,
+/// in a wide window where the section list is beside it: a text button
+/// "‹ Section" in place of the bare back icon. A phone keeps the navigation
+/// bar's own back control. `action` `nil` pops this page.
+struct SettingsSectionBack: ViewModifier {
+    let titleKey: String?
+    var action: (() -> Void)? = nil
+    @Environment(\.lakkoWideWindow) private var wide
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var l10n = Localization.shared
+
+    func body(content: Content) -> some View {
+        if wide, let titleKey {
+            let title = l10n.t(titleKey)
+            content
+                .navigationBarBackButtonHidden(true)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            if let action { action() } else { dismiss() }
+                        } label: {
+                            HStack(spacing: 4) {
+                                LkIconView(.chevronBack, size: 17, relativeTo: .body)
+                                Text(title).lineLimit(1)
+                            }
+                        }
+                        .foregroundStyle(Color.lakkoAccent)
+                        .accessibilityLabel(l10n.t("settings.back_to_section", texts: ["section": title]))
+                        .accessibilityIdentifier("settings-section-back")
+                    }
+                }
+        } else {
+            content
+        }
     }
 }

@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import {
   deleteAccountConfirmation,
   forgetDeviceConfirmation,
+  logOutConfirmation,
   removePasskeyConfirmation,
 } from "./destructive-confirm";
 
@@ -135,3 +136,15 @@ describe("all three", () => {
   });
 });
 
+
+describe("the log-out confirmation", () => {
+  it("asks with the catalog's copy and a destructive Log out", () => {
+    // `docs/ux/settings.md` section 3: one confirmation on every client.
+    const c = logOutConfirmation();
+    expect(c.title).toBe("Log out of Lakko?");
+    expect(c.body).toBe("Your messages stay on this device. Log back in with your password or passkey.");
+    expect(c.confirmLabel).toBe("Log out");
+    expect(c.cancelLabel).toBe("Cancel");
+    expect(c.tone).toBe("danger");
+  });
+});

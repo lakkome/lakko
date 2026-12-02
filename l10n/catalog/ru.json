@@ -25,6 +25,214 @@
       "text": "Перезагрузка...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "Статья достигла предельной длины.",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "Напишите статью",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "Подпись",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "Не сохранять эту статью?",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "Изменить статью",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "Новая статья",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "Жирный",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "Маркированный список",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "Разделитель",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "Заголовок",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "Изображение",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "Курсив",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "Ссылка",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "Нумерованный список",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "Цитата",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "Подзаголовок",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "Текст",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "Добавить ссылку",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "Ссылка должна начинаться с https://",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "Текст",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "Адрес",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "Ещё",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "Опубликовать",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "Читать статью",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "Сохранить черновик",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "Заголовок",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "Не удалось отправить. Попробуйте ещё раз.",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "Статья",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "Аудио",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "Камера",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "Недоступно во время звонка",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "Список задач",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "Контакт",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "Файл",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "Прикрепить",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "Местоположение",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "На этом устройстве нет камеры",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "Местоположение недоступно на этом устройстве",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "Фото или видео",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "Опрос",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "Добавить подпись",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "Можно отправлять файлы размером до 50 МБ.",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "Не удалось прочитать это фото",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "Убрать {name}",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "Отправить",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "Отправить как файл",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "Отправка",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "Это видео нельзя отправить. Видео должно быть в формате MP4 и размером до 50 МБ. Отправьте его как файл.",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "Пауза: {title}",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "Воспроизвести: {title}",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "Не удалось воспроизвести этот файл",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "Общение по-вашему.",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "Ваши сообщения — ваши правила.",
       "status": "machine"
@@ -1173,6 +1381,10 @@
       "text": "Ошибка: {reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "Ваше имя в звонке",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "Организатор: {name}",
       "status": "machine"
@@ -1295,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "Входящий звонок",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "Текущие звонки",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "Нажмите, чтобы вернуться к звонку",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1553,6 +1773,26 @@
       "text": "Фон",
       "status": "machine"
     },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "В этом звонке снова используется имя из вашего профиля.",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "Теперь ваше имя в этом звонке — {name}.",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "Это имя видят все участники звонка. Ваш профиль не меняется.",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "Ваше имя в этом звонке",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "Сохранить",
+      "status": "machine"
+    },
     "call.settings.devices": {
       "text": "Аудио- и видеоустройства",
       "status": "machine"
@@ -1667,6 +1907,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "Не удаётся расшифровать звук и видео этого участника",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "Разрешите доступ к камере в настройках сайта в браузере",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "Разрешите доступ к камере в настройках конфиденциальности системы",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "Lakko нужен доступ к камере, чтобы делать фото",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "Фото",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "Переснять",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "Сделать фото",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "Начать запись",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "Остановить запись",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "Переключить камеру",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "Видео",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "В этом браузере нельзя записывать видео",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "На этом устройстве нельзя записывать видео",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2729,6 +3017,50 @@
       "text": "Подключено.",
       "status": "machine"
     },
+    "contact.add": {
+      "text": "Добавить в контакты",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "Нет имени пользователя, которым можно поделиться",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "{name} нельзя найти по имени пользователя. Попросите {sender} познакомить вас или попросите у {name} ссылку-приглашение.",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} не разрешает делиться своим контактом",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "Открыть чат",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "Контактов пока нет",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "Поиск по контактам",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "Поделиться контактом",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "Запрос отправлен",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "Отправить",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "Это вы",
+      "status": "machine"
+    },
     "notification.join_request.title": {
       "text": "Запрос на вступление",
       "status": "machine"
@@ -2835,6 +3167,22 @@
     },
     "chat.composer.send": {
       "text": "Отправить",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "Статья: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "Список задач: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "Контакт: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "Опрос: {text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -3181,6 +3529,10 @@
       "text": "О группе",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "Ссылка убрана. На этом устройстве нет ключа, чтобы отозвать её, поэтому она работает, пока не истечёт срок.",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "Ссылка скопирована.",
       "status": "machine"
@@ -3249,6 +3601,10 @@
       "text": "Файл",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {Файл} one {# файл} few {# файла} many {# файлов} other {# файла}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3263,6 +3619,14 @@
     },
     "chat.media.photo": {
       "text": "Фото",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {Фото} one {# фото} few {# фото} many {# фото} other {# фото}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, one {# фото и видео} few {# фото и видео} many {# фото и видео} other {# фото и видео}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3283,6 +3647,10 @@
     },
     "chat.media.video_message": {
       "text": "Видеосообщение",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {Видео} one {# видео} few {# видео} many {# видео} other {# видео}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3941,6 +4309,10 @@
       "text": "Голосовое сообщение: удерживайте для записи, нажмите, чтобы переключиться на видео",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "Некоторые сообщения недоступны.",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "Добавлять участников может только владелец группы или администратор.",
       "status": "machine"
@@ -4189,6 +4561,22 @@
       "text": "Когда изменение применится, вы сможете выйти из группы, как любой другой участник.",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "В одном сообщении можно отправить до 10 файлов.",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "В одном сообщении можно отправить до 10 фото и видео.",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "Убрать {name}",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "Повторить загрузку: {name}",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name} печатает...",
       "status": "machine"
@@ -4299,6 +4687,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "Нажмите для звука",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "Следующее",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "Предыдущее",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4449,8 +4849,16 @@
       "text": "Новая группа",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "Приглашение в {channel}",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "Вы: {text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "Приглашение публиковать в {channel}",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4519,6 +4927,82 @@
     },
     "chats.synchronizing": {
       "text": "Синхронизация...",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "Добавить пункт",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "Закрыть список",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "Закрыть этот список? Никто больше не сможет отмечать или добавлять пункты.",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "Выполнено: {done} из {total}",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "Изменить список",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "Добавить пункт",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "Создать",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "Не сохранять этот список?",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "Изменить список задач",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "Пункт {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "Пункты",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "Название",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "Удалить пункт {n}",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "Сохранить",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "Новый список задач",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}, выполнено: {name}",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}, не выполнено",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "Другие могут добавлять пункты",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "Другие могут отмечать пункты",
       "status": "machine"
     },
     "common.adding": {
@@ -5093,6 +5577,10 @@
       "text": "Lakko не удалось подтвердить, что это тот же человек, что и раньше. Принимайте запрос, только если уверены, что это действительно тот же человек.",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "Начинает заново с новым аккаунтом",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "Разрешите доступ в настройках конфиденциальности системы и попробуйте снова.",
       "status": "machine"
@@ -5517,6 +6005,14 @@
       "text": "Удаление...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "Удалить все другие устройства",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "Удалить все",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "Его удалили из вашего аккаунта на другом устройстве. Новые сообщения сюда больше не приходят. Выйдите, а затем войдите снова, если хотите им пользоваться.",
       "status": "machine"
@@ -5609,6 +6105,26 @@
       "text": "Обновление ключей...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "Устройство",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "в сети",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{city}, {country}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "Отсканированное устройство получит полный доступ к вашему аккаунту, сообщениям и контактам. Продолжайте, только если этот код показан на вашем собственном новом устройстве.",
       "status": "machine"
@@ -5655,6 +6171,14 @@
     },
     "devices.scan.open_camera": {
       "text": "Открыть камеру",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "Другие устройства",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "Это устройство",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -6031,6 +6555,18 @@
     },
     "ds.clock_skew": {
       "text": "Проверьте дату и время на этом устройстве.",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "Не сохранять",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "Продолжить редактирование",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "Перемещено на позицию {n}.",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7665,6 +8201,10 @@
       "text": "Lakko использует Face ID, чтобы убедиться, что это вы, прежде чем показать фразу восстановления.",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "Lakko использует ваше местоположение, только когда вы решаете отправить его в разговоре. Ничего не отправляется, пока вы не нажмёте «Отправить».",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko использует микрофон для звонков со сквозным шифрованием и для записи голосовых и видеосообщений, которые вы решили отправить. Микрофон включён только во время звонка или записи сообщения, и всё, что он записывает, шифруется на вашем устройстве перед отправкой.",
       "status": "machine"
@@ -7739,6 +8279,58 @@
     },
     "legal.terms_title": {
       "text": "Условия использования",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "Местоположение, {coordinates}, точность {distance}",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "Точность {distance}",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "Разрешите доступ к местоположению в настройках сайта в браузере",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "Разрешите доступ к местоположению в настройках конфиденциальности системы",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "Приблизительное местоположение",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "Скопировать координаты",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "Lakko нужен доступ к местоположению, чтобы отправить, где вы находитесь",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "Определяем ваше местоположение…",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "Название места",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "Не удалось определить местоположение. Попробуйте снова на улице или у окна.",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "Открыть в OpenStreetMap",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "Отправить текущее местоположение",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "Местоположение",
       "status": "machine"
     },
     "nav.calls": {
@@ -7875,6 +8467,186 @@
     },
     "person.deleted.name": {
       "text": "Удалённый аккаунт",
+      "status": "machine"
+    },
+    "poll.close": {
+      "text": "Закрыть опрос",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "Закрыть этот опрос? Никто больше не сможет голосовать.",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "Закрыт",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "Закроется через {time}",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "Добавить вариант",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "Анонимное голосование",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "1 день",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "1 час",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "1 неделя",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "Закрыть автоматически",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "Правильный ответ",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "Создать",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "Не сохранять этот опрос?",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "Пояснение",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "Переместить вниз",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "Переместить вверх",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "Несколько ответов",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "Вариант {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "Варианты",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "Вопрос",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "Режим викторины",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "Удалить вариант {n}",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "Новый опрос",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "Анонимный опрос",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "Анонимная викторина",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "Несколько ответов",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "Опрос",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "Викторина",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}, {percent} %, {count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "Состав группы изменился после создания этого опроса. Создайте его снова.",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "Результаты",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "Отозвать голос",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "Отправляем ваш голос…",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "Попробовать снова",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "Посмотреть результаты",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "Голосовать",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "Ваш голос не отправлен",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {Голосов пока нет} one {# голос} few {# голоса} many {# голосов} other {# голоса}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "ваш выбор",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "Статья: {title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "Список задач: {title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "Контакт: {name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "Местоположение",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "Опрос: {question}",
       "status": "machine"
     },
     "profile.avatar.change": {
@@ -8355,6 +9127,10 @@
     },
     "protect.totp.body": {
       "text": "6-значный код из приложения на телефоне. Если приложение есть только на этом устройстве, вы потеряете его вместе с устройством.",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "Чтобы продолжить, выберите один из способов.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -9341,12 +10117,28 @@
       "text": "Никого не найдено. Проверьте написание или попросите у человека ссылку-приглашение.",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "Слишком много поисковых запросов. Попробуйте позже.",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "Не удалось отправить запрос. Попробуйте ещё раз.",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "Не удалось отправить запрос. Возможно, этот человек изменил, кто может его найти.",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "Запрос отправлен",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "Идёт поиск",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "Данные о городах: DB-IP.com, CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9657,6 +10449,10 @@
       "text": "Новое",
       "status": "machine"
     },
+    "settings.devices.remove.confirm": {
+      "text": "Удалить",
+      "status": "machine"
+    },
     "settings.devices.remove.reason_stolen": {
       "text": "Оно потеряно или украдено",
       "status": "machine"
@@ -9943,6 +10739,10 @@
     },
     "settings.password.title": {
       "text": "Пароль",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "Показывать мой город на других моих устройствах",
       "status": "machine"
     },
     "settings.profile.name.label": {

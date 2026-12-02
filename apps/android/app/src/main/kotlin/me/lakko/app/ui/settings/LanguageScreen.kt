@@ -69,7 +69,24 @@ public fun LanguageScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var translationOpen by rememberSaveable { mutableStateOf(false) }
     if (translationOpen) {
         androidx.activity.compose.BackHandler { translationOpen = false }
-        me.lakko.app.ui.translation.TranslationSettingsScreen(onBack = { translationOpen = false }, modifier = modifier)
+        // `docs/ux/settings.md` section 7 — a page under Language: in a
+        // wide window "‹ Language" above its title; in a narrow one its own
+        // back icon (Language under it is never the content column's root
+        // here, so the icon is not hidden by that rule).
+        if (me.lakko.app.ui.shell.wideWindowNow()) {
+            SettingsSectionBack(
+                sectionTitle = t("settings.language.title"),
+                onBack = { translationOpen = false },
+            ) {
+                me.lakko.app.ui.translation.TranslationSettingsScreen(onBack = { translationOpen = false }, modifier = modifier)
+            }
+        } else {
+            androidx.compose.runtime.CompositionLocalProvider(
+                me.lakko.app.ui.shell.LocalContentColumnRootEntryId provides null,
+            ) {
+                me.lakko.app.ui.translation.TranslationSettingsScreen(onBack = { translationOpen = false }, modifier = modifier)
+            }
+        }
         return
     }
     Scaffold(

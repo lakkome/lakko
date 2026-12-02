@@ -121,6 +121,23 @@ export function forgetDeviceConfirmation(desktop = false): ConfirmRequest {
 }
 
 // ---------------------------------------------------------------------------
+// Log out
+// ---------------------------------------------------------------------------
+
+/** `docs/ux/settings.md` section 3 (dated note 2026-12-02): one confirmation
+ *  on every client, the catalog's title and body, a destructive-styled
+ *  "Log out" and Cancel. */
+export function logOutConfirmation(): ConfirmRequest {
+  return {
+    title: t("settings.account.log_out.title"),
+    body: t("settings.account.log_out.body"),
+    confirmLabel: t("settings.account.log_out"),
+    cancelLabel: t("common.cancel"),
+    tone: "danger",
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Delete the account
 // ---------------------------------------------------------------------------
 

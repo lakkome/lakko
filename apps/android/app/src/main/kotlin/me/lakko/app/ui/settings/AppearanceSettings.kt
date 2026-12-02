@@ -195,7 +195,7 @@ internal fun ChatBackgroundCard(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
                         LkIcon(
-                            R.drawable.ic_lk_plus,
+                            R.drawable.ic_lk_photo,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             size = 20.dp,

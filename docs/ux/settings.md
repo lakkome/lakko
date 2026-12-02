@@ -58,6 +58,13 @@ From top to bottom:
 The "Save changes?" dialog of the profile editor is unchanged; pressing
 Log out or Delete account with unsaved changes first shows it.
 
+**Log out confirmation (dated note 2026-12-02).** One confirmation on
+every client, the app's own dialog: title "Log out of Lakko?"
+(`settings.account.log_out.title`), body
+`settings.account.log_out.body`, a destructive-styled **Log out** and
+**Cancel**. Before this note web logged out with no confirmation and
+Android drew the button in the accent colour.
+
 ## 4. Privacy
 
 As today (who can find me, show my city, blocked people, your reports),
@@ -117,6 +124,27 @@ The section's lede: "The devices that can read your messages."
   page under a section: Recovery (‹ Security), Blocked people,
   Your reports and the who-can-find-me lists (‹ Privacy), Text size
   (‹ Appearance), Supporters (‹ About), Export my data (‹ Privacy).
+  Dated note 2026-12-02: the same holds for every other page opened from
+  a section (Password, Passkeys, Anti-censorship, recovery email, recovery
+  phrase: ‹ Security; Add a device: ‹ Devices; Support Lakko: ‹ About),
+  and a page opened from such a page names that page (the who-can-find-me
+  lists on iOS and Android: ‹ Who can find me). On iOS the text button
+  sits in the navigation bar's leading place, where iOS draws a back
+  control (the bar holds the title); on web and Android it stands above
+  the title. A page left first in the content column by a change of width
+  goes back to its section.
+- **The wide section list (dated note 2026-12-02).** On iOS and Android,
+  as on web (`docs/ux/navigation.md` 9.2): the list column holds the
+  profile header and one row per section (icon and name; Language with
+  its language as trailing text; Devices with the new-device badge), no
+  section content; the chosen section opens in the content column under
+  its own name. Profile, Chat folders and Language open their own pages.
+  A narrow window keeps the one list of every section.
+- **Long words (dated note 2026-12-02).** A row title that does not fit
+  wraps at word boundaries; a single word too long for the line is
+  hyphenated, never cut in the middle without a hyphen
+  ("Автовоспроизведение видеосообщений" in Media). In the wide section
+  list a section name stays on one line and shrinks a little instead.
 - **Appearance > Theme.** See section 7.1.
 
 ### 7.1 Theme previews
@@ -171,10 +199,24 @@ A card **Chat background** under the theme cards: a row of square tiles
   uploaded. Once chosen, the tile shows it and the selected state; a second
   action "Remove photo" goes back to None.
 The selected tile has the accent border and check badge of the theme cards.
+The **Your photo** tile is always in the row (dated note 2026-12-02): with
+no photo chosen it shows a photo icon on the sunken surface and opens the
+picker; once chosen it shows the photo. "Choose a photo" under the row
+picks another one.
 The background is drawn behind the messages of every conversation (chats,
 groups, channels) on this device, covering the message area only, with a
 scrim in dark mode so text contrast stays as on the plain colour. Forget
 device and log out with wipe delete the photo.
+
+### 7.3 About
+
+Dated note 2026-12-02: every client draws About's rows in this order,
+leaving out a row it does not have: the beta notice, Version,
+"Translations updated <date>" (natives, while a translation update is
+active), Support Lakko, Licence, How Lakko protects you, Supporters (while
+a checked list is held), Questions and answers, Terms of Service, Privacy
+Policy, the city data line. (Licence before Support Lakko was iOS only;
+the translations line sat at the end on iOS.)
 
 ## 8. Channel sharing removed
 

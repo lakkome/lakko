@@ -1289,6 +1289,10 @@ a.lk-row:hover .lk-row-actions {
 .lk-card-row-title {
   font-size: 15px;
   font-weight: 500;
+  /* A long word ("Автовоспроизведение") is hyphenated before it would be
+     cut (`docs/ux/settings.md`): `overflow-wrap: anywhere` above is only
+     the last resort. */
+  hyphens: auto;
 }
 .lk-card-row-sub {
   font-size: 13px;
@@ -1356,6 +1360,7 @@ a.lk-row:hover .lk-row-actions {
   padding: 0 8px;
 }
 .lk-settings-nav a {
+  hyphens: auto;
   display: flex;
   align-items: center;
   gap: 12px;

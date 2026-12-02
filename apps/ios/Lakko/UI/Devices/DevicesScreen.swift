@@ -621,6 +621,7 @@ private struct ScanView: View {
 // MARK: - Your devices (list + remove)
 
 private struct DevicesListView: View {
+    @Environment(\.lakkoDevicesLead) private var devicesLead
 
     let authRepository: AuthRepository
     /// ADR-0074 section 2.3 — the removal flow; its pending set marks the
@@ -885,6 +886,24 @@ private struct DevicesListView: View {
         withAnimation { scrollProxy.scrollTo(first.keyHex, anchor: .center) }
     }
 
+    /// The first header of the list; under the Settings section's own
+    /// title and lede when Settings puts them here (no empty band between
+    /// the lede and the first group, `docs/ux/settings.md` section 6).
+    @ViewBuilder private func ledHeader(_ text: String) -> some View {
+        if let lead = devicesLead {
+            VStack(alignment: .leading, spacing: 4) {
+                if let title = lead.title { Text(title) }
+                Text(lead.lede)
+                    .textCase(nil)
+                    .font(.footnote)
+                Text(text)
+                    .padding(.top, 14)
+            }
+        } else {
+            Text(text)
+        }
+    }
+
     @ViewBuilder private var listFooter: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l10n.t("settings.devices.list.lede"))
@@ -903,7 +922,7 @@ private struct DevicesListView: View {
                 Section {
                     ProgressView(l10n.t("common.loading"))
                 } header: {
-                    Text(l10n.t("settings.devices.list.title"))
+                    ledHeader(l10n.t("settings.devices.list.title"))
                 }
             case .ready(let devices):
                 let ordered = DeviceCards.order(rows(devices))
@@ -911,7 +930,7 @@ private struct DevicesListView: View {
                     Section {
                         deviceRow(current, devices)
                     } header: {
-                        Text(l10n.t("devices.section.this_device"))
+                        ledHeader(l10n.t("devices.section.this_device"))
                     } footer: {
                         if ordered.others.isEmpty { listFooter }
                     }
@@ -952,7 +971,7 @@ private struct DevicesListView: View {
                             .controlSize(.small)
                     }
                 } header: {
-                    Text(l10n.t("settings.devices.list.title"))
+                    ledHeader(l10n.t("settings.devices.list.title"))
                 }
             }
         }
@@ -1278,5 +1297,23 @@ enum DevicePairingCopy {
             words: .interface(l10n),
             titleNamed: { l10n.t("devices.scan.confirm.title_named", texts: ["name": $0]) },
             titleUnnamed: l10n.t("devices.scan.confirm.title"))
+    }
+}
+
+/// What Settings > Devices puts above the device list: the section's title
+/// (in the one-list drawing) and its lede, drawn in the list's first header.
+struct DevicesLead: Equatable {
+    let title: String?
+    let lede: String
+}
+
+private struct DevicesLeadKey: EnvironmentKey {
+    static let defaultValue: DevicesLead? = nil
+}
+
+extension EnvironmentValues {
+    var lakkoDevicesLead: DevicesLead? {
+        get { self[DevicesLeadKey.self] }
+        set { self[DevicesLeadKey.self] = newValue }
     }
 }

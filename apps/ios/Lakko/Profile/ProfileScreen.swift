@@ -141,8 +141,10 @@ struct ProfileScreen: View {
         }
         // UX 17.3 — the app's own dialog: it carries the proof block.
         .sheet(isPresented: $confirmingDelete) {
+            // Opens showing its whole content (the dialog sizes its own
+            // detent to what it holds), capped like every Lakko sheet.
             DeleteAccountDialog(viewModel: accountDeletion, onClose: { confirmingDelete = false })
-                .presentationDetents([.medium, .large])
+                .lakkoSheetWidth()
         }
         .overlay {
             if model.leaveRequested {

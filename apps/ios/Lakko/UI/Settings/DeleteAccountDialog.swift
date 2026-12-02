@@ -58,6 +58,10 @@ struct DeleteAccountDialog: View {
     @StateObject private var proof: FreshAuthProofModel
     @State private var choseNoPassword = false
     @ObservedObject private var l10n = Localization.shared
+    /// The height of everything the dialog holds; the sheet opens at it, so
+    /// Cancel is never below the fold (the proof block can grow it).
+    @State private var contentHeight: CGFloat = 0
+    @State private var detent: PresentationDetent = .large
 
     init(viewModel: PasskeysViewModel, onClose: @escaping () -> Void) {
         self.viewModel = viewModel
@@ -127,7 +131,12 @@ struct DeleteAccountDialog: View {
                 AuthSecondaryButton(title: l10n.t("common.cancel"), disabled: busy, action: onClose)
             }
             .padding(24)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                contentHeight = height
+                detent = Self.detent(for: height)
+            }
         }
+        .presentationDetents(Self.detents(for: contentHeight), selection: $detent)
         .background(Color.lakkoBackground)
         .environment(\.layoutDirection, l10n.layoutDirection)
         .interactiveDismissDisabled(busy)
@@ -137,6 +146,16 @@ struct DeleteAccountDialog: View {
             proof.closed()
             viewModel.clearMessage()
         }
+    }
+
+    /// The detent that shows `height` of content (with room for the
+    /// sheet's grabber), or the full sheet before it is measured.
+    static func detent(for height: CGFloat) -> PresentationDetent {
+        height > 0 ? .height(height + 16) : .large
+    }
+
+    static func detents(for height: CGFloat) -> Set<PresentationDetent> {
+        [detent(for: height), .large]
     }
 
     private func delete() {

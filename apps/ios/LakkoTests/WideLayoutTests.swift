@@ -191,4 +191,35 @@ final class WideLayoutTests: XCTestCase {
             .passkeys, from: .settings, wide: true, current: [.profile], chatsPath: [])
         XCTAssertEqual(section, .init(tab: .settings, path: [.passkeys], replaces: true))
     }
+
+    // MARK: - 9.2 Settings: the section list and its pages
+
+    /// `docs/ux/settings.md` sections 1 and 7: every section names itself, a
+    /// page names the section its back control returns to.
+    func testSettingsRoutesNameTheirSection() {
+        for section in SettingsSectionId.allCases {
+            XCTAssertEqual(SettingsSectionId.of(section.route), section)
+            XCTAssertNil(SettingsSectionId.parent(of: section.route))
+        }
+        let pages: [(TabRoute, SettingsSectionId)] = [
+            (.whoCanFindMe, .privacy), (.blockedPeople, .privacy), (.yourReports, .privacy),
+            (.exportData, .privacy), (.password, .security), (.passkeys, .security),
+            (.antiCensorship, .security), (.recoveryEmail(remove: false), .security),
+            (.savePhrase, .security), (.addDevice, .devices), (.textSize, .appearance),
+            (.donations, .about), (.supporters, .about),
+        ]
+        for (route, section) in pages {
+            XCTAssertEqual(SettingsSectionId.parent(of: route), section, "\(route)")
+        }
+        XCTAssertNil(SettingsSectionId.of(.chat(groupIdHex: "ab")))
+        XCTAssertNil(SettingsSectionId.of(nil))
+    }
+
+    /// `docs/ux/settings.md` section 7.3: About's rows in the shared order.
+    func testAboutRowsKeepTheSharedOrder() {
+        XCTAssertEqual(SettingsAboutRow.order, [
+            .betaNotice, .version, .translationsUpdated, .support, .licence, .protection,
+            .supporters, .faq, .terms, .privacyPolicy, .cityData,
+        ])
+    }
 }

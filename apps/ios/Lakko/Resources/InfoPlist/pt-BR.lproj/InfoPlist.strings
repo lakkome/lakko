@@ -16,4 +16,4 @@
 
 "NSSpeechRecognitionUsageDescription" = "O Lakko transforma mensagens de voz e de vídeo em texto quando você pede. Isso acontece no seu dispositivo; as gravações nunca são enviadas para lugar nenhum para serem transcritas.";
 
-"NSLocationWhenInUseUsageDescription" = "Lakko uses your location only when you choose to send where you are in a conversation. Nothing is sent before you tap Send.";
+"NSLocationWhenInUseUsageDescription" = "O Lakko usa sua localização só quando você escolhe enviar onde está em uma conversa. Nada é enviado antes de você tocar em Enviar.";

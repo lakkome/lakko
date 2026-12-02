@@ -265,10 +265,14 @@ struct WhoCanFindMeScreen: View {
         .navigationTitle(l10n.t("who_can_find_me.title"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showingList) {
+            // A list under this page goes back to it ("‹ Who can find me" in
+            // a wide window, `docs/ux/settings.md` section 7).
             ChosenScopesScreen(reach: reach, groups: groups, channels: channels)
+                .modifier(SettingsSectionBack(titleKey: "who_can_find_me.title"))
         }
         .navigationDestination(isPresented: $showingContactsList) {
             ChosenContactsScreen(reach: reach, contacts: contacts)
+                .modifier(SettingsSectionBack(titleKey: "who_can_find_me.title"))
         }
     }
 

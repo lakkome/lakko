@@ -21,6 +21,7 @@ import {
   DELETE_ACCOUNT_CONFIRM_KEY,
   DELETE_ACCOUNT_TITLE_KEY,
   forgetDeviceConfirmation,
+  logOutConfirmation,
 } from "./destructive-confirm";
 import { deleteAccountSteps, deleteSurfaceView, PROOF_COPY } from "./fresh-auth";
 import { createProofGate, proofFailureFromError } from "./proof-gate";
@@ -61,13 +62,16 @@ import { displayLocale } from "../l10n/display-locale";
 export function LogOutButton(props: { readonly guard: (action: () => void) => void }): JSX.Element {
   const auth = useAuth();
   const navigate = useNavigate();
-  function onLogout(): void {
+  // `docs/ux/settings.md` section 3: the same confirmation as the other
+  // clients before leaving.
+  async function onLogout(): Promise<void> {
+    if (!(await requestConfirm(logOutConfirmation()))) return;
     auth.logout();
     navigate(paths.login, { replace: true });
   }
   return (
     <div class="lk-actions">
-      <button type="button" onClick={() => props.guard(onLogout)}>
+      <button type="button" onClick={() => props.guard(() => void onLogout())}>
         {t("settings.account.log_out")}
       </button>
     </div>

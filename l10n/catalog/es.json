@@ -25,6 +25,214 @@
       "text": "Recargando...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "Este artículo ha llegado a su límite de longitud.",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "Escribe tu artículo",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "Pie de imagen",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "¿Descartar este artículo?",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "Editar artículo",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "Nuevo artículo",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "Negrita",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "Lista con viñetas",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "Separador",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "Título",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "Imagen",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "Cursiva",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "Enlace",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "Lista numerada",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "Cita",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "Subtítulo",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "Texto",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "Añadir enlace",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "Los enlaces deben empezar por https://",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "Texto",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "Dirección",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "Más",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "Publicar",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "Leer artículo",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "Guardar borrador",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "Título",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "No se pudo enviar. Inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "Artículo",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "Audio",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "Cámara",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "No disponible durante una llamada",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "Lista de tareas",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "Contacto",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "Archivo",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "Adjuntar",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "Ubicación",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "Este dispositivo no tiene cámara",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "La ubicación no está disponible en este dispositivo",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "Foto o vídeo",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "Encuesta",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "Añade un pie",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "Se pueden enviar archivos de hasta 50 MB.",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "No se pudo leer esta foto",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "Quitar {name}",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "Enviar",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "Enviar como archivo",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "Enviar",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "Este vídeo no se puede enviar. Los vídeos deben ser MP4 y de hasta 50 MB. Envíalo como archivo.",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "Pausar {title}",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "Reproducir {title}",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "No se pudo reproducir este archivo",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "Comunícate a tu manera.",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "Tus mensajes, tus reglas.",
       "status": "machine"
@@ -383,6 +591,46 @@
     },
     "beta.notice.title": {
       "text": "Beta",
+      "status": "machine"
+    },
+    "block.action": {
+      "text": "Bloquear",
+      "status": "machine"
+    },
+    "block.banner": {
+      "text": "Bloqueaste a {name}.",
+      "status": "machine"
+    },
+    "block.call_label": {
+      "text": "Bloqueado",
+      "status": "machine"
+    },
+    "block.card_line": {
+      "text": "Bloqueado",
+      "status": "machine"
+    },
+    "block.confirm.body": {
+      "text": "No podrá escribirte, llamarte ni enviarte una solicitud de contacto. No se le avisará.",
+      "status": "machine"
+    },
+    "block.confirm.title": {
+      "text": "¿Bloquear a {name}?",
+      "status": "machine"
+    },
+    "block.group_row": {
+      "text": "Mensaje de alguien a quien bloqueaste",
+      "status": "machine"
+    },
+    "block.list.empty": {
+      "text": "No has bloqueado a nadie.",
+      "status": "machine"
+    },
+    "block.list.title": {
+      "text": "Personas bloqueadas",
+      "status": "machine"
+    },
+    "block.unblock": {
+      "text": "Desbloquear",
       "status": "machine"
     },
     "call.alert.title": {
@@ -1133,6 +1381,10 @@
       "text": "Error: {reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "Tu nombre en la llamada",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "Anfitrión: {name}",
       "status": "machine"
@@ -1255,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "Llamada entrante",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "Llamadas en curso",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "Toca para volver a la llamada",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1397,6 +1657,34 @@
       "text": "Subida",
       "status": "machine"
     },
+    "call.screen_share.bar_status": {
+      "text": "Compartiendo tu pantalla",
+      "status": "machine"
+    },
+    "call.screen_share.button": {
+      "text": "Compartir pantalla",
+      "status": "machine"
+    },
+    "call.screen_share.button_stop": {
+      "text": "Dejar de compartir",
+      "status": "machine"
+    },
+    "call.screen_share.not_sealed": {
+      "text": "Ahora no se puede compartir tu pantalla de forma segura. Inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip": {
+      "text": "Estás compartiendo tu pantalla",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip_sound": {
+      "text": "Estás compartiendo tu pantalla y su sonido",
+      "status": "machine"
+    },
+    "call.screen_share.own_tile": {
+      "text": "Estás compartiendo tu pantalla",
+      "status": "machine"
+    },
     "call.screen_share.own_tile_this_screen": {
       "text": "Estás compartiendo esta pantalla",
       "status": "machine"
@@ -1407,6 +1695,14 @@
     },
     "call.screen_share.own_tile_this_window": {
       "text": "Estás compartiendo esta ventana",
+      "status": "machine"
+    },
+    "call.screen_share.pinned_chip": {
+      "text": "{name} está compartiendo su pantalla",
+      "status": "machine"
+    },
+    "call.screen_share.refused": {
+      "text": "No se puede compartir tu pantalla. Permite compartir la pantalla para este sitio en los ajustes del navegador.",
       "status": "machine"
     },
     "call.self.camera_a11y": {
@@ -1423,6 +1719,26 @@
     },
     "call.settings.background": {
       "text": "Fondo",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "Tu nombre en esta llamada vuelve a ser el de tu perfil.",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "Tu nombre en esta llamada ahora es {name}.",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "Todos en la llamada ven este nombre. Tu perfil no cambia.",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "Tu nombre en esta llamada",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "Guardar",
       "status": "machine"
     },
     "call.settings.devices": {
@@ -1539,6 +1855,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "No se puede descifrar el audio y el vídeo de este participante",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "Permite el acceso a la cámara en los ajustes del sitio de tu navegador",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "Permite el acceso a la cámara en los ajustes de privacidad del sistema",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "Lakko necesita acceso a la cámara para hacer fotos",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "Foto",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "Repetir",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "Hacer foto",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "Empezar a grabar",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "Detener grabación",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "Cambiar de cámara",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "Vídeo",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "No se puede grabar vídeo en este navegador",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "No se puede grabar vídeo en este dispositivo",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2441,6 +2805,10 @@
       "text": "Suscriptores ({count})",
       "status": "machine"
     },
+    "channels.unavailable": {
+      "text": "Este canal no está disponible.",
+      "status": "machine"
+    },
     "channels.unsubscribe.action": {
       "text": "Cancelar suscripción",
       "status": "machine"
@@ -2501,12 +2869,28 @@
       "text": "Lakko no tiene espacio para archivos nuevos ahora. Inténtalo más tarde.",
       "status": "machine"
     },
+    "chat.attachment.gone.body": {
+      "text": "Los archivos que nadie abre en un año se eliminan. Guarda o fija un mensaje para conservar sus archivos.",
+      "status": "machine"
+    },
+    "chat.attachment.gone.title": {
+      "text": "Este archivo ya no está disponible.",
+      "status": "machine"
+    },
     "chat.attachment.hide": {
       "text": "Ocultar",
       "status": "machine"
     },
     "chat.attachment.image_alt": {
       "text": "imagen adjunta",
+      "status": "machine"
+    },
+    "chat.attachment.limit.open": {
+      "text": "Se han abierto demasiados archivos. Inténtalo más tarde.",
+      "status": "machine"
+    },
+    "chat.attachment.limit.send": {
+      "text": "Has alcanzado el límite de envío de archivos. Inténtalo más tarde.",
       "status": "machine"
     },
     "chat.attachment.open": {
@@ -2579,6 +2963,50 @@
     },
     "connection.restored_a11y": {
       "text": "Conectado.",
+      "status": "machine"
+    },
+    "contact.add": {
+      "text": "Añadir contacto",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "No tiene nombre de usuario para compartir",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "No se puede encontrar a {name} por nombre de usuario. Pide a {sender} que os presente, o pide a {name} un enlace de invitación.",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} no permite que otros compartan su contacto",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "Abrir chat",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "Aún no tienes contactos",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "Buscar contactos",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "Compartir un contacto",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "Solicitud enviada",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "Enviar",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "Eres tú",
       "status": "machine"
     },
     "notification.join_request.title": {
@@ -2687,6 +3115,22 @@
     },
     "chat.composer.send": {
       "text": "Enviar",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "Artículo: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "Lista de tareas: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "Contacto: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "Encuesta: {text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -2897,6 +3341,10 @@
       "text": "No se pudo revocar el enlace de invitación. Inténtalo de nuevo.",
       "status": "machine"
     },
+    "chat.error.save": {
+      "text": "No se pudo guardar el mensaje. Inténtalo de nuevo.",
+      "status": "machine"
+    },
     "chat.error.transfer": {
       "text": "No se pudo transferir la propiedad. Inténtalo de nuevo.",
       "status": "machine"
@@ -3029,6 +3477,10 @@
       "text": "Información del grupo",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "Enlace borrado. Este dispositivo no tiene ninguna clave para revocarlo, así que funcionará hasta que caduque.",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "Enlace copiado.",
       "status": "machine"
@@ -3097,6 +3549,10 @@
       "text": "Archivo",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {Archivo} one {# archivo} other {# archivos}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3111,6 +3567,14 @@
     },
     "chat.media.photo": {
       "text": "Foto",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {Foto} one {# foto} other {# fotos}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, one {# foto y vídeo} other {# fotos y vídeos}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3131,6 +3595,10 @@
     },
     "chat.media.video_message": {
       "text": "Videonota",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {Vídeo} one {# vídeo} other {# vídeos}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3413,6 +3881,14 @@
       "text": "Responder",
       "status": "machine"
     },
+    "chat.message.save": {
+      "text": "Guardar",
+      "status": "machine"
+    },
+    "chat.message.saved_mark": {
+      "text": "Guardado",
+      "status": "machine"
+    },
     "chat.message.select": {
       "text": "Seleccionar",
       "status": "machine"
@@ -3435,6 +3911,10 @@
     },
     "chat.message.unpin": {
       "text": "Desfijar",
+      "status": "machine"
+    },
+    "chat.message.unsave": {
+      "text": "Quitar de guardados",
       "status": "machine"
     },
     "chat.message.unsupported": {
@@ -3777,6 +4257,10 @@
       "text": "Mensaje de voz: mantén pulsado para grabar, haz clic para cambiar a video",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "Algunos mensajes no están disponibles.",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "Solo el propietario del grupo o un administrador pueden añadir miembros.",
       "status": "machine"
@@ -3905,6 +4389,10 @@
       "text": "Reenviados {done} de {total}.",
       "status": "machine"
     },
+    "chat.select.save": {
+      "text": "Guardar",
+      "status": "machine"
+    },
     "chat.select.state_not_selected": {
       "text": "No seleccionado",
       "status": "machine"
@@ -4021,6 +4509,22 @@
       "text": "Cuando se aplique el cambio, podrás salir del grupo como cualquier otro miembro.",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "Hasta 10 archivos por mensaje.",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "Hasta 10 fotos y vídeos por mensaje.",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "Quitar {name}",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "Reintentar {name}",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name} está escribiendo...",
       "status": "machine"
@@ -4131,6 +4635,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "Toca para oír",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "Siguiente",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "Anterior",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4281,8 +4797,16 @@
       "text": "Grupo nuevo",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "Invitación a {channel}",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "Tú: {text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "Invitación para publicar en {channel}",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4351,6 +4875,82 @@
     },
     "chats.synchronizing": {
       "text": "Sincronizando...",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "Añadir elemento",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "Cerrar lista",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "¿Cerrar esta lista? Nadie podrá marcar ni añadir elementos.",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "{done} de {total} hechos",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "Editar lista",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "Añadir elemento",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "Crear",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "¿Descartar esta lista?",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "Editar lista",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "Elemento {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "Elementos",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "Título",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "Quitar el elemento {n}",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "Guardar",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "Nueva lista de tareas",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}, hecho por {name}",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}, sin hacer",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "Otros pueden añadir elementos",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "Otros pueden marcar elementos como hechos",
       "status": "machine"
     },
     "common.adding": {
@@ -4925,6 +5525,10 @@
       "text": "Lakko no pudo confirmar que sea la misma persona de antes. Acepta solo si tienes la certeza de que es esa persona.",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "Empezó de nuevo con una cuenta nueva",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "Permítelo en los ajustes de privacidad del sistema y vuelve a intentarlo.",
       "status": "machine"
@@ -5349,6 +5953,14 @@
       "text": "Quitando...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "Quitar todos los demás dispositivos",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "Quitar todos",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "Se quitó de tu cuenta desde otro dispositivo. Los mensajes nuevos ya no le llegan. Cierra sesión y vuelve a iniciarla si quieres usarlo.",
       "status": "machine"
@@ -5437,6 +6049,26 @@
       "text": "Actualizando claves...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "Dispositivo",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "en línea",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{city}, {country}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "El dispositivo escaneado tendrá acceso completo a tu cuenta, tus mensajes y tus contactos. Continúa solo si el código está en tu propio dispositivo nuevo.",
       "status": "machine"
@@ -5483,6 +6115,14 @@
     },
     "devices.scan.open_camera": {
       "text": "Abrir cámara",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "Otros dispositivos",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "Este dispositivo",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -5619,6 +6259,10 @@
     },
     "discover.mix.label": {
       "text": "Mezclar temas al azar",
+      "status": "machine"
+    },
+    "discover.nothing_yet": {
+      "text": "Aún no hay sugerencias. Elige temas para ver canales.",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5855,6 +6499,18 @@
     },
     "ds.clock_skew": {
       "text": "Revisa la fecha y la hora de este dispositivo.",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "Descartar",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "Seguir editando",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "Movido a la posición {n}.",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7489,6 +8145,10 @@
       "text": "Lakko usa Face ID para confirmar que eres tú antes de mostrar tu frase de recuperación.",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "Lakko usa tu ubicación solo cuando eliges enviar dónde estás en una conversación. No se envía nada antes de que toques Enviar.",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko usa el micrófono para las llamadas cifradas de extremo a extremo y para grabar los mensajes de voz y de video que decidas enviar. El micrófono solo está activo durante una llamada o mientras grabas un mensaje, y todo lo que capta se cifra en tu dispositivo antes de enviarse.",
       "status": "machine"
@@ -7563,6 +8223,58 @@
     },
     "legal.terms_title": {
       "text": "Términos del servicio",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "Ubicación, {coordinates}, con una precisión de {distance}",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "Precisión de {distance}",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "Permite el acceso a la ubicación en los ajustes del sitio de tu navegador",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "Permite el acceso a la ubicación en los ajustes de privacidad del sistema",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "Ubicación aproximada",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "Copiar coordenadas",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "Lakko necesita acceso a la ubicación para enviar dónde estás",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "Buscando tu ubicación…",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "Ponle nombre a este lugar",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "No se pudo encontrar tu ubicación. Inténtalo al aire libre o cerca de una ventana.",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "Abrir en OpenStreetMap",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "Enviar ubicación actual",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "Ubicación",
       "status": "machine"
     },
     "nav.calls": {
@@ -7701,8 +8413,308 @@
       "text": "Cuenta eliminada",
       "status": "machine"
     },
+    "poll.close": {
+      "text": "Cerrar encuesta",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "¿Cerrar esta encuesta? Nadie podrá votar más.",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "Cerrada",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "Se cierra en {time}",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "Añadir opción",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "Votación anónima",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "1 día",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "1 hora",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "1 semana",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "Cerrar automáticamente",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "Respuesta correcta",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "Crear",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "¿Descartar esta encuesta?",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "Explicación",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "Bajar",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "Subir",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "Varias respuestas",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "Opción {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "Opciones",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "Pregunta",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "Modo cuestionario",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "Quitar la opción {n}",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "Nueva encuesta",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "Encuesta anónima",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "Cuestionario anónimo",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "Varias respuestas",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "Encuesta",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "Cuestionario",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}, {percent} por ciento, {count, plural, one {# voto} other {# votos}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "El grupo ha cambiado desde que se hizo esta encuesta. Créala de nuevo.",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "Resultados",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "Retirar voto",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "Enviando tu voto…",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "Reintentar",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "Ver resultados",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "Votar",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "Tu voto no se envió",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {Aún no hay votos} one {# voto} other {# votos}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "tu elección",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "Artículo: {title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "Lista de tareas: {title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "Contacto: {name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "Ubicación",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "Encuesta: {question}",
+      "status": "machine"
+    },
+    "profile.avatar.change": {
+      "text": "Cambiar foto",
+      "status": "machine"
+    },
+    "profile.avatar.menu.camera": {
+      "text": "Cámara",
+      "status": "machine"
+    },
+    "profile.avatar.menu.library": {
+      "text": "Foto o vídeo",
+      "status": "machine"
+    },
+    "profile.avatar.menu.remove": {
+      "text": "Quitar foto",
+      "status": "machine"
+    },
+    "profile.camera.close": {
+      "text": "Cerrar",
+      "status": "machine"
+    },
+    "profile.camera.denied": {
+      "text": "Lakko no puede usar la cámara. Permítelo en los ajustes.",
+      "status": "machine"
+    },
+    "profile.camera.photo": {
+      "text": "Foto",
+      "status": "machine"
+    },
+    "profile.camera.shutter": {
+      "text": "Capturar",
+      "status": "machine"
+    },
+    "profile.camera.switch": {
+      "text": "Cambiar de cámara",
+      "status": "machine"
+    },
+    "profile.camera.video": {
+      "text": "Vídeo",
+      "status": "machine"
+    },
+    "profile.crop.cancel": {
+      "text": "Cancelar",
+      "status": "machine"
+    },
+    "profile.crop.start": {
+      "text": "Inicio",
+      "status": "machine"
+    },
+    "profile.crop.title": {
+      "text": "Elige el cuadrado",
+      "status": "machine"
+    },
+    "profile.crop.use": {
+      "text": "Usar",
+      "status": "machine"
+    },
+    "profile.crop.zoom": {
+      "text": "Zoom",
+      "status": "machine"
+    },
+    "profile.name.add": {
+      "text": "Añade tu nombre",
+      "status": "machine"
+    },
+    "profile.name.change": {
+      "text": "Cambiar nombre",
+      "status": "machine"
+    },
+    "profile.save.done": {
+      "text": "Guardado. Tus contactos verán el cambio.",
+      "status": "machine"
+    },
     "profile.save.error.full": {
       "text": "Lakko no tiene espacio para archivos nuevos ahora. Inténtalo más tarde.",
+      "status": "machine"
+    },
+    "profile.save.error.generic": {
+      "text": "No se pudo guardar. Inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "profile.save.error.upload": {
+      "text": "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "profile.save.saving": {
+      "text": "Guardando…",
+      "status": "machine"
+    },
+    "profile.unsaved.body": {
+      "text": "Los cambios en tu perfil se perderán si no los guardas.",
+      "status": "machine"
+    },
+    "profile.unsaved.cancel": {
+      "text": "Cancelar",
+      "status": "machine"
+    },
+    "profile.unsaved.discard": {
+      "text": "No guardar",
+      "status": "machine"
+    },
+    "profile.unsaved.save": {
+      "text": "Guardar",
+      "status": "machine"
+    },
+    "profile.unsaved.title": {
+      "text": "¿Guardar los cambios?",
+      "status": "machine"
+    },
+    "profile.username.change": {
+      "text": "Cambiar nombre de usuario",
+      "status": "machine"
+    },
+    "profile.username.none": {
+      "text": "Sin nombre de usuario",
+      "status": "machine"
+    },
+    "profile.username.taken": {
+      "text": "{username} ya está en uso. Elige otro nombre de usuario.",
+      "status": "machine"
+    },
+    "profile.video.unusable": {
+      "text": "Este vídeo no se puede usar como vídeo de perfil. Prueba con un MP4 más corto o con una foto.",
       "status": "machine"
     },
     "proof.add_device.help": {
@@ -8059,6 +9071,10 @@
     },
     "protect.totp.body": {
       "text": "Un código de 6 dígitos de una app en tu teléfono. Si la app solo está en este dispositivo, la pierdes con el dispositivo.",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "Elige una opción para continuar.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -8617,6 +9633,146 @@
       "text": "palabra {position}",
       "status": "machine"
     },
+    "report.action": {
+      "text": "Denunciar",
+      "status": "machine"
+    },
+    "report.add_messages": {
+      "text": "Añadir mensajes",
+      "status": "machine"
+    },
+    "report.also_block": {
+      "text": "Bloquear también a {name}",
+      "status": "machine"
+    },
+    "report.also_leave": {
+      "text": "Salir del grupo",
+      "status": "machine"
+    },
+    "report.also_unsubscribe": {
+      "text": "Cancelar suscripción",
+      "status": "machine"
+    },
+    "report.comment": {
+      "text": "Algo que añadir (opcional)",
+      "status": "machine"
+    },
+    "report.empty_hint": {
+      "text": "Las denuncias con mensajes incluidos se revisan primero.",
+      "status": "machine"
+    },
+    "report.failed": {
+      "text": "No se pudo enviar la denuncia. Inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "report.included": {
+      "text": "{n, plural, one {Incluido: # mensaje} other {Incluidos: # mensajes}}",
+      "status": "machine"
+    },
+    "report.included_none": {
+      "text": "No se incluye nada",
+      "status": "machine"
+    },
+    "report.included_partial": {
+      "text": "Incluidos: {n} de {total} mensajes",
+      "status": "machine"
+    },
+    "report.limited": {
+      "text": "Has enviado muchas denuncias hoy. Inténtalo mañana.",
+      "status": "machine"
+    },
+    "report.list.empty": {
+      "text": "No has enviado ninguna denuncia.",
+      "status": "machine"
+    },
+    "report.list.title": {
+      "text": "Tus denuncias",
+      "status": "machine"
+    },
+    "report.not_told": {
+      "text": "No se le dirá a {name} quién lo denunció.",
+      "status": "machine"
+    },
+    "report.reason.child_safety": {
+      "text": "La seguridad de un menor",
+      "status": "machine"
+    },
+    "report.reason.harassment": {
+      "text": "Acoso o amenazas",
+      "status": "machine"
+    },
+    "report.reason.hate": {
+      "text": "Odio",
+      "status": "machine"
+    },
+    "report.reason.impersonation": {
+      "text": "Se hace pasar por otra persona",
+      "status": "machine"
+    },
+    "report.reason.other": {
+      "text": "Otra cosa",
+      "status": "machine"
+    },
+    "report.reason.sexual": {
+      "text": "Contenido sexual",
+      "status": "machine"
+    },
+    "report.reason.spam": {
+      "text": "Spam o estafa",
+      "status": "machine"
+    },
+    "report.reason.violence": {
+      "text": "Violencia o contenido explícito",
+      "status": "machine"
+    },
+    "report.select.done": {
+      "text": "Listo",
+      "status": "machine"
+    },
+    "report.select.limit": {
+      "text": "Puedes incluir hasta {n} mensajes.",
+      "status": "machine"
+    },
+    "report.select.title": {
+      "text": "Elegir mensajes",
+      "status": "machine"
+    },
+    "report.send": {
+      "text": "Enviar denuncia",
+      "status": "machine"
+    },
+    "report.sent": {
+      "text": "Denuncia enviada. Los moderadores la revisarán.",
+      "status": "machine"
+    },
+    "report.status.action": {
+      "text": "Se tomaron medidas",
+      "status": "machine"
+    },
+    "report.status.none": {
+      "text": "Sin medidas",
+      "status": "machine"
+    },
+    "report.status.received": {
+      "text": "Recibida",
+      "status": "machine"
+    },
+    "report.title": {
+      "text": "Denunciar a {name}",
+      "status": "machine"
+    },
+    "report.unavailable": {
+      "text": "Este servidor no admite denuncias.",
+      "status": "machine"
+    },
+    "report.who_sees": {
+      "text": "Los moderadores de Lakko verán lo que incluyas.",
+      "status": "machine"
+    },
+    "report.why": {
+      "text": "¿Por qué lo denuncias?",
+      "status": "machine"
+    },
     "requests_sent.ask_again": {
       "text": "Volver a pedir",
       "status": "machine"
@@ -8801,6 +9957,38 @@
       "text": "Restaura tus claves",
       "status": "machine"
     },
+    "saved.empty": {
+      "text": "Los mensajes que guardes aparecerán aquí.",
+      "status": "machine"
+    },
+    "saved.kind.file": {
+      "text": "Archivo: {name}",
+      "status": "machine"
+    },
+    "saved.kind.gif": {
+      "text": "GIF",
+      "status": "machine"
+    },
+    "saved.kind.photo": {
+      "text": "Foto",
+      "status": "machine"
+    },
+    "saved.kind.video": {
+      "text": "Vídeo",
+      "status": "machine"
+    },
+    "saved.kind.video_note": {
+      "text": "Videonota",
+      "status": "machine"
+    },
+    "saved.kind.voice": {
+      "text": "Mensaje de voz",
+      "status": "machine"
+    },
+    "saved.title": {
+      "text": "Guardados",
+      "status": "machine"
+    },
     "search.conversation.channel_line": {
       "text": "Canal público · {band} suscriptores",
       "status": "machine"
@@ -8865,12 +10053,28 @@
       "text": "No se encontró a nadie. Revisa la ortografía o pídele un enlace de invitación.",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "Demasiadas búsquedas por ahora. Inténtalo más tarde.",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "No se pudo enviar la solicitud. Es posible que esa persona haya cambiado quién puede encontrarla.",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "Solicitud enviada",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "Buscando",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "Datos de ciudades: DB-IP.com, CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9069,6 +10273,10 @@
       "text": "Ocultar Lakko de los bloqueos de red",
       "status": "machine"
     },
+    "settings.appearance.lede": {
+      "text": "El tema y el fondo de los chats en este dispositivo.",
+      "status": "machine"
+    },
     "settings.appearance.quick_reaction": {
       "text": "Reacción rápida",
       "status": "machine"
@@ -9175,6 +10383,10 @@
     },
     "settings.devices.new_badge": {
       "text": "Nuevo",
+      "status": "machine"
+    },
+    "settings.devices.remove.confirm": {
+      "text": "Quitar",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9301,6 +10513,10 @@
       "text": "Aún no hay llaves de acceso.",
       "status": "machine"
     },
+    "settings.passkeys.error.already_exists": {
+      "text": "Este dispositivo ya tiene una llave de acceso para esta cuenta.",
+      "status": "machine"
+    },
     "settings.passkeys.error.cancelled": {
       "text": "Cancelado. No se creó ninguna llave de acceso.",
       "status": "machine"
@@ -9329,6 +10545,10 @@
       "text": "Este dispositivo no puede crear llaves de acceso en este momento.",
       "status": "machine"
     },
+    "settings.passkeys.keys.turn_on": {
+      "text": "Restaurar claves con esta llave de acceso",
+      "status": "machine"
+    },
     "settings.passkeys.keys_choice.done": {
       "text": "Esta llave de acceso ahora restaura tus claves.",
       "status": "machine"
@@ -9351,6 +10571,14 @@
     },
     "settings.passkeys.label.signin_only": {
       "text": "Solo inicia sesión",
+      "status": "machine"
+    },
+    "settings.passkeys.lede": {
+      "text": "Inicia sesión con Touch ID, Face ID o una llave de seguridad en lugar de tu contraseña. Una llave de acceso también restaura tus claves en un dispositivo nuevo. Tu frase de recuperación siempre funciona también.",
+      "status": "machine"
+    },
+    "settings.passkeys.lede_device": {
+      "text": "Inicia sesión con tu huella, tu rostro o el bloqueo de pantalla, o con una llave de seguridad, en lugar de tu contraseña. Una llave de acceso también restaura tus claves en un dispositivo nuevo. Tu frase de recuperación siempre funciona también.",
       "status": "machine"
     },
     "settings.passkeys.name.label": {
@@ -9423,6 +10651,10 @@
     },
     "settings.password.title": {
       "text": "Contraseña",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "Mostrar mi ciudad a mis otros dispositivos",
       "status": "machine"
     },
     "settings.profile.name.label": {
@@ -9563,6 +10795,10 @@
     },
     "settings.section.security": {
       "text": "Seguridad",
+      "status": "machine"
+    },
+    "settings.security.lede": {
+      "text": "Cómo inicias sesión y cómo vuelves a entrar.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -9711,6 +10947,106 @@
     },
     "supporters.title": {
       "text": "Patrocinadores",
+      "status": "machine"
+    },
+    "suspended.appeal": {
+      "text": "Apelar",
+      "status": "machine"
+    },
+    "suspended.appeal.declined": {
+      "text": "Tu apelación fue rechazada.",
+      "status": "machine"
+    },
+    "suspended.appeal.failed": {
+      "text": "No se pudo enviar la apelación. Inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "suspended.appeal.field": {
+      "text": "Cuéntales a los moderadores qué pasó",
+      "status": "machine"
+    },
+    "suspended.appeal.once": {
+      "text": "Puedes enviar una apelación por esta suspensión.",
+      "status": "machine"
+    },
+    "suspended.appeal.send": {
+      "text": "Enviar apelación",
+      "status": "machine"
+    },
+    "suspended.appeal.sent": {
+      "text": "Apelación enviada. Verás la decisión aquí.",
+      "status": "machine"
+    },
+    "suspended.appeal.title": {
+      "text": "Apelar la suspensión",
+      "status": "machine"
+    },
+    "suspended.appeal.unavailable": {
+      "text": "Este servidor no admite apelaciones.",
+      "status": "machine"
+    },
+    "suspended.banner": {
+      "text": "La cuenta de {name} está suspendida por incumplir las normas de Lakko.",
+      "status": "machine"
+    },
+    "suspended.cannot_add": {
+      "text": "Esta cuenta está suspendida. No puedes añadirla.",
+      "status": "machine"
+    },
+    "suspended.card_line": {
+      "text": "Cuenta suspendida",
+      "status": "machine"
+    },
+    "suspended.channel_removed": {
+      "text": "Este canal se eliminó por incumplir las normas de Lakko.",
+      "status": "machine"
+    },
+    "suspended.member": {
+      "text": "Suspendido",
+      "status": "machine"
+    },
+    "suspended.self.body": {
+      "text": "Puedes leer tus chats, pero no puedes enviar mensajes, añadir contactos ni hacer llamadas.",
+      "status": "machine"
+    },
+    "suspended.self.composer": {
+      "text": "Tu cuenta está suspendida",
+      "status": "machine"
+    },
+    "suspended.self.delete": {
+      "text": "Eliminar cuenta",
+      "status": "machine"
+    },
+    "suspended.self.load_failed": {
+      "text": "No se pudieron cargar los detalles. Inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "suspended.self.loading": {
+      "text": "Comprobando tu cuenta…",
+      "status": "machine"
+    },
+    "suspended.self.no_end": {
+      "text": "Esta suspensión no tiene fecha de fin.",
+      "status": "machine"
+    },
+    "suspended.self.read": {
+      "text": "Leer mis chats",
+      "status": "machine"
+    },
+    "suspended.self.reason": {
+      "text": "Motivo: {reason}.",
+      "status": "machine"
+    },
+    "suspended.self.sign_out": {
+      "text": "Cerrar sesión",
+      "status": "machine"
+    },
+    "suspended.self.title": {
+      "text": "Tu cuenta está suspendida",
+      "status": "machine"
+    },
+    "suspended.self.until": {
+      "text": "Hasta el {date}.",
       "status": "machine"
     },
     "tokens.action_allowance_used": {
@@ -10053,6 +11389,10 @@
       "text": "Solo los que elijas ({chosen} de {total}).",
       "status": "machine"
     },
+    "who_can_find_me.hidden_by_moderation": {
+      "text": "Los moderadores de Lakko te quitaron de la búsqueda. La gente todavía puede encontrarte a través de tus contactos, grupos y canales.",
+      "status": "machine"
+    },
     "who_can_find_me.lede": {
       "text": "Quien pueda encontrarte por nombre de usuario o por nombre puede pedir ser tu contacto.",
       "status": "machine"
@@ -10157,8 +11497,52 @@
       "text": "No se puede compartir tu pantalla. Permite que Lakko grabe la pantalla en los ajustes de privacidad del sistema.",
       "status": "machine"
     },
+    "call.screen_share.refused_macos": {
+      "text": "No se puede compartir tu pantalla. Permite que tu navegador grabe la pantalla en Ajustes del Sistema.",
+      "status": "machine"
+    },
     "call.screen_share.refused_macos_desktop": {
       "text": "No se puede compartir tu pantalla. Permite que Lakko grabe la pantalla en Ajustes del Sistema.",
+      "status": "machine"
+    },
+    "call.screen_share.started": {
+      "text": "{name} empezó a compartir su pantalla",
+      "status": "machine"
+    },
+    "call.screen_share.stop": {
+      "text": "Detener",
+      "status": "machine"
+    },
+    "call.screen_share.stopped": {
+      "text": "{name} dejó de compartir",
+      "status": "machine"
+    },
+    "call.screen_share.superseded": {
+      "text": "{name} está compartiendo ahora, así que tu pantalla dejó de compartirse.",
+      "status": "machine"
+    },
+    "call.screen_share.tile": {
+      "text": "Pantalla de {name}",
+      "status": "machine"
+    },
+    "call.screen_share.view": {
+      "text": "Ver",
+      "status": "machine"
+    },
+    "call.screen_share.waiting": {
+      "text": "Esperando la pantalla de {name}",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_in": {
+      "text": "Acercar",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_out": {
+      "text": "Alejar",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_reset": {
+      "text": "Ajustar a la pantalla",
       "status": "machine"
     },
     "recovery_phrase.fresh.publish_waiting": {
@@ -10199,6 +11583,194 @@
     },
     "settings.passkeys.desktop": {
       "text": "Las llaves de acceso no funcionan en la app de Lakko en este ordenador. Añádelas, úsalas o elimínalas en Lakko en tu teléfono o en el sitio web de Lakko.",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "Dispositivos",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "Los dispositivos que pueden leer tus mensajes.",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "Crea un archivo con tu perfil, contactos, chats y ajustes de este dispositivo.",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "Volver a {section}",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "Exportar mis datos",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "El archivo se crea en este dispositivo a partir de lo que guarda este dispositivo. Los servidores de Lakko no pueden leer tus mensajes, así que no forman parte de la copia del servidor.",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "Perfil",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "Tu nombre, nombre de usuario y foto.",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "Contactos",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "Las personas de tus contactos, con los nombres que les diste.",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "Chats",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "Los mensajes de tus chats, grupos y canales en este dispositivo.",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "Fotos, vídeos y archivos",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "Los adjuntos de esos mensajes. Pueden ocupar mucho.",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "Ajustes",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "Carpetas, mensajes fijados, personas bloqueadas y quién puede encontrarte.",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "Los datos de la cuenta que guarda el servidor de Lakko (cuándo se creó la cuenta, llaves de acceso, app de autenticación) siempre van en el archivo.",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "Unos {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "Exportar",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "Exportar · unos {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "Preparando…",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "Chats {done} de {total}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "Archivos {done} de {total}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "¿Detener la exportación?",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "Detener",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "Seguir exportando",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "Tu archivo está listo.",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "No se pudo terminar la exportación.",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "Comprueba que haya espacio e inténtalo de nuevo.",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "Este navegador no puede crear un archivo tan grande. Desmarca Fotos, vídeos y archivos, o usa la app de Lakko u otro navegador.",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "Olvidar",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "Lucía",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "¡Buenos días! ¿Café a las diez?",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "¡Sí, nos vemos allí!",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "Fondo de los chats",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "Ninguno",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "Puntos",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "Olas",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "Cuadrícula",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "Amanecer",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "Atardecer",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "Mar",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "Tu foto",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "Elegir una foto",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "Quitar foto",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "No se pudo usar esta foto. Prueba con otra.",
       "status": "machine"
     }
   },

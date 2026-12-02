@@ -93,8 +93,12 @@ public fun TranslationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Mo
             TopAppBar(
                 title = { Text(t("settings.translation.title")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                    // In a wide window "‹ Language" above this page is its
+                    // back (docs/ux/settings.md section 7).
+                    if (!me.lakko.app.ui.shell.LocalScreenBackReplaced.current) {
+                        IconButton(onClick = onBack) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                        }
                     }
                 },
             )

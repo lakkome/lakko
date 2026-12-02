@@ -85,8 +85,28 @@ struct ChatBackgroundPicker: View {
                 ForEach(ChatBackground.builtIns) { background in
                     tile(background)
                 }
+                // Section 7.2 — the "Your photo" tile is always there: before
+                // a photo is chosen it opens the photo picker, then it shows
+                // the photo and selects it.
                 if center.photo != nil {
                     tile(.photo)
+                } else {
+                    PhotosPicker(selection: $pickedItem, matching: .images, preferredItemEncoding: .current) {
+                        RoundedRectangle(cornerRadius: LakkoRadius.control)
+                            .fill(Color.lakkoSurfaceSunken)
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                LkIconView(.photo, size: 22)
+                                    .foregroundStyle(Color.lakkoTextMuted)
+                            }
+                            .overlay(
+                                RoundedRectangle(cornerRadius: LakkoRadius.control)
+                                    .stroke(Color.lakkoBorder, lineWidth: 1))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(l10n.t("settings.appearance.background.photo"))
+                    .accessibilityIdentifier("background-photo-empty")
                 }
             }
             HStack(spacing: 16) {

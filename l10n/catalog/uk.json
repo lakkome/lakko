@@ -25,6 +25,214 @@
       "text": "Перезавантаження...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "Стаття досягла граничної довжини.",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "Напишіть статтю",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "Підпис",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "Скасувати цю статтю?",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "Редагування статті",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "Нова стаття",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "Жирний",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "Маркований список",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "Роздільник",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "Заголовок",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "Зображення",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "Курсив",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "Посилання",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "Нумерований список",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "Цитата",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "Підзаголовок",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "Текст",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "Додати посилання",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "Посилання має починатися з https://",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "Текст",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "Адреса",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "Ще",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "Опублікувати",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "Читати статтю",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "Зберегти чернетку",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "Заголовок",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "Не вдалося надіслати. Спробуйте ще раз.",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "Стаття",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "Аудіо",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "Камера",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "Недоступно під час дзвінка",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "Список завдань",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "Контакт",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "Файл",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "Прикріпити",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "Геопозиція",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "На цьому пристрої немає камери",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "Геопозиція недоступна на цьому пристрої",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "Фото або відео",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "Опитування",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "Додайте підпис",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "Можна надсилати файли розміром до 50 МБ.",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "Не вдалося прочитати це фото",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "Прибрати {name}",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "Надіслати",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "Надіслати як файл",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "Надсилання",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "Це відео не можна надіслати. Відео має бути у форматі MP4 і розміром до 50 МБ. Надішліть його як файл.",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "Пауза: {title}",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "Відтворити: {title}",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "Не вдалося відтворити цей файл",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "Спілкування по-вашому.",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "Ваші повідомлення, ваші правила.",
       "status": "machine"
@@ -383,6 +591,46 @@
     },
     "beta.notice.title": {
       "text": "Бета",
+      "status": "machine"
+    },
+    "block.action": {
+      "text": "Заблокувати",
+      "status": "machine"
+    },
+    "block.banner": {
+      "text": "Ви заблокували {name}.",
+      "status": "machine"
+    },
+    "block.call_label": {
+      "text": "Заблоковано",
+      "status": "machine"
+    },
+    "block.card_line": {
+      "text": "Заблоковано",
+      "status": "machine"
+    },
+    "block.confirm.body": {
+      "text": "Ця людина не зможе писати чи телефонувати вам або надіслати вам запит у контакти. Їй про це не повідомлять.",
+      "status": "machine"
+    },
+    "block.confirm.title": {
+      "text": "Заблокувати {name}?",
+      "status": "machine"
+    },
+    "block.group_row": {
+      "text": "Повідомлення від заблокованої вами людини",
+      "status": "machine"
+    },
+    "block.list.empty": {
+      "text": "Ви нікого не заблокували.",
+      "status": "machine"
+    },
+    "block.list.title": {
+      "text": "Заблоковані люди",
+      "status": "machine"
+    },
+    "block.unblock": {
+      "text": "Розблокувати",
       "status": "machine"
     },
     "call.alert.title": {
@@ -1133,6 +1381,10 @@
       "text": "Помилка: {reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "Ваше ім’я в дзвінку",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "Організатор: {name}",
       "status": "machine"
@@ -1255,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "Вхідний дзвінок",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "Поточні дзвінки",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "Торкніться, щоб повернутися до дзвінка",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1397,6 +1657,34 @@
       "text": "Вихідний",
       "status": "machine"
     },
+    "call.screen_share.bar_status": {
+      "text": "Демонстрація екрана",
+      "status": "machine"
+    },
+    "call.screen_share.button": {
+      "text": "Показати екран",
+      "status": "machine"
+    },
+    "call.screen_share.button_stop": {
+      "text": "Зупинити показ",
+      "status": "machine"
+    },
+    "call.screen_share.not_sealed": {
+      "text": "Зараз не вдається безпечно показати екран. Спробуйте ще раз.",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip": {
+      "text": "Ви показуєте свій екран",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip_sound": {
+      "text": "Ви показуєте свій екран і його звук",
+      "status": "machine"
+    },
+    "call.screen_share.own_tile": {
+      "text": "Ви показуєте свій екран",
+      "status": "machine"
+    },
     "call.screen_share.own_tile_this_screen": {
       "text": "Ви показуєте цей екран",
       "status": "machine"
@@ -1407,6 +1695,14 @@
     },
     "call.screen_share.own_tile_this_window": {
       "text": "Ви показуєте це вікно",
+      "status": "machine"
+    },
+    "call.screen_share.pinned_chip": {
+      "text": "{name} показує свій екран",
+      "status": "machine"
+    },
+    "call.screen_share.refused": {
+      "text": "Не вдається показати екран. Дозвольте демонстрацію екрана для цього сайту в налаштуваннях браузера.",
       "status": "machine"
     },
     "call.self.camera_a11y": {
@@ -1423,6 +1719,26 @@
     },
     "call.settings.background": {
       "text": "Фон",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "У цьому дзвінку знову використовується ім’я з вашого профілю.",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "Тепер ваше ім’я в цьому дзвінку — {name}.",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "Це ім’я бачать усі учасники дзвінка. Ваш профіль не змінюється.",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "Ваше ім’я в цьому дзвінку",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "Зберегти",
       "status": "machine"
     },
     "call.settings.devices": {
@@ -1539,6 +1855,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "Не вдається розшифрувати звук і відео цього учасника",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "Дозвольте доступ до камери в налаштуваннях сайту в браузері",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "Дозвольте доступ до камери в налаштуваннях конфіденційності системи",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "Lakko потрібен доступ до камери, щоб фотографувати",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "Фото",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "Перезняти",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "Сфотографувати",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "Почати запис",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "Зупинити запис",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "Змінити камеру",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "Відео",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "У цьому браузері не можна записувати відео",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "На цьому пристрої не можна записувати відео",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2441,6 +2805,10 @@
       "text": "Підписники ({count})",
       "status": "machine"
     },
+    "channels.unavailable": {
+      "text": "Цей канал недоступний.",
+      "status": "machine"
+    },
     "channels.unsubscribe.action": {
       "text": "Відписатися",
       "status": "machine"
@@ -2501,12 +2869,28 @@
       "text": "Зараз у Lakko немає місця для нових файлів. Спробуйте пізніше.",
       "status": "machine"
     },
+    "chat.attachment.gone.body": {
+      "text": "Файли, які ніхто не відкривав протягом року, видаляються. Збережіть або закріпіть повідомлення, щоб зберегти його файли.",
+      "status": "machine"
+    },
+    "chat.attachment.gone.title": {
+      "text": "Цей файл більше недоступний.",
+      "status": "machine"
+    },
     "chat.attachment.hide": {
       "text": "Сховати",
       "status": "machine"
     },
     "chat.attachment.image_alt": {
       "text": "вкладене зображення",
+      "status": "machine"
+    },
+    "chat.attachment.limit.open": {
+      "text": "Відкрито забагато файлів. Спробуйте пізніше.",
+      "status": "machine"
+    },
+    "chat.attachment.limit.send": {
+      "text": "Ви досягли ліміту надсилання файлів. Спробуйте пізніше.",
       "status": "machine"
     },
     "chat.attachment.open": {
@@ -2579,6 +2963,50 @@
     },
     "connection.restored_a11y": {
       "text": "Підключено.",
+      "status": "machine"
+    },
+    "contact.add": {
+      "text": "Додати в контакти",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "Немає імені користувача, яким можна поділитися",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "{name} не можна знайти за ім’ям користувача. Попросіть {sender} познайомити вас або попросіть у {name} посилання-запрошення.",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} не дозволяє іншим ділитися своїм контактом",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "Відкрити чат",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "Контактів поки немає",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "Пошук контактів",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "Поділитися контактом",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "Запит надіслано",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "Надіслати",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "Це ви",
       "status": "machine"
     },
     "notification.join_request.title": {
@@ -2687,6 +3115,22 @@
     },
     "chat.composer.send": {
       "text": "Надіслати",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "Стаття: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "Список завдань: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "Контакт: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "Опитування: {text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -2897,6 +3341,10 @@
       "text": "Не вдалося відкликати посилання-запрошення. Спробуйте ще раз.",
       "status": "machine"
     },
+    "chat.error.save": {
+      "text": "Не вдалося зберегти повідомлення. Спробуйте ще раз.",
+      "status": "machine"
+    },
     "chat.error.transfer": {
       "text": "Не вдалося передати права власника. Спробуйте ще раз.",
       "status": "machine"
@@ -3029,6 +3477,10 @@
       "text": "Про групу",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "Посилання прибрано. На цьому пристрої немає ключа, щоб його відкликати, тож воно працюватиме до кінця терміну дії.",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "Посилання скопійовано.",
       "status": "machine"
@@ -3097,6 +3549,10 @@
       "text": "Файл",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {Файл} one {# файл} few {# файли} many {# файлів} other {# файлу}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3111,6 +3567,14 @@
     },
     "chat.media.photo": {
       "text": "Фото",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {Фото} one {# фото} few {# фото} many {# фото} other {# фото}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, one {# фото й відео} few {# фото й відео} many {# фото й відео} other {# фото й відео}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3131,6 +3595,10 @@
     },
     "chat.media.video_message": {
       "text": "Відеоповідомлення",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {Відео} one {# відео} few {# відео} many {# відео} other {# відео}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3413,6 +3881,14 @@
       "text": "Відповісти",
       "status": "machine"
     },
+    "chat.message.save": {
+      "text": "Зберегти",
+      "status": "machine"
+    },
+    "chat.message.saved_mark": {
+      "text": "Збережено",
+      "status": "machine"
+    },
     "chat.message.select": {
       "text": "Вибрати",
       "status": "machine"
@@ -3435,6 +3911,10 @@
     },
     "chat.message.unpin": {
       "text": "Відкріпити",
+      "status": "machine"
+    },
+    "chat.message.unsave": {
+      "text": "Прибрати зі збереженого",
       "status": "machine"
     },
     "chat.message.unsupported": {
@@ -3777,6 +4257,10 @@
       "text": "Голосове повідомлення: утримуйте для запису, натисніть, щоб перейти на відео",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "Деякі повідомлення недоступні.",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "Додавати учасників може лише власник групи або адміністратор.",
       "status": "machine"
@@ -3905,6 +4389,10 @@
       "text": "Переслано {done} з {total}.",
       "status": "machine"
     },
+    "chat.select.save": {
+      "text": "Зберегти",
+      "status": "machine"
+    },
     "chat.select.state_not_selected": {
       "text": "Не вибрано",
       "status": "machine"
@@ -4021,6 +4509,22 @@
       "text": "Щойно зміну буде застосовано, ви зможете вийти з групи, як будь-який інший учасник.",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "В одному повідомленні — до 10 файлів.",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "В одному повідомленні — до 10 фото й відео.",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "Прибрати {name}",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "Повторити: {name}",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name} друкує...",
       "status": "machine"
@@ -4131,6 +4635,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "Торкніться, щоб увімкнути звук",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "Далі",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "Назад",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4281,8 +4797,16 @@
       "text": "Нова група",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "Запрошення в {channel}",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "Ви: {text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "Запрошення публікувати в {channel}",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4351,6 +4875,82 @@
     },
     "chats.synchronizing": {
       "text": "Синхронізація...",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "Додати пункт",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "Закрити список",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "Закрити цей список? Ніхто більше не зможе відмічати чи додавати пункти.",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "Виконано {done} з {total}",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "Змінити список",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "Додати пункт",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "Створити",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "Скасувати цей список?",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "Редагування списку",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "Пункт {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "Пункти",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "Назва",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "Прибрати пункт {n}",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "Зберегти",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "Новий список завдань",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}, виконано: {name}",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}, не виконано",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "Інші можуть додавати пункти",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "Інші можуть відмічати виконання",
       "status": "machine"
     },
     "common.adding": {
@@ -4925,6 +5525,10 @@
       "text": "Lakko не вдалося підтвердити, що це та сама людина, що й раніше. Приймайте запит, лише якщо впевнені, що це справді та сама людина.",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "Почато заново з новим обліковим записом",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "Дозвольте доступ у налаштуваннях конфіденційності системи й спробуйте ще раз.",
       "status": "machine"
@@ -5349,6 +5953,14 @@
       "text": "Видалення...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "Видалити всі інші пристрої",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "Видалити всі",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "Його видалили з вашого облікового запису на іншому пристрої. Нові повідомлення сюди більше не надходять. Вийдіть, а потім увійдіть знову, якщо хочете ним користуватися.",
       "status": "machine"
@@ -5437,6 +6049,26 @@
       "text": "Оновлення ключів...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "Пристрій",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "у мережі",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{city}, {country}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "Відсканований пристрій отримає повний доступ до вашого облікового запису, повідомлень і контактів. Продовжуйте, лише якщо цей код показано на вашому власному новому пристрої.",
       "status": "machine"
@@ -5483,6 +6115,14 @@
     },
     "devices.scan.open_camera": {
       "text": "Відкрити камеру",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "Інші пристрої",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "Цей пристрій",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -5619,6 +6259,10 @@
     },
     "discover.mix.label": {
       "text": "Додавати випадкові теми",
+      "status": "machine"
+    },
+    "discover.nothing_yet": {
+      "text": "Рекомендацій поки немає. Виберіть теми, щоб побачити канали.",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5855,6 +6499,18 @@
     },
     "ds.clock_skew": {
       "text": "Перевірте дату й час на цьому пристрої.",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "Скасувати",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "Продовжити редагування",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "Переміщено на позицію {n}.",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7489,6 +8145,10 @@
       "text": "Lakko використовує Face ID, щоб переконатися, що це ви, перш ніж показати фразу відновлення.",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "Lakko використовує вашу геопозицію, лише коли ви самі вирішуєте надіслати в розмову, де ви перебуваєте. Нічого не надсилається, доки ви не торкнетеся «Надіслати».",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko використовує мікрофон для дзвінків із наскрізним шифруванням і для запису голосових та відеоповідомлень, які ви вирішили надіслати. Мікрофон увімкнено лише під час дзвінка або запису повідомлення, і все, що він записує, шифрується на вашому пристрої перед надсиланням.",
       "status": "machine"
@@ -7563,6 +8223,58 @@
     },
     "legal.terms_title": {
       "text": "Умови використання",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "Геопозиція, {coordinates}, точність до {distance}",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "Точність до {distance}",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "Дозвольте доступ до геопозиції в налаштуваннях сайту в браузері",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "Дозвольте доступ до геопозиції в налаштуваннях конфіденційності системи",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "Приблизна геопозиція",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "Скопіювати координати",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "Lakko потрібен доступ до геопозиції, щоб надіслати, де ви перебуваєте",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "Визначаємо вашу геопозицію…",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "Назвіть це місце",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "Не вдалося визначити вашу геопозицію. Спробуйте ще раз надворі або біля вікна.",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "Відкрити в OpenStreetMap",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "Надіслати поточну геопозицію",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "Геопозиція",
       "status": "machine"
     },
     "nav.calls": {
@@ -7701,8 +8413,308 @@
       "text": "Видалений акаунт",
       "status": "machine"
     },
+    "poll.close": {
+      "text": "Закрити опитування",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "Закрити це опитування? Ніхто більше не зможе голосувати.",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "Закрито",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "Закриється через {time}",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "Додати варіант",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "Анонімне голосування",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "1 день",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "1 година",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "1 тиждень",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "Закрити автоматично",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "Правильна відповідь",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "Створити",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "Скасувати це опитування?",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "Пояснення",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "Перемістити нижче",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "Перемістити вище",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "Кілька відповідей",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "Варіант {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "Варіанти",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "Запитання",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "Режим вікторини",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "Прибрати варіант {n}",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "Нове опитування",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "Анонімне опитування",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "Анонімна вікторина",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "Кілька відповідей",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "Опитування",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "Вікторина",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}, {percent} %, {count, plural, one {# голос} few {# голоси} many {# голосів} other {# голосу}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "Відколи створено це опитування, склад групи змінився. Створіть його знову.",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "Результати",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "Скасувати голос",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "Надсилаємо ваш голос…",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "Спробувати ще раз",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "Переглянути результати",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "Проголосувати",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "Ваш голос не надіслано",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {Голосів поки немає} one {# голос} few {# голоси} many {# голосів} other {# голосу}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "ваш вибір",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "Стаття: {title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "Список завдань: {title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "Контакт: {name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "Геопозиція",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "Опитування: {question}",
+      "status": "machine"
+    },
+    "profile.avatar.change": {
+      "text": "Змінити фото",
+      "status": "machine"
+    },
+    "profile.avatar.menu.camera": {
+      "text": "Камера",
+      "status": "machine"
+    },
+    "profile.avatar.menu.library": {
+      "text": "Фото або відео",
+      "status": "machine"
+    },
+    "profile.avatar.menu.remove": {
+      "text": "Видалити фото",
+      "status": "machine"
+    },
+    "profile.camera.close": {
+      "text": "Закрити",
+      "status": "machine"
+    },
+    "profile.camera.denied": {
+      "text": "Lakko не може використовувати камеру. Дозвольте доступ у налаштуваннях.",
+      "status": "machine"
+    },
+    "profile.camera.photo": {
+      "text": "Фото",
+      "status": "machine"
+    },
+    "profile.camera.shutter": {
+      "text": "Зняти",
+      "status": "machine"
+    },
+    "profile.camera.switch": {
+      "text": "Змінити камеру",
+      "status": "machine"
+    },
+    "profile.camera.video": {
+      "text": "Відео",
+      "status": "machine"
+    },
+    "profile.crop.cancel": {
+      "text": "Скасувати",
+      "status": "machine"
+    },
+    "profile.crop.start": {
+      "text": "Початок",
+      "status": "machine"
+    },
+    "profile.crop.title": {
+      "text": "Виберіть квадрат",
+      "status": "machine"
+    },
+    "profile.crop.use": {
+      "text": "Готово",
+      "status": "machine"
+    },
+    "profile.crop.zoom": {
+      "text": "Масштаб",
+      "status": "machine"
+    },
+    "profile.name.add": {
+      "text": "Додайте своє ім’я",
+      "status": "machine"
+    },
+    "profile.name.change": {
+      "text": "Змінити ім’я",
+      "status": "machine"
+    },
+    "profile.save.done": {
+      "text": "Збережено. Ваші контакти побачать зміни.",
+      "status": "machine"
+    },
     "profile.save.error.full": {
       "text": "Зараз у Lakko немає місця для нових файлів. Спробуйте пізніше.",
+      "status": "machine"
+    },
+    "profile.save.error.generic": {
+      "text": "Не вдалося зберегти. Спробуйте ще раз.",
+      "status": "machine"
+    },
+    "profile.save.error.upload": {
+      "text": "Не вдалося вивантажити фото. Перевірте з’єднання та спробуйте ще раз.",
+      "status": "machine"
+    },
+    "profile.save.saving": {
+      "text": "Збереження…",
+      "status": "machine"
+    },
+    "profile.unsaved.body": {
+      "text": "Якщо не зберегти зміни в профілі, їх буде втрачено.",
+      "status": "machine"
+    },
+    "profile.unsaved.cancel": {
+      "text": "Скасувати",
+      "status": "machine"
+    },
+    "profile.unsaved.discard": {
+      "text": "Не зберігати",
+      "status": "machine"
+    },
+    "profile.unsaved.save": {
+      "text": "Зберегти",
+      "status": "machine"
+    },
+    "profile.unsaved.title": {
+      "text": "Зберегти зміни?",
+      "status": "machine"
+    },
+    "profile.username.change": {
+      "text": "Змінити ім’я користувача",
+      "status": "machine"
+    },
+    "profile.username.none": {
+      "text": "Немає імені користувача",
+      "status": "machine"
+    },
+    "profile.username.taken": {
+      "text": "{username} уже зайнято. Виберіть інше ім’я користувача.",
+      "status": "machine"
+    },
+    "profile.video.unusable": {
+      "text": "Це відео не можна використати як відео профілю. Спробуйте коротше відео MP4 або фото.",
       "status": "machine"
     },
     "proof.add_device.help": {
@@ -8059,6 +9071,10 @@
     },
     "protect.totp.body": {
       "text": "6-значний код із застосунку на телефоні. Якщо застосунок є лише на цьому пристрої, ви втратите його разом із пристроєм.",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "Виберіть один спосіб, щоб продовжити.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -8617,6 +9633,146 @@
       "text": "слово {position}",
       "status": "machine"
     },
+    "report.action": {
+      "text": "Поскаржитися",
+      "status": "machine"
+    },
+    "report.add_messages": {
+      "text": "Додати повідомлення",
+      "status": "machine"
+    },
+    "report.also_block": {
+      "text": "Також заблокувати {name}",
+      "status": "machine"
+    },
+    "report.also_leave": {
+      "text": "Вийти з групи",
+      "status": "machine"
+    },
+    "report.also_unsubscribe": {
+      "text": "Відписатися",
+      "status": "machine"
+    },
+    "report.comment": {
+      "text": "Що ще додати (необов’язково)",
+      "status": "machine"
+    },
+    "report.empty_hint": {
+      "text": "Скарги з доданими повідомленнями розглядаються першими.",
+      "status": "machine"
+    },
+    "report.failed": {
+      "text": "Не вдалося надіслати скаргу. Спробуйте ще раз.",
+      "status": "machine"
+    },
+    "report.included": {
+      "text": "{n, plural, one {Додано: # повідомлення} few {Додано: # повідомлення} many {Додано: # повідомлень} other {Додано: # повідомлення}}",
+      "status": "machine"
+    },
+    "report.included_none": {
+      "text": "Нічого не додано",
+      "status": "machine"
+    },
+    "report.included_partial": {
+      "text": "Додано: {n} з {total} повідомлень",
+      "status": "machine"
+    },
+    "report.limited": {
+      "text": "Сьогодні ви надіслали багато скарг. Спробуйте завтра.",
+      "status": "machine"
+    },
+    "report.list.empty": {
+      "text": "Ви ще не надсилали скарг.",
+      "status": "machine"
+    },
+    "report.list.title": {
+      "text": "Ваші скарги",
+      "status": "machine"
+    },
+    "report.not_told": {
+      "text": "{name} не дізнається, хто поскаржився.",
+      "status": "machine"
+    },
+    "report.reason.child_safety": {
+      "text": "Загроза безпеці дитини",
+      "status": "machine"
+    },
+    "report.reason.harassment": {
+      "text": "Цькування або погрози",
+      "status": "machine"
+    },
+    "report.reason.hate": {
+      "text": "Ненависть",
+      "status": "machine"
+    },
+    "report.reason.impersonation": {
+      "text": "Видає себе за іншу людину",
+      "status": "machine"
+    },
+    "report.reason.other": {
+      "text": "Інше",
+      "status": "machine"
+    },
+    "report.reason.sexual": {
+      "text": "Сексуальний вміст",
+      "status": "machine"
+    },
+    "report.reason.spam": {
+      "text": "Спам або шахрайство",
+      "status": "machine"
+    },
+    "report.reason.violence": {
+      "text": "Насильство або жорстокий вміст",
+      "status": "machine"
+    },
+    "report.select.done": {
+      "text": "Готово",
+      "status": "machine"
+    },
+    "report.select.limit": {
+      "text": "Можна додати до {n} повідомлень.",
+      "status": "machine"
+    },
+    "report.select.title": {
+      "text": "Виберіть повідомлення",
+      "status": "machine"
+    },
+    "report.send": {
+      "text": "Надіслати скаргу",
+      "status": "machine"
+    },
+    "report.sent": {
+      "text": "Скаргу надіслано. Модератори її розглянуть.",
+      "status": "machine"
+    },
+    "report.status.action": {
+      "text": "Вжито заходів",
+      "status": "machine"
+    },
+    "report.status.none": {
+      "text": "Без заходів",
+      "status": "machine"
+    },
+    "report.status.received": {
+      "text": "Отримано",
+      "status": "machine"
+    },
+    "report.title": {
+      "text": "Скарга: {name}",
+      "status": "machine"
+    },
+    "report.unavailable": {
+      "text": "Скарги на цьому сервері недоступні.",
+      "status": "machine"
+    },
+    "report.who_sees": {
+      "text": "Модератори Lakko побачать те, що додано.",
+      "status": "machine"
+    },
+    "report.why": {
+      "text": "Чому ви скаржитеся?",
+      "status": "machine"
+    },
     "requests_sent.ask_again": {
       "text": "Запитати знову",
       "status": "machine"
@@ -8801,6 +9957,38 @@
       "text": "Відновіть ключі облікового запису",
       "status": "machine"
     },
+    "saved.empty": {
+      "text": "Тут з’являться збережені вами повідомлення.",
+      "status": "machine"
+    },
+    "saved.kind.file": {
+      "text": "Файл: {name}",
+      "status": "machine"
+    },
+    "saved.kind.gif": {
+      "text": "GIF",
+      "status": "machine"
+    },
+    "saved.kind.photo": {
+      "text": "Фото",
+      "status": "machine"
+    },
+    "saved.kind.video": {
+      "text": "Відео",
+      "status": "machine"
+    },
+    "saved.kind.video_note": {
+      "text": "Відеоповідомлення",
+      "status": "machine"
+    },
+    "saved.kind.voice": {
+      "text": "Голосове повідомлення",
+      "status": "machine"
+    },
+    "saved.title": {
+      "text": "Збережене",
+      "status": "machine"
+    },
     "search.conversation.channel_line": {
       "text": "Відкритий канал · {band} підписників",
       "status": "machine"
@@ -8865,12 +10053,28 @@
       "text": "Нікого не знайдено. Перевірте написання або попросіть у людини посилання-запрошення.",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "Забагато пошуків. Спробуйте пізніше.",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "Не вдалося надіслати запит. Спробуйте ще раз.",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "Не вдалося надіслати запит. Можливо, ця людина змінила, хто може її знайти.",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "Запит надіслано",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "Триває пошук",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "Дані про міста: DB-IP.com, CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9069,6 +10273,10 @@
       "text": "Приховувати Lakko від мережевих блокувань",
       "status": "machine"
     },
+    "settings.appearance.lede": {
+      "text": "Тема й фон чатів на цьому пристрої.",
+      "status": "machine"
+    },
     "settings.appearance.quick_reaction": {
       "text": "Швидка реакція",
       "status": "machine"
@@ -9175,6 +10383,10 @@
     },
     "settings.devices.new_badge": {
       "text": "Новий",
+      "status": "machine"
+    },
+    "settings.devices.remove.confirm": {
+      "text": "Видалити",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9301,6 +10513,10 @@
       "text": "Ключів доступу ще немає.",
       "status": "machine"
     },
+    "settings.passkeys.error.already_exists": {
+      "text": "На цьому пристрої вже є ключ доступу для цього облікового запису.",
+      "status": "machine"
+    },
     "settings.passkeys.error.cancelled": {
       "text": "Скасовано. Ключ доступу не створено.",
       "status": "machine"
@@ -9329,6 +10545,10 @@
       "text": "Цей пристрій зараз не може створити ключ доступу.",
       "status": "machine"
     },
+    "settings.passkeys.keys.turn_on": {
+      "text": "Відновлювати ключі цим ключем доступу",
+      "status": "machine"
+    },
     "settings.passkeys.keys_choice.done": {
       "text": "Тепер цей ключ доступу відновлює ключі облікового запису.",
       "status": "machine"
@@ -9351,6 +10571,14 @@
     },
     "settings.passkeys.label.signin_only": {
       "text": "Лише вхід",
+      "status": "machine"
+    },
+    "settings.passkeys.lede": {
+      "text": "Входьте за допомогою Touch ID, Face ID або ключа безпеки замість пароля. Ключ доступу також відновлює ваші ключі на новому пристрої. Фраза відновлення теж завжди працює.",
+      "status": "machine"
+    },
+    "settings.passkeys.lede_device": {
+      "text": "Входьте за відбитком пальця, обличчям, блокуванням екрана або ключем безпеки замість пароля. Ключ доступу також відновлює ваші ключі на новому пристрої. Фраза відновлення теж завжди працює.",
       "status": "machine"
     },
     "settings.passkeys.name.label": {
@@ -9423,6 +10651,10 @@
     },
     "settings.password.title": {
       "text": "Пароль",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "Показувати моє місто іншим моїм пристроям",
       "status": "machine"
     },
     "settings.profile.name.label": {
@@ -9563,6 +10795,10 @@
     },
     "settings.section.security": {
       "text": "Безпека",
+      "status": "machine"
+    },
+    "settings.security.lede": {
+      "text": "Як ви входите і як повертаєтеся в обліковий запис.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -9711,6 +10947,106 @@
     },
     "supporters.title": {
       "text": "Прихильники",
+      "status": "machine"
+    },
+    "suspended.appeal": {
+      "text": "Оскаржити",
+      "status": "machine"
+    },
+    "suspended.appeal.declined": {
+      "text": "Вашу апеляцію відхилено.",
+      "status": "machine"
+    },
+    "suspended.appeal.failed": {
+      "text": "Не вдалося надіслати апеляцію. Спробуйте ще раз.",
+      "status": "machine"
+    },
+    "suspended.appeal.field": {
+      "text": "Розкажіть модераторам, що сталося",
+      "status": "machine"
+    },
+    "suspended.appeal.once": {
+      "text": "Ви можете надіслати одну апеляцію щодо цього призупинення.",
+      "status": "machine"
+    },
+    "suspended.appeal.send": {
+      "text": "Надіслати апеляцію",
+      "status": "machine"
+    },
+    "suspended.appeal.sent": {
+      "text": "Апеляцію надіслано. Рішення з’явиться тут.",
+      "status": "machine"
+    },
+    "suspended.appeal.title": {
+      "text": "Оскарження призупинення",
+      "status": "machine"
+    },
+    "suspended.appeal.unavailable": {
+      "text": "Апеляції на цьому сервері недоступні.",
+      "status": "machine"
+    },
+    "suspended.banner": {
+      "text": "Обліковий запис {name} призупинено за порушення правил Lakko.",
+      "status": "machine"
+    },
+    "suspended.cannot_add": {
+      "text": "Цей обліковий запис призупинено. Додати його не можна.",
+      "status": "machine"
+    },
+    "suspended.card_line": {
+      "text": "Обліковий запис призупинено",
+      "status": "machine"
+    },
+    "suspended.channel_removed": {
+      "text": "Цей канал видалено за порушення правил Lakko.",
+      "status": "machine"
+    },
+    "suspended.member": {
+      "text": "Призупинено",
+      "status": "machine"
+    },
+    "suspended.self.body": {
+      "text": "Ви можете читати свої чати, але не можете надсилати повідомлення, додавати контакти чи телефонувати.",
+      "status": "machine"
+    },
+    "suspended.self.composer": {
+      "text": "Ваш обліковий запис призупинено",
+      "status": "machine"
+    },
+    "suspended.self.delete": {
+      "text": "Видалити обліковий запис",
+      "status": "machine"
+    },
+    "suspended.self.load_failed": {
+      "text": "Не вдалося завантажити подробиці. Спробуйте ще раз.",
+      "status": "machine"
+    },
+    "suspended.self.loading": {
+      "text": "Перевіряємо ваш обліковий запис…",
+      "status": "machine"
+    },
+    "suspended.self.no_end": {
+      "text": "Це призупинення безстрокове.",
+      "status": "machine"
+    },
+    "suspended.self.read": {
+      "text": "Читати мої чати",
+      "status": "machine"
+    },
+    "suspended.self.reason": {
+      "text": "Причина: {reason}.",
+      "status": "machine"
+    },
+    "suspended.self.sign_out": {
+      "text": "Вийти",
+      "status": "machine"
+    },
+    "suspended.self.title": {
+      "text": "Ваш обліковий запис призупинено",
+      "status": "machine"
+    },
+    "suspended.self.until": {
+      "text": "До {date}.",
       "status": "machine"
     },
     "tokens.action_allowance_used": {
@@ -10053,6 +11389,10 @@
       "text": "Лише вибрані вами ({chosen} з {total}).",
       "status": "machine"
     },
+    "who_can_find_me.hidden_by_moderation": {
+      "text": "Модератори Lakko прибрали вас із пошуку. Люди все ще можуть знайти вас через ваші контакти, групи й канали.",
+      "status": "machine"
+    },
     "who_can_find_me.lede": {
       "text": "Будь-хто, хто може знайти вас за ім’ям користувача або за ім’ям, може надіслати вам запит у контакти.",
       "status": "machine"
@@ -10157,8 +11497,52 @@
       "text": "Не вдалося показати екран. Дозвольте Lakko запис екрана в налаштуваннях конфіденційності системи.",
       "status": "machine"
     },
+    "call.screen_share.refused_macos": {
+      "text": "Не вдається показати екран. Дозвольте браузеру записувати екран у Системних параметрах.",
+      "status": "machine"
+    },
     "call.screen_share.refused_macos_desktop": {
       "text": "Не вдалося показати екран. Дозвольте Lakko запис екрана в Системних параметрах.",
+      "status": "machine"
+    },
+    "call.screen_share.started": {
+      "text": "{name} починає показувати свій екран",
+      "status": "machine"
+    },
+    "call.screen_share.stop": {
+      "text": "Зупинити",
+      "status": "machine"
+    },
+    "call.screen_share.stopped": {
+      "text": "{name} більше не показує екран",
+      "status": "machine"
+    },
+    "call.screen_share.superseded": {
+      "text": "Тепер екран показує {name}, тому ваш показ зупинено.",
+      "status": "machine"
+    },
+    "call.screen_share.tile": {
+      "text": "Екран: {name}",
+      "status": "machine"
+    },
+    "call.screen_share.view": {
+      "text": "Переглянути",
+      "status": "machine"
+    },
+    "call.screen_share.waiting": {
+      "text": "Очікуємо екран: {name}",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_in": {
+      "text": "Збільшити",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_out": {
+      "text": "Зменшити",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_reset": {
+      "text": "За розміром екрана",
       "status": "machine"
     },
     "recovery_phrase.fresh.publish_waiting": {
@@ -10199,6 +11583,194 @@
     },
     "settings.passkeys.desktop": {
       "text": "Ключі доступу не працюють у застосунку Lakko на цьому комп'ютері. Додавати, використовувати й видаляти їх можна в Lakko на телефоні або на сайті Lakko.",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "Пристрої",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "Пристрої, які можуть читати ваші повідомлення.",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "Створіть файл із профілем, контактами, чатами й налаштуваннями з цього пристрою.",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "Назад до розділу {section}",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "Експортувати мої дані",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "Файл створюється на цьому пристрої з того, що на ньому зберігається. Сервери Lakko не можуть читати ваші повідомлення, тому їх немає в копії на сервері.",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "Профіль",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "Ваше ім’я, ім’я користувача й фото.",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "Контакти",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "Люди з ваших контактів з іменами, які ви їм дали.",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "Чати",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "Повідомлення в ваших чатах, групах і каналах на цьому пристрої.",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "Фото, відео й файли",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "Вкладення цих повідомлень. Можуть займати багато місця.",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "Налаштування",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "Папки, закріплення, заблоковані люди та хто може вас знайти.",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "Дані облікового запису, які зберігає сервер Lakko (коли створено обліковий запис, ключі доступу, автентифікатор), завжди потрапляють у файл.",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "Близько {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "Експортувати",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "Експортувати · близько {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "Підготовка…",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "Чати: {done} з {total}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "Файли: {done} з {total}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "Зупинити експорт?",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "Зупинити",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "Продовжити експорт",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "Ваш файл готовий.",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "Не вдалося завершити експорт.",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "Перевірте, чи достатньо вільного місця, і спробуйте ще раз.",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "Цей браузер не може створити такий великий файл. Зніміть позначку «Фото, відео й файли» або скористайтеся застосунком Lakko чи іншим браузером.",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "Забути",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "Оксана",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "Доброго ранку! Кава о десятій?",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "Так, до зустрічі!",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "Фон чатів",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "Немає",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "Крапки",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "Хвилі",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "Сітка",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "Світанок",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "Сутінки",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "Море",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "Ваше фото",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "Вибрати фото",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "Видалити фото",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "Не вдалося використати це фото. Спробуйте інше.",
       "status": "machine"
     }
   },

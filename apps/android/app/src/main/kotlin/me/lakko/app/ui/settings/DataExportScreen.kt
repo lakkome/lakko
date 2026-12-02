@@ -83,14 +83,19 @@ public fun DataExportScreen(
             TopAppBar(
                 title = { Text(t("export.title")) },
                 navigationIcon = {
-                    IconButton(onClick = leave) {
-                        LkIcon(
-                            R.drawable.ic_lk_chevron_back,
-                            contentDescription = t(
-                                "settings.back_to_section",
-                                mapOf("section" to t("settings.section.privacy")),
-                            ),
-                        )
+                    // `docs/ux/settings.md` section 9: the back control names
+                    // Privacy; in a wide window it is the "‹ Privacy" text
+                    // button above this page, so no icon here.
+                    if (!me.lakko.app.ui.shell.LocalScreenBackReplaced.current) {
+                        IconButton(onClick = leave) {
+                            LkIcon(
+                                R.drawable.ic_lk_chevron_back,
+                                contentDescription = t(
+                                    "settings.back_to_section",
+                                    mapOf("section" to t("settings.section.privacy")),
+                                ),
+                            )
+                        }
                     }
                 },
             )

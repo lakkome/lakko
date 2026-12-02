@@ -347,7 +347,9 @@ public fun ProfileSettingsScreen(
             onDismissRequest = { confirmingLogout = false },
             title = t("settings.account.log_out.title"),
             body = t("settings.account.log_out.body"),
-            confirm = LakkoDialogAction(t("settings.account.log_out")) {
+            // `docs/ux/settings.md` section 3 — a destructive-styled Log out,
+            // as on every client.
+            confirm = LakkoDialogAction(t("settings.account.log_out"), LakkoDialogTone.Danger) {
                 confirmingLogout = false
                 onLogout()
             },

@@ -25,6 +25,214 @@
       "text": "फिर से लोड हो रहा है...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "यह लेख अपनी अधिकतम लंबाई तक पहुँच गया है।",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "अपना लेख लिखें",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "कैप्शन",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "यह लेख छोड़ दें?",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "लेख एडिट करें",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "नया लेख",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "बोल्ड",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "बुलेट सूची",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "डिवाइडर",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "शीर्षक",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "तस्वीर",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "इटैलिक",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "लिंक",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "क्रमांकित सूची",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "उद्धरण",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "उपशीर्षक",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "टेक्स्ट",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "लिंक जोड़ें",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "लिंक https:// से शुरू होने चाहिए",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "टेक्स्ट",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "पता",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "और",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "पब्लिश करें",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "लेख पढ़ें",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "ड्राफ़्ट सेव करें",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "शीर्षक",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "भेजा नहीं जा सका। फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "लेख",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "ऑडियो",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "कैमरा",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "कॉल के दौरान उपलब्ध नहीं",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "चेकलिस्ट",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "संपर्क",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "फ़ाइल",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "अटैच करें",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "लोकेशन",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "इस डिवाइस पर कैमरा नहीं है",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "इस डिवाइस पर लोकेशन उपलब्ध नहीं है",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "फ़ोटो या वीडियो",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "पोल",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "कैप्शन जोड़ें",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "50 MB तक की फ़ाइलें भेजी जा सकती हैं।",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "यह फ़ोटो पढ़ी नहीं जा सकी",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "{name} हटाएँ",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "भेजें",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "फ़ाइल के रूप में भेजें",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "भेजें",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "यह वीडियो नहीं भेजा जा सकता। वीडियो MP4 में और 50 MB तक का होना चाहिए। इसके बजाय इसे फ़ाइल के रूप में भेजें।",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "{title} रोकें",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "{title} चलाएँ",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "यह फ़ाइल चलाई नहीं जा सकी",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "बातचीत, आपके तरीके से।",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "आपके मैसेज, आपके नियम।",
       "status": "machine"
@@ -383,6 +591,46 @@
     },
     "beta.notice.title": {
       "text": "बीटा",
+      "status": "machine"
+    },
+    "block.action": {
+      "text": "ब्लॉक करें",
+      "status": "machine"
+    },
+    "block.banner": {
+      "text": "आपने {name} को ब्लॉक किया है।",
+      "status": "machine"
+    },
+    "block.call_label": {
+      "text": "ब्लॉक किया गया",
+      "status": "machine"
+    },
+    "block.card_line": {
+      "text": "ब्लॉक किया गया",
+      "status": "machine"
+    },
+    "block.confirm.body": {
+      "text": "वे आपको मैसेज या कॉल नहीं कर पाएँगे, और न ही संपर्क अनुरोध भेज पाएँगे। उन्हें इसकी सूचना नहीं दी जाती।",
+      "status": "machine"
+    },
+    "block.confirm.title": {
+      "text": "{name} को ब्लॉक करें?",
+      "status": "machine"
+    },
+    "block.group_row": {
+      "text": "आपके ब्लॉक किए गए व्यक्ति का मैसेज",
+      "status": "machine"
+    },
+    "block.list.empty": {
+      "text": "आपने किसी को ब्लॉक नहीं किया है।",
+      "status": "machine"
+    },
+    "block.list.title": {
+      "text": "ब्लॉक किए गए लोग",
+      "status": "machine"
+    },
+    "block.unblock": {
+      "text": "अनब्लॉक करें",
       "status": "machine"
     },
     "call.alert.title": {
@@ -1133,6 +1381,10 @@
       "text": "विफल: {reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "कॉल में आपका नाम",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "होस्ट: {name}",
       "status": "machine"
@@ -1255,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "आने वाली कॉल",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "चल रही कॉल",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "कॉल पर लौटने के लिए टैप करें",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1397,6 +1657,34 @@
       "text": "अप",
       "status": "machine"
     },
+    "call.screen_share.bar_status": {
+      "text": "आपकी स्क्रीन शेयर हो रही है",
+      "status": "machine"
+    },
+    "call.screen_share.button": {
+      "text": "स्क्रीन शेयर करें",
+      "status": "machine"
+    },
+    "call.screen_share.button_stop": {
+      "text": "शेयर करना बंद करें",
+      "status": "machine"
+    },
+    "call.screen_share.not_sealed": {
+      "text": "अभी आपकी स्क्रीन सुरक्षित रूप से शेयर नहीं की जा सकती। फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip": {
+      "text": "आप अपनी स्क्रीन शेयर कर रहे हैं",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip_sound": {
+      "text": "आप अपनी स्क्रीन और उसकी आवाज़ शेयर कर रहे हैं",
+      "status": "machine"
+    },
+    "call.screen_share.own_tile": {
+      "text": "आप अपनी स्क्रीन शेयर कर रहे हैं",
+      "status": "machine"
+    },
     "call.screen_share.own_tile_this_screen": {
       "text": "आप यही स्क्रीन शेयर कर रहे हैं",
       "status": "machine"
@@ -1407,6 +1695,14 @@
     },
     "call.screen_share.own_tile_this_window": {
       "text": "आप यही विंडो शेयर कर रहे हैं",
+      "status": "machine"
+    },
+    "call.screen_share.pinned_chip": {
+      "text": "{name} अपनी स्क्रीन शेयर कर रहे हैं",
+      "status": "machine"
+    },
+    "call.screen_share.refused": {
+      "text": "आपकी स्क्रीन शेयर नहीं हो सकी। अपने ब्राउज़र की सेटिंग में इस साइट के लिए स्क्रीन शेयरिंग की अनुमति दें।",
       "status": "machine"
     },
     "call.self.camera_a11y": {
@@ -1423,6 +1719,26 @@
     },
     "call.settings.background": {
       "text": "पृष्ठभूमि",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "इस कॉल में आपका नाम फिर से आपकी प्रोफ़ाइल वाला नाम है।",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "इस कॉल में अब आपका नाम {name} है।",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "कॉल में सभी लोग यह नाम देखते हैं। आपकी प्रोफ़ाइल नहीं बदलती।",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "इस कॉल में आपका नाम",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "सेव करें",
       "status": "machine"
     },
     "call.settings.devices": {
@@ -1539,6 +1855,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "इस प्रतिभागी की आवाज़ और वीडियो डिक्रिप्ट नहीं हो सकते",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "अपने ब्राउज़र की साइट सेटिंग में कैमरे की अनुमति दें",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "अपने सिस्टम की निजता सेटिंग में कैमरे की अनुमति दें",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "फ़ोटो लेने के लिए Lakko को कैमरे की अनुमति चाहिए",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "फ़ोटो",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "फिर से लें",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "फ़ोटो लें",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "रिकॉर्डिंग शुरू करें",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "रिकॉर्डिंग रोकें",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "कैमरा बदलें",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "वीडियो",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "इस ब्राउज़र में वीडियो रिकॉर्ड नहीं किया जा सकता",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "इस डिवाइस पर वीडियो रिकॉर्ड नहीं किया जा सकता",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2441,6 +2805,10 @@
       "text": "सदस्य ({count})",
       "status": "machine"
     },
+    "channels.unavailable": {
+      "text": "यह चैनल उपलब्ध नहीं है।",
+      "status": "machine"
+    },
     "channels.unsubscribe.action": {
       "text": "सदस्यता छोड़ें",
       "status": "machine"
@@ -2501,12 +2869,28 @@
       "text": "Lakko के पास अभी नई फ़ाइलों के लिए जगह नहीं है। बाद में फिर कोशिश करें।",
       "status": "machine"
     },
+    "chat.attachment.gone.body": {
+      "text": "जिन फ़ाइलों को एक साल तक कोई नहीं खोलता, वे हटा दी जाती हैं। किसी मैसेज की फ़ाइलें रखने के लिए उसे सेव या पिन करें।",
+      "status": "machine"
+    },
+    "chat.attachment.gone.title": {
+      "text": "यह फ़ाइल अब उपलब्ध नहीं है।",
+      "status": "machine"
+    },
     "chat.attachment.hide": {
       "text": "छिपाएँ",
       "status": "machine"
     },
     "chat.attachment.image_alt": {
       "text": "तस्वीर अटैचमेंट",
+      "status": "machine"
+    },
+    "chat.attachment.limit.open": {
+      "text": "बहुत ज़्यादा फ़ाइलें खोली गईं। बाद में फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "chat.attachment.limit.send": {
+      "text": "आप फ़ाइलें भेजने की सीमा तक पहुँच गए हैं। बाद में फिर से कोशिश करें।",
       "status": "machine"
     },
     "chat.attachment.open": {
@@ -2579,6 +2963,50 @@
     },
     "connection.restored_a11y": {
       "text": "कनेक्ट हो गया।",
+      "status": "machine"
+    },
+    "contact.add": {
+      "text": "संपर्क जोड़ें",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "शेयर करने के लिए कोई यूज़रनेम नहीं",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "{name} को यूज़रनेम से नहीं ढूँढा जा सकता। {sender} से आपका परिचय कराने को कहें, या {name} से इनवाइट लिंक माँगें।",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} दूसरों को अपना संपर्क शेयर करने की अनुमति नहीं देते",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "चैट खोलें",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "अभी कोई संपर्क नहीं",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "संपर्क खोजें",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "संपर्क शेयर करें",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "अनुरोध भेजा गया",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "भेजें",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "यह आप हैं",
       "status": "machine"
     },
     "notification.join_request.title": {
@@ -2687,6 +3115,22 @@
     },
     "chat.composer.send": {
       "text": "भेजें",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "लेख: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "चेकलिस्ट: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "संपर्क: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "पोल: {text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -2897,6 +3341,10 @@
       "text": "इनवाइट लिंक रद्द नहीं हो सका। फिर से कोशिश करें।",
       "status": "machine"
     },
+    "chat.error.save": {
+      "text": "मैसेज सेव नहीं हो सका। फिर से कोशिश करें।",
+      "status": "machine"
+    },
     "chat.error.transfer": {
       "text": "मालिकाना हक नहीं सौंपा जा सका। फिर से कोशिश करें।",
       "status": "machine"
@@ -3029,6 +3477,10 @@
       "text": "ग्रुप की जानकारी",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "लिंक हटा दिया गया। इस डिवाइस के पास इसे रद्द करने की कुंजी नहीं है, इसलिए यह अपनी समय-सीमा खत्म होने तक काम करता रहेगा।",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "लिंक कॉपी हो गया।",
       "status": "machine"
@@ -3097,6 +3549,10 @@
       "text": "फ़ाइल",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {फ़ाइल} one {# फ़ाइल} other {# फ़ाइलें}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3111,6 +3567,14 @@
     },
     "chat.media.photo": {
       "text": "फ़ोटो",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {फ़ोटो} one {# फ़ोटो} other {# फ़ोटो}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, one {# फ़ोटो और वीडियो} other {# फ़ोटो और वीडियो}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3131,6 +3595,10 @@
     },
     "chat.media.video_message": {
       "text": "वीडियो नोट",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {वीडियो} one {# वीडियो} other {# वीडियो}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3413,6 +3881,14 @@
       "text": "जवाब दें",
       "status": "machine"
     },
+    "chat.message.save": {
+      "text": "सेव करें",
+      "status": "machine"
+    },
+    "chat.message.saved_mark": {
+      "text": "सेव किया गया",
+      "status": "machine"
+    },
     "chat.message.select": {
       "text": "चुनें",
       "status": "machine"
@@ -3435,6 +3911,10 @@
     },
     "chat.message.unpin": {
       "text": "अनपिन करें",
+      "status": "machine"
+    },
+    "chat.message.unsave": {
+      "text": "सेव से हटाएँ",
       "status": "machine"
     },
     "chat.message.unsupported": {
@@ -3777,6 +4257,10 @@
       "text": "वॉइस मैसेज: रिकॉर्ड करने के लिए दबाकर रखें, वीडियो पर जाने के लिए क्लिक करें",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "कुछ मैसेज उपलब्ध नहीं हैं।",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "सिर्फ़ ग्रुप का मालिक या कोई एडमिन सदस्य जोड़ सकता है।",
       "status": "machine"
@@ -3905,6 +4389,10 @@
       "text": "{total} में से {done} फ़ॉरवर्ड किए गए।",
       "status": "machine"
     },
+    "chat.select.save": {
+      "text": "सेव करें",
+      "status": "machine"
+    },
     "chat.select.state_not_selected": {
       "text": "नहीं चुना गया",
       "status": "machine"
@@ -4021,6 +4509,22 @@
       "text": "बदलाव लागू होने के बाद आप किसी भी दूसरे सदस्य की तरह ग्रुप छोड़ सकते हैं।",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "एक मैसेज में 10 फ़ाइलें तक।",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "एक मैसेज में 10 फ़ोटो और वीडियो तक।",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "{name} हटाएँ",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "{name} फिर से भेजें",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name} टाइप कर रहे हैं...",
       "status": "machine"
@@ -4131,6 +4635,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "आवाज़ के लिए टैप करें",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "अगला",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "पिछला",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4281,8 +4797,16 @@
       "text": "नया ग्रुप",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "{channel} का आमंत्रण",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "आप: {text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "{channel} में पब्लिश करने का आमंत्रण",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4351,6 +4875,82 @@
     },
     "chats.synchronizing": {
       "text": "सिंक हो रहा है...",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "आइटम जोड़ें",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "चेकलिस्ट बंद करें",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "यह चेकलिस्ट बंद करें? इसके बाद कोई भी आइटम पर निशान नहीं लगा पाएगा या आइटम नहीं जोड़ पाएगा।",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "{total} में से {done} पूरे",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "चेकलिस्ट एडिट करें",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "आइटम जोड़ें",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "बनाएँ",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "यह चेकलिस्ट छोड़ दें?",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "चेकलिस्ट एडिट करें",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "आइटम {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "आइटम",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "शीर्षक",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "आइटम {n} हटाएँ",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "सेव करें",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "नई चेकलिस्ट",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}, {name} ने पूरा किया",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}, पूरा नहीं हुआ",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "दूसरे लोग आइटम जोड़ सकते हैं",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "दूसरे लोग आइटम को पूरा चिह्नित कर सकते हैं",
       "status": "machine"
     },
     "common.adding": {
@@ -4925,6 +5525,10 @@
       "text": "Lakko यह पुष्टि नहीं कर सका कि यह पहले वाला ही व्यक्ति है। तभी स्वीकार करें जब आपको पक्का यकीन हो कि यह वही व्यक्ति है।",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "नए अकाउंट के साथ फिर से शुरू किया",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "अपने सिस्टम की निजता सेटिंग में इसकी अनुमति दें, फिर दोबारा कोशिश करें।",
       "status": "machine"
@@ -5349,6 +5953,14 @@
       "text": "हटाया जा रहा है...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "बाकी सभी डिवाइस हटाएँ",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "सभी हटाएँ",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "इसे किसी दूसरे डिवाइस से आपके खाते से हटा दिया गया। नए मैसेज अब इस तक नहीं पहुँचते। अगर आप इसे इस्तेमाल करना चाहते हैं, तो साइन आउट करें और फिर से साइन इन करें।",
       "status": "machine"
@@ -5437,6 +6049,26 @@
       "text": "कुंजियाँ अपडेट हो रही हैं...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "डिवाइस",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "ऑनलाइन",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{city}, {country}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "इससे स्कैन किए गए डिवाइस को आपके अकाउंट, आपके मैसेज और आपके संपर्कों का पूरा एक्सेस मिल जाता है। तभी आगे बढ़ें जब कोड आपके अपने नए डिवाइस पर हो।",
       "status": "machine"
@@ -5483,6 +6115,14 @@
     },
     "devices.scan.open_camera": {
       "text": "कैमरा खोलें",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "दूसरे डिवाइस",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "यह डिवाइस",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -5619,6 +6259,10 @@
     },
     "discover.mix.label": {
       "text": "रैंडम विषय मिलाएँ",
+      "status": "machine"
+    },
+    "discover.nothing_yet": {
+      "text": "अभी कोई सुझाव नहीं। चैनल देखने के लिए विषय चुनें।",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5855,6 +6499,18 @@
     },
     "ds.clock_skew": {
       "text": "इस डिवाइस की तारीख और समय जाँचें।",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "छोड़ दें",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "एडिट करते रहें",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "स्थान {n} पर ले जाया गया।",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7489,6 +8145,10 @@
       "text": "Lakko आपकी रिकवरी फ़्रेज़ दिखाने से पहले Face ID से पुष्टि करता है कि यह आप ही हैं।",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "Lakko आपकी लोकेशन का इस्तेमाल सिर्फ़ तब करता है जब आप किसी बातचीत में यह भेजना चुनते हैं कि आप कहाँ हैं। भेजें पर टैप करने से पहले कुछ भी नहीं भेजा जाता।",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko माइक्रोफ़ोन का इस्तेमाल एंड-टू-एंड एन्क्रिप्टेड कॉल के लिए और उन वॉइस व वीडियो मैसेज को रिकॉर्ड करने के लिए करता है जिन्हें आप भेजना चुनते हैं। माइक सिर्फ़ कॉल के दौरान या मैसेज रिकॉर्ड करते समय चालू रहता है, और वह जो भी कैप्चर करता है, भेजने से पहले आपके डिवाइस पर एन्क्रिप्ट होता है।",
       "status": "machine"
@@ -7563,6 +8223,58 @@
     },
     "legal.terms_title": {
       "text": "सेवा की शर्तें",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "लोकेशन, {coordinates}, {distance} तक सटीक",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "{distance} तक सटीक",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "अपने ब्राउज़र की साइट सेटिंग में लोकेशन की अनुमति दें",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "अपने सिस्टम की निजता सेटिंग में लोकेशन की अनुमति दें",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "अनुमानित लोकेशन",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "निर्देशांक कॉपी करें",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "आप कहाँ हैं यह भेजने के लिए Lakko को लोकेशन की अनुमति चाहिए",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "आपकी लोकेशन ढूँढी जा रही है…",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "इस जगह को नाम दें",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "आपकी लोकेशन नहीं मिल सकी। बाहर खुले में या खिड़की के पास फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "OpenStreetMap में खोलें",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "मौजूदा लोकेशन भेजें",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "लोकेशन",
       "status": "machine"
     },
     "nav.calls": {
@@ -7701,8 +8413,308 @@
       "text": "हटाया गया खाता",
       "status": "machine"
     },
+    "poll.close": {
+      "text": "पोल बंद करें",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "यह पोल बंद करें? इसके बाद कोई भी वोट नहीं कर पाएगा।",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "बंद",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "{time} में बंद होगा",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "विकल्प जोड़ें",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "गुमनाम वोटिंग",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "1 दिन",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "1 घंटा",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "1 हफ़्ता",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "अपने-आप बंद करें",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "सही जवाब",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "बनाएँ",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "यह पोल छोड़ दें?",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "व्याख्या",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "नीचे ले जाएँ",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "ऊपर ले जाएँ",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "एक से ज़्यादा जवाब",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "विकल्प {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "विकल्प",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "सवाल",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "क्विज़ मोड",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "विकल्प {n} हटाएँ",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "नया पोल",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "गुमनाम पोल",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "गुमनाम क्विज़",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "एक से ज़्यादा जवाब",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "पोल",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "क्विज़",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}, {percent} प्रतिशत, {count, plural, one {# वोट} other {# वोट}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "यह पोल बनाए जाने के बाद ग्रुप बदल गया है। इसे फिर से बनाएँ।",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "नतीजे",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "वोट वापस लें",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "आपका वोट भेजा जा रहा है…",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "फिर से कोशिश करें",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "नतीजे देखें",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "वोट करें",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "आपका वोट नहीं भेजा गया",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {अभी कोई वोट नहीं} one {# वोट} other {# वोट}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "आपका चुनाव",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "लेख: {title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "चेकलिस्ट: {title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "संपर्क: {name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "लोकेशन",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "पोल: {question}",
+      "status": "machine"
+    },
+    "profile.avatar.change": {
+      "text": "फ़ोटो बदलें",
+      "status": "machine"
+    },
+    "profile.avatar.menu.camera": {
+      "text": "कैमरा",
+      "status": "machine"
+    },
+    "profile.avatar.menu.library": {
+      "text": "फ़ोटो या वीडियो",
+      "status": "machine"
+    },
+    "profile.avatar.menu.remove": {
+      "text": "फ़ोटो हटाएँ",
+      "status": "machine"
+    },
+    "profile.camera.close": {
+      "text": "बंद करें",
+      "status": "machine"
+    },
+    "profile.camera.denied": {
+      "text": "Lakko कैमरा इस्तेमाल नहीं कर सकता। अपनी सेटिंग में इसकी अनुमति दें।",
+      "status": "machine"
+    },
+    "profile.camera.photo": {
+      "text": "फ़ोटो",
+      "status": "machine"
+    },
+    "profile.camera.shutter": {
+      "text": "लें",
+      "status": "machine"
+    },
+    "profile.camera.switch": {
+      "text": "कैमरा बदलें",
+      "status": "machine"
+    },
+    "profile.camera.video": {
+      "text": "वीडियो",
+      "status": "machine"
+    },
+    "profile.crop.cancel": {
+      "text": "रद्द करें",
+      "status": "machine"
+    },
+    "profile.crop.start": {
+      "text": "शुरुआत",
+      "status": "machine"
+    },
+    "profile.crop.title": {
+      "text": "वर्ग चुनें",
+      "status": "machine"
+    },
+    "profile.crop.use": {
+      "text": "इस्तेमाल करें",
+      "status": "machine"
+    },
+    "profile.crop.zoom": {
+      "text": "ज़ूम",
+      "status": "machine"
+    },
+    "profile.name.add": {
+      "text": "अपना नाम जोड़ें",
+      "status": "machine"
+    },
+    "profile.name.change": {
+      "text": "नाम बदलें",
+      "status": "machine"
+    },
+    "profile.save.done": {
+      "text": "सेव हो गया। आपके संपर्कों को बदलाव दिखेगा।",
+      "status": "machine"
+    },
     "profile.save.error.full": {
       "text": "Lakko के पास अभी नई फ़ाइलों के लिए जगह नहीं है। बाद में फिर कोशिश करें।",
+      "status": "machine"
+    },
+    "profile.save.error.generic": {
+      "text": "सेव नहीं हो सका। फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "profile.save.error.upload": {
+      "text": "फ़ोटो अपलोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "profile.save.saving": {
+      "text": "सेव हो रहा है…",
+      "status": "machine"
+    },
+    "profile.unsaved.body": {
+      "text": "अगर आप सेव नहीं करते, तो आपकी प्रोफ़ाइल में किए गए बदलाव खो जाएँगे।",
+      "status": "machine"
+    },
+    "profile.unsaved.cancel": {
+      "text": "रद्द करें",
+      "status": "machine"
+    },
+    "profile.unsaved.discard": {
+      "text": "सेव न करें",
+      "status": "machine"
+    },
+    "profile.unsaved.save": {
+      "text": "सेव करें",
+      "status": "machine"
+    },
+    "profile.unsaved.title": {
+      "text": "बदलाव सेव करें?",
+      "status": "machine"
+    },
+    "profile.username.change": {
+      "text": "यूज़रनेम बदलें",
+      "status": "machine"
+    },
+    "profile.username.none": {
+      "text": "कोई यूज़रनेम नहीं",
+      "status": "machine"
+    },
+    "profile.username.taken": {
+      "text": "{username} पहले से लिया जा चुका है। कोई दूसरा यूज़रनेम चुनें।",
+      "status": "machine"
+    },
+    "profile.video.unusable": {
+      "text": "यह वीडियो प्रोफ़ाइल वीडियो के रूप में इस्तेमाल नहीं किया जा सकता। कोई छोटा MP4 या फ़ोटो आज़माएँ।",
       "status": "machine"
     },
     "proof.add_device.help": {
@@ -8059,6 +9071,10 @@
     },
     "protect.totp.body": {
       "text": "आपके फ़ोन के किसी ऐप से मिला 6 अंकों का कोड। अगर ऐप सिर्फ़ इसी डिवाइस पर है, तो डिवाइस खोने पर वह भी खो जाएगा।",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "जारी रखने के लिए कोई एक चुनें।",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -8617,6 +9633,146 @@
       "text": "शब्द {position}",
       "status": "machine"
     },
+    "report.action": {
+      "text": "रिपोर्ट करें",
+      "status": "machine"
+    },
+    "report.add_messages": {
+      "text": "मैसेज जोड़ें",
+      "status": "machine"
+    },
+    "report.also_block": {
+      "text": "{name} को ब्लॉक भी करें",
+      "status": "machine"
+    },
+    "report.also_leave": {
+      "text": "ग्रुप छोड़ें",
+      "status": "machine"
+    },
+    "report.also_unsubscribe": {
+      "text": "सदस्यता छोड़ें",
+      "status": "machine"
+    },
+    "report.comment": {
+      "text": "कुछ और बताना है (वैकल्पिक)",
+      "status": "machine"
+    },
+    "report.empty_hint": {
+      "text": "जिन रिपोर्ट में मैसेज शामिल होते हैं, उनकी जाँच पहले होती है।",
+      "status": "machine"
+    },
+    "report.failed": {
+      "text": "रिपोर्ट नहीं भेजी जा सकी। फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "report.included": {
+      "text": "{n, plural, one {शामिल: # मैसेज} other {शामिल: # मैसेज}}",
+      "status": "machine"
+    },
+    "report.included_none": {
+      "text": "कुछ भी शामिल नहीं",
+      "status": "machine"
+    },
+    "report.included_partial": {
+      "text": "शामिल: {total} में से {n} मैसेज",
+      "status": "machine"
+    },
+    "report.limited": {
+      "text": "आज आपने बहुत सारी रिपोर्ट भेजी हैं। कल फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "report.list.empty": {
+      "text": "आपने कोई रिपोर्ट नहीं भेजी है।",
+      "status": "machine"
+    },
+    "report.list.title": {
+      "text": "आपकी रिपोर्ट",
+      "status": "machine"
+    },
+    "report.not_told": {
+      "text": "{name} को नहीं बताया जाता कि उन्हें किसने रिपोर्ट किया।",
+      "status": "machine"
+    },
+    "report.reason.child_safety": {
+      "text": "किसी बच्चे की सुरक्षा",
+      "status": "machine"
+    },
+    "report.reason.harassment": {
+      "text": "उत्पीड़न या धमकी",
+      "status": "machine"
+    },
+    "report.reason.hate": {
+      "text": "नफ़रत",
+      "status": "machine"
+    },
+    "report.reason.impersonation": {
+      "text": "किसी और होने का दिखावा",
+      "status": "machine"
+    },
+    "report.reason.other": {
+      "text": "कुछ और",
+      "status": "machine"
+    },
+    "report.reason.sexual": {
+      "text": "यौन सामग्री",
+      "status": "machine"
+    },
+    "report.reason.spam": {
+      "text": "स्पैम या धोखाधड़ी",
+      "status": "machine"
+    },
+    "report.reason.violence": {
+      "text": "हिंसा या विचलित करने वाली सामग्री",
+      "status": "machine"
+    },
+    "report.select.done": {
+      "text": "हो गया",
+      "status": "machine"
+    },
+    "report.select.limit": {
+      "text": "आप ज़्यादा से ज़्यादा {n} मैसेज शामिल कर सकते हैं।",
+      "status": "machine"
+    },
+    "report.select.title": {
+      "text": "मैसेज चुनें",
+      "status": "machine"
+    },
+    "report.send": {
+      "text": "रिपोर्ट भेजें",
+      "status": "machine"
+    },
+    "report.sent": {
+      "text": "रिपोर्ट भेजी गई। मॉडरेटर इसकी जाँच करेंगे।",
+      "status": "machine"
+    },
+    "report.status.action": {
+      "text": "कार्रवाई की गई",
+      "status": "machine"
+    },
+    "report.status.none": {
+      "text": "कोई कार्रवाई नहीं",
+      "status": "machine"
+    },
+    "report.status.received": {
+      "text": "मिल गई",
+      "status": "machine"
+    },
+    "report.title": {
+      "text": "{name} को रिपोर्ट करें",
+      "status": "machine"
+    },
+    "report.unavailable": {
+      "text": "इस सर्वर पर रिपोर्ट करना उपलब्ध नहीं है।",
+      "status": "machine"
+    },
+    "report.who_sees": {
+      "text": "Lakko के मॉडरेटर वह देखेंगे जो शामिल किया गया है।",
+      "status": "machine"
+    },
+    "report.why": {
+      "text": "आप इसे क्यों रिपोर्ट कर रहे हैं?",
+      "status": "machine"
+    },
     "requests_sent.ask_again": {
       "text": "फिर से पूछें",
       "status": "machine"
@@ -8801,6 +9957,38 @@
       "text": "अपनी कुंजियाँ रिस्टोर करें",
       "status": "machine"
     },
+    "saved.empty": {
+      "text": "आप जो मैसेज सेव करते हैं, वे यहाँ दिखते हैं।",
+      "status": "machine"
+    },
+    "saved.kind.file": {
+      "text": "फ़ाइल: {name}",
+      "status": "machine"
+    },
+    "saved.kind.gif": {
+      "text": "GIF",
+      "status": "machine"
+    },
+    "saved.kind.photo": {
+      "text": "फ़ोटो",
+      "status": "machine"
+    },
+    "saved.kind.video": {
+      "text": "वीडियो",
+      "status": "machine"
+    },
+    "saved.kind.video_note": {
+      "text": "वीडियो मैसेज",
+      "status": "machine"
+    },
+    "saved.kind.voice": {
+      "text": "वॉइस मैसेज",
+      "status": "machine"
+    },
+    "saved.title": {
+      "text": "सेव किए गए",
+      "status": "machine"
+    },
     "search.conversation.channel_line": {
       "text": "सार्वजनिक चैनल · {band} सदस्य",
       "status": "machine"
@@ -8865,12 +10053,28 @@
       "text": "कोई नहीं मिला। स्पेलिंग जाँचें, या उनसे इनवाइट लिंक माँगें।",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "अभी के लिए बहुत ज़्यादा खोजें हो गईं। बाद में फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "अनुरोध नहीं भेजा जा सका। फिर से कोशिश करें।",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "अनुरोध नहीं भेजा जा सका। हो सकता है उन्होंने बदल दिया हो कि उन्हें कौन ढूँढ सकता है।",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "अनुरोध भेजा गया",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "खोज जारी है",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "शहर का डेटा: DB-IP.com, CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9069,6 +10273,10 @@
       "text": "Lakko को नेटवर्क ब्लॉकिंग से छिपाएँ",
       "status": "machine"
     },
+    "settings.appearance.lede": {
+      "text": "इस डिवाइस पर थीम और चैट का बैकग्राउंड।",
+      "status": "machine"
+    },
     "settings.appearance.quick_reaction": {
       "text": "त्वरित प्रतिक्रिया",
       "status": "machine"
@@ -9175,6 +10383,10 @@
     },
     "settings.devices.new_badge": {
       "text": "नया",
+      "status": "machine"
+    },
+    "settings.devices.remove.confirm": {
+      "text": "हटाएँ",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9301,6 +10513,10 @@
       "text": "अभी कोई पासकी नहीं है।",
       "status": "machine"
     },
+    "settings.passkeys.error.already_exists": {
+      "text": "इस डिवाइस पर इस अकाउंट के लिए पहले से एक पासकी है।",
+      "status": "machine"
+    },
     "settings.passkeys.error.cancelled": {
       "text": "रद्द किया गया। कोई पासकी नहीं बनी।",
       "status": "machine"
@@ -9329,6 +10545,10 @@
       "text": "यह डिवाइस अभी पासकी नहीं बना सकता।",
       "status": "machine"
     },
+    "settings.passkeys.keys.turn_on": {
+      "text": "इस पासकी से कुंजियाँ रिस्टोर करें",
+      "status": "machine"
+    },
     "settings.passkeys.keys_choice.done": {
       "text": "यह पासकी अब आपकी कुंजियाँ रिस्टोर करती है।",
       "status": "machine"
@@ -9351,6 +10571,14 @@
     },
     "settings.passkeys.label.signin_only": {
       "text": "सिर्फ़ लॉग इन कराती है",
+      "status": "machine"
+    },
+    "settings.passkeys.lede": {
+      "text": "अपने पासवर्ड के बजाय Touch ID, Face ID या सिक्योरिटी की से लॉग इन करें। पासकी नए डिवाइस पर आपकी कुंजियाँ भी रिस्टोर करती है। आपकी रिकवरी फ़्रेज़ भी हमेशा काम करती है।",
+      "status": "machine"
+    },
+    "settings.passkeys.lede_device": {
+      "text": "अपने पासवर्ड के बजाय अपने फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से, या सिक्योरिटी की से लॉग इन करें। पासकी नए डिवाइस पर आपकी कुंजियाँ भी रिस्टोर करती है। आपकी रिकवरी फ़्रेज़ भी हमेशा काम करती है।",
       "status": "machine"
     },
     "settings.passkeys.name.label": {
@@ -9423,6 +10651,10 @@
     },
     "settings.password.title": {
       "text": "पासवर्ड",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "मेरे दूसरे डिवाइस को मेरा शहर दिखाएँ",
       "status": "machine"
     },
     "settings.profile.name.label": {
@@ -9563,6 +10795,10 @@
     },
     "settings.section.security": {
       "text": "सुरक्षा",
+      "status": "machine"
+    },
+    "settings.security.lede": {
+      "text": "आप कैसे साइन इन करते हैं और कैसे वापस अकाउंट में आते हैं।",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -9711,6 +10947,106 @@
     },
     "supporters.title": {
       "text": "समर्थक",
+      "status": "machine"
+    },
+    "suspended.appeal": {
+      "text": "अपील करें",
+      "status": "machine"
+    },
+    "suspended.appeal.declined": {
+      "text": "आपकी अपील अस्वीकार कर दी गई।",
+      "status": "machine"
+    },
+    "suspended.appeal.failed": {
+      "text": "अपील नहीं भेजी जा सकी। फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "suspended.appeal.field": {
+      "text": "मॉडरेटर को बताएँ कि क्या हुआ",
+      "status": "machine"
+    },
+    "suspended.appeal.once": {
+      "text": "इस निलंबन के लिए आप एक ही अपील भेज सकते हैं।",
+      "status": "machine"
+    },
+    "suspended.appeal.send": {
+      "text": "अपील भेजें",
+      "status": "machine"
+    },
+    "suspended.appeal.sent": {
+      "text": "अपील भेजी गई। फ़ैसला आपको यहीं दिखेगा।",
+      "status": "machine"
+    },
+    "suspended.appeal.title": {
+      "text": "निलंबन के खिलाफ़ अपील करें",
+      "status": "machine"
+    },
+    "suspended.appeal.unavailable": {
+      "text": "इस सर्वर पर अपील उपलब्ध नहीं है।",
+      "status": "machine"
+    },
+    "suspended.banner": {
+      "text": "Lakko के नियम तोड़ने के कारण {name} का अकाउंट निलंबित है।",
+      "status": "machine"
+    },
+    "suspended.cannot_add": {
+      "text": "यह अकाउंट निलंबित है। आप इसे नहीं जोड़ सकते।",
+      "status": "machine"
+    },
+    "suspended.card_line": {
+      "text": "अकाउंट निलंबित",
+      "status": "machine"
+    },
+    "suspended.channel_removed": {
+      "text": "Lakko के नियम तोड़ने के कारण यह चैनल हटा दिया गया।",
+      "status": "machine"
+    },
+    "suspended.member": {
+      "text": "निलंबित",
+      "status": "machine"
+    },
+    "suspended.self.body": {
+      "text": "आप अपनी चैट पढ़ सकते हैं, लेकिन मैसेज नहीं भेज सकते, संपर्क नहीं जोड़ सकते और कॉल नहीं कर सकते।",
+      "status": "machine"
+    },
+    "suspended.self.composer": {
+      "text": "आपका अकाउंट निलंबित है",
+      "status": "machine"
+    },
+    "suspended.self.delete": {
+      "text": "अकाउंट मिटाएँ",
+      "status": "machine"
+    },
+    "suspended.self.load_failed": {
+      "text": "जानकारी लोड नहीं हो सकी। फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "suspended.self.loading": {
+      "text": "आपका अकाउंट जाँचा जा रहा है…",
+      "status": "machine"
+    },
+    "suspended.self.no_end": {
+      "text": "इस निलंबन की कोई अंतिम तारीख नहीं है।",
+      "status": "machine"
+    },
+    "suspended.self.read": {
+      "text": "मेरी चैट पढ़ें",
+      "status": "machine"
+    },
+    "suspended.self.reason": {
+      "text": "कारण: {reason}।",
+      "status": "machine"
+    },
+    "suspended.self.sign_out": {
+      "text": "साइन आउट करें",
+      "status": "machine"
+    },
+    "suspended.self.title": {
+      "text": "आपका अकाउंट निलंबित है",
+      "status": "machine"
+    },
+    "suspended.self.until": {
+      "text": "{date} तक।",
       "status": "machine"
     },
     "tokens.action_allowance_used": {
@@ -10053,6 +11389,10 @@
       "text": "सिर्फ़ वे जिन्हें आप चुनें ({total} में से {chosen})।",
       "status": "machine"
     },
+    "who_can_find_me.hidden_by_moderation": {
+      "text": "Lakko के मॉडरेटर ने आपको खोज से हटा दिया है। लोग अब भी आपके संपर्कों, ग्रुप और चैनलों के ज़रिए आपको ढूँढ सकते हैं।",
+      "status": "machine"
+    },
     "who_can_find_me.lede": {
       "text": "जो कोई आपको यूज़रनेम या नाम से ढूँढ सकता है, वह आपका संपर्क बनने का अनुरोध कर सकता है।",
       "status": "machine"
@@ -10157,8 +11497,52 @@
       "text": "आपकी स्क्रीन शेयर नहीं हो सकी। अपने सिस्टम की निजता सेटिंग में Lakko को स्क्रीन रिकॉर्डिंग की अनुमति दें।",
       "status": "machine"
     },
+    "call.screen_share.refused_macos": {
+      "text": "आपकी स्क्रीन शेयर नहीं हो सकी। सिस्टम सेटिंग्स में अपने ब्राउज़र को स्क्रीन रिकॉर्डिंग की अनुमति दें।",
+      "status": "machine"
+    },
     "call.screen_share.refused_macos_desktop": {
       "text": "आपकी स्क्रीन शेयर नहीं हो सकी। सिस्टम सेटिंग्स में Lakko को स्क्रीन रिकॉर्डिंग की अनुमति दें।",
+      "status": "machine"
+    },
+    "call.screen_share.started": {
+      "text": "{name} ने अपनी स्क्रीन शेयर करना शुरू किया",
+      "status": "machine"
+    },
+    "call.screen_share.stop": {
+      "text": "रोकें",
+      "status": "machine"
+    },
+    "call.screen_share.stopped": {
+      "text": "{name} ने शेयर करना बंद किया",
+      "status": "machine"
+    },
+    "call.screen_share.superseded": {
+      "text": "अब {name} शेयर कर रहे हैं, इसलिए आपका शेयर बंद हो गया।",
+      "status": "machine"
+    },
+    "call.screen_share.tile": {
+      "text": "{name} की स्क्रीन",
+      "status": "machine"
+    },
+    "call.screen_share.view": {
+      "text": "देखें",
+      "status": "machine"
+    },
+    "call.screen_share.waiting": {
+      "text": "{name} की स्क्रीन का इंतज़ार है",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_in": {
+      "text": "ज़ूम इन करें",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_out": {
+      "text": "ज़ूम आउट करें",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_reset": {
+      "text": "स्क्रीन में फ़िट करें",
       "status": "machine"
     },
     "recovery_phrase.fresh.publish_waiting": {
@@ -10199,6 +11583,194 @@
     },
     "settings.passkeys.desktop": {
       "text": "पासकी इस कंप्यूटर पर Lakko ऐप में काम नहीं करतीं। उन्हें अपने फ़ोन पर Lakko में या Lakko की वेबसाइट पर जोड़ें, इस्तेमाल करें या हटाएँ।",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "डिवाइस",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "वे डिवाइस जो आपके मैसेज पढ़ सकते हैं।",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "इस डिवाइस से अपनी प्रोफ़ाइल, संपर्कों, चैट और सेटिंग्स की एक फ़ाइल बनाएँ।",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "{section} पर वापस जाएँ",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "मेरा डेटा एक्सपोर्ट करें",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "फ़ाइल इसी डिवाइस पर, इस डिवाइस में मौजूद डेटा से बनती है। Lakko के सर्वर आपके मैसेज नहीं पढ़ सकते, इसलिए वे सर्वर की कॉपी में शामिल नहीं होते।",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "प्रोफ़ाइल",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "आपका नाम, यूज़रनेम और फ़ोटो।",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "संपर्क",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "आपके संपर्कों में मौजूद लोग, उन नामों के साथ जो आपने उन्हें दिए हैं।",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "चैट",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "इस डिवाइस पर आपकी चैट, ग्रुप और चैनलों के मैसेज।",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "फ़ोटो, वीडियो और फ़ाइलें",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "उन मैसेज के अटैचमेंट। ये बड़े हो सकते हैं।",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "सेटिंग्स",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "फ़ोल्डर, पिन, ब्लॉक किए गए लोग और यह कि आपको कौन ढूँढ सकता है।",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "Lakko के सर्वर पर रखी अकाउंट की जानकारी (अकाउंट कब बना, पासकी, ऑथेंटिकेटर) फ़ाइल में हमेशा शामिल होती है।",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "लगभग {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "एक्सपोर्ट करें",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "एक्सपोर्ट करें · लगभग {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "तैयार किया जा रहा है…",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "चैट: {total} में से {done}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "फ़ाइलें: {total} में से {done}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "एक्सपोर्ट रोकें?",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "रोकें",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "एक्सपोर्ट जारी रखें",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "आपकी फ़ाइल तैयार है।",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "एक्सपोर्ट पूरा नहीं हो सका।",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "जाँचें कि जगह है या नहीं, और फिर से कोशिश करें।",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "यह ब्राउज़र इतनी बड़ी फ़ाइल नहीं बना सकता। फ़ोटो, वीडियो और फ़ाइलें से निशान हटाएँ, या Lakko ऐप या कोई दूसरा ब्राउज़र इस्तेमाल करें।",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "भूल जाएँ",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "प्रिया",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "सुप्रभात! दस बजे कॉफ़ी पर मिलें?",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "हाँ, वहीं मिलते हैं!",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "चैट का बैकग्राउंड",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "कोई नहीं",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "बिंदु",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "लहरें",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "जाली",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "भोर",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "साँझ",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "समुद्र",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "आपकी फ़ोटो",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "फ़ोटो चुनें",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "फ़ोटो हटाएँ",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "यह फ़ोटो इस्तेमाल नहीं की जा सकी। कोई दूसरी आज़माएँ।",
       "status": "machine"
     }
   },

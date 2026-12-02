@@ -109,6 +109,8 @@ public fun WhoCanFindMeScreen(
 
     if (showContactList) {
         BackHandler { showContactList = false }
+        // A list under this page goes back here, not to Privacy.
+        SettingsBackTitleOverride(t("who_can_find_me.title"))
         ChosenContactsList(
             contacts = sortedFindMeContacts(contacts),
             chosen = model.chosenContacts,
@@ -124,6 +126,8 @@ public fun WhoCanFindMeScreen(
 
     if (showList) {
         BackHandler { showList = false }
+        // A list under this page goes back here, not to Privacy.
+        SettingsBackTitleOverride(t("who_can_find_me.title"))
         ChosenScopesList(
             scopes = sortedFindMeScopes(scopes),
             chosen = model.chosen,
@@ -321,8 +325,12 @@ private fun ChosenScopesList(
             TopAppBar(
                 title = { Text(t("who_can_find_me.groups.chosen")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                    // In a wide window "‹ Who can find me" above the list
+                    // is its back (docs/ux/settings.md section 7).
+                    if (!me.lakko.app.ui.shell.LocalScreenBackReplaced.current) {
+                        IconButton(onClick = onBack) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                        }
                     }
                 },
             )
@@ -420,8 +428,12 @@ private fun ChosenContactsList(
             TopAppBar(
                 title = { Text(t("who_can_find_me.contacts.chosen")) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                    // In a wide window "‹ Who can find me" above the list
+                    // is its back (docs/ux/settings.md section 7).
+                    if (!me.lakko.app.ui.shell.LocalScreenBackReplaced.current) {
+                        IconButton(onClick = onBack) {
+                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                        }
                     }
                 },
             )

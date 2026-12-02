@@ -174,10 +174,16 @@ internal fun CallScreenOrientationMarker() {
  */
 internal val LocalContentColumnRootEntryId = compositionLocalOf<String?> { null }
 
+/** `true` under a "‹ Section" control drawn above the screen
+ *  (`docs/ux/settings.md` section 7): that control is its back, so its own
+ *  back icon is not drawn. */
+internal val LocalScreenBackReplaced = compositionLocalOf { false }
+
 /** Whether this screen shows its back icon: everywhere except as the first
- *  item of the wide content column. */
+ *  item of the wide content column, and under a "‹ Section" control. */
 @Composable
 internal fun showsBackIcon(): Boolean {
+    if (LocalScreenBackReplaced.current) return false
     val rootId = LocalContentColumnRootEntryId.current ?: return true
     val entry = androidx.lifecycle.compose.LocalLifecycleOwner.current as? androidx.navigation.NavBackStackEntry
     return entry?.id != rootId

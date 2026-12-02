@@ -25,6 +25,214 @@
       "text": "در حال بارگذاری دوباره...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "این مقاله به حداکثر طول خود رسیده است.",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "مقاله‌تان را بنویسید",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "زیرنویس",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "این مقاله دور انداخته شود؟",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "ویرایش مقاله",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "مقاله‌ی جدید",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "پررنگ",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "فهرست نشانه‌دار",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "جداکننده",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "عنوان",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "تصویر",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "کج",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "پیوند",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "فهرست شماره‌دار",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "نقل‌قول",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "زیرعنوان",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "متن",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "افزودن پیوند",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "پیوندها باید با https:// شروع شوند",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "متن",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "نشانی",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "بیشتر",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "انتشار",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "خواندن مقاله",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "ذخیره‌ی پیش‌نویس",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "عنوان",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "فرستاده نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "مقاله",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "صدا",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "دوربین",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "در حین تماس در دسترس نیست",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "فهرست کارها",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "مخاطب",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "فایل",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "پیوست",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "مکان",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "این دستگاه دوربین ندارد",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "مکان در این دستگاه در دسترس نیست",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "عکس یا ویدیو",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "نظرسنجی",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "افزودن زیرنویس",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "فایل‌های تا ۵۰ مگابایت را می‌توان فرستاد.",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "این عکس خوانده نشد",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "حذف {name}",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "ارسال",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "ارسال به‌صورت فایل",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "ارسال",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "این ویدیو را نمی‌توان فرستاد. ویدیوها باید MP4 و حداکثر ۵۰ مگابایت باشند. به‌جای آن، آن را به‌صورت فایل بفرستید.",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "مکث {title}",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "پخش {title}",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "این فایل پخش نشد",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "ارتباط به روش شما.",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "پیام‌های شما، قوانین شما.",
       "status": "machine"
@@ -383,6 +591,46 @@
     },
     "beta.notice.title": {
       "text": "نسخه آزمایشی",
+      "status": "machine"
+    },
+    "block.action": {
+      "text": "مسدود کردن",
+      "status": "machine"
+    },
+    "block.banner": {
+      "text": "شما {name} را مسدود کرده‌اید.",
+      "status": "machine"
+    },
+    "block.call_label": {
+      "text": "مسدودشده",
+      "status": "machine"
+    },
+    "block.card_line": {
+      "text": "مسدودشده",
+      "status": "machine"
+    },
+    "block.confirm.body": {
+      "text": "او نمی‌تواند به شما پیام دهد، با شما تماس بگیرد یا برایتان درخواست مخاطب بفرستد. به او اطلاعی داده نمی‌شود.",
+      "status": "machine"
+    },
+    "block.confirm.title": {
+      "text": "{name} مسدود شود؟",
+      "status": "machine"
+    },
+    "block.group_row": {
+      "text": "پیامی از کسی که مسدودش کرده‌اید",
+      "status": "machine"
+    },
+    "block.list.empty": {
+      "text": "کسی را مسدود نکرده‌اید.",
+      "status": "machine"
+    },
+    "block.list.title": {
+      "text": "افراد مسدودشده",
+      "status": "machine"
+    },
+    "block.unblock": {
+      "text": "رفع مسدودیت",
       "status": "machine"
     },
     "call.alert.title": {
@@ -1133,6 +1381,10 @@
       "text": "ناموفق: {reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "نام شما در تماس",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "میزبان: {name}",
       "status": "machine"
@@ -1255,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "تماس ورودی",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "تماس‌های در جریان",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "برای بازگشت به تماس ضربه بزنید",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1397,6 +1657,34 @@
       "text": "ارسال",
       "status": "machine"
     },
+    "call.screen_share.bar_status": {
+      "text": "در حال اشتراک‌گذاری صفحه‌تان",
+      "status": "machine"
+    },
+    "call.screen_share.button": {
+      "text": "اشتراک‌گذاری صفحه",
+      "status": "machine"
+    },
+    "call.screen_share.button_stop": {
+      "text": "توقف اشتراک‌گذاری",
+      "status": "machine"
+    },
+    "call.screen_share.not_sealed": {
+      "text": "اکنون نمی‌توان صفحه‌تان را به‌صورت امن به اشتراک گذاشت. دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip": {
+      "text": "در حال اشتراک‌گذاری صفحه‌تان هستید",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip_sound": {
+      "text": "در حال اشتراک‌گذاری صفحه و صدای آن هستید",
+      "status": "machine"
+    },
+    "call.screen_share.own_tile": {
+      "text": "در حال اشتراک‌گذاری صفحه‌تان هستید",
+      "status": "machine"
+    },
     "call.screen_share.own_tile_this_screen": {
       "text": "در حال اشتراک‌گذاری همین صفحه هستید",
       "status": "machine"
@@ -1407,6 +1695,14 @@
     },
     "call.screen_share.own_tile_this_window": {
       "text": "در حال اشتراک‌گذاری همین پنجره هستید",
+      "status": "machine"
+    },
+    "call.screen_share.pinned_chip": {
+      "text": "{name} در حال اشتراک‌گذاری صفحه‌اش است",
+      "status": "machine"
+    },
+    "call.screen_share.refused": {
+      "text": "صفحه‌تان به اشتراک گذاشته نشد. در تنظیمات مرورگر، اجازه‌ی اشتراک‌گذاری صفحه را برای این سایت بدهید.",
       "status": "machine"
     },
     "call.self.camera_a11y": {
@@ -1423,6 +1719,26 @@
     },
     "call.settings.background": {
       "text": "پس‌زمینه",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "نام شما در این تماس دوباره نام نمایه‌تان است.",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "اکنون نام شما در این تماس {name} است.",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "همه‌ی افراد در تماس این نام را می‌بینند. نمایه‌ی شما تغییر نمی‌کند.",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "نام شما در این تماس",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "ذخیره",
       "status": "machine"
     },
     "call.settings.devices": {
@@ -1539,6 +1855,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "رمزگشایی صدا و تصویر این شرکت‌کننده ممکن نیست",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "در تنظیمات سایت مرورگرتان اجازه‌ی دسترسی به دوربین را بدهید",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "در تنظیمات حریم خصوصی سیستم اجازه‌ی دسترسی به دوربین را بدهید",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "Lakko برای گرفتن عکس به دسترسی دوربین نیاز دارد",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "عکس",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "گرفتن دوباره",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "گرفتن عکس",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "شروع ضبط",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "توقف ضبط",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "تعویض دوربین",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "ویدیو",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "در این مرورگر نمی‌توان ویدیو ضبط کرد",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "در این دستگاه نمی‌توان ویدیو ضبط کرد",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2441,6 +2805,10 @@
       "text": "مشترکان ({count})",
       "status": "machine"
     },
+    "channels.unavailable": {
+      "text": "این کانال در دسترس نیست.",
+      "status": "machine"
+    },
     "channels.unsubscribe.action": {
       "text": "لغو اشتراک",
       "status": "machine"
@@ -2501,12 +2869,28 @@
       "text": "Lakko الان جایی برای فایل‌های جدید ندارد. بعداً دوباره امتحان کنید.",
       "status": "machine"
     },
+    "chat.attachment.gone.body": {
+      "text": "فایل‌هایی که یک سال کسی بازشان نکند حذف می‌شوند. برای نگه داشتن فایل‌های یک پیام، آن را ذخیره یا سنجاق کنید.",
+      "status": "machine"
+    },
+    "chat.attachment.gone.title": {
+      "text": "این فایل دیگر در دسترس نیست.",
+      "status": "machine"
+    },
     "chat.attachment.hide": {
       "text": "پنهان کردن",
       "status": "machine"
     },
     "chat.attachment.image_alt": {
       "text": "تصویر پیوست",
+      "status": "machine"
+    },
+    "chat.attachment.limit.open": {
+      "text": "فایل‌های زیادی باز شده است. بعداً دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "chat.attachment.limit.send": {
+      "text": "به سقف ارسال فایل رسیده‌اید. بعداً دوباره تلاش کنید.",
       "status": "machine"
     },
     "chat.attachment.open": {
@@ -2579,6 +2963,50 @@
     },
     "connection.restored_a11y": {
       "text": "متصل شد.",
+      "status": "machine"
+    },
+    "contact.add": {
+      "text": "افزودن مخاطب",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "نام کاربری‌ای برای اشتراک‌گذاری نیست",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "{name} با نام کاربری پیدا نمی‌شود. از {sender} بخواهید شما را معرفی کند، یا از {name} یک پیوند دعوت بخواهید.",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} اجازه نمی‌دهد دیگران مخاطبش را به اشتراک بگذارند",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "باز کردن گفتگو",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "هنوز مخاطبی ندارید",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "جستجوی مخاطبان",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "اشتراک‌گذاری مخاطب",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "درخواست فرستاده شد",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "ارسال",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "این شما هستید",
       "status": "machine"
     },
     "notification.join_request.title": {
@@ -2687,6 +3115,22 @@
     },
     "chat.composer.send": {
       "text": "ارسال",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "مقاله: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "فهرست کارها: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "مخاطب: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "نظرسنجی: {text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -2897,6 +3341,10 @@
       "text": "لغو پیوند دعوت ممکن نشد. دوباره تلاش کنید.",
       "status": "machine"
     },
+    "chat.error.save": {
+      "text": "پیام ذخیره نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
     "chat.error.transfer": {
       "text": "انتقال مالکیت ممکن نشد. دوباره تلاش کنید.",
       "status": "machine"
@@ -3029,6 +3477,10 @@
       "text": "اطلاعات گروه",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "پیوند پاک شد. این دستگاه کلیدی برای باطل کردن آن ندارد، پس تا زمان انقضا کار می‌کند.",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "پیوند کپی شد.",
       "status": "machine"
@@ -3097,6 +3549,10 @@
       "text": "فایل",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {فایل} one {# فایل} other {# فایل}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3111,6 +3567,14 @@
     },
     "chat.media.photo": {
       "text": "عکس",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {عکس} one {# عکس} other {# عکس}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, one {# عکس و ویدیو} other {# عکس و ویدیو}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3131,6 +3595,10 @@
     },
     "chat.media.video_message": {
       "text": "یادداشت ویدیویی",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {ویدیو} one {# ویدیو} other {# ویدیو}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3413,6 +3881,14 @@
       "text": "پاسخ",
       "status": "machine"
     },
+    "chat.message.save": {
+      "text": "ذخیره",
+      "status": "machine"
+    },
+    "chat.message.saved_mark": {
+      "text": "ذخیره‌شده",
+      "status": "machine"
+    },
     "chat.message.select": {
       "text": "انتخاب",
       "status": "machine"
@@ -3435,6 +3911,10 @@
     },
     "chat.message.unpin": {
       "text": "برداشتن سنجاق",
+      "status": "machine"
+    },
+    "chat.message.unsave": {
+      "text": "حذف از ذخیره‌شده‌ها",
       "status": "machine"
     },
     "chat.message.unsupported": {
@@ -3777,6 +4257,10 @@
       "text": "پیام صوتی: برای ضبط نگه دارید، برای رفتن به پیام ویدیویی کلیک کنید",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "برخی پیام‌ها در دسترس نیستند.",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "فقط مالک گروه یا یکی از مدیران می‌تواند عضو اضافه کند.",
       "status": "machine"
@@ -3905,6 +4389,10 @@
       "text": "{done} از {total} هدایت شد.",
       "status": "machine"
     },
+    "chat.select.save": {
+      "text": "ذخیره",
+      "status": "machine"
+    },
     "chat.select.state_not_selected": {
       "text": "انتخاب‌نشده",
       "status": "machine"
@@ -4021,6 +4509,22 @@
       "text": "پس از اعمال تغییر، می‌توانید مانند هر عضو دیگری از گروه خارج شوید.",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "حداکثر ۱۰ فایل در یک پیام.",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "حداکثر ۱۰ عکس و ویدیو در یک پیام.",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "حذف {name}",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "تلاش دوباره برای {name}",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name} در حال نوشتن...",
       "status": "machine"
@@ -4131,6 +4635,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "برای صدا ضربه بزنید",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "بعدی",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "قبلی",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4281,8 +4797,16 @@
       "text": "گروه جدید",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "دعوت به {channel}",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "شما: {text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "دعوت به انتشار در {channel}",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4351,6 +4875,82 @@
     },
     "chats.synchronizing": {
       "text": "در حال همگام‌سازی...",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "افزودن مورد",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "بستن فهرست کارها",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "این فهرست کارها بسته شود؟ دیگر هیچ‌کس نمی‌تواند موردی را تیک بزند یا اضافه کند.",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "{done} از {total} انجام شده",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "ویرایش فهرست کارها",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "افزودن مورد",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "ساختن",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "این فهرست کارها دور انداخته شود؟",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "ویرایش فهرست کارها",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "مورد {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "موارد",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "عنوان",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "حذف مورد {n}",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "ذخیره",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "فهرست کارهای جدید",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}، انجام‌شده توسط {name}",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}، انجام نشده",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "دیگران می‌توانند مورد اضافه کنند",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "دیگران می‌توانند موارد را انجام‌شده علامت بزنند",
       "status": "machine"
     },
     "common.adding": {
@@ -4925,6 +5525,10 @@
       "text": "Lakko نتوانست تأیید کند که این همان فرد قبلی است. فقط در صورتی بپذیرید که مطمئن هستید خود اوست.",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "با حساب جدیدی از نو شروع کرد",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "آن را در تنظیمات حریم خصوصی سیستم مجاز کنید و دوباره تلاش کنید.",
       "status": "machine"
@@ -5349,6 +5953,14 @@
       "text": "در حال حذف...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "حذف همه‌ی دستگاه‌های دیگر",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "حذف همه",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "این دستگاه از طریق دستگاه دیگری از حساب شما حذف شد. پیام‌های جدید دیگر به آن نمی‌رسند. اگر می‌خواهید از آن استفاده کنید، خارج شوید و دوباره وارد شوید.",
       "status": "machine"
@@ -5437,6 +6049,26 @@
       "text": "در حال به‌روزرسانی کلیدها...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "دستگاه",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "آنلاین",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{city}، {country}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "این کار به دستگاه اسکن‌شده دسترسی کامل به حساب، پیام‌ها و مخاطبان شما می‌دهد. فقط در صورتی ادامه دهید که کد روی دستگاه جدید خودتان باشد.",
       "status": "machine"
@@ -5483,6 +6115,14 @@
     },
     "devices.scan.open_camera": {
       "text": "باز کردن دوربین",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "دستگاه‌های دیگر",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "این دستگاه",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -5619,6 +6259,10 @@
     },
     "discover.mix.label": {
       "text": "افزودن موضوع‌های تصادفی",
+      "status": "machine"
+    },
+    "discover.nothing_yet": {
+      "text": "هنوز پیشنهادی نیست. موضوع‌هایی انتخاب کنید تا کانال‌ها را ببینید.",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5855,6 +6499,18 @@
     },
     "ds.clock_skew": {
       "text": "تاریخ و ساعت این دستگاه را بررسی کنید.",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "دور انداختن",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "ادامه‌ی ویرایش",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "به جایگاه {n} منتقل شد.",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7489,6 +8145,10 @@
       "text": "Lakko پیش از نمایش عبارت بازیابی، با Face ID تأیید می‌کند که خودتان هستید.",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "Lakko فقط وقتی از مکان شما استفاده می‌کند که خودتان بخواهید محل‌تان را در گفتگو بفرستید. پیش از اینکه روی ارسال ضربه بزنید چیزی فرستاده نمی‌شود.",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko از میکروفون برای تماس‌های با رمزگذاری سرتاسری و ضبط پیام‌های صوتی و ویدیویی‌ای که ارسالشان را انتخاب می‌کنید استفاده می‌کند. میکروفون فقط هنگام تماس یا ضبط پیام روشن است و هر چه ضبط کند، پیش از ارسال روی دستگاه شما رمزگذاری می‌شود.",
       "status": "machine"
@@ -7563,6 +8223,58 @@
     },
     "legal.terms_title": {
       "text": "شرایط استفاده",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "مکان، {coordinates}، با دقت {distance}",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "با دقت {distance}",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "در تنظیمات سایت مرورگرتان اجازه‌ی دسترسی به مکان را بدهید",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "در تنظیمات حریم خصوصی سیستم اجازه‌ی دسترسی به مکان را بدهید",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "مکان تقریبی",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "کپی مختصات",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "Lakko برای فرستادن محل شما به دسترسی مکان نیاز دارد",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "در حال یافتن مکان شما...",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "نام‌گذاری این مکان",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "مکان شما پیدا نشد. در فضای باز یا نزدیک پنجره دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "باز کردن در OpenStreetMap",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "ارسال مکان فعلی",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "مکان",
       "status": "machine"
     },
     "nav.calls": {
@@ -7701,8 +8413,308 @@
       "text": "حساب حذف‌شده",
       "status": "machine"
     },
+    "poll.close": {
+      "text": "بستن نظرسنجی",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "این نظرسنجی بسته شود؟ دیگر هیچ‌کس نمی‌تواند رأی دهد.",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "بسته شد",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "{time} دیگر بسته می‌شود",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "افزودن گزینه",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "رأی‌گیری ناشناس",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "۱ روز",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "۱ ساعت",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "۱ هفته",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "بستن خودکار",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "پاسخ درست",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "ساختن",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "این نظرسنجی دور انداخته شود؟",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "توضیح",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "انتقال به پایین",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "انتقال به بالا",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "چند پاسخ",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "گزینه‌ی {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "گزینه‌ها",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "پرسش",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "حالت آزمونک",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "حذف گزینه‌ی {n}",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "نظرسنجی جدید",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "نظرسنجی ناشناس",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "آزمونک ناشناس",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "چند پاسخ",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "نظرسنجی",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "آزمونک",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}، {percent} درصد، {count, plural, one {# رأی} other {# رأی}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "از زمان ساخت این نظرسنجی، گروه تغییر کرده است. آن را دوباره بسازید.",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "نتایج",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "پس گرفتن رأی",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "در حال فرستادن رأی شما...",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "تلاش دوباره",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "دیدن نتایج",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "رأی دادن",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "رأی شما فرستاده نشد",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {هنوز رأیی نیست} one {# رأی} other {# رأی}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "انتخاب شما",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "مقاله: {title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "فهرست کارها: {title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "مخاطب: {name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "مکان",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "نظرسنجی: {question}",
+      "status": "machine"
+    },
+    "profile.avatar.change": {
+      "text": "تغییر عکس",
+      "status": "machine"
+    },
+    "profile.avatar.menu.camera": {
+      "text": "دوربین",
+      "status": "machine"
+    },
+    "profile.avatar.menu.library": {
+      "text": "عکس یا ویدیو",
+      "status": "machine"
+    },
+    "profile.avatar.menu.remove": {
+      "text": "حذف عکس",
+      "status": "machine"
+    },
+    "profile.camera.close": {
+      "text": "بستن",
+      "status": "machine"
+    },
+    "profile.camera.denied": {
+      "text": "Lakko نمی‌تواند از دوربین استفاده کند. در تنظیمات اجازه‌ی آن را بدهید.",
+      "status": "machine"
+    },
+    "profile.camera.photo": {
+      "text": "عکس",
+      "status": "machine"
+    },
+    "profile.camera.shutter": {
+      "text": "گرفتن",
+      "status": "machine"
+    },
+    "profile.camera.switch": {
+      "text": "تعویض دوربین",
+      "status": "machine"
+    },
+    "profile.camera.video": {
+      "text": "ویدیو",
+      "status": "machine"
+    },
+    "profile.crop.cancel": {
+      "text": "لغو",
+      "status": "machine"
+    },
+    "profile.crop.start": {
+      "text": "شروع",
+      "status": "machine"
+    },
+    "profile.crop.title": {
+      "text": "مربع را انتخاب کنید",
+      "status": "machine"
+    },
+    "profile.crop.use": {
+      "text": "استفاده",
+      "status": "machine"
+    },
+    "profile.crop.zoom": {
+      "text": "بزرگ‌نمایی",
+      "status": "machine"
+    },
+    "profile.name.add": {
+      "text": "نام خود را اضافه کنید",
+      "status": "machine"
+    },
+    "profile.name.change": {
+      "text": "تغییر نام",
+      "status": "machine"
+    },
+    "profile.save.done": {
+      "text": "ذخیره شد. مخاطبانتان تغییر را می‌بینند.",
+      "status": "machine"
+    },
     "profile.save.error.full": {
       "text": "Lakko الان جایی برای فایل‌های جدید ندارد. بعداً دوباره امتحان کنید.",
+      "status": "machine"
+    },
+    "profile.save.error.generic": {
+      "text": "ذخیره نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "profile.save.error.upload": {
+      "text": "عکس بارگذاری نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "profile.save.saving": {
+      "text": "در حال ذخیره...",
+      "status": "machine"
+    },
+    "profile.unsaved.body": {
+      "text": "اگر تغییرات نمایه‌تان را ذخیره نکنید، از بین می‌روند.",
+      "status": "machine"
+    },
+    "profile.unsaved.cancel": {
+      "text": "لغو",
+      "status": "machine"
+    },
+    "profile.unsaved.discard": {
+      "text": "ذخیره نکن",
+      "status": "machine"
+    },
+    "profile.unsaved.save": {
+      "text": "ذخیره",
+      "status": "machine"
+    },
+    "profile.unsaved.title": {
+      "text": "تغییرات ذخیره شود؟",
+      "status": "machine"
+    },
+    "profile.username.change": {
+      "text": "تغییر نام کاربری",
+      "status": "machine"
+    },
+    "profile.username.none": {
+      "text": "بدون نام کاربری",
+      "status": "machine"
+    },
+    "profile.username.taken": {
+      "text": "{username} گرفته شده است. نام کاربری دیگری انتخاب کنید.",
+      "status": "machine"
+    },
+    "profile.video.unusable": {
+      "text": "از این ویدیو نمی‌توان به‌عنوان ویدیوی نمایه استفاده کرد. یک MP4 کوتاه‌تر یا یک عکس را امتحان کنید.",
       "status": "machine"
     },
     "proof.add_device.help": {
@@ -8059,6 +9071,10 @@
     },
     "protect.totp.body": {
       "text": "یک کد ۶ رقمی از برنامه‌ای روی گوشی شما. اگر برنامه فقط روی همین دستگاه باشد، با از دست دادن دستگاه آن را هم از دست می‌دهید.",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "برای ادامه یکی را انتخاب کنید.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -8617,6 +9633,146 @@
       "text": "کلمه {position}",
       "status": "machine"
     },
+    "report.action": {
+      "text": "گزارش",
+      "status": "machine"
+    },
+    "report.add_messages": {
+      "text": "افزودن پیام‌ها",
+      "status": "machine"
+    },
+    "report.also_block": {
+      "text": "{name} را هم مسدود کن",
+      "status": "machine"
+    },
+    "report.also_leave": {
+      "text": "خروج از گروه",
+      "status": "machine"
+    },
+    "report.also_unsubscribe": {
+      "text": "لغو اشتراک",
+      "status": "machine"
+    },
+    "report.comment": {
+      "text": "توضیح بیشتر (اختیاری)",
+      "status": "machine"
+    },
+    "report.empty_hint": {
+      "text": "گزارش‌هایی که پیام همراه دارند زودتر بررسی می‌شوند.",
+      "status": "machine"
+    },
+    "report.failed": {
+      "text": "گزارش فرستاده نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "report.included": {
+      "text": "{n, plural, one {پیوست‌شده: # پیام} other {پیوست‌شده: # پیام}}",
+      "status": "machine"
+    },
+    "report.included_none": {
+      "text": "چیزی پیوست نشده",
+      "status": "machine"
+    },
+    "report.included_partial": {
+      "text": "پیوست‌شده: {n} از {total} پیام",
+      "status": "machine"
+    },
+    "report.limited": {
+      "text": "امروز گزارش‌های زیادی فرستاده‌اید. فردا دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "report.list.empty": {
+      "text": "هنوز گزارشی نفرستاده‌اید.",
+      "status": "machine"
+    },
+    "report.list.title": {
+      "text": "گزارش‌های شما",
+      "status": "machine"
+    },
+    "report.not_told": {
+      "text": "به {name} گفته نمی‌شود چه کسی او را گزارش کرده است.",
+      "status": "machine"
+    },
+    "report.reason.child_safety": {
+      "text": "امنیت یک کودک",
+      "status": "machine"
+    },
+    "report.reason.harassment": {
+      "text": "آزار یا تهدید",
+      "status": "machine"
+    },
+    "report.reason.hate": {
+      "text": "نفرت‌پراکنی",
+      "status": "machine"
+    },
+    "report.reason.impersonation": {
+      "text": "جعل هویت دیگری",
+      "status": "machine"
+    },
+    "report.reason.other": {
+      "text": "چیز دیگری",
+      "status": "machine"
+    },
+    "report.reason.sexual": {
+      "text": "محتوای جنسی",
+      "status": "machine"
+    },
+    "report.reason.spam": {
+      "text": "هرزنامه یا کلاهبرداری",
+      "status": "machine"
+    },
+    "report.reason.violence": {
+      "text": "خشونت یا محتوای دلخراش",
+      "status": "machine"
+    },
+    "report.select.done": {
+      "text": "تمام",
+      "status": "machine"
+    },
+    "report.select.limit": {
+      "text": "حداکثر {n} پیام می‌توانید پیوست کنید.",
+      "status": "machine"
+    },
+    "report.select.title": {
+      "text": "انتخاب پیام‌ها",
+      "status": "machine"
+    },
+    "report.send": {
+      "text": "ارسال گزارش",
+      "status": "machine"
+    },
+    "report.sent": {
+      "text": "گزارش فرستاده شد. ناظران آن را بررسی می‌کنند.",
+      "status": "machine"
+    },
+    "report.status.action": {
+      "text": "اقدام شد",
+      "status": "machine"
+    },
+    "report.status.none": {
+      "text": "بدون اقدام",
+      "status": "machine"
+    },
+    "report.status.received": {
+      "text": "دریافت شد",
+      "status": "machine"
+    },
+    "report.title": {
+      "text": "گزارش {name}",
+      "status": "machine"
+    },
+    "report.unavailable": {
+      "text": "گزارش دادن در این سرور در دسترس نیست.",
+      "status": "machine"
+    },
+    "report.who_sees": {
+      "text": "ناظران Lakko آنچه پیوست شده را می‌بینند.",
+      "status": "machine"
+    },
+    "report.why": {
+      "text": "چرا این را گزارش می‌کنید؟",
+      "status": "machine"
+    },
     "requests_sent.ask_again": {
       "text": "دوباره درخواست کن",
       "status": "machine"
@@ -8801,6 +9957,38 @@
       "text": "بازیابی کلیدهای حساب",
       "status": "machine"
     },
+    "saved.empty": {
+      "text": "پیام‌هایی که ذخیره می‌کنید اینجا نشان داده می‌شوند.",
+      "status": "machine"
+    },
+    "saved.kind.file": {
+      "text": "فایل: {name}",
+      "status": "machine"
+    },
+    "saved.kind.gif": {
+      "text": "GIF",
+      "status": "machine"
+    },
+    "saved.kind.photo": {
+      "text": "عکس",
+      "status": "machine"
+    },
+    "saved.kind.video": {
+      "text": "ویدیو",
+      "status": "machine"
+    },
+    "saved.kind.video_note": {
+      "text": "یادداشت ویدیویی",
+      "status": "machine"
+    },
+    "saved.kind.voice": {
+      "text": "پیام صوتی",
+      "status": "machine"
+    },
+    "saved.title": {
+      "text": "ذخیره‌شده‌ها",
+      "status": "machine"
+    },
     "search.conversation.channel_line": {
       "text": "کانال عمومی · {band} مشترک",
       "status": "machine"
@@ -8865,12 +10053,28 @@
       "text": "کسی پیدا نشد. املا را بررسی کنید یا از او پیوند دعوت بخواهید.",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "فعلاً جستجوی زیادی انجام شده است. بعداً دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "درخواست فرستاده نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "درخواست فرستاده نشد. شاید تغییر داده باشد چه کسانی می‌توانند او را پیدا کنند.",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "درخواست فرستاده شد",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "در حال جستجو",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "داده‌ی شهرها: DB-IP.com، CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9069,6 +10273,10 @@
       "text": "پنهان کردن Lakko از مسدودسازی شبکه",
       "status": "machine"
     },
+    "settings.appearance.lede": {
+      "text": "پوسته و پس‌زمینه‌ی گفتگو در این دستگاه.",
+      "status": "machine"
+    },
     "settings.appearance.quick_reaction": {
       "text": "واکنش سریع",
       "status": "machine"
@@ -9175,6 +10383,10 @@
     },
     "settings.devices.new_badge": {
       "text": "جدید",
+      "status": "machine"
+    },
+    "settings.devices.remove.confirm": {
+      "text": "حذف",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9301,6 +10513,10 @@
       "text": "هنوز کلید عبوری وجود ندارد.",
       "status": "machine"
     },
+    "settings.passkeys.error.already_exists": {
+      "text": "این دستگاه از قبل برای این حساب کلید عبور دارد.",
+      "status": "machine"
+    },
     "settings.passkeys.error.cancelled": {
       "text": "لغو شد. هیچ کلید عبوری ساخته نشد.",
       "status": "machine"
@@ -9329,6 +10545,10 @@
       "text": "این دستگاه اکنون نمی‌تواند کلید عبور بسازد.",
       "status": "machine"
     },
+    "settings.passkeys.keys.turn_on": {
+      "text": "بازیابی کلیدها با این کلید عبور",
+      "status": "machine"
+    },
     "settings.passkeys.keys_choice.done": {
       "text": "این کلید عبور اکنون کلیدهای حساب شما را بازیابی می‌کند.",
       "status": "machine"
@@ -9351,6 +10571,14 @@
     },
     "settings.passkeys.label.signin_only": {
       "text": "فقط وارد می‌کند",
+      "status": "machine"
+    },
+    "settings.passkeys.lede": {
+      "text": "به‌جای رمز عبور، با Touch ID، Face ID یا یک کلید امنیتی وارد شوید. کلید عبور کلیدهای شما را در دستگاه جدید هم بازیابی می‌کند. عبارت بازیابی‌تان هم همیشه کار می‌کند.",
+      "status": "machine"
+    },
+    "settings.passkeys.lede_device": {
+      "text": "به‌جای رمز عبور، با اثر انگشت، چهره یا قفل صفحه، یا یک کلید امنیتی وارد شوید. کلید عبور کلیدهای شما را در دستگاه جدید هم بازیابی می‌کند. عبارت بازیابی‌تان هم همیشه کار می‌کند.",
       "status": "machine"
     },
     "settings.passkeys.name.label": {
@@ -9423,6 +10651,10 @@
     },
     "settings.password.title": {
       "text": "رمز عبور",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "نمایش شهرم به دستگاه‌های دیگرم",
       "status": "machine"
     },
     "settings.profile.name.label": {
@@ -9563,6 +10795,10 @@
     },
     "settings.section.security": {
       "text": "امنیت",
+      "status": "machine"
+    },
+    "settings.security.lede": {
+      "text": "چگونه وارد می‌شوید و چگونه دوباره به حسابتان برمی‌گردید.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -9711,6 +10947,106 @@
     },
     "supporters.title": {
       "text": "حامیان",
+      "status": "machine"
+    },
+    "suspended.appeal": {
+      "text": "درخواست تجدیدنظر",
+      "status": "machine"
+    },
+    "suspended.appeal.declined": {
+      "text": "درخواست تجدیدنظر شما رد شد.",
+      "status": "machine"
+    },
+    "suspended.appeal.failed": {
+      "text": "درخواست تجدیدنظر فرستاده نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "suspended.appeal.field": {
+      "text": "به ناظران بگویید چه اتفاقی افتاد",
+      "status": "machine"
+    },
+    "suspended.appeal.once": {
+      "text": "برای این تعلیق فقط یک درخواست تجدیدنظر می‌توانید بفرستید.",
+      "status": "machine"
+    },
+    "suspended.appeal.send": {
+      "text": "ارسال درخواست تجدیدنظر",
+      "status": "machine"
+    },
+    "suspended.appeal.sent": {
+      "text": "درخواست تجدیدنظر فرستاده شد. تصمیم را اینجا خواهید دید.",
+      "status": "machine"
+    },
+    "suspended.appeal.title": {
+      "text": "تجدیدنظر در تعلیق",
+      "status": "machine"
+    },
+    "suspended.appeal.unavailable": {
+      "text": "درخواست تجدیدنظر در این سرور در دسترس نیست.",
+      "status": "machine"
+    },
+    "suspended.banner": {
+      "text": "حساب {name} به دلیل نقض قوانین Lakko تعلیق شده است.",
+      "status": "machine"
+    },
+    "suspended.cannot_add": {
+      "text": "این حساب تعلیق شده است. نمی‌توانید آن را اضافه کنید.",
+      "status": "machine"
+    },
+    "suspended.card_line": {
+      "text": "حساب تعلیق‌شده",
+      "status": "machine"
+    },
+    "suspended.channel_removed": {
+      "text": "این کانال به دلیل نقض قوانین Lakko حذف شد.",
+      "status": "machine"
+    },
+    "suspended.member": {
+      "text": "تعلیق‌شده",
+      "status": "machine"
+    },
+    "suspended.self.body": {
+      "text": "می‌توانید گفتگوهایتان را بخوانید، اما نمی‌توانید پیام بفرستید، مخاطب اضافه کنید یا تماس بگیرید.",
+      "status": "machine"
+    },
+    "suspended.self.composer": {
+      "text": "حساب شما تعلیق شده است",
+      "status": "machine"
+    },
+    "suspended.self.delete": {
+      "text": "حذف حساب",
+      "status": "machine"
+    },
+    "suspended.self.load_failed": {
+      "text": "جزئیات بارگیری نشد. دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "suspended.self.loading": {
+      "text": "در حال بررسی حساب شما...",
+      "status": "machine"
+    },
+    "suspended.self.no_end": {
+      "text": "این تعلیق تاریخ پایان ندارد.",
+      "status": "machine"
+    },
+    "suspended.self.read": {
+      "text": "خواندن گفتگوهایم",
+      "status": "machine"
+    },
+    "suspended.self.reason": {
+      "text": "دلیل: {reason}.",
+      "status": "machine"
+    },
+    "suspended.self.sign_out": {
+      "text": "خروج",
+      "status": "machine"
+    },
+    "suspended.self.title": {
+      "text": "حساب شما تعلیق شده است",
+      "status": "machine"
+    },
+    "suspended.self.until": {
+      "text": "تا {date}.",
       "status": "machine"
     },
     "tokens.action_allowance_used": {
@@ -10053,6 +11389,10 @@
       "text": "فقط آن‌هایی که انتخاب می‌کنید ({chosen} از {total}).",
       "status": "machine"
     },
+    "who_can_find_me.hidden_by_moderation": {
+      "text": "ناظران Lakko شما را از جستجو حذف کرده‌اند. افراد همچنان می‌توانند از طریق مخاطبان، گروه‌ها و کانال‌هایتان شما را پیدا کنند.",
+      "status": "machine"
+    },
     "who_can_find_me.lede": {
       "text": "هر کسی که بتواند شما را با نام کاربری یا نام پیدا کند، می‌تواند درخواست کند مخاطب شما شود.",
       "status": "machine"
@@ -10157,8 +11497,52 @@
       "text": "صفحه‌تان به اشتراک گذاشته نشد. در تنظیمات حریم خصوصی سیستم به Lakko اجازه ضبط صفحه بدهید.",
       "status": "machine"
     },
+    "call.screen_share.refused_macos": {
+      "text": "صفحه‌تان به اشتراک گذاشته نشد. در تنظیمات سیستم، به مرورگرتان اجازه‌ی ضبط صفحه بدهید.",
+      "status": "machine"
+    },
     "call.screen_share.refused_macos_desktop": {
       "text": "صفحه‌تان به اشتراک گذاشته نشد. در تنظیمات سیستم به Lakko اجازه ضبط صفحه بدهید.",
+      "status": "machine"
+    },
+    "call.screen_share.started": {
+      "text": "{name} اشتراک‌گذاری صفحه‌اش را شروع کرد",
+      "status": "machine"
+    },
+    "call.screen_share.stop": {
+      "text": "توقف",
+      "status": "machine"
+    },
+    "call.screen_share.stopped": {
+      "text": "{name} اشتراک‌گذاری را متوقف کرد",
+      "status": "machine"
+    },
+    "call.screen_share.superseded": {
+      "text": "اکنون {name} در حال اشتراک‌گذاری است، پس اشتراک‌گذاری شما متوقف شد.",
+      "status": "machine"
+    },
+    "call.screen_share.tile": {
+      "text": "صفحه‌ی {name}",
+      "status": "machine"
+    },
+    "call.screen_share.view": {
+      "text": "مشاهده",
+      "status": "machine"
+    },
+    "call.screen_share.waiting": {
+      "text": "در انتظار صفحه‌ی {name}",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_in": {
+      "text": "بزرگ‌نمایی",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_out": {
+      "text": "کوچک‌نمایی",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_reset": {
+      "text": "اندازه‌ی صفحه",
       "status": "machine"
     },
     "recovery_phrase.fresh.publish_waiting": {
@@ -10199,6 +11583,194 @@
     },
     "settings.passkeys.desktop": {
       "text": "کلیدهای عبور در برنامهٔ Lakko روی این رایانه کار نمی‌کنند. آن‌ها را در Lakko روی تلفنتان یا در وب‌سایت Lakko اضافه، استفاده یا حذف کنید.",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "دستگاه‌ها",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "دستگاه‌هایی که می‌توانند پیام‌هایتان را بخوانند.",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "فایلی از نمایه، مخاطبان، گفتگوها و تنظیمات این دستگاه بسازید.",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "بازگشت به {section}",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "برون‌بری داده‌های من",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "فایل در همین دستگاه و از آنچه این دستگاه نگه می‌دارد ساخته می‌شود. سرورهای Lakko نمی‌توانند پیام‌های شما را بخوانند، پس پیام‌ها بخشی از نسخه‌ی سرور نیستند.",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "نمایه",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "نام، نام کاربری و عکس شما.",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "مخاطبان",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "افراد فهرست مخاطبانتان، با نام‌هایی که به آن‌ها داده‌اید.",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "گفتگوها",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "پیام‌های گفتگوها، گروه‌ها و کانال‌هایتان در این دستگاه.",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "عکس‌ها، ویدیوها و فایل‌ها",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "پیوست‌های آن پیام‌ها. ممکن است حجیم باشد.",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "تنظیمات",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "پوشه‌ها، سنجاق‌ها، افراد مسدودشده و اینکه چه کسی می‌تواند شما را پیدا کند.",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "جزئیات حسابی که سرور Lakko نگه می‌دارد (زمان ساخت حساب، کلیدهای عبور، برنامه‌ی احراز هویت) همیشه در فایل هست.",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "حدود {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "برون‌بری",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "برون‌بری · حدود {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "در حال آماده‌سازی...",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "گفتگوها {done} از {total}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "فایل‌ها {done} از {total}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "برون‌بری متوقف شود؟",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "توقف",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "ادامه‌ی برون‌بری",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "فایل شما آماده است.",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "برون‌بری کامل نشد.",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "مطمئن شوید فضای کافی هست و دوباره تلاش کنید.",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "این مرورگر نمی‌تواند فایلی به این بزرگی بسازد. تیک «عکس‌ها، ویدیوها و فایل‌ها» را بردارید، یا از برنامه‌ی Lakko یا مرورگر دیگری استفاده کنید.",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "فراموش کردن",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "سارا",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "صبح بخیر! ساعت ده قهوه بخوریم؟",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "آره، می‌بینمت!",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "پس‌زمینه‌ی گفتگو",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "هیچ",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "نقطه‌ها",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "موج‌ها",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "شطرنجی",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "سپیده‌دم",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "شامگاه",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "دریا",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "عکس شما",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "انتخاب عکس",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "حذف عکس",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "از این عکس نمی‌شود استفاده کرد. عکس دیگری را امتحان کنید.",
       "status": "machine"
     }
   },

@@ -25,6 +25,214 @@
       "text": "Yeniden yükleniyor...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "Bu makale uzunluk sınırına ulaştı.",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "Makalenizi yazın",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "Açıklama",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "Bu makale silinsin mi?",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "Makaleyi düzenle",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "Yeni makale",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "Kalın",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "Madde işaretli liste",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "Ayırıcı",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "Başlık",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "Görsel",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "İtalik",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "Bağlantı",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "Numaralı liste",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "Alıntı",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "Alt başlık",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "Metin",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "Bağlantı ekle",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "Bağlantılar https:// ile başlamalıdır",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "Metin",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "Adres",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "Daha fazla",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "Yayınla",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "Makaleyi oku",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "Taslağı kaydet",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "Başlık",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "Gönderilemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "Makale",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "Ses",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "Kamera",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "Arama sırasında kullanılamaz",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "Kontrol listesi",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "Kişi",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "Dosya",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "Ekle",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "Konum",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "Bu cihazda kamera yok",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "Bu cihazda konum kullanılamıyor",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "Fotoğraf veya video",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "Anket",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "Açıklama ekleyin",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "50 MB'a kadar dosyalar gönderilebilir.",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "Bu fotoğraf okunamadı",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "Kaldır: {name}",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "Gönder",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "Dosya olarak gönder",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "Gönder",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "Bu video gönderilemez. Videolar MP4 olmalı ve en fazla 50 MB olmalıdır. Bunun yerine dosya olarak gönderin.",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "Duraklat: {title}",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "Oynat: {title}",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "Bu dosya oynatılamadı",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "İletişim, sizin tarzınızda.",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "Mesajlarınız, kurallarınız.",
       "status": "machine"
@@ -383,6 +591,46 @@
     },
     "beta.notice.title": {
       "text": "Beta",
+      "status": "machine"
+    },
+    "block.action": {
+      "text": "Engelle",
+      "status": "machine"
+    },
+    "block.banner": {
+      "text": "{name} kişisini engellediniz.",
+      "status": "machine"
+    },
+    "block.call_label": {
+      "text": "Engellendi",
+      "status": "machine"
+    },
+    "block.card_line": {
+      "text": "Engellendi",
+      "status": "machine"
+    },
+    "block.confirm.body": {
+      "text": "Size mesaj gönderemez, sizi arayamaz veya kişi isteği gönderemez. Bu kişiye haber verilmez.",
+      "status": "machine"
+    },
+    "block.confirm.title": {
+      "text": "{name} engellensin mi?",
+      "status": "machine"
+    },
+    "block.group_row": {
+      "text": "Engellediğiniz birinden mesaj",
+      "status": "machine"
+    },
+    "block.list.empty": {
+      "text": "Kimseyi engellemediniz.",
+      "status": "machine"
+    },
+    "block.list.title": {
+      "text": "Engellenen kişiler",
+      "status": "machine"
+    },
+    "block.unblock": {
+      "text": "Engeli kaldır",
       "status": "machine"
     },
     "call.alert.title": {
@@ -1133,6 +1381,10 @@
       "text": "Başarısız: {reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "Aramadaki adınız",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "Ev sahibi: {name}",
       "status": "machine"
@@ -1255,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "Gelen arama",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "Devam eden aramalar",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "Aramaya dönmek için dokunun",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1397,6 +1657,34 @@
       "text": "Yükleme",
       "status": "machine"
     },
+    "call.screen_share.bar_status": {
+      "text": "Ekranınızı paylaşıyorsunuz",
+      "status": "machine"
+    },
+    "call.screen_share.button": {
+      "text": "Ekranı paylaş",
+      "status": "machine"
+    },
+    "call.screen_share.button_stop": {
+      "text": "Paylaşımı durdur",
+      "status": "machine"
+    },
+    "call.screen_share.not_sealed": {
+      "text": "Ekranınız şu anda güvenli şekilde paylaşılamıyor. Tekrar deneyin.",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip": {
+      "text": "Ekranınızı paylaşıyorsunuz",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip_sound": {
+      "text": "Ekranınızı ve sesini paylaşıyorsunuz",
+      "status": "machine"
+    },
+    "call.screen_share.own_tile": {
+      "text": "Ekranınızı paylaşıyorsunuz",
+      "status": "machine"
+    },
     "call.screen_share.own_tile_this_screen": {
       "text": "Bu ekranı paylaşıyorsunuz",
       "status": "machine"
@@ -1407,6 +1695,14 @@
     },
     "call.screen_share.own_tile_this_window": {
       "text": "Bu pencereyi paylaşıyorsunuz",
+      "status": "machine"
+    },
+    "call.screen_share.pinned_chip": {
+      "text": "{name} ekranını paylaşıyor",
+      "status": "machine"
+    },
+    "call.screen_share.refused": {
+      "text": "Ekranınız paylaşılamıyor. Tarayıcı ayarlarınızdan bu site için ekran paylaşımına izin verin.",
       "status": "machine"
     },
     "call.self.camera_a11y": {
@@ -1423,6 +1719,26 @@
     },
     "call.settings.background": {
       "text": "Arka plan",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "Bu aramadaki adınız yeniden profil adınız oldu.",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "Bu aramadaki adınız artık {name}.",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "Aramadaki herkes bu adı görür. Profiliniz değişmez.",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "Bu aramadaki adınız",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "Kaydet",
       "status": "machine"
     },
     "call.settings.devices": {
@@ -1539,6 +1855,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "Bu katılımcının medyası çözülemiyor",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "Tarayıcınızın site ayarlarından kamera erişimine izin verin",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "Sisteminizin gizlilik ayarlarından kamera erişimine izin verin",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "Lakko'nun fotoğraf çekmek için kamera erişimine ihtiyacı var",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "Fotoğraf",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "Yeniden çek",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "Fotoğraf çek",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "Kaydı başlat",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "Kaydı durdur",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "Kamerayı değiştir",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "Video",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "Bu tarayıcıda video kaydedilemez",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "Bu cihazda video kaydedilemez",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2441,6 +2805,10 @@
       "text": "Aboneler ({count})",
       "status": "machine"
     },
+    "channels.unavailable": {
+      "text": "Bu kanal kullanılamıyor.",
+      "status": "machine"
+    },
     "channels.unsubscribe.action": {
       "text": "Abonelikten çık",
       "status": "machine"
@@ -2501,12 +2869,28 @@
       "text": "Lakko'da şu anda yeni dosyalar için yer yok. Daha sonra tekrar deneyin.",
       "status": "machine"
     },
+    "chat.attachment.gone.body": {
+      "text": "Bir yıl boyunca kimsenin açmadığı dosyalar kaldırılır. Dosyalarını saklamak için bir mesajı kaydedin veya sabitleyin.",
+      "status": "machine"
+    },
+    "chat.attachment.gone.title": {
+      "text": "Bu dosya artık kullanılamıyor.",
+      "status": "machine"
+    },
     "chat.attachment.hide": {
       "text": "Gizle",
       "status": "machine"
     },
     "chat.attachment.image_alt": {
       "text": "resim eki",
+      "status": "machine"
+    },
+    "chat.attachment.limit.open": {
+      "text": "Çok fazla dosya açıldı. Daha sonra tekrar deneyin.",
+      "status": "machine"
+    },
+    "chat.attachment.limit.send": {
+      "text": "Dosya gönderme sınırına ulaştınız. Daha sonra tekrar deneyin.",
       "status": "machine"
     },
     "chat.attachment.open": {
@@ -2579,6 +2963,50 @@
     },
     "connection.restored_a11y": {
       "text": "Bağlandı.",
+      "status": "machine"
+    },
+    "contact.add": {
+      "text": "Kişi ekle",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "Paylaşılacak kullanıcı adı yok",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "{name} kullanıcı adıyla bulunamıyor. {sender} kişisinden sizi tanıştırmasını veya {name} kişisinden bir davet bağlantısı isteyin.",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} başkalarının kendi kişi bilgisini paylaşmasına izin vermiyor",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "Sohbeti aç",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "Henüz kişi yok",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "Kişilerde ara",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "Kişi paylaş",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "İstek gönderildi",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "Gönder",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "Bu sizsiniz",
       "status": "machine"
     },
     "notification.join_request.title": {
@@ -2687,6 +3115,22 @@
     },
     "chat.composer.send": {
       "text": "Gönder",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "Makale: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "Kontrol listesi: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "Kişi: {text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "Anket: {text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -2897,6 +3341,10 @@
       "text": "Davet bağlantısı iptal edilemedi. Tekrar deneyin.",
       "status": "machine"
     },
+    "chat.error.save": {
+      "text": "Mesaj kaydedilemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
     "chat.error.transfer": {
       "text": "Sahiplik devredilemedi. Tekrar deneyin.",
       "status": "machine"
@@ -3029,6 +3477,10 @@
       "text": "Grup bilgisi",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "Bağlantı temizlendi. Bu cihazda onu iptal edecek bir anahtar yok, bu yüzden süresi dolana kadar çalışır.",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "Bağlantı kopyalandı.",
       "status": "machine"
@@ -3097,6 +3549,10 @@
       "text": "Dosya",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {Dosya} one {# dosya} other {# dosya}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3111,6 +3567,14 @@
     },
     "chat.media.photo": {
       "text": "Fotoğraf",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {Fotoğraf} one {# fotoğraf} other {# fotoğraf}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, one {# fotoğraf ve video} other {# fotoğraf ve video}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3131,6 +3595,10 @@
     },
     "chat.media.video_message": {
       "text": "Görüntülü not",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {Video} one {# video} other {# video}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3413,6 +3881,14 @@
       "text": "Yanıtla",
       "status": "machine"
     },
+    "chat.message.save": {
+      "text": "Kaydet",
+      "status": "machine"
+    },
+    "chat.message.saved_mark": {
+      "text": "Kaydedildi",
+      "status": "machine"
+    },
     "chat.message.select": {
       "text": "Seç",
       "status": "machine"
@@ -3435,6 +3911,10 @@
     },
     "chat.message.unpin": {
       "text": "Sabitlemeyi kaldır",
+      "status": "machine"
+    },
+    "chat.message.unsave": {
+      "text": "Kaydedilenlerden kaldır",
       "status": "machine"
     },
     "chat.message.unsupported": {
@@ -3777,6 +4257,10 @@
       "text": "Sesli mesaj: kaydetmek için basılı tut, görüntülüye geçmek için tıkla",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "Bazı mesajlar kullanılamıyor.",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "Üye eklemeyi yalnızca grup sahibi veya bir yönetici yapabilir.",
       "status": "machine"
@@ -3905,6 +4389,10 @@
       "text": "{total} mesajdan {done} tanesi iletildi.",
       "status": "machine"
     },
+    "chat.select.save": {
+      "text": "Kaydet",
+      "status": "machine"
+    },
     "chat.select.state_not_selected": {
       "text": "Seçilmedi",
       "status": "machine"
@@ -4021,6 +4509,22 @@
       "text": "Değişiklik uygulandıktan sonra gruptan diğer üyeler gibi ayrılabilirsiniz.",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "Bir mesajda en fazla 10 dosya.",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "Bir mesajda en fazla 10 fotoğraf ve video.",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "Kaldır: {name}",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "Yeniden dene: {name}",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name} yazıyor...",
       "status": "machine"
@@ -4131,6 +4635,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "Ses için dokunun",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "Sonraki",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "Önceki",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4281,8 +4797,16 @@
       "text": "Yeni grup",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "{channel} kanalına davet",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "Siz: {text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "{channel} kanalında yayıncılık daveti",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4351,6 +4875,82 @@
     },
     "chats.synchronizing": {
       "text": "Eşitleniyor...",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "Öğe ekle",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "Kontrol listesini kapat",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "Bu kontrol listesi kapatılsın mı? Artık kimse öğe işaretleyemeyecek veya ekleyemeyecek.",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "{total} öğeden {done} tanesi tamamlandı",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "Kontrol listesini düzenle",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "Öğe ekle",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "Oluştur",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "Bu kontrol listesi silinsin mi?",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "Kontrol listesini düzenle",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "Öğe {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "Öğeler",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "Başlık",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "{n}. öğeyi kaldır",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "Kaydet",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "Yeni kontrol listesi",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}, tamamlayan: {name}",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}, tamamlanmadı",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "Diğerleri öğe ekleyebilir",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "Diğerleri öğeleri tamamlandı olarak işaretleyebilir",
       "status": "machine"
     },
     "common.adding": {
@@ -4925,6 +5525,10 @@
       "text": "Lakko, bunun öncekiyle aynı kişi olduğunu doğrulayamadı. Yalnızca o olduğundan eminseniz kabul edin.",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "Yeni bir hesapla baştan başladı",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "Sistemin gizlilik ayarlarından izin verin, sonra yeniden deneyin.",
       "status": "machine"
@@ -5349,6 +5953,14 @@
       "text": "Kaldırılıyor...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "Diğer tüm cihazları kaldır",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "Tümünü kaldır",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "Bu cihaz, başka bir cihazdan hesabınızdan kaldırıldı. Yeni mesajlar artık bu cihaza ulaşmıyor. Kullanmak istiyorsanız çıkış yapın, ardından tekrar giriş yapın.",
       "status": "machine"
@@ -5437,6 +6049,26 @@
       "text": "Anahtarlar güncelleniyor...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "Cihaz",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "çevrimiçi",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{city}, {country}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "Bu işlem, taranan cihaza hesabınıza, mesajlarınıza ve kişilerinize tam erişim verir. Yalnızca kod kendi yeni cihazınızdaysa devam edin.",
       "status": "machine"
@@ -5483,6 +6115,14 @@
     },
     "devices.scan.open_camera": {
       "text": "Kamerayı aç",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "Diğer cihazlar",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "Bu cihaz",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -5619,6 +6259,10 @@
     },
     "discover.mix.label": {
       "text": "Rastgele konular karıştır",
+      "status": "machine"
+    },
+    "discover.nothing_yet": {
+      "text": "Henüz öneri yok. Kanalları görmek için konu seçin.",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5855,6 +6499,18 @@
     },
     "ds.clock_skew": {
       "text": "Bu cihazın tarih ve saatini kontrol edin.",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "Vazgeç",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "Düzenlemeye devam et",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "{n}. konuma taşındı.",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7489,6 +8145,10 @@
       "text": "Lakko, kurtarma ifadenizi göstermeden önce siz olduğunuzu doğrulamak için Face ID kullanır.",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "Lakko konumunuzu yalnızca bir sohbette bulunduğunuz yeri göndermeyi seçtiğinizde kullanır. Gönder'e dokunmadan önce hiçbir şey gönderilmez.",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko mikrofonu uçtan uca şifreli aramalar ve göndermeyi seçtiğin sesli ve görüntülü mesajları kaydetmek için kullanır. Mikrofon yalnızca bir aramadayken veya mesaj kaydederken açıktır ve yakaladığı her şey gönderilmeden önce cihazında şifrelenir.",
       "status": "machine"
@@ -7563,6 +8223,58 @@
     },
     "legal.terms_title": {
       "text": "Hizmet Şartları",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "Konum, {coordinates}, doğruluk: {distance}",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "Doğruluk: {distance}",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "Tarayıcınızın site ayarlarından konum erişimine izin verin",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "Sisteminizin gizlilik ayarlarından konum erişimine izin verin",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "Yaklaşık konum",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "Koordinatları kopyala",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "Lakko'nun bulunduğunuz yeri göndermek için konum erişimine ihtiyacı var",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "Konumunuz bulunuyor…",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "Bu yere ad verin",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "Konumunuz bulunamadı. Açık havada veya bir pencerenin yanında tekrar deneyin.",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "OpenStreetMap'te aç",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "Geçerli konumu gönder",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "Konum",
       "status": "machine"
     },
     "nav.calls": {
@@ -7701,8 +8413,308 @@
       "text": "Silinmiş hesap",
       "status": "machine"
     },
+    "poll.close": {
+      "text": "Anketi kapat",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "Bu anket kapatılsın mı? Artık kimse oy veremeyecek.",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "Kapandı",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "Kapanmasına kalan: {time}",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "Seçenek ekle",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "Anonim oylama",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "1 gün",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "1 saat",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "1 hafta",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "Otomatik kapat",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "Doğru cevap",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "Oluştur",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "Bu anket silinsin mi?",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "Açıklama",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "Aşağı taşı",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "Yukarı taşı",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "Birden fazla cevap",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "Seçenek {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "Seçenekler",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "Soru",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "Sınav modu",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "{n}. seçeneği kaldır",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "Yeni anket",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "Anonim anket",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "Anonim sınav",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "Birden fazla cevap",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "Anket",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "Sınav",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}, yüzde {percent}, {count, plural, one {# oy} other {# oy}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "Bu anket oluşturulduğundan beri grup değişti. Anketi yeniden oluşturun.",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "Sonuçlar",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "Oyu geri çek",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "Oyunuz gönderiliyor…",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "Tekrar dene",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "Sonuçları gör",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "Oy ver",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "Oyunuz gönderilmedi",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {Henüz oy yok} one {# oy} other {# oy}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "sizin seçiminiz",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "Makale: {title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "Kontrol listesi: {title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "Kişi: {name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "Konum",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "Anket: {question}",
+      "status": "machine"
+    },
+    "profile.avatar.change": {
+      "text": "Fotoğrafı değiştir",
+      "status": "machine"
+    },
+    "profile.avatar.menu.camera": {
+      "text": "Kamera",
+      "status": "machine"
+    },
+    "profile.avatar.menu.library": {
+      "text": "Fotoğraf veya video",
+      "status": "machine"
+    },
+    "profile.avatar.menu.remove": {
+      "text": "Fotoğrafı kaldır",
+      "status": "machine"
+    },
+    "profile.camera.close": {
+      "text": "Kapat",
+      "status": "machine"
+    },
+    "profile.camera.denied": {
+      "text": "Lakko kamerayı kullanamıyor. Ayarlarınızdan izin verin.",
+      "status": "machine"
+    },
+    "profile.camera.photo": {
+      "text": "Fotoğraf",
+      "status": "machine"
+    },
+    "profile.camera.shutter": {
+      "text": "Çek",
+      "status": "machine"
+    },
+    "profile.camera.switch": {
+      "text": "Kamerayı değiştir",
+      "status": "machine"
+    },
+    "profile.camera.video": {
+      "text": "Video",
+      "status": "machine"
+    },
+    "profile.crop.cancel": {
+      "text": "İptal",
+      "status": "machine"
+    },
+    "profile.crop.start": {
+      "text": "Başlangıç",
+      "status": "machine"
+    },
+    "profile.crop.title": {
+      "text": "Kareyi seçin",
+      "status": "machine"
+    },
+    "profile.crop.use": {
+      "text": "Kullan",
+      "status": "machine"
+    },
+    "profile.crop.zoom": {
+      "text": "Yakınlaştırma",
+      "status": "machine"
+    },
+    "profile.name.add": {
+      "text": "Adınızı ekleyin",
+      "status": "machine"
+    },
+    "profile.name.change": {
+      "text": "Adı değiştir",
+      "status": "machine"
+    },
+    "profile.save.done": {
+      "text": "Kaydedildi. Kişileriniz değişikliği görecek.",
+      "status": "machine"
+    },
     "profile.save.error.full": {
       "text": "Lakko'da şu anda yeni dosyalar için yer yok. Daha sonra tekrar deneyin.",
+      "status": "machine"
+    },
+    "profile.save.error.generic": {
+      "text": "Kaydedilemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
+    "profile.save.error.upload": {
+      "text": "Fotoğraf yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+      "status": "machine"
+    },
+    "profile.save.saving": {
+      "text": "Kaydediliyor…",
+      "status": "machine"
+    },
+    "profile.unsaved.body": {
+      "text": "Kaydetmezseniz profilinizdeki değişiklikler kaybolur.",
+      "status": "machine"
+    },
+    "profile.unsaved.cancel": {
+      "text": "İptal",
+      "status": "machine"
+    },
+    "profile.unsaved.discard": {
+      "text": "Kaydetme",
+      "status": "machine"
+    },
+    "profile.unsaved.save": {
+      "text": "Kaydet",
+      "status": "machine"
+    },
+    "profile.unsaved.title": {
+      "text": "Değişiklikler kaydedilsin mi?",
+      "status": "machine"
+    },
+    "profile.username.change": {
+      "text": "Kullanıcı adını değiştir",
+      "status": "machine"
+    },
+    "profile.username.none": {
+      "text": "Kullanıcı adı yok",
+      "status": "machine"
+    },
+    "profile.username.taken": {
+      "text": "{username} alınmış. Başka bir kullanıcı adı seçin.",
+      "status": "machine"
+    },
+    "profile.video.unusable": {
+      "text": "Bu video profil videosu olarak kullanılamaz. Daha kısa bir MP4 veya bir fotoğraf deneyin.",
       "status": "machine"
     },
     "proof.add_device.help": {
@@ -8059,6 +9071,10 @@
     },
     "protect.totp.body": {
       "text": "Telefonunuzdaki bir uygulamadan 6 haneli kod. Uygulama yalnızca bu cihazdaysa cihazla birlikte onu da kaybedersiniz.",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "Devam etmek için birini seçin.",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -8617,6 +9633,146 @@
       "text": "kelime {position}",
       "status": "machine"
     },
+    "report.action": {
+      "text": "Şikâyet et",
+      "status": "machine"
+    },
+    "report.add_messages": {
+      "text": "Mesaj ekle",
+      "status": "machine"
+    },
+    "report.also_block": {
+      "text": "{name} kişisini de engelle",
+      "status": "machine"
+    },
+    "report.also_leave": {
+      "text": "Gruptan ayrıl",
+      "status": "machine"
+    },
+    "report.also_unsubscribe": {
+      "text": "Abonelikten çık",
+      "status": "machine"
+    },
+    "report.comment": {
+      "text": "Eklemek istediğiniz bir şey (isteğe bağlı)",
+      "status": "machine"
+    },
+    "report.empty_hint": {
+      "text": "Mesaj eklenmiş şikâyetler önce incelenir.",
+      "status": "machine"
+    },
+    "report.failed": {
+      "text": "Şikâyet gönderilemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
+    "report.included": {
+      "text": "{n, plural, one {Eklenen: # mesaj} other {Eklenen: # mesaj}}",
+      "status": "machine"
+    },
+    "report.included_none": {
+      "text": "Hiçbir şey eklenmedi",
+      "status": "machine"
+    },
+    "report.included_partial": {
+      "text": "Eklenen: {total} mesajdan {n} tanesi",
+      "status": "machine"
+    },
+    "report.limited": {
+      "text": "Bugün çok sayıda şikâyet gönderdiniz. Yarın tekrar deneyin.",
+      "status": "machine"
+    },
+    "report.list.empty": {
+      "text": "Hiç şikâyet göndermediniz.",
+      "status": "machine"
+    },
+    "report.list.title": {
+      "text": "Şikâyetleriniz",
+      "status": "machine"
+    },
+    "report.not_told": {
+      "text": "{name} kişisine onu kimin şikâyet ettiği söylenmez.",
+      "status": "machine"
+    },
+    "report.reason.child_safety": {
+      "text": "Bir çocuğun güvenliği",
+      "status": "machine"
+    },
+    "report.reason.harassment": {
+      "text": "Taciz veya tehdit",
+      "status": "machine"
+    },
+    "report.reason.hate": {
+      "text": "Nefret",
+      "status": "machine"
+    },
+    "report.reason.impersonation": {
+      "text": "Başka biri gibi davranma",
+      "status": "machine"
+    },
+    "report.reason.other": {
+      "text": "Başka bir şey",
+      "status": "machine"
+    },
+    "report.reason.sexual": {
+      "text": "Cinsel içerik",
+      "status": "machine"
+    },
+    "report.reason.spam": {
+      "text": "Spam veya dolandırıcılık",
+      "status": "machine"
+    },
+    "report.reason.violence": {
+      "text": "Şiddet veya rahatsız edici içerik",
+      "status": "machine"
+    },
+    "report.select.done": {
+      "text": "Bitti",
+      "status": "machine"
+    },
+    "report.select.limit": {
+      "text": "En fazla {n} mesaj ekleyebilirsiniz.",
+      "status": "machine"
+    },
+    "report.select.title": {
+      "text": "Mesajları seçin",
+      "status": "machine"
+    },
+    "report.send": {
+      "text": "Şikâyeti gönder",
+      "status": "machine"
+    },
+    "report.sent": {
+      "text": "Şikâyet gönderildi. Moderatörler inceleyecek.",
+      "status": "machine"
+    },
+    "report.status.action": {
+      "text": "İşlem yapıldı",
+      "status": "machine"
+    },
+    "report.status.none": {
+      "text": "İşlem yapılmadı",
+      "status": "machine"
+    },
+    "report.status.received": {
+      "text": "Alındı",
+      "status": "machine"
+    },
+    "report.title": {
+      "text": "Şikâyet et: {name}",
+      "status": "machine"
+    },
+    "report.unavailable": {
+      "text": "Bu sunucuda şikâyet özelliği kullanılamıyor.",
+      "status": "machine"
+    },
+    "report.who_sees": {
+      "text": "Eklenenleri Lakko moderatörleri görür.",
+      "status": "machine"
+    },
+    "report.why": {
+      "text": "Bunu neden şikâyet ediyorsunuz?",
+      "status": "machine"
+    },
     "requests_sent.ask_again": {
       "text": "Tekrar iste",
       "status": "machine"
@@ -8801,6 +9957,38 @@
       "text": "Hesap anahtarlarınızı geri yükleyin",
       "status": "machine"
     },
+    "saved.empty": {
+      "text": "Kaydettiğiniz mesajlar burada görünür.",
+      "status": "machine"
+    },
+    "saved.kind.file": {
+      "text": "Dosya: {name}",
+      "status": "machine"
+    },
+    "saved.kind.gif": {
+      "text": "GIF",
+      "status": "machine"
+    },
+    "saved.kind.photo": {
+      "text": "Fotoğraf",
+      "status": "machine"
+    },
+    "saved.kind.video": {
+      "text": "Video",
+      "status": "machine"
+    },
+    "saved.kind.video_note": {
+      "text": "Görüntülü not",
+      "status": "machine"
+    },
+    "saved.kind.voice": {
+      "text": "Sesli mesaj",
+      "status": "machine"
+    },
+    "saved.title": {
+      "text": "Kaydedilenler",
+      "status": "machine"
+    },
     "search.conversation.channel_line": {
       "text": "Herkese açık kanal · {band} abone",
       "status": "machine"
@@ -8865,12 +10053,28 @@
       "text": "Kimse bulunamadı. Yazımı kontrol edin veya kişiden bir davet bağlantısı isteyin.",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "Şimdilik çok fazla arama yapıldı. Daha sonra tekrar deneyin.",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "İstek gönderilemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "İstek gönderilemedi. Kişi, kimlerin kendisini bulabileceğini değiştirmiş olabilir.",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "İstek gönderildi",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "Aranıyor",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "Şehir verileri: DB-IP.com, CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9069,6 +10273,10 @@
       "text": "Lakko'yu ağ engellemesinden gizle",
       "status": "machine"
     },
+    "settings.appearance.lede": {
+      "text": "Bu cihazdaki tema ve sohbet arka planı.",
+      "status": "machine"
+    },
     "settings.appearance.quick_reaction": {
       "text": "Hızlı tepki",
       "status": "machine"
@@ -9175,6 +10383,10 @@
     },
     "settings.devices.new_badge": {
       "text": "Yeni",
+      "status": "machine"
+    },
+    "settings.devices.remove.confirm": {
+      "text": "Kaldır",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9301,6 +10513,10 @@
       "text": "Henüz geçiş anahtarı yok.",
       "status": "machine"
     },
+    "settings.passkeys.error.already_exists": {
+      "text": "Bu cihazda bu hesap için zaten bir geçiş anahtarı var.",
+      "status": "machine"
+    },
     "settings.passkeys.error.cancelled": {
       "text": "İptal edildi. Geçiş anahtarı oluşturulmadı.",
       "status": "machine"
@@ -9329,6 +10545,10 @@
       "text": "Bu cihaz şu anda geçiş anahtarı oluşturamıyor.",
       "status": "machine"
     },
+    "settings.passkeys.keys.turn_on": {
+      "text": "Bu geçiş anahtarıyla anahtarları geri yükle",
+      "status": "machine"
+    },
     "settings.passkeys.keys_choice.done": {
       "text": "Bu geçiş anahtarı artık hesap anahtarlarınızı geri yüklüyor.",
       "status": "machine"
@@ -9351,6 +10571,14 @@
     },
     "settings.passkeys.label.signin_only": {
       "text": "Yalnızca giriş yapar",
+      "status": "machine"
+    },
+    "settings.passkeys.lede": {
+      "text": "Şifreniz yerine Touch ID, Face ID veya bir güvenlik anahtarıyla giriş yapın. Geçiş anahtarı, yeni bir cihazda hesap anahtarlarınızı da geri yükler. Kurtarma ifadeniz de her zaman çalışır.",
+      "status": "machine"
+    },
+    "settings.passkeys.lede_device": {
+      "text": "Şifreniz yerine parmak iziniz, yüzünüz veya ekran kilidinizle ya da bir güvenlik anahtarıyla giriş yapın. Geçiş anahtarı, yeni bir cihazda hesap anahtarlarınızı da geri yükler. Kurtarma ifadeniz de her zaman çalışır.",
       "status": "machine"
     },
     "settings.passkeys.name.label": {
@@ -9423,6 +10651,10 @@
     },
     "settings.password.title": {
       "text": "Şifre",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "Şehrimi diğer cihazlarıma göster",
       "status": "machine"
     },
     "settings.profile.name.label": {
@@ -9563,6 +10795,10 @@
     },
     "settings.section.security": {
       "text": "Güvenlik",
+      "status": "machine"
+    },
+    "settings.security.lede": {
+      "text": "Nasıl giriş yaptığınız ve hesabınıza nasıl geri döndüğünüz.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -9711,6 +10947,106 @@
     },
     "supporters.title": {
       "text": "Destekçiler",
+      "status": "machine"
+    },
+    "suspended.appeal": {
+      "text": "İtiraz et",
+      "status": "machine"
+    },
+    "suspended.appeal.declined": {
+      "text": "İtirazınız reddedildi.",
+      "status": "machine"
+    },
+    "suspended.appeal.failed": {
+      "text": "İtiraz gönderilemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
+    "suspended.appeal.field": {
+      "text": "Moderatörlere ne olduğunu anlatın",
+      "status": "machine"
+    },
+    "suspended.appeal.once": {
+      "text": "Bu askıya alma için bir itiraz gönderebilirsiniz.",
+      "status": "machine"
+    },
+    "suspended.appeal.send": {
+      "text": "İtirazı gönder",
+      "status": "machine"
+    },
+    "suspended.appeal.sent": {
+      "text": "İtiraz gönderildi. Kararı burada göreceksiniz.",
+      "status": "machine"
+    },
+    "suspended.appeal.title": {
+      "text": "Askıya almaya itiraz et",
+      "status": "machine"
+    },
+    "suspended.appeal.unavailable": {
+      "text": "Bu sunucuda itiraz özelliği kullanılamıyor.",
+      "status": "machine"
+    },
+    "suspended.banner": {
+      "text": "{name} kişisinin hesabı Lakko kurallarını ihlal ettiği için askıya alındı.",
+      "status": "machine"
+    },
+    "suspended.cannot_add": {
+      "text": "Bu hesap askıya alındı. Ekleyemezsiniz.",
+      "status": "machine"
+    },
+    "suspended.card_line": {
+      "text": "Hesap askıya alındı",
+      "status": "machine"
+    },
+    "suspended.channel_removed": {
+      "text": "Bu kanal Lakko kurallarını ihlal ettiği için kaldırıldı.",
+      "status": "machine"
+    },
+    "suspended.member": {
+      "text": "Askıya alındı",
+      "status": "machine"
+    },
+    "suspended.self.body": {
+      "text": "Sohbetlerinizi okuyabilirsiniz ancak mesaj gönderemez, kişi ekleyemez veya arama yapamazsınız.",
+      "status": "machine"
+    },
+    "suspended.self.composer": {
+      "text": "Hesabınız askıya alındı",
+      "status": "machine"
+    },
+    "suspended.self.delete": {
+      "text": "Hesabı sil",
+      "status": "machine"
+    },
+    "suspended.self.load_failed": {
+      "text": "Ayrıntılar yüklenemedi. Tekrar deneyin.",
+      "status": "machine"
+    },
+    "suspended.self.loading": {
+      "text": "Hesabınız kontrol ediliyor…",
+      "status": "machine"
+    },
+    "suspended.self.no_end": {
+      "text": "Bu askıya almanın bitiş tarihi yok.",
+      "status": "machine"
+    },
+    "suspended.self.read": {
+      "text": "Sohbetlerimi oku",
+      "status": "machine"
+    },
+    "suspended.self.reason": {
+      "text": "Neden: {reason}.",
+      "status": "machine"
+    },
+    "suspended.self.sign_out": {
+      "text": "Çıkış yap",
+      "status": "machine"
+    },
+    "suspended.self.title": {
+      "text": "Hesabınız askıya alındı",
+      "status": "machine"
+    },
+    "suspended.self.until": {
+      "text": "Bitiş: {date}.",
       "status": "machine"
     },
     "tokens.action_allowance_used": {
@@ -10053,6 +11389,10 @@
       "text": "Yalnızca seçtikleriniz ({chosen}/{total}).",
       "status": "machine"
     },
+    "who_can_find_me.hidden_by_moderation": {
+      "text": "Lakko moderatörleri sizi aramadan kaldırdı. Kişiler sizi yine de kişileriniz, gruplarınız ve kanallarınız üzerinden bulabilir.",
+      "status": "machine"
+    },
     "who_can_find_me.lede": {
       "text": "Sizi kullanıcı adınızla veya adınızla bulabilen herkes size kişi isteği gönderebilir.",
       "status": "machine"
@@ -10157,8 +11497,52 @@
       "text": "Ekranınız paylaşılamıyor. Sistemin gizlilik ayarlarından Lakko'ya ekran kaydı izni verin.",
       "status": "machine"
     },
+    "call.screen_share.refused_macos": {
+      "text": "Ekranınız paylaşılamıyor. Sistem Ayarları'ndan tarayıcınız için ekran kaydına izin verin.",
+      "status": "machine"
+    },
     "call.screen_share.refused_macos_desktop": {
       "text": "Ekranınız paylaşılamıyor. Sistem Ayarları'ndan Lakko'ya ekran kaydı izni verin.",
+      "status": "machine"
+    },
+    "call.screen_share.started": {
+      "text": "{name} ekranını paylaşmaya başladı",
+      "status": "machine"
+    },
+    "call.screen_share.stop": {
+      "text": "Durdur",
+      "status": "machine"
+    },
+    "call.screen_share.stopped": {
+      "text": "{name} paylaşımı durdurdu",
+      "status": "machine"
+    },
+    "call.screen_share.superseded": {
+      "text": "Şu anda {name} paylaşıyor, bu yüzden sizin paylaşımınız durdu.",
+      "status": "machine"
+    },
+    "call.screen_share.tile": {
+      "text": "{name} kişisinin ekranı",
+      "status": "machine"
+    },
+    "call.screen_share.view": {
+      "text": "Görüntüle",
+      "status": "machine"
+    },
+    "call.screen_share.waiting": {
+      "text": "{name} kişisinin ekranı bekleniyor",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_in": {
+      "text": "Yakınlaştır",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_out": {
+      "text": "Uzaklaştır",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_reset": {
+      "text": "Ekrana sığdır",
       "status": "machine"
     },
     "recovery_phrase.fresh.publish_waiting": {
@@ -10199,6 +11583,194 @@
     },
     "settings.passkeys.desktop": {
       "text": "Geçiş anahtarları bu bilgisayardaki Lakko uygulamasında çalışmaz. Onları telefonunuzdaki Lakko'da veya Lakko web sitesinde ekleyin, kullanın ya da kaldırın.",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "Cihazlar",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "Mesajlarınızı okuyabilen cihazlar.",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "Bu cihazdaki profiliniz, kişileriniz, sohbetleriniz ve ayarlarınızla bir dosya oluşturun.",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "Geri: {section}",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "Verilerimi dışa aktar",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "Dosya bu cihazda, bu cihazın tuttuklarından oluşturulur. Lakko sunucuları mesajlarınızı okuyamaz, bu yüzden mesajlar sunucunun kopyasında yer almaz.",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "Profil",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "Adınız, kullanıcı adınız ve fotoğrafınız.",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "Kişiler",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "Kişilerinizdeki insanlar, onlara verdiğiniz adlarla.",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "Sohbetler",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "Bu cihazdaki sohbetlerinizde, gruplarınızda ve kanallarınızdaki mesajlar.",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "Fotoğraflar, videolar ve dosyalar",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "Bu mesajların ekleri. Büyük olabilir.",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "Ayarlar",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "Klasörler, sabitlemeler, engellenen kişiler ve sizi kimlerin bulabileceği.",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "Lakko sunucusunun tuttuğu hesap bilgileri (hesabın oluşturulma tarihi, geçiş anahtarları, kimlik doğrulayıcı) her zaman dosyada yer alır.",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "Yaklaşık {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "Dışa aktar",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "Dışa aktar · yaklaşık {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "Hazırlanıyor…",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "Sohbetler {done} / {total}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "Dosyalar {done} / {total}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "Dışa aktarma durdurulsun mu?",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "Durdur",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "Dışa aktarmaya devam et",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "Dosyanız hazır.",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "Dışa aktarma tamamlanamadı.",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "Yeterli alan olduğundan emin olun ve tekrar deneyin.",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "Bu tarayıcı bu kadar büyük bir dosya oluşturamaz. Fotoğraflar, videolar ve dosyalar seçeneğinin işaretini kaldırın veya Lakko uygulamasını ya da başka bir tarayıcı kullanın.",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "Unut",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "Ayşe",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "Günaydın! Saat onda kahve?",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "Evet, orada görüşürüz!",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "Sohbet arka planı",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "Yok",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "Noktalar",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "Dalgalar",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "Izgara",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "Şafak",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "Alacakaranlık",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "Deniz",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "Fotoğrafınız",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "Fotoğraf seç",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "Fotoğrafı kaldır",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "Bu fotoğraf kullanılamadı. Başka bir tane deneyin.",
       "status": "machine"
     }
   },

@@ -25,6 +25,214 @@
       "text": "正在重新加载...",
       "status": "machine"
     },
+    "article.at_limit": {
+      "text": "此文章已达长度上限。",
+      "status": "machine"
+    },
+    "article.body": {
+      "text": "撰写你的文章",
+      "status": "machine"
+    },
+    "article.caption": {
+      "text": "说明文字",
+      "status": "machine"
+    },
+    "article.discard": {
+      "text": "要放弃此文章吗？",
+      "status": "machine"
+    },
+    "article.editor.edit_title": {
+      "text": "编辑文章",
+      "status": "machine"
+    },
+    "article.editor.title": {
+      "text": "新文章",
+      "status": "machine"
+    },
+    "article.format.bold": {
+      "text": "粗体",
+      "status": "machine"
+    },
+    "article.format.bullets": {
+      "text": "项目符号列表",
+      "status": "machine"
+    },
+    "article.format.divider": {
+      "text": "分隔线",
+      "status": "machine"
+    },
+    "article.format.heading": {
+      "text": "标题",
+      "status": "machine"
+    },
+    "article.format.image": {
+      "text": "图片",
+      "status": "machine"
+    },
+    "article.format.italic": {
+      "text": "斜体",
+      "status": "machine"
+    },
+    "article.format.link": {
+      "text": "链接",
+      "status": "machine"
+    },
+    "article.format.numbers": {
+      "text": "编号列表",
+      "status": "machine"
+    },
+    "article.format.quote": {
+      "text": "引用",
+      "status": "machine"
+    },
+    "article.format.subheading": {
+      "text": "副标题",
+      "status": "machine"
+    },
+    "article.format.text": {
+      "text": "正文",
+      "status": "machine"
+    },
+    "article.link.insert": {
+      "text": "添加链接",
+      "status": "machine"
+    },
+    "article.link.invalid": {
+      "text": "链接必须以 https:// 开头",
+      "status": "machine"
+    },
+    "article.link.text": {
+      "text": "文字",
+      "status": "machine"
+    },
+    "article.link.url": {
+      "text": "地址",
+      "status": "machine"
+    },
+    "article.more": {
+      "text": "更多",
+      "status": "machine"
+    },
+    "article.publish": {
+      "text": "发布",
+      "status": "machine"
+    },
+    "article.read": {
+      "text": "阅读文章",
+      "status": "machine"
+    },
+    "article.save_draft": {
+      "text": "保存草稿",
+      "status": "machine"
+    },
+    "article.title": {
+      "text": "标题",
+      "status": "machine"
+    },
+    "attach.error.not_sent": {
+      "text": "无法发送。请重试。",
+      "status": "machine"
+    },
+    "attach.menu.article": {
+      "text": "文章",
+      "status": "machine"
+    },
+    "attach.menu.audio": {
+      "text": "音频",
+      "status": "machine"
+    },
+    "attach.menu.camera": {
+      "text": "相机",
+      "status": "machine"
+    },
+    "attach.menu.camera_in_call": {
+      "text": "通话期间不可用",
+      "status": "machine"
+    },
+    "attach.menu.checklist": {
+      "text": "清单",
+      "status": "machine"
+    },
+    "attach.menu.contact": {
+      "text": "联系人",
+      "status": "machine"
+    },
+    "attach.menu.file": {
+      "text": "文件",
+      "status": "machine"
+    },
+    "attach.menu.label": {
+      "text": "添加附件",
+      "status": "machine"
+    },
+    "attach.menu.location": {
+      "text": "位置",
+      "status": "machine"
+    },
+    "attach.menu.no_camera": {
+      "text": "此设备没有相机",
+      "status": "machine"
+    },
+    "attach.menu.no_location": {
+      "text": "此设备无法获取位置",
+      "status": "machine"
+    },
+    "attach.menu.photo_video": {
+      "text": "照片或视频",
+      "status": "machine"
+    },
+    "attach.menu.poll": {
+      "text": "投票",
+      "status": "machine"
+    },
+    "attach.preview.caption": {
+      "text": "添加说明文字",
+      "status": "machine"
+    },
+    "attach.preview.file_too_big": {
+      "text": "可发送最大 50 MB 的文件。",
+      "status": "machine"
+    },
+    "attach.preview.photo_unreadable": {
+      "text": "无法读取这张照片",
+      "status": "machine"
+    },
+    "attach.preview.remove": {
+      "text": "移除 {name}",
+      "status": "machine"
+    },
+    "attach.preview.send": {
+      "text": "发送",
+      "status": "machine"
+    },
+    "attach.preview.send_as_file": {
+      "text": "以文件形式发送",
+      "status": "machine"
+    },
+    "attach.preview.title": {
+      "text": "发送",
+      "status": "machine"
+    },
+    "attach.preview.video_refused": {
+      "text": "无法发送此视频。视频必须为 MP4 格式且不超过 50 MB。请改为以文件形式发送。",
+      "status": "machine"
+    },
+    "audio.pause": {
+      "text": "暂停 {title}",
+      "status": "machine"
+    },
+    "audio.play": {
+      "text": "播放 {title}",
+      "status": "machine"
+    },
+    "audio.unplayable": {
+      "text": "无法播放此文件",
+      "status": "machine"
+    },
+    "auth.brand.foot": {
+      "text": "按你的方式沟通。",
+      "status": "machine"
+    },
     "auth.brand.tagline": {
       "text": "你的消息，你做主。",
       "status": "machine"
@@ -383,6 +591,46 @@
     },
     "beta.notice.title": {
       "text": "测试版",
+      "status": "machine"
+    },
+    "block.action": {
+      "text": "屏蔽",
+      "status": "machine"
+    },
+    "block.banner": {
+      "text": "你已屏蔽 {name}。",
+      "status": "machine"
+    },
+    "block.call_label": {
+      "text": "已屏蔽",
+      "status": "machine"
+    },
+    "block.card_line": {
+      "text": "已屏蔽",
+      "status": "machine"
+    },
+    "block.confirm.body": {
+      "text": "对方将无法给你发消息、打电话或发送联系人请求。对方不会收到通知。",
+      "status": "machine"
+    },
+    "block.confirm.title": {
+      "text": "要屏蔽 {name} 吗？",
+      "status": "machine"
+    },
+    "block.group_row": {
+      "text": "来自你已屏蔽的人的消息",
+      "status": "machine"
+    },
+    "block.list.empty": {
+      "text": "你还没有屏蔽任何人。",
+      "status": "machine"
+    },
+    "block.list.title": {
+      "text": "已屏蔽的人",
+      "status": "machine"
+    },
+    "block.unblock": {
+      "text": "取消屏蔽",
       "status": "machine"
     },
     "call.alert.title": {
@@ -1133,6 +1381,10 @@
       "text": "失败：{reason}",
       "status": "machine"
     },
+    "call.link.guest_name.label": {
+      "text": "你在通话中的名字",
+      "status": "machine"
+    },
     "call.link.host": {
       "text": "发起人：{name}",
       "status": "machine"
@@ -1255,6 +1507,14 @@
     },
     "call.notification.incoming": {
       "text": "来电",
+      "status": "machine"
+    },
+    "call.ongoing.channel_name": {
+      "text": "进行中的通话",
+      "status": "machine"
+    },
+    "call.ongoing.return": {
+      "text": "轻点以返回通话",
       "status": "machine"
     },
     "call.participant.hand_raised": {
@@ -1397,6 +1657,34 @@
       "text": "上行",
       "status": "machine"
     },
+    "call.screen_share.bar_status": {
+      "text": "正在共享你的屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.button": {
+      "text": "共享屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.button_stop": {
+      "text": "停止共享",
+      "status": "machine"
+    },
+    "call.screen_share.not_sealed": {
+      "text": "目前无法安全地共享你的屏幕。请重试。",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip": {
+      "text": "你正在共享你的屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.own_strip_sound": {
+      "text": "你正在共享你的屏幕及其声音",
+      "status": "machine"
+    },
+    "call.screen_share.own_tile": {
+      "text": "你正在共享你的屏幕",
+      "status": "machine"
+    },
     "call.screen_share.own_tile_this_screen": {
       "text": "你正在共享此屏幕",
       "status": "machine"
@@ -1407,6 +1695,14 @@
     },
     "call.screen_share.own_tile_this_window": {
       "text": "你正在共享此窗口",
+      "status": "machine"
+    },
+    "call.screen_share.pinned_chip": {
+      "text": "{name} 正在共享屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.refused": {
+      "text": "无法共享你的屏幕。请在浏览器设置中允许此网站共享屏幕。",
       "status": "machine"
     },
     "call.self.camera_a11y": {
@@ -1423,6 +1719,26 @@
     },
     "call.settings.background": {
       "text": "背景",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_cleared": {
+      "text": "你在此通话中的名字已恢复为个人资料中的名字。",
+      "status": "machine"
+    },
+    "call.settings.call_name.a11y_saved": {
+      "text": "你在此通话中的名字现在是 {name}。",
+      "status": "machine"
+    },
+    "call.settings.call_name.hint": {
+      "text": "通话中的所有人都会看到这个名字。你的个人资料不会改变。",
+      "status": "machine"
+    },
+    "call.settings.call_name.label": {
+      "text": "你在此通话中的名字",
+      "status": "machine"
+    },
+    "call.settings.call_name.save": {
+      "text": "保存",
       "status": "machine"
     },
     "call.settings.devices": {
@@ -1539,6 +1855,54 @@
     },
     "call.undecryptable.tile_a11y": {
       "text": "无法解密此参与者的媒体",
+      "status": "machine"
+    },
+    "camera.allow_browser": {
+      "text": "请在浏览器的网站设置中允许访问相机",
+      "status": "machine"
+    },
+    "camera.allow_desktop": {
+      "text": "请在系统隐私设置中允许访问相机",
+      "status": "machine"
+    },
+    "camera.denied": {
+      "text": "Lakko 需要相机权限才能拍照",
+      "status": "machine"
+    },
+    "camera.photo": {
+      "text": "照片",
+      "status": "machine"
+    },
+    "camera.retake": {
+      "text": "重拍",
+      "status": "machine"
+    },
+    "camera.shutter_photo": {
+      "text": "拍照",
+      "status": "machine"
+    },
+    "camera.shutter_record": {
+      "text": "开始录制",
+      "status": "machine"
+    },
+    "camera.shutter_stop": {
+      "text": "停止录制",
+      "status": "machine"
+    },
+    "camera.switch": {
+      "text": "切换相机",
+      "status": "machine"
+    },
+    "camera.video": {
+      "text": "视频",
+      "status": "machine"
+    },
+    "camera.video_unsupported": {
+      "text": "无法在此浏览器中录制视频",
+      "status": "machine"
+    },
+    "camera.video_unsupported_device": {
+      "text": "无法在此设备上录制视频",
       "status": "machine"
     },
     "channel_reactions.all_sub": {
@@ -2441,6 +2805,10 @@
       "text": "订阅者（{count}）",
       "status": "machine"
     },
+    "channels.unavailable": {
+      "text": "此频道不可用。",
+      "status": "machine"
+    },
     "channels.unsubscribe.action": {
       "text": "取消订阅",
       "status": "machine"
@@ -2501,12 +2869,28 @@
       "text": "Lakko 目前没有空间存放新文件。请稍后再试。",
       "status": "machine"
     },
+    "chat.attachment.gone.body": {
+      "text": "一年内无人打开的文件会被删除。收藏或置顶消息即可保留其文件。",
+      "status": "machine"
+    },
+    "chat.attachment.gone.title": {
+      "text": "此文件已不可用。",
+      "status": "machine"
+    },
     "chat.attachment.hide": {
       "text": "隐藏",
       "status": "machine"
     },
     "chat.attachment.image_alt": {
       "text": "图片附件",
+      "status": "machine"
+    },
+    "chat.attachment.limit.open": {
+      "text": "打开的文件过多。请稍后再试。",
+      "status": "machine"
+    },
+    "chat.attachment.limit.send": {
+      "text": "你已达到发送文件的上限。请稍后再试。",
       "status": "machine"
     },
     "chat.attachment.open": {
@@ -2579,6 +2963,50 @@
     },
     "connection.restored_a11y": {
       "text": "已连接。",
+      "status": "machine"
+    },
+    "contact.add": {
+      "text": "添加联系人",
+      "status": "machine"
+    },
+    "contact.no_username": {
+      "text": "没有可分享的用户名",
+      "status": "machine"
+    },
+    "contact.not_findable": {
+      "text": "无法通过用户名找到 {name}。请让 {sender} 为你们介绍，或向 {name} 索要邀请链接。",
+      "status": "machine"
+    },
+    "contact.not_shareable": {
+      "text": "{name} 不允许他人分享其联系方式",
+      "status": "machine"
+    },
+    "contact.open_chat": {
+      "text": "打开聊天",
+      "status": "machine"
+    },
+    "contact.picker.empty": {
+      "text": "还没有联系人",
+      "status": "machine"
+    },
+    "contact.picker.search": {
+      "text": "搜索联系人",
+      "status": "machine"
+    },
+    "contact.picker.title": {
+      "text": "分享联系人",
+      "status": "machine"
+    },
+    "contact.request_sent": {
+      "text": "请求已发送",
+      "status": "machine"
+    },
+    "contact.send": {
+      "text": "发送",
+      "status": "machine"
+    },
+    "contact.this_is_you": {
+      "text": "这是你自己",
       "status": "machine"
     },
     "notification.join_request.title": {
@@ -2687,6 +3115,22 @@
     },
     "chat.composer.send": {
       "text": "发送",
+      "status": "machine"
+    },
+    "chat.content.preview.article": {
+      "text": "文章：{text}",
+      "status": "machine"
+    },
+    "chat.content.preview.checklist": {
+      "text": "清单：{text}",
+      "status": "machine"
+    },
+    "chat.content.preview.contact": {
+      "text": "联系人：{text}",
+      "status": "machine"
+    },
+    "chat.content.preview.poll": {
+      "text": "投票：{text}",
       "status": "machine"
     },
     "chat.day.today": {
@@ -2897,6 +3341,10 @@
       "text": "无法撤销邀请链接。请重试。",
       "status": "machine"
     },
+    "chat.error.save": {
+      "text": "无法收藏该消息。请重试。",
+      "status": "machine"
+    },
     "chat.error.transfer": {
       "text": "无法转让群主身份。请重试。",
       "status": "machine"
@@ -3029,6 +3477,10 @@
       "text": "群组信息",
       "status": "machine"
     },
+    "chat.invite_link.cleared": {
+      "text": "链接已清除。此设备没有撤销它的密钥，因此它在过期前仍然有效。",
+      "status": "machine"
+    },
     "chat.invite_link.copied": {
       "text": "链接已复制。",
       "status": "machine"
@@ -3097,6 +3549,10 @@
       "text": "文件",
       "status": "machine"
     },
+    "chat.media.files": {
+      "text": "{count, plural, =1 {文件} other {# 个文件}}",
+      "status": "machine"
+    },
     "chat.media.gif": {
       "text": "GIF",
       "status": "machine"
@@ -3111,6 +3567,14 @@
     },
     "chat.media.photo": {
       "text": "照片",
+      "status": "machine"
+    },
+    "chat.media.photos": {
+      "text": "{count, plural, =1 {照片} other {# 张照片}}",
+      "status": "machine"
+    },
+    "chat.media.photos_and_videos": {
+      "text": "{count, plural, other {# 张照片和视频}}",
       "status": "machine"
     },
     "chat.media.play_failed": {
@@ -3131,6 +3595,10 @@
     },
     "chat.media.video_message": {
       "text": "视频消息",
+      "status": "machine"
+    },
+    "chat.media.videos": {
+      "text": "{count, plural, =1 {视频} other {# 个视频}}",
       "status": "machine"
     },
     "chat.media.voice_message": {
@@ -3413,6 +3881,14 @@
       "text": "回复",
       "status": "machine"
     },
+    "chat.message.save": {
+      "text": "收藏",
+      "status": "machine"
+    },
+    "chat.message.saved_mark": {
+      "text": "已收藏",
+      "status": "machine"
+    },
     "chat.message.select": {
       "text": "选择",
       "status": "machine"
@@ -3435,6 +3911,10 @@
     },
     "chat.message.unpin": {
       "text": "取消置顶",
+      "status": "machine"
+    },
+    "chat.message.unsave": {
+      "text": "取消收藏",
       "status": "machine"
     },
     "chat.message.unsupported": {
@@ -3777,6 +4257,10 @@
       "text": "语音消息：按住录制，点击切换为视频",
       "status": "machine"
     },
+    "chat.reentry.gap": {
+      "text": "部分消息不可用。",
+      "status": "machine"
+    },
     "chat.refusal.add_not_admin": {
       "text": "只有群主或管理员可以添加成员。",
       "status": "machine"
@@ -3905,6 +4389,10 @@
       "text": "已转发 {done}/{total}。",
       "status": "machine"
     },
+    "chat.select.save": {
+      "text": "收藏",
+      "status": "machine"
+    },
     "chat.select.state_not_selected": {
       "text": "未选中",
       "status": "machine"
@@ -4021,6 +4509,22 @@
       "text": "变更应用后，你可以像其他成员一样退出群组。",
       "status": "machine"
     },
+    "chat.tray.limit_files": {
+      "text": "一条消息最多可包含 10 个文件。",
+      "status": "machine"
+    },
+    "chat.tray.limit_media": {
+      "text": "一条消息最多可包含 10 张照片和视频。",
+      "status": "machine"
+    },
+    "chat.tray.remove": {
+      "text": "移除 {name}",
+      "status": "machine"
+    },
+    "chat.tray.retry": {
+      "text": "重试 {name}",
+      "status": "machine"
+    },
     "chat.typing.named": {
       "text": "{name}正在输入…",
       "status": "machine"
@@ -4131,6 +4635,18 @@
     },
     "chat.video_note.tap_sound": {
       "text": "轻点开启声音",
+      "status": "machine"
+    },
+    "chat.viewer.next": {
+      "text": "下一个",
+      "status": "machine"
+    },
+    "chat.viewer.position": {
+      "text": "{n} / {total}",
+      "status": "machine"
+    },
+    "chat.viewer.previous": {
+      "text": "上一个",
       "status": "machine"
     },
     "chat.voice.change_speed": {
@@ -4281,8 +4797,16 @@
       "text": "新群组",
       "status": "machine"
     },
+    "chats.preview.channel_invite": {
+      "text": "加入 {channel} 的邀请",
+      "status": "machine"
+    },
     "chats.preview.own": {
       "text": "你：{text}",
+      "status": "machine"
+    },
+    "chats.preview.publisher_invite": {
+      "text": "在 {channel} 发布内容的邀请",
       "status": "machine"
     },
     "chats.preview.sender": {
@@ -4351,6 +4875,82 @@
     },
     "chats.synchronizing": {
       "text": "正在同步…",
+      "status": "machine"
+    },
+    "checklist.add_item": {
+      "text": "添加项目",
+      "status": "machine"
+    },
+    "checklist.close": {
+      "text": "关闭清单",
+      "status": "machine"
+    },
+    "checklist.close_confirm": {
+      "text": "要关闭此清单吗？之后任何人都无法再勾选或添加项目。",
+      "status": "machine"
+    },
+    "checklist.done_of": {
+      "text": "已完成 {done}/{total}",
+      "status": "machine"
+    },
+    "checklist.edit": {
+      "text": "编辑清单",
+      "status": "machine"
+    },
+    "checklist.editor.add_item": {
+      "text": "添加项目",
+      "status": "machine"
+    },
+    "checklist.editor.create": {
+      "text": "创建",
+      "status": "machine"
+    },
+    "checklist.editor.discard": {
+      "text": "要放弃此清单吗？",
+      "status": "machine"
+    },
+    "checklist.editor.edit_title": {
+      "text": "编辑清单",
+      "status": "machine"
+    },
+    "checklist.editor.item": {
+      "text": "项目 {n}",
+      "status": "machine"
+    },
+    "checklist.editor.items": {
+      "text": "项目",
+      "status": "machine"
+    },
+    "checklist.editor.name": {
+      "text": "标题",
+      "status": "machine"
+    },
+    "checklist.editor.remove_item": {
+      "text": "移除项目 {n}",
+      "status": "machine"
+    },
+    "checklist.editor.save": {
+      "text": "保存",
+      "status": "machine"
+    },
+    "checklist.editor.title": {
+      "text": "新清单",
+      "status": "machine"
+    },
+    "checklist.item_done": {
+      "text": "{text}，已由 {name} 完成",
+      "status": "machine"
+    },
+    "checklist.item_not_done": {
+      "text": "{text}，未完成",
+      "status": "machine"
+    },
+    "checklist.others_add": {
+      "text": "其他人可以添加项目",
+      "status": "machine"
+    },
+    "checklist.others_mark": {
+      "text": "其他人可以标记项目为已完成",
       "status": "machine"
     },
     "common.adding": {
@@ -4925,6 +5525,10 @@
       "text": "Lakko 无法确认这是之前的同一个人。只有在你确定是对方本人时才接受。",
       "status": "machine"
     },
+    "contacts.started_over.row": {
+      "text": "已使用新账号重新开始",
+      "status": "machine"
+    },
     "desktop.capture.body": {
       "text": "请在系统隐私设置中允许，然后重试。",
       "status": "machine"
@@ -5349,6 +5953,14 @@
       "text": "正在移除...",
       "status": "machine"
     },
+    "devices.remove_all": {
+      "text": "移除所有其他设备",
+      "status": "machine"
+    },
+    "devices.remove_all.confirm": {
+      "text": "全部移除",
+      "status": "machine"
+    },
     "devices.removed.body": {
       "text": "已在另一台设备上将它从你的账户中移除。新消息不再发送到这台设备。如果你想继续使用，请退出登录后重新登录。",
       "status": "machine"
@@ -5437,6 +6049,26 @@
       "text": "正在更新密钥...",
       "status": "machine"
     },
+    "devices.row.app": {
+      "text": "Lakko {version}",
+      "status": "machine"
+    },
+    "devices.row.app_name": {
+      "text": "Lakko",
+      "status": "machine"
+    },
+    "devices.row.device": {
+      "text": "设备",
+      "status": "machine"
+    },
+    "devices.row.online": {
+      "text": "在线",
+      "status": "machine"
+    },
+    "devices.row.place": {
+      "text": "{country} {city}",
+      "status": "machine"
+    },
     "devices.scan.confirm.body": {
       "text": "这会让扫描到的设备完全访问你的账号、消息和联系人。仅当二维码显示在你自己的新设备上时才继续。",
       "status": "machine"
@@ -5483,6 +6115,14 @@
     },
     "devices.scan.open_camera": {
       "text": "打开相机",
+      "status": "machine"
+    },
+    "devices.section.other_devices": {
+      "text": "其他设备",
+      "status": "machine"
+    },
+    "devices.section.this_device": {
+      "text": "此设备",
       "status": "machine"
     },
     "devices.signed_out.body_mismatch": {
@@ -5619,6 +6259,10 @@
     },
     "discover.mix.label": {
       "text": "混入随机主题",
+      "status": "machine"
+    },
+    "discover.nothing_yet": {
+      "text": "暂无推荐。选择话题即可查看频道。",
       "status": "machine"
     },
     "discover.pick.a11y": {
@@ -5855,6 +6499,18 @@
     },
     "ds.clock_skew": {
       "text": "请检查此设备的日期和时间。",
+      "status": "machine"
+    },
+    "editor.discard": {
+      "text": "放弃",
+      "status": "machine"
+    },
+    "editor.keep_editing": {
+      "text": "继续编辑",
+      "status": "machine"
+    },
+    "editor.moved": {
+      "text": "已移至第 {n} 位。",
       "status": "machine"
     },
     "feed.action.hide": {
@@ -7489,6 +8145,10 @@
       "text": "Lakko 使用面容 ID 确认是你本人，然后才显示你的恢复短语。",
       "status": "machine"
     },
+    "ios.permission.location": {
+      "text": "只有当你选择在对话中发送你所在的位置时，Lakko 才会使用你的位置。在你轻点“发送”之前不会发送任何内容。",
+      "status": "machine"
+    },
     "ios.permission.microphone": {
       "text": "Lakko 使用麦克风进行端到端加密通话，以及录制你选择发送的语音和视频消息。麦克风只在通话中或录制消息时开启，它捕获的所有内容在发送前都会在你的设备上加密。",
       "status": "machine"
@@ -7563,6 +8223,58 @@
     },
     "legal.terms_title": {
       "text": "服务条款",
+      "status": "machine"
+    },
+    "location.a11y": {
+      "text": "位置，{coordinates}，精确到 {distance}",
+      "status": "machine"
+    },
+    "location.accuracy": {
+      "text": "精确到 {distance}",
+      "status": "machine"
+    },
+    "location.allow_browser": {
+      "text": "请在浏览器的网站设置中允许访问位置",
+      "status": "machine"
+    },
+    "location.allow_desktop": {
+      "text": "请在系统隐私设置中允许访问位置",
+      "status": "machine"
+    },
+    "location.approximate": {
+      "text": "大致位置",
+      "status": "machine"
+    },
+    "location.copy": {
+      "text": "复制坐标",
+      "status": "machine"
+    },
+    "location.denied": {
+      "text": "Lakko 需要位置权限才能发送你所在的位置",
+      "status": "machine"
+    },
+    "location.finding": {
+      "text": "正在获取你的位置…",
+      "status": "machine"
+    },
+    "location.name_place": {
+      "text": "为此地点命名",
+      "status": "machine"
+    },
+    "location.not_found": {
+      "text": "无法找到你的位置。请在户外或靠近窗户的地方重试。",
+      "status": "machine"
+    },
+    "location.open_osm": {
+      "text": "在 OpenStreetMap 中打开",
+      "status": "machine"
+    },
+    "location.send": {
+      "text": "发送当前位置",
+      "status": "machine"
+    },
+    "location.title": {
+      "text": "位置",
       "status": "machine"
     },
     "nav.calls": {
@@ -7701,8 +8413,308 @@
       "text": "已删除的账号",
       "status": "machine"
     },
+    "poll.close": {
+      "text": "结束投票",
+      "status": "machine"
+    },
+    "poll.close_confirm": {
+      "text": "要结束此投票吗？之后任何人都无法再投票。",
+      "status": "machine"
+    },
+    "poll.closed": {
+      "text": "已结束",
+      "status": "machine"
+    },
+    "poll.closes_in": {
+      "text": "{time}后结束",
+      "status": "machine"
+    },
+    "poll.editor.add_option": {
+      "text": "添加选项",
+      "status": "machine"
+    },
+    "poll.editor.anonymous": {
+      "text": "匿名投票",
+      "status": "machine"
+    },
+    "poll.editor.close_1d": {
+      "text": "1 天",
+      "status": "machine"
+    },
+    "poll.editor.close_1h": {
+      "text": "1 小时",
+      "status": "machine"
+    },
+    "poll.editor.close_1w": {
+      "text": "1 周",
+      "status": "machine"
+    },
+    "poll.editor.close_auto": {
+      "text": "自动结束",
+      "status": "machine"
+    },
+    "poll.editor.correct": {
+      "text": "正确答案",
+      "status": "machine"
+    },
+    "poll.editor.create": {
+      "text": "创建",
+      "status": "machine"
+    },
+    "poll.editor.discard": {
+      "text": "要放弃此投票吗？",
+      "status": "machine"
+    },
+    "poll.editor.explanation": {
+      "text": "解释",
+      "status": "machine"
+    },
+    "poll.editor.move_down": {
+      "text": "下移",
+      "status": "machine"
+    },
+    "poll.editor.move_up": {
+      "text": "上移",
+      "status": "machine"
+    },
+    "poll.editor.multiple": {
+      "text": "多选",
+      "status": "machine"
+    },
+    "poll.editor.option": {
+      "text": "选项 {n}",
+      "status": "machine"
+    },
+    "poll.editor.options": {
+      "text": "选项",
+      "status": "machine"
+    },
+    "poll.editor.question": {
+      "text": "问题",
+      "status": "machine"
+    },
+    "poll.editor.quiz": {
+      "text": "测验模式",
+      "status": "machine"
+    },
+    "poll.editor.remove_option": {
+      "text": "移除选项 {n}",
+      "status": "machine"
+    },
+    "poll.editor.title": {
+      "text": "新投票",
+      "status": "machine"
+    },
+    "poll.kind.anonymous": {
+      "text": "匿名投票",
+      "status": "machine"
+    },
+    "poll.kind.anonymous_quiz": {
+      "text": "匿名测验",
+      "status": "machine"
+    },
+    "poll.kind.multiple": {
+      "text": "多选",
+      "status": "machine"
+    },
+    "poll.kind.public": {
+      "text": "投票",
+      "status": "machine"
+    },
+    "poll.kind.quiz": {
+      "text": "测验",
+      "status": "machine"
+    },
+    "poll.option_result": {
+      "text": "{option}，{percent}%，{count, plural, other {# 票}}",
+      "status": "machine"
+    },
+    "poll.resend_refused": {
+      "text": "此投票创建后群组成员已发生变化。请重新创建。",
+      "status": "machine"
+    },
+    "poll.results.title": {
+      "text": "结果",
+      "status": "machine"
+    },
+    "poll.retract": {
+      "text": "撤回投票",
+      "status": "machine"
+    },
+    "poll.sending_vote": {
+      "text": "正在发送你的投票…",
+      "status": "machine"
+    },
+    "poll.try_again": {
+      "text": "重试",
+      "status": "machine"
+    },
+    "poll.view_results": {
+      "text": "查看结果",
+      "status": "machine"
+    },
+    "poll.vote": {
+      "text": "投票",
+      "status": "machine"
+    },
+    "poll.vote_failed": {
+      "text": "你的投票未发送",
+      "status": "machine"
+    },
+    "poll.votes": {
+      "text": "{n, plural, =0 {还没有投票} other {# 票}}",
+      "status": "machine"
+    },
+    "poll.your_choice": {
+      "text": "你的选择",
+      "status": "machine"
+    },
+    "preview.article": {
+      "text": "文章：{title}",
+      "status": "machine"
+    },
+    "preview.audio": {
+      "text": "{title}",
+      "status": "machine"
+    },
+    "preview.checklist": {
+      "text": "清单：{title}",
+      "status": "machine"
+    },
+    "preview.contact": {
+      "text": "联系人：{name}",
+      "status": "machine"
+    },
+    "preview.location": {
+      "text": "位置",
+      "status": "machine"
+    },
+    "preview.poll": {
+      "text": "投票：{question}",
+      "status": "machine"
+    },
+    "profile.avatar.change": {
+      "text": "更换照片",
+      "status": "machine"
+    },
+    "profile.avatar.menu.camera": {
+      "text": "相机",
+      "status": "machine"
+    },
+    "profile.avatar.menu.library": {
+      "text": "照片或视频",
+      "status": "machine"
+    },
+    "profile.avatar.menu.remove": {
+      "text": "移除照片",
+      "status": "machine"
+    },
+    "profile.camera.close": {
+      "text": "关闭",
+      "status": "machine"
+    },
+    "profile.camera.denied": {
+      "text": "Lakko 无法使用相机。请在设置中允许访问。",
+      "status": "machine"
+    },
+    "profile.camera.photo": {
+      "text": "照片",
+      "status": "machine"
+    },
+    "profile.camera.shutter": {
+      "text": "拍摄",
+      "status": "machine"
+    },
+    "profile.camera.switch": {
+      "text": "切换相机",
+      "status": "machine"
+    },
+    "profile.camera.video": {
+      "text": "视频",
+      "status": "machine"
+    },
+    "profile.crop.cancel": {
+      "text": "取消",
+      "status": "machine"
+    },
+    "profile.crop.start": {
+      "text": "开始位置",
+      "status": "machine"
+    },
+    "profile.crop.title": {
+      "text": "选择方形区域",
+      "status": "machine"
+    },
+    "profile.crop.use": {
+      "text": "使用",
+      "status": "machine"
+    },
+    "profile.crop.zoom": {
+      "text": "缩放",
+      "status": "machine"
+    },
+    "profile.name.add": {
+      "text": "添加你的名字",
+      "status": "machine"
+    },
+    "profile.name.change": {
+      "text": "更改名字",
+      "status": "machine"
+    },
+    "profile.save.done": {
+      "text": "已保存。你的联系人会看到更改。",
+      "status": "machine"
+    },
     "profile.save.error.full": {
       "text": "Lakko 目前没有空间存放新文件。请稍后再试。",
+      "status": "machine"
+    },
+    "profile.save.error.generic": {
+      "text": "无法保存。请重试。",
+      "status": "machine"
+    },
+    "profile.save.error.upload": {
+      "text": "无法上传照片。请检查网络连接后重试。",
+      "status": "machine"
+    },
+    "profile.save.saving": {
+      "text": "正在保存…",
+      "status": "machine"
+    },
+    "profile.unsaved.body": {
+      "text": "如果不保存，你对个人资料所做的更改将会丢失。",
+      "status": "machine"
+    },
+    "profile.unsaved.cancel": {
+      "text": "取消",
+      "status": "machine"
+    },
+    "profile.unsaved.discard": {
+      "text": "不保存",
+      "status": "machine"
+    },
+    "profile.unsaved.save": {
+      "text": "保存",
+      "status": "machine"
+    },
+    "profile.unsaved.title": {
+      "text": "要保存更改吗？",
+      "status": "machine"
+    },
+    "profile.username.change": {
+      "text": "更改用户名",
+      "status": "machine"
+    },
+    "profile.username.none": {
+      "text": "没有用户名",
+      "status": "machine"
+    },
+    "profile.username.taken": {
+      "text": "{username} 已被占用。请换一个用户名。",
+      "status": "machine"
+    },
+    "profile.video.unusable": {
+      "text": "此视频无法用作个人资料视频。请尝试较短的 MP4 视频或一张照片。",
       "status": "machine"
     },
     "proof.add_device.help": {
@@ -8059,6 +9071,10 @@
     },
     "protect.totp.body": {
       "text": "来自你手机上某个应用的 6 位验证码。如果该应用只在这台设备上，设备丢失时它也会一起丢失。",
+      "status": "machine"
+    },
+    "protect.continue_needs": {
+      "text": "请选择一项以继续。",
       "status": "machine"
     },
     "protect.totp_only.warning": {
@@ -8617,6 +9633,146 @@
       "text": "第 {position} 个词",
       "status": "machine"
     },
+    "report.action": {
+      "text": "举报",
+      "status": "machine"
+    },
+    "report.add_messages": {
+      "text": "添加消息",
+      "status": "machine"
+    },
+    "report.also_block": {
+      "text": "同时屏蔽 {name}",
+      "status": "machine"
+    },
+    "report.also_leave": {
+      "text": "退出群组",
+      "status": "machine"
+    },
+    "report.also_unsubscribe": {
+      "text": "取消订阅",
+      "status": "machine"
+    },
+    "report.comment": {
+      "text": "补充说明（可选）",
+      "status": "machine"
+    },
+    "report.empty_hint": {
+      "text": "附有消息的举报会被优先处理。",
+      "status": "machine"
+    },
+    "report.failed": {
+      "text": "无法发送举报。请重试。",
+      "status": "machine"
+    },
+    "report.included": {
+      "text": "{n, plural, other {已附上：# 条消息}}",
+      "status": "machine"
+    },
+    "report.included_none": {
+      "text": "未附上任何内容",
+      "status": "machine"
+    },
+    "report.included_partial": {
+      "text": "已附上：{n}/{total} 条消息",
+      "status": "machine"
+    },
+    "report.limited": {
+      "text": "你今天已发送了很多举报。请明天再试。",
+      "status": "machine"
+    },
+    "report.list.empty": {
+      "text": "你还没有发送过任何举报。",
+      "status": "machine"
+    },
+    "report.list.title": {
+      "text": "你的举报",
+      "status": "machine"
+    },
+    "report.not_told": {
+      "text": "{name} 不会知道是谁举报了他们。",
+      "status": "machine"
+    },
+    "report.reason.child_safety": {
+      "text": "儿童安全",
+      "status": "machine"
+    },
+    "report.reason.harassment": {
+      "text": "骚扰或威胁",
+      "status": "machine"
+    },
+    "report.reason.hate": {
+      "text": "仇恨言论",
+      "status": "machine"
+    },
+    "report.reason.impersonation": {
+      "text": "冒充他人",
+      "status": "machine"
+    },
+    "report.reason.other": {
+      "text": "其他",
+      "status": "machine"
+    },
+    "report.reason.sexual": {
+      "text": "色情内容",
+      "status": "machine"
+    },
+    "report.reason.spam": {
+      "text": "垃圾信息或诈骗",
+      "status": "machine"
+    },
+    "report.reason.violence": {
+      "text": "暴力或血腥内容",
+      "status": "machine"
+    },
+    "report.select.done": {
+      "text": "完成",
+      "status": "machine"
+    },
+    "report.select.limit": {
+      "text": "最多可附上 {n} 条消息。",
+      "status": "machine"
+    },
+    "report.select.title": {
+      "text": "选择消息",
+      "status": "machine"
+    },
+    "report.send": {
+      "text": "发送举报",
+      "status": "machine"
+    },
+    "report.sent": {
+      "text": "举报已发送。审核员会进行审核。",
+      "status": "machine"
+    },
+    "report.status.action": {
+      "text": "已采取措施",
+      "status": "machine"
+    },
+    "report.status.none": {
+      "text": "未采取措施",
+      "status": "machine"
+    },
+    "report.status.received": {
+      "text": "已收到",
+      "status": "machine"
+    },
+    "report.title": {
+      "text": "举报 {name}",
+      "status": "machine"
+    },
+    "report.unavailable": {
+      "text": "此服务器不接受举报。",
+      "status": "machine"
+    },
+    "report.who_sees": {
+      "text": "Lakko 的审核员会看到附上的内容。",
+      "status": "machine"
+    },
+    "report.why": {
+      "text": "你为什么要举报？",
+      "status": "machine"
+    },
     "requests_sent.ask_again": {
       "text": "再次申请",
       "status": "machine"
@@ -8801,6 +9957,38 @@
       "text": "恢复你的账号密钥",
       "status": "machine"
     },
+    "saved.empty": {
+      "text": "你收藏的消息会显示在这里。",
+      "status": "machine"
+    },
+    "saved.kind.file": {
+      "text": "文件：{name}",
+      "status": "machine"
+    },
+    "saved.kind.gif": {
+      "text": "GIF",
+      "status": "machine"
+    },
+    "saved.kind.photo": {
+      "text": "照片",
+      "status": "machine"
+    },
+    "saved.kind.video": {
+      "text": "视频",
+      "status": "machine"
+    },
+    "saved.kind.video_note": {
+      "text": "视频消息",
+      "status": "machine"
+    },
+    "saved.kind.voice": {
+      "text": "语音消息",
+      "status": "machine"
+    },
+    "saved.title": {
+      "text": "收藏",
+      "status": "machine"
+    },
     "search.conversation.channel_line": {
       "text": "公开频道 · {band} 名订阅者",
       "status": "machine"
@@ -8865,12 +10053,28 @@
       "text": "没有找到任何人。请检查拼写，或向对方索要邀请链接。",
       "status": "machine"
     },
+    "search.people.out_of_searches": {
+      "text": "目前搜索次数过多。请稍后再试。",
+      "status": "machine"
+    },
+    "search.people.request_failed": {
+      "text": "无法发送请求。请重试。",
+      "status": "machine"
+    },
     "search.people.request_refused": {
       "text": "无法发送请求。对方可能已更改谁可以找到他们。",
       "status": "machine"
     },
+    "search.people.request_sent": {
+      "text": "请求已发送",
+      "status": "machine"
+    },
     "search.people.searching_a11y": {
       "text": "正在搜索",
+      "status": "machine"
+    },
+    "settings.about.city_data": {
+      "text": "城市数据：DB-IP.com，CC BY 4.0",
       "status": "machine"
     },
     "settings.about.faq": {
@@ -9069,6 +10273,10 @@
       "text": "对网络封锁隐藏 Lakko",
       "status": "machine"
     },
+    "settings.appearance.lede": {
+      "text": "此设备上的主题和聊天背景。",
+      "status": "machine"
+    },
     "settings.appearance.quick_reaction": {
       "text": "快速回应",
       "status": "machine"
@@ -9175,6 +10383,10 @@
     },
     "settings.devices.new_badge": {
       "text": "新",
+      "status": "machine"
+    },
+    "settings.devices.remove.confirm": {
+      "text": "移除",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9301,6 +10513,10 @@
       "text": "还没有通行密钥。",
       "status": "machine"
     },
+    "settings.passkeys.error.already_exists": {
+      "text": "此设备已有此账号的通行密钥。",
+      "status": "machine"
+    },
     "settings.passkeys.error.cancelled": {
       "text": "已取消。未创建通行密钥。",
       "status": "machine"
@@ -9329,6 +10545,10 @@
       "text": "此设备目前无法创建通行密钥。",
       "status": "machine"
     },
+    "settings.passkeys.keys.turn_on": {
+      "text": "用此通行密钥恢复密钥",
+      "status": "machine"
+    },
     "settings.passkeys.keys_choice.done": {
       "text": "此通行密钥现在可以恢复你的账号密钥。",
       "status": "machine"
@@ -9351,6 +10571,14 @@
     },
     "settings.passkeys.label.signin_only": {
       "text": "仅可登录",
+      "status": "machine"
+    },
+    "settings.passkeys.lede": {
+      "text": "使用 Touch ID、Face ID 或安全密钥登录，无需输入密码。通行密钥还能在新设备上恢复你的密钥。你的恢复短语也始终有效。",
+      "status": "machine"
+    },
+    "settings.passkeys.lede_device": {
+      "text": "使用指纹、面容、屏幕锁或安全密钥登录，无需输入密码。通行密钥还能在新设备上恢复你的密钥。你的恢复短语也始终有效。",
       "status": "machine"
     },
     "settings.passkeys.name.label": {
@@ -9423,6 +10651,10 @@
     },
     "settings.password.title": {
       "text": "密码",
+      "status": "machine"
+    },
+    "settings.privacy.show_city": {
+      "text": "向我的其他设备显示我所在的城市",
       "status": "machine"
     },
     "settings.profile.name.label": {
@@ -9563,6 +10795,10 @@
     },
     "settings.section.security": {
       "text": "安全",
+      "status": "machine"
+    },
+    "settings.security.lede": {
+      "text": "你如何登录，以及如何重新进入账号。",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -9711,6 +10947,106 @@
     },
     "supporters.title": {
       "text": "支持者",
+      "status": "machine"
+    },
+    "suspended.appeal": {
+      "text": "申诉",
+      "status": "machine"
+    },
+    "suspended.appeal.declined": {
+      "text": "你的申诉已被驳回。",
+      "status": "machine"
+    },
+    "suspended.appeal.failed": {
+      "text": "无法发送申诉。请重试。",
+      "status": "machine"
+    },
+    "suspended.appeal.field": {
+      "text": "告诉审核员发生了什么",
+      "status": "machine"
+    },
+    "suspended.appeal.once": {
+      "text": "对于此次封禁，你只能提交一次申诉。",
+      "status": "machine"
+    },
+    "suspended.appeal.send": {
+      "text": "发送申诉",
+      "status": "machine"
+    },
+    "suspended.appeal.sent": {
+      "text": "申诉已发送。你会在这里看到处理结果。",
+      "status": "machine"
+    },
+    "suspended.appeal.title": {
+      "text": "对封禁提出申诉",
+      "status": "machine"
+    },
+    "suspended.appeal.unavailable": {
+      "text": "此服务器不支持申诉。",
+      "status": "machine"
+    },
+    "suspended.banner": {
+      "text": "{name} 的账号因违反 Lakko 的规则已被封禁。",
+      "status": "machine"
+    },
+    "suspended.cannot_add": {
+      "text": "此账号已被封禁。你无法添加它。",
+      "status": "machine"
+    },
+    "suspended.card_line": {
+      "text": "账号已被封禁",
+      "status": "machine"
+    },
+    "suspended.channel_removed": {
+      "text": "此频道因违反 Lakko 的规则已被移除。",
+      "status": "machine"
+    },
+    "suspended.member": {
+      "text": "已封禁",
+      "status": "machine"
+    },
+    "suspended.self.body": {
+      "text": "你可以阅读你的聊天，但无法发送消息、添加联系人或拨打电话。",
+      "status": "machine"
+    },
+    "suspended.self.composer": {
+      "text": "你的账号已被封禁",
+      "status": "machine"
+    },
+    "suspended.self.delete": {
+      "text": "删除账号",
+      "status": "machine"
+    },
+    "suspended.self.load_failed": {
+      "text": "无法加载详细信息。请重试。",
+      "status": "machine"
+    },
+    "suspended.self.loading": {
+      "text": "正在检查你的账号…",
+      "status": "machine"
+    },
+    "suspended.self.no_end": {
+      "text": "此次封禁没有结束日期。",
+      "status": "machine"
+    },
+    "suspended.self.read": {
+      "text": "阅读我的聊天",
+      "status": "machine"
+    },
+    "suspended.self.reason": {
+      "text": "原因：{reason}。",
+      "status": "machine"
+    },
+    "suspended.self.sign_out": {
+      "text": "退出登录",
+      "status": "machine"
+    },
+    "suspended.self.title": {
+      "text": "你的账号已被封禁",
+      "status": "machine"
+    },
+    "suspended.self.until": {
+      "text": "截止到 {date}。",
       "status": "machine"
     },
     "tokens.action_allowance_used": {
@@ -10053,6 +11389,10 @@
       "text": "仅你选择的（{chosen}/{total}）。",
       "status": "machine"
     },
+    "who_can_find_me.hidden_by_moderation": {
+      "text": "Lakko 的审核员已将你从搜索中移除。别人仍可通过你的联系人、群组和频道找到你。",
+      "status": "machine"
+    },
     "who_can_find_me.lede": {
       "text": "能通过用户名或名字找到你的人，都可以请求添加你为联系人。",
       "status": "machine"
@@ -10157,8 +11497,52 @@
       "text": "无法共享你的屏幕。请在系统隐私设置中允许 Lakko 录制屏幕。",
       "status": "machine"
     },
+    "call.screen_share.refused_macos": {
+      "text": "无法共享你的屏幕。请在“系统设置”中允许你的浏览器录制屏幕。",
+      "status": "machine"
+    },
     "call.screen_share.refused_macos_desktop": {
       "text": "无法共享你的屏幕。请在“系统设置”中允许 Lakko 录制屏幕。",
+      "status": "machine"
+    },
+    "call.screen_share.started": {
+      "text": "{name} 开始共享屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.stop": {
+      "text": "停止",
+      "status": "machine"
+    },
+    "call.screen_share.stopped": {
+      "text": "{name} 已停止共享",
+      "status": "machine"
+    },
+    "call.screen_share.superseded": {
+      "text": "{name} 正在共享，因此你的共享已停止。",
+      "status": "machine"
+    },
+    "call.screen_share.tile": {
+      "text": "{name} 的屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.view": {
+      "text": "查看",
+      "status": "machine"
+    },
+    "call.screen_share.waiting": {
+      "text": "正在等待 {name} 的屏幕",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_in": {
+      "text": "放大",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_out": {
+      "text": "缩小",
+      "status": "machine"
+    },
+    "call.screen_share.zoom_reset": {
+      "text": "适应屏幕",
       "status": "machine"
     },
     "recovery_phrase.fresh.publish_waiting": {
@@ -10199,6 +11583,194 @@
     },
     "settings.passkeys.desktop": {
       "text": "通行密钥在这台电脑上的 Lakko 应用中无法使用。请在手机上的 Lakko 或 Lakko 网站上添加、使用或移除通行密钥。",
+      "status": "machine"
+    },
+    "settings.section.devices": {
+      "text": "设备",
+      "status": "machine"
+    },
+    "settings.devices.section_lede": {
+      "text": "可以读取你消息的设备。",
+      "status": "machine"
+    },
+    "settings.data.row_sub": {
+      "text": "用此设备上的个人资料、联系人、聊天和设置生成一个文件。",
+      "status": "machine"
+    },
+    "settings.back_to_section": {
+      "text": "返回{section}",
+      "status": "machine"
+    },
+    "export.title": {
+      "text": "导出我的数据",
+      "status": "machine"
+    },
+    "export.lede": {
+      "text": "该文件在此设备上根据此设备保存的内容生成。Lakko 的服务器无法读取你的消息，因此服务器保存的副本中不包含这些消息。",
+      "status": "machine"
+    },
+    "export.part.profile": {
+      "text": "个人资料",
+      "status": "machine"
+    },
+    "export.part.profile.sub": {
+      "text": "你的名字、用户名和照片。",
+      "status": "machine"
+    },
+    "export.part.contacts": {
+      "text": "联系人",
+      "status": "machine"
+    },
+    "export.part.contacts.sub": {
+      "text": "你的联系人，以及你为他们设置的名字。",
+      "status": "machine"
+    },
+    "export.part.chats": {
+      "text": "聊天",
+      "status": "machine"
+    },
+    "export.part.chats.sub": {
+      "text": "此设备上你的聊天、群组和频道中的消息。",
+      "status": "machine"
+    },
+    "export.part.media": {
+      "text": "照片、视频和文件",
+      "status": "machine"
+    },
+    "export.part.media.sub": {
+      "text": "这些消息的附件。可能很大。",
+      "status": "machine"
+    },
+    "export.part.settings": {
+      "text": "设置",
+      "status": "machine"
+    },
+    "export.part.settings.sub": {
+      "text": "文件夹、置顶、已屏蔽的人以及谁可以找到你。",
+      "status": "machine"
+    },
+    "export.always_server": {
+      "text": "Lakko 服务器保存的账号信息（账号创建时间、通行密钥、身份验证器）始终包含在文件中。",
+      "status": "machine"
+    },
+    "export.size_about": {
+      "text": "约 {size}",
+      "status": "machine"
+    },
+    "export.button": {
+      "text": "导出",
+      "status": "machine"
+    },
+    "export.button_total": {
+      "text": "导出 · 约 {size}",
+      "status": "machine"
+    },
+    "export.progress.preparing": {
+      "text": "正在准备…",
+      "status": "machine"
+    },
+    "export.progress.chats": {
+      "text": "聊天 {done}/{total}",
+      "status": "machine"
+    },
+    "export.progress.files": {
+      "text": "文件 {done}/{total}",
+      "status": "machine"
+    },
+    "export.leave.title": {
+      "text": "要停止导出吗？",
+      "status": "machine"
+    },
+    "export.leave.stop": {
+      "text": "停止",
+      "status": "machine"
+    },
+    "export.leave.keep": {
+      "text": "继续导出",
+      "status": "machine"
+    },
+    "export.done.title": {
+      "text": "你的文件已准备好。",
+      "status": "machine"
+    },
+    "export.done.file": {
+      "text": "{name} · {size}",
+      "status": "machine"
+    },
+    "export.error.title": {
+      "text": "无法完成导出。",
+      "status": "machine"
+    },
+    "export.error.body": {
+      "text": "请检查存储空间是否充足，然后重试。",
+      "status": "machine"
+    },
+    "export.error.browser_too_large": {
+      "text": "此浏览器无法生成这么大的文件。请取消勾选“照片、视频和文件”，或使用 Lakko 应用或其他浏览器。",
+      "status": "machine"
+    },
+    "settings.devices.forget": {
+      "text": "忘记",
+      "status": "machine"
+    },
+    "settings.appearance.preview.author": {
+      "text": "安娜",
+      "status": "machine"
+    },
+    "settings.appearance.preview.incoming": {
+      "text": "早上好！十点喝咖啡？",
+      "status": "machine"
+    },
+    "settings.appearance.preview.outgoing": {
+      "text": "好的，到时见！",
+      "status": "machine"
+    },
+    "settings.appearance.background.title": {
+      "text": "聊天背景",
+      "status": "machine"
+    },
+    "settings.appearance.background.none": {
+      "text": "无",
+      "status": "machine"
+    },
+    "settings.appearance.background.dots": {
+      "text": "圆点",
+      "status": "machine"
+    },
+    "settings.appearance.background.waves": {
+      "text": "波浪",
+      "status": "machine"
+    },
+    "settings.appearance.background.grid": {
+      "text": "网格",
+      "status": "machine"
+    },
+    "settings.appearance.background.dawn": {
+      "text": "黎明",
+      "status": "machine"
+    },
+    "settings.appearance.background.dusk": {
+      "text": "黄昏",
+      "status": "machine"
+    },
+    "settings.appearance.background.sea": {
+      "text": "大海",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo": {
+      "text": "你的照片",
+      "status": "machine"
+    },
+    "settings.appearance.background.choose_photo": {
+      "text": "选择照片",
+      "status": "machine"
+    },
+    "settings.appearance.background.remove_photo": {
+      "text": "移除照片",
+      "status": "machine"
+    },
+    "settings.appearance.background.photo_error": {
+      "text": "无法使用这张照片。请换一张试试。",
       "status": "machine"
     }
   },
