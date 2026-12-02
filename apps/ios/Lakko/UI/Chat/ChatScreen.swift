@@ -1712,6 +1712,7 @@ public struct ChatScreen: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
         .accessibilityIdentifier("selection-action-bar")
     }
@@ -1891,6 +1892,7 @@ public struct ChatScreen: View {
                 .foregroundStyle(Color.lakkoAccent)
         }
         .padding(12)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color(.systemBackground))
     }
 
@@ -2037,6 +2039,10 @@ public struct ChatScreen: View {
         .animation(.easeInOut(duration: 0.15), value: media.hint)
         .padding(.horizontal, 8)
         .padding(.vertical, 8)
+        // The send / microphone button stays clear of the window's rounded
+        // corner and resize grabber in an iPad window (the bar's background
+        // still reaches the edge).
+        .lakkoClearOfWindowCorners(.horizontal)
         // The bar spans the screen whatever its content measures.
         .frame(maxWidth: .infinity)
         .background(Color.lakkoSurface)

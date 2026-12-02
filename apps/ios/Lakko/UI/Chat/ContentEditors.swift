@@ -334,6 +334,7 @@ private struct EditorChrome: ViewModifier {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 8)
+                    .lakkoClearOfWindowCorners(.horizontal)
                     .background(Color.lakkoBackground)
             }
     }

@@ -11,7 +11,8 @@ import SwiftUI
 /// 72 wide, the logo at the top, the five destinations in their order as an
 /// icon with an 11-point label, the same badges the tab bar carries, the
 /// selected one an accent icon on an accent-soft pill, the own avatar at the
-/// bottom opening Settings > Profile. Full height inside the safe area.
+/// bottom opening Settings > Profile. Full height inside the safe area,
+/// and clear of the window's corners (``lakkoClearOfWindowCorners(_:)``).
 struct NavRail: View {
     @Binding var selection: SessionTab
     /// The Contacts badge: incoming requests waiting (the tab bar's badge).
@@ -35,6 +36,9 @@ struct NavRail: View {
             content
                 .frame(minHeight: max(space.size.height, Self.contentMinHeight), alignment: .top)
         }
+        // In an iPad window with window controls the rail is under them at
+        // the window's top leading corner: the logo starts below them.
+        .lakkoClearOfWindowCorners(.top)
         .frame(width: WindowLayout.railWidth)
         .background(Color.lakkoSurface.ignoresSafeArea())
         .overlay(alignment: .trailing) {

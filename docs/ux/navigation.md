@@ -646,6 +646,20 @@ Profile. It runs the full height inside the safe area and stays visible while
 a conversation is open (unlike narrow, where an open conversation hides the
 tab bar). Its accessibility label is `nav.rail_a11y` ("Primary"), as on web.
 
+**The window's corners** (iPad, 2026-12-02). An iPad window that does not
+fill its screen has the system window controls at its top leading corner and
+rounded corners with the resize grabber at the bottom trailing one, none of
+them inside the safe area. The rail's logo starts below the window controls,
+and a bar along the bottom of a screen (the chat and channel composers, the
+selection bar, the blocked banner, the channel subscribe and status bars, an
+editor's primary button) keeps its controls in from the rounded corners; the
+bar's own background still reaches the window's edges. The amount is the
+system's corner region for that view (UIKit's corner-adapted safe area), not
+a chosen number. A window that fills its screen (full screen, a window filled
+to the screen, a phone) is laid out as before: the system reports a
+window-control region there too, with nothing drawn in it, and it is not
+followed.
+
 **The list column** is 340 wide when there is room. When the window is
 narrower than 72 + 340 + 380, the list gives up width first, down to 240, so
 the content column keeps 380 as long as it can; below that the content column

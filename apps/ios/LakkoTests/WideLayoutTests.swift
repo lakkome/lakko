@@ -43,6 +43,61 @@ final class WideLayoutTests: XCTestCase {
         }
     }
 
+    // MARK: - The window's corners
+
+    /// The padding is the corner-adapted inset less the plain safe area, on
+    /// the asked edges only: the vertical adaptation for top and bottom, the
+    /// horizontal one for leading and trailing. Values as measured on the
+    /// iPad simulator in a window about 680 pt wide (the rail: 43 below the
+    /// window controls; the composer: 6.5 off the rounded corner).
+    @MainActor
+    func testCornerPaddingIsTheCornerPartOnTheAskedEdgesOnly() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("iOS 26 API") }
+        let plain = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+        let horizontal = NSDirectionalEdgeInsets(top: 0, leading: 66, bottom: 0, trailing: 6.5)
+        let vertical = NSDirectionalEdgeInsets(top: 43, leading: 0, bottom: 6.5, trailing: 0)
+
+        let rail = WindowCornerRegionView.cornerPadding(
+            plain: plain, horizontal: horizontal, vertical: vertical, edges: .top)
+        XCTAssertEqual(rail, EdgeInsets(top: 43, leading: 0, bottom: 0, trailing: 0))
+
+        let bar = WindowCornerRegionView.cornerPadding(
+            plain: plain, horizontal: horizontal, vertical: vertical, edges: .horizontal)
+        XCTAssertEqual(bar, EdgeInsets(top: 0, leading: 66, bottom: 0, trailing: 6.5))
+
+        // What SwiftUI already applies (the plain safe area) is not added
+        // again, and a smaller corner region never pads negatively.
+        let inSafeArea = WindowCornerRegionView.cornerPadding(
+            plain: NSDirectionalEdgeInsets(top: 50, leading: 0, bottom: 20, trailing: 10),
+            horizontal: NSDirectionalEdgeInsets(top: 50, leading: 0, bottom: 20, trailing: 16.5),
+            vertical: NSDirectionalEdgeInsets(top: 43, leading: 0, bottom: 20, trailing: 10),
+            edges: .all)
+        XCTAssertEqual(inSafeArea, EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 6.5))
+
+        XCTAssertEqual(
+            WindowCornerRegionView.cornerPadding(
+                plain: plain, horizontal: horizontal, vertical: vertical, edges: []),
+            EdgeInsets())
+    }
+
+    /// A window that fills its screen (a phone, the Duo, an iPad app full
+    /// screen or filled) is left as it was; a smaller window is not.
+    @MainActor
+    func testOnlyAWindowSmallerThanItsScreenIsPaddedOffTheCorners() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("iOS 26 API") }
+        let screen = CGSize(width: 834, height: 1210)
+        XCTAssertTrue(WindowCornerRegionView.fillsScreen(window: screen, screen: screen))
+        XCTAssertTrue(WindowCornerRegionView.fillsScreen(
+            window: CGSize(width: 834.2, height: 1209.8), screen: screen))
+        XCTAssertFalse(WindowCornerRegionView.fillsScreen(
+            window: CGSize(width: 684, height: 1053), screen: screen))
+        // As wide as the screen but not as tall is still a window.
+        XCTAssertFalse(WindowCornerRegionView.fillsScreen(
+            window: CGSize(width: 834, height: 1053), screen: screen))
+        // No screen known: the layout as it was.
+        XCTAssertTrue(WindowCornerRegionView.fillsScreen(window: screen, screen: nil))
+    }
+
     // MARK: - 9.2 Column widths (the core's rule)
 
     func testListColumnWidths() {

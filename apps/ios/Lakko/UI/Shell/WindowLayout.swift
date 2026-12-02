@@ -113,6 +113,157 @@ extension View {
     }
 }
 
+// MARK: - The window's corners
+
+/// Keeps a view's content clear of the corners of the window it is in. On an
+/// iPad window that does not fill its screen (iPadOS 26 and later) the
+/// window controls sit at the top leading corner and the corners are
+/// rounded, with the resize grabber along the bottom trailing one; neither
+/// is part of the safe area, so a view that only respects the safe area
+/// draws under them (seen on the iPad simulator: the rail's logo under the
+/// window controls, the composer's microphone button under the corner and
+/// the grabber).
+///
+/// The measure is UIKit's corner-adapted safe area of the view's own frame
+/// (`UIView.directionalEdgeInsets(for: .safeArea(cornerAdaptation:))`, iOS
+/// 26), less the plain safe area SwiftUI already applies, added as padding
+/// along `edges` only, so a view that overlaps no corner is left as it was.
+/// It covers the window controls and the rounded corners alike. SwiftUI's
+/// own `containerCornerInsets` was measured first and reports the window
+/// controls only (the bottom corners read zero), so it is not used.
+///
+/// A window that fills its screen (an iPhone, the iPhone Duo, an iPad app
+/// full screen or a window filled to the screen) gets no padding: its
+/// layout stays as it was. The system still reports a window-control
+/// region there (measured: 21 pt above the rail in Full-Screen Apps mode,
+/// with nothing drawn in it), which is deliberately not followed.
+///
+/// Before iOS 26 nothing changes.
+private struct LakkoWindowCornerClearance: ViewModifier {
+    let edges: Edge.Set
+    /// The corner-adapted part of the safe area, along `edges` only.
+    @State private var cornerPadding = EdgeInsets()
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .padding(cornerPadding)
+                .background(
+                    WindowCornerRegionReader(edges: edges) { cornerPadding = $0 }
+                        .accessibilityHidden(true))
+        } else {
+            content
+        }
+    }
+}
+
+/// Reports UIKit's corner-adapted safe area of the frame it is laid out in,
+/// less the plain safe area, along `edges` (``LakkoWindowCornerClearance``).
+@available(iOS 26.0, *)
+private struct WindowCornerRegionReader: UIViewRepresentable {
+    let edges: Edge.Set
+    let onChange: (EdgeInsets) -> Void
+
+    func makeUIView(context: Context) -> WindowCornerRegionView {
+        let view = WindowCornerRegionView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: WindowCornerRegionView, context: Context) {
+        view.edges = edges
+        view.onChange = onChange
+        view.setNeedsLayout()
+    }
+}
+
+@available(iOS 26.0, *)
+final class WindowCornerRegionView: UIView {
+    var edges: Edge.Set = []
+    var onChange: ((EdgeInsets) -> Void)?
+    private var reported: EdgeInsets?
+    /// The window's size changes without this view's own size changing (a
+    /// window widened to fill the screen leaves the rail's height as it
+    /// was), so the scene's geometry is watched too.
+    private var geometryObservation: NSKeyValueObservation?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        report()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        geometryObservation = window?.windowScene?.observe(\.effectiveGeometry, options: [.new]) {
+            [weak self] _, _ in
+            Task { @MainActor in self?.setNeedsLayout() }
+        }
+        setNeedsLayout()
+    }
+
+    /// Read in layout, where the frame is the current one; handed to SwiftUI
+    /// on the next turn of the main queue (state may not change mid-update),
+    /// and only when it changed.
+    private func report() {
+        guard let window else { return }
+        let padding: EdgeInsets
+        if Self.fillsScreen(window: window.bounds.size, screen: window.windowScene?.screen.bounds.size) {
+            padding = EdgeInsets()
+        } else {
+            padding = Self.cornerPadding(
+                plain: directionalEdgeInsets(for: .safeArea()),
+                horizontal: directionalEdgeInsets(for: .safeArea(cornerAdaptation: .horizontal)),
+                vertical: directionalEdgeInsets(for: .safeArea(cornerAdaptation: .vertical)),
+                edges: edges)
+        }
+        guard padding != reported else { return }
+        reported = padding
+        let onChange = onChange
+        DispatchQueue.main.async { onChange?(padding) }
+    }
+
+    /// Whether a window of `window` size fills a screen of `screen` size
+    /// (within half a point). An unknown screen reads as filled: no padding,
+    /// the layout as it was.
+    static func fillsScreen(window: CGSize, screen: CGSize?) -> Bool {
+        guard let screen else { return true }
+        return abs(window.width - screen.width) < 0.5 && abs(window.height - screen.height) < 0.5
+    }
+
+    /// The corner-adapted insets less the plain ones, on `edges` only: the
+    /// horizontal adaptation answers for leading and trailing, the vertical
+    /// one for top and bottom. Never negative.
+    static func cornerPadding(
+        plain: NSDirectionalEdgeInsets,
+        horizontal: NSDirectionalEdgeInsets,
+        vertical: NSDirectionalEdgeInsets,
+        edges: Edge.Set
+    ) -> EdgeInsets {
+        EdgeInsets(
+            top: edges.contains(.top) ? max(0, vertical.top - plain.top) : 0,
+            leading: edges.contains(.leading) ? max(0, horizontal.leading - plain.leading) : 0,
+            bottom: edges.contains(.bottom) ? max(0, vertical.bottom - plain.bottom) : 0,
+            trailing: edges.contains(.trailing) ? max(0, horizontal.trailing - plain.trailing) : 0)
+    }
+}
+
+extension View {
+    /// Keeps this view's content off the window's corners along `edges`
+    /// (``LakkoWindowCornerClearance``): `.top` for chrome at the top of the
+    /// window (moved down below the window controls), `.horizontal` for a bar
+    /// along the bottom (its controls moved in from the rounded corners).
+    /// Apply it to the content, not to the bar's background, so the
+    /// background still reaches the window's edges.
+    func lakkoClearOfWindowCorners(_ edges: Edge.Set) -> some View {
+        modifier(LakkoWindowCornerClearance(edges: edges))
+    }
+}
+
 // MARK: - Which conversation the list draws selected
 
 private struct LakkoSelectedConversationKey: EnvironmentKey {

@@ -733,6 +733,7 @@ struct ChannelConversationScreen: View {
         .tint(Color.lakkoAccent)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
         .overlay(alignment: .top) { Rectangle().fill(Color.lakkoBorder).frame(height: 1) }
     }
@@ -750,6 +751,7 @@ struct ChannelConversationScreen: View {
             }
         }
         .padding(12)
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
         .overlay(alignment: .top) { Rectangle().fill(Color.lakkoBorder).frame(height: 1) }
     }
@@ -799,6 +801,9 @@ struct ChannelConversationScreen: View {
             }
         }
         .padding(8)
+        // The send button keeps off the window's rounded corner (the chat
+        // composer's rule, ``lakkoClearOfWindowCorners(_:)``).
+        .lakkoClearOfWindowCorners(.horizontal)
         .background(Color.lakkoSurface)
     }
 
