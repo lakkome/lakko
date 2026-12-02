@@ -252,14 +252,20 @@ public fun inviteRowShare(row: InviteLinkRow): InviteRowShare =
 public fun mergeInviteLinkRows(
     session: List<InviteLinkRow>,
     server: List<InviteLinkRow>,
+    sync: Map<String, InviteLinkSync> = emptyMap(),
 ): List<InviteLinkRow> {
+    // A link the synced register says is revoked or used up leaves the list
+    // at once, wherever its row came from. Before this, a single-use link
+    // made in this session stayed listed after it was used: the server list
+    // dropped it, and the session list put it back (seen on iOS 2026-12-02).
+    val open = { row: InviteLinkRow -> sync[row.slug]?.closed != true }
     val serverBySlug = server.associateBy { it.slug }
-    val merged = session
+    val merged = session.filter(open)
         .sortedByDescending { it.createdAtMs ?: 0L }
         .map { row -> serverBySlug[row.slug]?.let { row.copy(createdAtMs = row.createdAtMs ?: it.createdAtMs) } ?: row }
     val sessionSlugs = session.map { it.slug }.toHashSet()
     val rest = server
-        .filter { it.slug !in sessionSlugs }
+        .filter { it.slug !in sessionSlugs && open(it) }
         .sortedWith(compareBy({ it.expiryMs == 0L }, { it.expiryMs }))
     return merged + rest
 }

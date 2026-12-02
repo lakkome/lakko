@@ -62,6 +62,41 @@ public enum CallPeerName {
         return isLocal ? Localization.text("call.participant.you") : placeholder
     }
 
+    /// The name a call tile's avatar takes its initials from.
+    ///
+    /// Someone else's tile: its label. The own tile: its name while it has
+    /// one (the name typed for the call, or the profile name), else
+    /// `ownName`, the profile name or the username, as the rail's avatar has
+    /// it. Never the label `You`: a label is not a name, and its initials
+    /// ("YO") named nobody. `""` when nothing is known; the avatar then draws
+    /// its placeholder.
+    ///
+    /// - Parameter ownName: the own profile name, else the own username
+    ///   (``ownAvatarName(profileName:username:)``).
+    public static func avatarName(displayName: String, isLocal: Bool, ownName: String?) -> String {
+        guard isLocal else { return tileLabel(displayName: displayName, isLocal: false) }
+        let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        return ownName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    /// The own avatar's name: the profile name, else the username.
+    public static func ownAvatarName(profileName: String?, username: String?) -> String? {
+        resolve(profileName: profileName, chatTitle: username)
+    }
+
+    /// ``avatarName(displayName:isLocal:ownName:)`` with the own name read
+    /// from the profile directory.
+    @MainActor
+    public static func avatarName(displayName: String, isLocal: Bool) -> String {
+        let directory = ProfileDirectory.shared
+        return avatarName(
+            displayName: displayName, isLocal: isLocal,
+            ownName: isLocal
+                ? ownAvatarName(profileName: directory.ownProfile?.displayName, username: directory.ownUsername)
+                : nil)
+    }
+
     /// The name at the top of a call: the resolved name when there is one, the
     /// neutral placeholder for a nameless 1x1 call, and `Group call` for a call
     /// nobody is the other person on.

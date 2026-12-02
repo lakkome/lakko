@@ -269,7 +269,9 @@ move the same person at the same moment.
   centred last row, the right end of it). A fixed place is how a person finds
   themselves without looking. It is labelled with the name you typed for this
   call, else your profile name, `You` only when neither is set (`calls.md`
-  4.1 and 4.4).
+  4.1 and 4.4). `You` is a label, not a name: the tile's avatar takes its
+  initials from the tile's name when it has one, else from your username, as
+  your own avatar does everywhere else; never "YO" (2026-12-02).
 - **Focus**: the last tile of the strip.
 - **Alone in the call**: your tile fills the call area, as `calls.md` 4.4 says.
 - It is never on the stage while anyone else is present, and it cannot be pinned.

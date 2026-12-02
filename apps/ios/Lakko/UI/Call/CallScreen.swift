@@ -631,7 +631,7 @@ private struct ParticipantTile: View {
                     // ADR-0089: while the background starts nothing is sent,
                     // and the tile says so with the avatar and a spinner.
                     BackgroundStartingCover(
-                        name: displayLabel, identity: participant.id,
+                        name: avatarLabel, identity: participant.id,
                         avatarSize: CallScreenPresentation.tileInitialsDiameter(tileSize: size))
                 }
             } else if !participant.isLocal, let track = state.remoteVideoTracks[participant.id] {
@@ -666,7 +666,7 @@ private struct ParticipantTile: View {
             ZStack {
                 Color.lakkoSurfaceSunken
                 InitialsAvatar(
-                    name: displayLabel, identity: participant.id,
+                    name: avatarLabel, identity: participant.id,
                     size: CallScreenPresentation.tileInitialsDiameter(tileSize: size),
                     placeholderIcon: .personFill,
                     photo: participant.isLocal
@@ -681,6 +681,12 @@ private struct ParticipantTile: View {
     private var displayLabel: String {
         CallPeerName.tileLabel(
             displayName: participant.displayName, isLocal: participant.isLocal)
+    }
+
+    /// What the avatar's initials come from: the label, except that the own
+    /// tile's `You` is a label and not a name (``CallPeerName``).
+    private var avatarLabel: String {
+        CallPeerName.avatarName(displayName: participant.displayName, isLocal: participant.isLocal)
     }
 
     /// The person behind this tile is blocked (`blockVerdict(.callTile)`).
@@ -987,7 +993,8 @@ private struct ParticipantListDrawer: View {
                     ForEach(state.participants) { p in
                         HStack(spacing: 10) {
                             InitialsAvatar(
-                                name: p.displayName, identity: p.id, size: 28, placeholderIcon: .personFill,
+                                name: CallPeerName.avatarName(displayName: p.displayName, isLocal: p.isLocal),
+                                identity: p.id, size: 28, placeholderIcon: .personFill,
                                 photo: p.isLocal ? .own : state.personKeys[p.id].map(AvatarPhoto.person))
                             if CallScreenPresentation.connectionIsWorthShowing(p.quality) {
                                 QualityDot(tier: p.quality, interactive: false, onTap: {})
@@ -2032,7 +2039,8 @@ public struct CallScreen: View {
                     contentMode: .scaleAspectFill)
                 // ADR-0089: the background is starting, nothing is sent yet.
                 BackgroundStartingCover(
-                    name: local?.displayName ?? "", identity: local?.id ?? "local",
+                    name: CallPeerName.avatarName(displayName: local?.displayName ?? "", isLocal: true),
+                    identity: local?.id ?? "local",
                     avatarSize: width * 0.45)
                 if session?.canFlipCamera == true {
                     Button {

@@ -349,7 +349,10 @@ struct CollapsedCallWindow: View {
     /// The avatar on the call surface, drawn as the person's tile draws it.
     private func avatar(for person: CallUiState.Participant) -> some View {
         InitialsAvatar(
-            name: shown.name, identity: person.id,
+            name: person.isLocal
+                ? CallPeerName.avatarName(displayName: person.displayName, isLocal: true)
+                : shown.name,
+            identity: person.id,
             size: CallScreenPresentation.tileInitialsDiameter(tileSize: size),
             placeholderIcon: .personFill,
             photo: person.isLocal

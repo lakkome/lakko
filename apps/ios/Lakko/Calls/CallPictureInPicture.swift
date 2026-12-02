@@ -371,7 +371,11 @@ struct PipCallView: View {
                     HostedUIView(view: view)
                 } else {
                     InitialsAvatar(
-                        name: model.shown?.name ?? model.label,
+                        name: model.shown?.stage.map { stage in
+                            stage.isLocal
+                                ? CallPeerName.avatarName(displayName: stage.displayName, isLocal: true)
+                                : (model.shown?.name ?? model.label)
+                        } ?? (model.shown?.name ?? model.label),
                         identity: model.shown?.stage?.id ?? model.label,
                         size: min(proxy.size.width, proxy.size.height) * 0.4,
                         placeholderIcon: .personFill,

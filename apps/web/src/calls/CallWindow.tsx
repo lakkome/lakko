@@ -67,6 +67,7 @@ import { initialsOf, toneOf } from "../ui/Avatar";
 import { isDesktop } from "../platform";
 import { onHostCallWindowAction } from "../platform/host";
 import { avatarMediaFor } from "../profile/avatar-runtime";
+import { ownCallAvatarName, ownTileAvatarLabel } from "./own-avatar-name";
 import { joinList, t } from "../l10n";
 import { callActions, callState, type Participant } from "../state/call-state";
 import { uiRules } from "../chat/ui-rules";
@@ -331,6 +332,16 @@ function CallWindowBody(
     return t("call.participant.unnamed");
   };
 
+  /** What the avatar's initials come from: the shown name, except that the
+   *  own `You` is a label and not a name (`own-avatar-name.ts`). */
+  const avatarName = (): string => {
+    const s = subject();
+    if (s !== null && s.kind !== "screen" && s.person.isLocal) {
+      return ownTileAvatarLabel(s.person.displayName, ownCallAvatarName());
+    }
+    return shownName();
+  };
+
   /** `+N` for everyone beyond the person shown and you; a group call only. */
   const others = (): number =>
     props.groupCall ? othersBeyondShown(callState.participants().length, shownIsYou()) : 0;
@@ -563,7 +574,7 @@ function CallWindowBody(
       return stream !== undefined ? { kind: "frame" } : { kind: "blank" };
     }
     if (avatarMediaFor(p.personKeyB64, false)?.stillUrl !== undefined) return { kind: "frame" };
-    return { kind: "initials", text: initialsOf(shownName()), tone: toneOf(toneId()) };
+    return { kind: "initials", text: initialsOf(avatarName()), tone: toneOf(toneId()) };
   };
 
   if (osWindow) {
@@ -666,7 +677,7 @@ function CallWindowBody(
                 person={shownPerson}
                 sources={props.sources}
                 quality={quality}
-                name={shownName}
+                name={avatarName}
               />
             )}
           </Show>

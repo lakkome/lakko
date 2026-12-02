@@ -12,6 +12,36 @@ import XCTest
 /// incoming banner, two files away, had their name.
 final class CallPeerNameTests: XCTestCase {
 
+    // MARK: - The avatar of a call tile
+
+    /// Seen on an iPad on 2026-12-02: a person with no profile name had their
+    /// own tile labelled `You` (right) and its avatar read "YO", the initials
+    /// of the label, while the rail and every other device showed "IP" from
+    /// their username.
+    func testTheOwnAvatarNeverTakesTheInitialsOfYou() {
+        let own = CallPeerName.ownAvatarName(profileName: nil, username: "ipadwalk12020914")
+        XCTAssertEqual(own, "ipadwalk12020914")
+        XCTAssertEqual(
+            CallPeerName.avatarName(displayName: "", isLocal: true, ownName: own), "ipadwalk12020914")
+    }
+
+    func testTheOwnAvatarFollowsTheTileNameWhenThereIsOne() {
+        XCTAssertEqual(
+            CallPeerName.avatarName(displayName: "Carl Walk", isLocal: true, ownName: "callwalkc"),
+            "Carl Walk")
+        XCTAssertEqual(
+            CallPeerName.ownAvatarName(profileName: "Boris Walk", username: "boris"), "Boris Walk")
+    }
+
+    func testAnOwnTileWithNothingKnownDrawsThePlaceholder() {
+        XCTAssertEqual(CallPeerName.avatarName(displayName: " ", isLocal: true, ownName: nil), "")
+    }
+
+    func testSomeoneElsesAvatarKeepsTheirLabel() {
+        XCTAssertEqual(
+            CallPeerName.avatarName(displayName: "Anna", isLocal: false, ownName: "me"), "Anna")
+    }
+
     // MARK: - The chain
 
     func testTheProfileNameWins() {

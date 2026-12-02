@@ -47,7 +47,6 @@ import {
 import type { SfuPeerSnapshot } from "./sfu-signaling-client";
 import type { VideoQuality } from "./video-wants";
 import { splitStreamId, withLightStream, withoutLightStream } from "./light-stream";
-import { t } from "../l10n";
 import { GroupScreenShare } from "./group-screen-share";
 import { screenShareActions } from "./screen-share-store";
 import { SCREEN_SHARE_NOTICE_MS } from "./screen-share-capability";
@@ -257,7 +256,8 @@ export function createSfuCallUi(
   // the roster tile id. It outranks every other source (`tile-name.ts`).
   const peerCallNames = new Map<string, string>();
 
-  const localName = options.localDisplayName ?? t("call.participant.you");
+  // Empty when there is no name: the tile reads `You` (`own-avatar-name.ts`).
+  const localName = options.localDisplayName ?? "";
   // A name this device typed for this call earlier in this app run.
   let ownCallName = options.callIdHex !== undefined ? rememberedCallName(options.callIdHex) : "";
   /** What this device joined without (section 4.4), once capture ran. */

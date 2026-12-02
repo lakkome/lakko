@@ -175,6 +175,7 @@ import { paths } from "./paths";
 import { Icon } from "../ui/icons";
 import { initialsOf, toneOf } from "../ui/Avatar";
 import { avatarMediaFor } from "../profile/avatar-runtime";
+import { ownCallAvatarName, ownTileAvatarLabel } from "../calls/own-avatar-name";
 
 /** ADR-0084 - a person's photo when this device holds it, else their
  *  initials: what a call surface shows while the camera is off. */
@@ -1676,6 +1677,10 @@ const ParticipantTile: Component<TileProps> = (props) => {
   const name = (): string =>
     props.participant.displayName ||
     (props.participant.isLocal ? t("call.participant.you") : t("call.participant.unnamed"));
+  /** What the avatar's initials come from: the label, except that the own
+   *  tile's `You` is a label and not a name (`own-avatar-name.ts`). */
+  const avatarName = (): string =>
+    props.participant.isLocal ? ownTileAvatarLabel(props.participant.displayName, ownCallAvatarName()) : name();
   // Section 6.2: pinning and unpinning happen only through the pin button
   // in the corner of someone else's tile, on a grid tile, a strip tile and
   // the stage tile alike. The tile itself is never the control: a press on
@@ -1711,7 +1716,7 @@ const ParticipantTile: Component<TileProps> = (props) => {
         fallback={
           <div class="lk-call-tile-avatar" aria-hidden="true">
             <PhotoOrInitials
-              name={name()}
+              name={avatarName()}
               personKey={props.participant.personKeyB64}
               class="lk-call-photo lk-call-tile-photo"
             />
@@ -3269,7 +3274,7 @@ const Call: Component<{
             <div class="lk-call-fill lk-call-fill-preparing" role="status" aria-live="polite">
               <div class="lk-call-portrait-avatar" aria-hidden="true">
                 <PhotoOrInitials
-                  name={local()?.displayName || t("call.participant.you")}
+                  name={ownTileAvatarLabel(local()?.displayName ?? "", ownCallAvatarName())}
                   personKey={local()?.personKeyB64}
                   class="lk-call-photo"
                 />
