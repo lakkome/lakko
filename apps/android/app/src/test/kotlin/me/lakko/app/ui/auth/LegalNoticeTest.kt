@@ -30,6 +30,8 @@ class LegalNoticeTest {
     fun theDefaultIsThisBuildsOrigin() {
         assertEquals("${ApiEndpoints.webOrigin}/terms", LegalPages.termsUrl())
         assertEquals("${ApiEndpoints.webOrigin}/privacy", LegalPages.privacyUrl())
+        assertEquals("https://test.lakko.me/faq", LegalPages.faqUrl("https://test.lakko.me/"))
+        assertEquals("${ApiEndpoints.webOrigin}/faq", LegalPages.faqUrl())
     }
 
     @Test

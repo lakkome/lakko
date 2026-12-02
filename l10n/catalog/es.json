@@ -8929,6 +8929,10 @@
       "text": "Buscando",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "Preguntas y respuestas",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Lakko en la web.",
       "status": "machine"

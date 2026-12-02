@@ -8929,6 +8929,10 @@
       "text": "खोज जारी है",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "प्रश्न और उत्तर",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "वेब पर Lakko।",
       "status": "machine"

@@ -8929,6 +8929,10 @@
       "text": "Aranıyor",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "Sorular ve yanıtlar",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Web'de Lakko.",
       "status": "machine"

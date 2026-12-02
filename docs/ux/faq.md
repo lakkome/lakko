@@ -4,8 +4,8 @@
 # UX spec: the FAQ page
 
 **Status:** written 2026-12-02 at the maintainer's request ("a FAQ page like Telegram's",
-<https://telegram.org/faq>). The page is built on the web build; no app links to it yet
-(section 3).
+<https://telegram.org/faq>). The page is built on the web build;
+Settings > About links to it on web and desktop, iOS and Android (section 3).
 **Surfaces:** `https://lakko.me/faq`.
 
 ## 1. The page
@@ -40,11 +40,12 @@ States: the page has one state. While the source still carries `TODO` or
 `FIX BEFORE PUBLISHING`, the page says "This page is being prepared." (the legal pages'
 rule).
 
-## 3. Where the app links to it (not built)
+## 3. Where the app links to it
 
-Proposed: **Settings > About**, a row "Questions and answers" above "Terms of Service",
-opening the page in the system browser (a new tab on the web), as the legal rows do.
-Not built until the maintainer decides.
+**Settings > About**, a row "Questions and answers" (`settings.about.faq`, info-circle
+icon) right above "Terms of Service", opening the page in the system browser (a new tab
+on the web), as the legal rows do. No in-app web view. Decided by the maintainer
+2026-12-02.
 
 ## 4. Writing the answers
 

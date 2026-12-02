@@ -8929,6 +8929,10 @@
       "text": "מחפשים",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "שאלות ותשובות",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Lakko בדפדפן.",
       "status": "machine"

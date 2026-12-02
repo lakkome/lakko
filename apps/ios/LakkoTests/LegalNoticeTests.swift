@@ -28,6 +28,10 @@ final class LegalNoticeTests: XCTestCase {
 
     func testTheBuildOriginIsUsedByDefault() {
         XCTAssertEqual(LegalPage.terms.url()?.absoluteString, ApiEndpoints.webOrigin + "/terms")
+        XCTAssertEqual(FaqPage.url(origin: "https://test.lakko.me/")?.absoluteString,
+                       "https://test.lakko.me/faq")
+        XCTAssertEqual(FaqPage.url(origin: "  ")?.absoluteString, "https://lakko.me/faq")
+        XCTAssertNil(FaqPage.url(origin: "not a url"))
     }
 
     private func links(_ text: AttributedString) -> [(String, URL)] {

@@ -8929,6 +8929,10 @@
       "text": "در حال جستجو",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "پرسش و پاسخ",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Lakko در وب.",
       "status": "machine"

@@ -368,6 +368,12 @@ public fun SettingsScreen(
                     route = SettingsSectionRoutes.SUPPORTERS,
                 )
             }
+            // docs/ux/faq.md section 3: the FAQ, above the legal pages.
+            SettingsRow(
+                title = t("settings.about.faq"),
+                icon = R.drawable.ic_lk_info_circle,
+                onClick = { openInSystemBrowser(context, LegalPages.faqUrl()) },
+            )
             // docs/ux/legal-pages.md section 2 item 3: after "How Lakko protects you".
             SettingsRow(
                 title = t("legal.terms_title"),

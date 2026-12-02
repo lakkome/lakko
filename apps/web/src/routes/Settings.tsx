@@ -629,7 +629,16 @@ function AboutSection(): JSX.Element {
         {/* docs/ux/supporters.md section 2.1: after "How Lakko protects you",
             only while a verified list with names is held. */}
         <SupportersRow />
-        {/* docs/ux/legal-pages.md section 2: each opens its page outside the app. */}
+        {/* docs/ux/faq.md section 3 and docs/ux/legal-pages.md section 2:
+            each opens its page outside the app. */}
+        <LegalAnchor page="faq" class="lk-card-row lk-card-row-link">
+          <span class="lk-card-row-icon">
+            <Icon name="info-circle" size={18} />
+          </span>
+          <span class="lk-card-row-body">
+            <span class="lk-card-row-title">{t("settings.about.faq")}</span>
+          </span>
+        </LegalAnchor>
         <LegalAnchor page="terms" class="lk-card-row lk-card-row-link">
           <span class="lk-card-row-icon">
             <Icon name="book" size={18} />
