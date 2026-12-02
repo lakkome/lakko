@@ -24,7 +24,8 @@ import me.lakko.app.l10n.Strings
 import me.lakko.app.ui.components.openInSystemBrowser
 
 /**
- * The Terms of Service and Privacy Policy pages (`docs/ux/legal-pages.md`):
+ * The Terms of Service and Privacy Policy pages (`docs/ux/legal-pages.md`)
+ * and the FAQ (`docs/ux/faq.md`):
  * fixed paths on the web origin of the deployment this build talks to
  * ([ApiEndpoints.webOrigin]), so a test-stack build links the test stack.
  */
@@ -40,6 +41,12 @@ public object LegalPages {
 
     /** `<origin>/privacy`; [origin] is normalised (no trailing slash). */
     public fun privacyUrl(origin: String = ApiEndpoints.webOrigin): String = join(origin, PRIVACY_PATH)
+
+    /** Path of the FAQ page on the web origin (`docs/ux/faq.md`). */
+    public const val FAQ_PATH: String = "/faq"
+
+    /** `<origin>/faq`; [origin] is normalised (no trailing slash). */
+    public fun faqUrl(origin: String = ApiEndpoints.webOrigin): String = join(origin, FAQ_PATH)
 
     private fun join(origin: String, path: String): String {
         val base = ApiEndpoints.normalizedBase(origin) ?: ApiEndpoints.PRODUCTION_WEB_ORIGIN

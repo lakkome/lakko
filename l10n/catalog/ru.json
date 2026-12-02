@@ -9349,6 +9349,10 @@
       "text": "Идёт поиск",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "Вопросы и ответы",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Lakko в браузере.",
       "status": "machine"

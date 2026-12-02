@@ -54,6 +54,23 @@ enum LegalPage: CaseIterable {
     }
 }
 
+/// `docs/ux/faq.md`: the FAQ page, a fixed path on the same web origin,
+/// opened in the system browser from Settings > About (section 3).
+enum FaqPage {
+    /// The page's path on the web origin.
+    static let path = "/faq"
+
+    /// The page's URL on `origin` (the production origin when `origin` is
+    /// empty); `nil` only when the configured origin is not a URL at all.
+    static func url(origin: String = ApiEndpoints.webOrigin) -> URL? {
+        let base = ApiEndpoints.normalizedBase(origin) ?? ApiEndpoints.productionWebOrigin
+        guard let url = URL(string: base + path), url.scheme != nil, url.host != nil else {
+            return nil
+        }
+        return url
+    }
+}
+
 enum LegalNotice {
     /// The sign-up notice with its two link words as link runs.
     ///

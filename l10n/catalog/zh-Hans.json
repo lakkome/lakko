@@ -8873,6 +8873,10 @@
       "text": "正在搜索",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "常见问题",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "网页版 Lakko。",
       "status": "machine"

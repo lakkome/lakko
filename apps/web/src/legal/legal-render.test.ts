@@ -15,6 +15,8 @@ import {
   DRAFT_GAP,
   DRAFT_LINE,
   STUB_LINE,
+  anchorFor,
+  faqPage,
   isUnfinished,
   legalPage,
   renderInline,
@@ -107,6 +109,53 @@ describe("legal page renderer", () => {
       const { html } = renderMarkdown(source);
       expect(html).toContain("<h1>");
       expect(html).not.toContain("<!--");
+    }
+  });
+});
+
+describe("FAQ page renderer (docs/ux/faq.md)", () => {
+  it("makes anchors from the heading text, numbering repeats", () => {
+    const seen = new Map<string, number>();
+    expect(anchorFor("What is Lakko?", seen)).toBe("what-is-lakko");
+    expect(anchorFor("What is **Lakko**?", seen)).toBe("what-is-lakko-2");
+    expect(anchorFor("Is it free? Yes & no", seen)).toBe("is-it-free-yes-no");
+    expect(anchorFor("???", seen)).toBe("section");
+  });
+
+  it("writes contents, sections, questions and anchors", () => {
+    const { html, stub } = faqPage(
+      "<!-- note -->\n# Lakko FAQ\n\nIntro <x>.\n\n## General\n\n### What is it?\n\nA messenger.\n\n- one\n\n## Calls\n\n### Encrypted?\n\nYes.",
+      "FAQ",
+    );
+    expect(stub).toBe(false);
+    expect(html).toContain("<title>Lakko FAQ</title>");
+    expect(html).toContain('<h1 id="top">Lakko FAQ</h1>');
+    expect(html).toContain("<p>Intro &lt;x&gt;.</p>");
+    expect(html).toContain('<li><a href="#what-is-it">What is it?</a></li>');
+    expect(html).toContain('<h2 id="general"><a href="#general">General</a></h2>');
+    expect(html).toContain('<h3 id="encrypted"><a href="#encrypted">Encrypted?</a></h3>');
+    expect(html).toContain("<p>A messenger.</p>\n<ul>\n<li>one</li>\n</ul>");
+    expect(html.indexOf('nav class="toc"')).toBeLessThan(html.indexOf('<h2 id="general">'));
+    expect(html.match(/Back to top/g)?.length).toBe(2);
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("note");
+  });
+
+  it("writes the stub while the source is unfinished", () => {
+    const { html, stub } = faqPage("# Lakko FAQ\n\n## A\n\n### Q\n\nTODO", "Lakko FAQ");
+    expect(stub).toBe(true);
+    expect(html).toContain(STUB_LINE);
+  });
+
+  it("the current FAQ renders finished, with unique anchors", () => {
+    const source = readFileSync(join(HERE, "../../../../docs/faq/faq.md"), "utf8");
+    const { html, stub } = faqPage(source, "Lakko FAQ");
+    expect(stub).toBe(false);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(10);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      if (id !== "top") expect(html).toContain(`href="#${id}"`);
     }
   });
 });

@@ -8873,6 +8873,10 @@
       "text": "جارٍ البحث",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "أسئلة وأجوبة",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Lakko على الويب.",
       "status": "machine"

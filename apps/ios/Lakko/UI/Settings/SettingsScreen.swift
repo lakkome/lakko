@@ -438,8 +438,14 @@ struct SettingsScreen: View {
                         onOpen(.supporters)
                     }
                 }
-                // `docs/ux/legal-pages.md` section 2: the two pages, opened
-                // in the system browser.
+                // `docs/ux/faq.md` section 3 and `docs/ux/legal-pages.md`
+                // section 2: the FAQ and the two legal pages, opened in the
+                // system browser.
+                if let url = FaqPage.url() {
+                    row(l10n.t("settings.about.faq"), icon: .infoCircle) {
+                        openURL(url)
+                    }
+                }
                 ForEach([LegalPage.terms, LegalPage.privacy], id: \.path) { page in
                     if let url = page.url() {
                         row(l10n.t(page.titleKey), icon: .doc) {

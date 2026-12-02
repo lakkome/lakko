@@ -10487,6 +10487,10 @@
       "text": "City data: DB-IP.com, CC BY 4.0",
       "comment": "Settings > About: attribution for the city database the Devices screen uses. Keep DB-IP.com and CC BY 4.0 untranslated."
     },
+    "settings.about.faq": {
+      "text": "Questions and answers",
+      "comment": "Settings > About row that opens the FAQ page on the web (docs/ux/faq.md); a title, not inside a sentence."
+    },
     "settings.about.lede_web": {
       "text": "Lakko on the web.",
       "comment": "Line under the About title in Settings, web client."

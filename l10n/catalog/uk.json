@@ -8873,6 +8873,10 @@
       "text": "Триває пошук",
       "status": "machine"
     },
+    "settings.about.faq": {
+      "text": "Запитання й відповіді",
+      "status": "machine"
+    },
     "settings.about.lede_web": {
       "text": "Lakko у браузері.",
       "status": "machine"

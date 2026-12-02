@@ -429,6 +429,12 @@ private fun AboutSection(supportersVisible: Boolean, onOpenSupport: () -> Unit, 
             route = SettingsSectionRoutes.SUPPORTERS,
         )
     }
+    // docs/ux/faq.md section 3: the FAQ, right above the legal pages.
+    SettingsRow(
+        title = t("settings.about.faq"),
+        icon = R.drawable.ic_lk_info_circle,
+        onClick = { openInSystemBrowser(context, LegalPages.faqUrl()) },
+    )
     // docs/ux/legal-pages.md section 2 item 3.
     SettingsRow(
         title = t("legal.terms_title"),

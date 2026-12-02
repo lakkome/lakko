@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * Links to the Terms of Service and the Privacy Policy (docs/ux/legal-pages.md
- * section 2): static pages on the deployment's web origin, opened in a new tab
+ * Links to the Terms of Service, the Privacy Policy (docs/ux/legal-pages.md
+ * section 2) and the FAQ (docs/ux/faq.md section 3): static pages on the deployment's web origin, opened in a new tab
  * on the web and in the system browser on desktop. Never an in-app view.
  */
 import type { JSX } from "solid-js";
@@ -13,7 +13,7 @@ import { tRich } from "../l10n/rich";
 import { isDesktop, publicOrigin } from "../platform";
 import { openHostUrl } from "../platform/host";
 
-export type LegalPage = "terms" | "privacy";
+export type LegalPage = "terms" | "privacy" | "faq";
 
 /** The page's address on the deployment's web origin. */
 export function legalPageUrl(page: LegalPage): string {
