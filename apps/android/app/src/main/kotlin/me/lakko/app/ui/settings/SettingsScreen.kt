@@ -26,15 +26,14 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,14 +61,50 @@ import me.lakko.app.ui.components.LkIcon
 import me.lakko.app.ui.components.LkIconSize
 
 /**
- * The Settings tab — docs/ux/client-redesign.md section 5.5.
- *
- * Header with the avatar, the name and the username; Account, Security
- * (Password, Passkeys, Devices, Recovery), Appearance and Media inline, Network, About
- * (version, licence) and the Danger zone at the bottom: Log out, Forget this
- * device and Delete account behind the confirmations the flows already had.
+ * The sections of Settings, in order (`docs/ux/settings.md` section 1). The
+ * screen draws them in this order; there is no Account section.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+public enum class SettingsSection(public val titleKey: String) {
+    PROFILE("settings.section.profile"),
+    PRIVACY("settings.section.privacy"),
+    SECURITY("settings.section.security"),
+    DEVICES("settings.section.devices"),
+    NOTIFICATIONS("settings.section.notifications"),
+    CHAT_FOLDERS("settings.section.folders"),
+    APPEARANCE("settings.section.appearance"),
+    LANGUAGE("settings.language.title"),
+    MEDIA("settings.section.media"),
+    ABOUT("settings.section.about"),
+}
+
+/**
+ * A section another screen asked to be scrolled into view (the new-device
+ * notification and Recovery open Settings > Devices). Consumed once.
+ */
+public object SettingsSectionRequest {
+    private val mutable = kotlinx.coroutines.flow.MutableStateFlow<SettingsSection?>(null)
+    public val requested: kotlinx.coroutines.flow.StateFlow<SettingsSection?> = mutable
+
+    public fun request(section: SettingsSection) {
+        mutable.value = section
+    }
+
+    public fun consume() {
+        mutable.value = null
+    }
+}
+
+/**
+ * The Settings tab — `docs/ux/settings.md`.
+ *
+ * One list of the ten sections in order: Profile (the header row opens the
+ * profile page, which holds Log out and Delete account), Privacy (with Your
+ * data > Export my data), Security (Protect your account first, Password,
+ * Passkeys, Anti-censorship), Devices (the device list itself, with Forget
+ * on this device's row), Notifications, Chat folders, Appearance (theme
+ * previews), Language, Media and About.
+ */
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 public fun SettingsScreen(
     displayName: String?,
@@ -80,20 +115,16 @@ public fun SettingsScreen(
     onOpenPasskeys: () -> Unit,
     /** Security -> Password: choose a new password from this device. */
     onOpenPassword: () -> Unit = {},
-    onOpenDevices: () -> Unit,
-    onOpenRecovery: () -> Unit,
     onOpenAntiCensorship: () -> Unit,
     onOpenLanguage: () -> Unit,
     /** docs/ux/text-size.md — Settings > Appearance > Text size. */
     onOpenTextSize: () -> Unit = {},
-    onLogout: () -> Unit,
-    /** ADR-0059 section 6 — Security -> Channels I share. */
-    onOpenChannelsIShare: () -> Unit = {},
     onForgetDevice: () -> Unit,
-    /** The delete dialog; its proof and its server calls live with Passkeys. */
-    onDeleteAccount: () -> Unit = {},
+    /** Settings > Devices — the device list drawn inline (section 6); it
+     *  is handed what "Forget" on this device's row runs. */
+    devices: @Composable (requestForget: () -> Unit) -> Unit = {},
     modifier: Modifier = Modifier,
-    /** docs/ux/chat-folders.md section 4 — between Notifications and Appearance. */
+    /** docs/ux/chat-folders.md section 4. */
     onOpenChatFolders: () -> Unit = {},
     /** `docs/ux/who-can-find-me.md` section 2 — Settings > Privacy. */
     onOpenWhoCanFindMe: () -> Unit = {},
@@ -101,11 +132,12 @@ public fun SettingsScreen(
     onOpenBlockedPeople: () -> Unit = {},
     /** ADR-0099 — Settings > Privacy > Your reports. */
     onOpenYourReports: () -> Unit = {},
-    /** ADR-0075 / UX 19.1 — Settings > Account: how the account is
-     *  protected (status line, banner, recovery email, recovery phrase). */
+    /** `docs/ux/settings.md` section 4 — Privacy > Your data > Export my data. */
+    onOpenExport: () -> Unit = {},
+    /** ADR-0075 / UX 19.1 — Security > Protect your account (status line,
+     *  recovery email, recovery phrase, passkey). */
     accountProtection: @Composable () -> Unit = {},
-    /** reactions-and-emoji D3 / D4 — Appearance > Quick reaction: save the
-     *  account's quick reaction (synced to its other devices). */
+    /** reactions-and-emoji D3 / D4 — Appearance > Quick reaction. */
     onSetQuickReaction: (String) -> Unit = {},
     /** docs/ux/donations.md section 4 — About > Support Lakko. */
     onOpenSupport: () -> Unit = {},
@@ -129,305 +161,170 @@ public fun SettingsScreen(
         notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
     }
+    // UX 17.5 — the device list is part of this screen now, so showing it
+    // is what counts as having seen a new device.
+    me.lakko.app.ui.devices.DevicesSeenWhileShown()
     // navigation.md 9.4 — kept across a width change (the list may move).
-    var confirmingLogout by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var confirmingForget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val headerName = displayName?.takeIf { it.isNotBlank() }
         ?: username?.let { "@$it" }
         ?: t("settings.me.guest")
+    val devicesAnchor = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val securityAnchor = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val requested by SettingsSectionRequest.requested.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(requested) {
+        when (requested) {
+            SettingsSection.DEVICES -> devicesAnchor.bringIntoView()
+            SettingsSection.SECURITY -> securityAnchor.bringIntoView()
+            else -> return@LaunchedEffect
+        }
+        SettingsSectionRequest.consume()
+    }
 
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(t("nav.settings")) }) },
     ) { padding ->
-        androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
         // The wide layout's Settings list column can be as narrow as 240
-        // (navigation.md 9.2).
-        val narrowColumn = maxWidth < NARROW_COLUMN_DP.dp
+        // (navigation.md 9.2); the theme cards and the background tiles
+        // wrap or shrink with it.
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenProfile)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-            ) {
-                LakkoAvatar(name = headerName, seed = username ?: headerName, size = 56.dp, avatar = ownAvatar)
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    // A name keeps its own direction (FSI); a bare @username is LTR.
-                    // In a narrow list column (navigation.md 9.2) a name wraps by
-                    // words over two lines and an @username, one word, is cut
-                    // with an ellipsis rather than broken mid-word.
-                    val bareUsername = headerName.startsWith("@")
-                    Text(
-                        if (bareUsername) "\u2066$headerName\u2069" else "\u2068$headerName\u2069",
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = if (bareUsername) 1 else 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    username?.let {
-                        // A username is always laid out LTR (docs/ux/localization.md
-                        // section 6), isolated from an RTL interface around it.
+            for (section in SettingsSection.entries) {
+                when (section) {
+                    SettingsSection.PROFILE -> ProfileHeader(headerName, username, ownAvatar, onOpenProfile)
+                    SettingsSection.PRIVACY -> {
+                        SectionLabel(t(section.titleKey))
+                        SettingsRow(t("who_can_find_me.title"), R.drawable.ic_lk_person_2_gear, onOpenWhoCanFindMe, route = SettingsSectionRoutes.WHO_CAN_FIND_ME)
+                        ShowCityRow()
+                        SettingsRow(t("block.list.title"), R.drawable.ic_lk_nosign, onOpenBlockedPeople, route = SettingsSectionRoutes.BLOCKED_PEOPLE)
+                        SettingsRow(t("report.list.title"), R.drawable.ic_lk_flag, onOpenYourReports, route = SettingsSectionRoutes.YOUR_REPORTS)
+                        SubLabel(t("settings.data.title"))
+                        SettingsRow(
+                            t("settings.data.export"),
+                            R.drawable.ic_lk_download,
+                            onOpenExport,
+                            supporting = t("settings.data.row_sub"),
+                            route = SettingsSectionRoutes.EXPORT,
+                        )
+                    }
+                    SettingsSection.SECURITY -> {
+                        SectionLabel(t(section.titleKey), modifier = Modifier.bringIntoViewRequester(securityAnchor))
+                        accountProtection()
+                        // A guest account has no password to change.
+                        if (username != null) {
+                            SettingsRow(
+                                t("settings.password.title"),
+                                R.drawable.ic_lk_lock,
+                                onOpenPassword,
+                                supporting = t("settings.password.change"),
+                                route = SettingsSectionRoutes.PASSWORD,
+                            )
+                        }
+                        SettingsRow(t("settings.passkeys.title"), R.drawable.ic_lk_passkey, onOpenPasskeys, route = SettingsSectionRoutes.PASSKEYS)
+                        // The natives' anti-censorship row; on the desktop
+                        // it is also under Security.
+                        SettingsRow(
+                            t("settings.anti_censorship.title"),
+                            R.drawable.ic_lk_network_shield,
+                            onOpenAntiCensorship,
+                            route = SettingsSectionRoutes.ANTI_CENSORSHIP,
+                        )
+                    }
+                    SettingsSection.DEVICES -> {
+                        SectionLabel(
+                            t(section.titleKey),
+                            modifier = Modifier.bringIntoViewRequester(devicesAnchor),
+                        )
                         Text(
-                            "\u2066@$it\u2069",
+                            t("settings.devices.section_lede"),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
+                        devices { confirmingForget = true }
                     }
-                }
-            }
-            HorizontalDivider()
-
-            // First, not filed under device behaviour lower down: this only
-            // appears when it is broken, and the person reading it is the one
-            // asking why their phone did not ring. Nothing is shown when
-            // notifications are on — a row confirming that things work is a row
-            // nobody needs.
-            SectionLabel(t("settings.section.notifications"))
-            if (!notificationsEnabled) {
-                SettingsRow(
-                    title = t(NOTIFICATIONS_OFF_TITLE_KEY),
-                    icon = R.drawable.ic_lk_bell_slash,
-                    onClick = { openAppNotificationSettings(context) },
-                    supporting = t(NOTIFICATIONS_OFF_NOTICE_KEY),
-                )
-            }
-            // reactions-and-emoji section 12 — the one Reactions switch.
-            ReactionNotificationsRow()
-            // docs/ux/channel-notifications.md section 3 — the one place the
-            // cost of reading channels without a push is said.
-            Text(
-                t("settings.notifications.channel_posts_late"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-
-            SectionLabel(t("settings.section.account"))
-            SettingsRow(t("settings.section.profile"), R.drawable.ic_lk_person_square, onOpenProfile, route = SettingsSectionRoutes.PROFILE)
-            accountProtection()
-
-            // docs/ux/who-can-find-me.md section 2 — Privacy, after Profile: it
-            // is about people, not keys, which is why it is not under Security.
-            SectionLabel(t("settings.section.privacy"))
-            SettingsRow(t("who_can_find_me.title"), R.drawable.ic_lk_person_2_gear, onOpenWhoCanFindMe, route = SettingsSectionRoutes.WHO_CAN_FIND_ME)
-            ShowCityRow()
-            SettingsRow(t("block.list.title"), R.drawable.ic_lk_nosign, onOpenBlockedPeople, route = SettingsSectionRoutes.BLOCKED_PEOPLE)
-            SettingsRow(t("report.list.title"), R.drawable.ic_lk_flag, onOpenYourReports, route = SettingsSectionRoutes.YOUR_REPORTS)
-
-            SectionLabel(t("settings.section.security"))
-            // A guest account has no password to change.
-            if (username != null) {
-                SettingsRow(
-                    t("settings.password.title"),
-                    R.drawable.ic_lk_lock,
-                    onOpenPassword,
-                    supporting = t("settings.password.change"),
-                    route = SettingsSectionRoutes.PASSWORD,
-                )
-            }
-            SettingsRow(t("settings.passkeys.title"), R.drawable.ic_lk_passkey, onOpenPasskeys, route = SettingsSectionRoutes.PASSKEYS)
-            // docs/ux/identity-recovery.md 17.5 - the attention badge while a
-            // new device of the account is pending.
-            val deviceNotice by me.lakko.app.devices.NewDeviceNotices.view.collectAsStateWithLifecycle()
-            SettingsRow(
-                t("settings.devices.title"),
-                R.drawable.ic_lk_devices,
-                onOpenDevices,
-                supporting = t("settings.security.devices.sub"),
-                attention = if (deviceNotice.attention) t("settings.devices.attention_a11y") else null,
-                route = SettingsSectionRoutes.DEVICES,
-            )
-            SettingsRow(
-                t("settings.recovery.title"),
-                R.drawable.ic_lk_lifepreserver,
-                onOpenRecovery,
-                supporting = t("settings.security.recovery.sub"),
-                route = SettingsSectionRoutes.RECOVERY,
-            )
-            SettingsRow(
-                t("discover.shared.title"),
-                R.drawable.ic_lk_radiowaves,
-                onOpenChannelsIShare,
-                supporting = t("discover.shared.settings_sub"),
-                route = SettingsSectionRoutes.CHANNELS_I_SHARE,
-            )
-
-            SectionLabel(t("settings.section.folders"))
-            SettingsRow(t("settings.section.folders"), R.drawable.ic_lk_folder, onOpenChatFolders, route = SettingsSectionRoutes.FOLDERS)
-
-            SectionLabel(t("settings.section.appearance"))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                LkIcon(
-                    R.drawable.ic_lk_appearance,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = LkIconSize.Row,
-                )
-                Spacer(Modifier.width(16.dp))
-                Text(t("settings.appearance.theme"), modifier = Modifier.weight(1f))
-            }
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            ) {
-                val options = ThemeMode.entries
-                options.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = mode == option,
-                        onClick = { ThemePreference.set(option) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                        // No check mark in a narrow list column, so the three
-                        // words keep their room (navigation.md 9.2).
-                        icon = if (narrowColumn) ({}) else ({ SegmentedButtonDefaults.Icon(active = mode == option) }),
-                    ) {
+                    SettingsSection.NOTIFICATIONS -> {
+                        SectionLabel(t(section.titleKey))
+                        // Only when broken: the person reading it is the one
+                        // asking why their phone did not ring.
+                        if (!notificationsEnabled) {
+                            SettingsRow(
+                                title = t(NOTIFICATIONS_OFF_TITLE_KEY),
+                                icon = R.drawable.ic_lk_bell_slash,
+                                onClick = { openAppNotificationSettings(context) },
+                                supporting = t(NOTIFICATIONS_OFF_NOTICE_KEY),
+                            )
+                        }
+                        // reactions-and-emoji section 12 — the one Reactions switch.
+                        ReactionNotificationsRow()
+                    }
+                    SettingsSection.CHAT_FOLDERS -> {
+                        SectionLabel(t(section.titleKey))
+                        SettingsRow(t("settings.section.folders"), R.drawable.ic_lk_folder, onOpenChatFolders, route = SettingsSectionRoutes.FOLDERS)
+                    }
+                    SettingsSection.APPEARANCE -> {
+                        SectionLabel(t(section.titleKey))
                         Text(
-                            t(themeModeKey(option)),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            t("settings.appearance.lede"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
+                        // Section 7.1 - the live chat preview, the app's own bubbles.
+                        AppearanceChatPreview(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        Text(
+                            t("settings.appearance.theme"),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        ThemePreviewCards(
+                            selected = mode,
+                            onSelect = { ThemePreference.set(it) },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        // Section 7.2 - the chat background, under the theme cards.
+                        ChatBackgroundCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                        // docs/ux/text-size.md — below Theme.
+                        TextSizeSettingsRow(onClick = onOpenTextSize)
+                        // reactions-and-emoji D4 — the quick reaction lives in Appearance.
+                        QuickReactionSettingRow(onSet = onSetQuickReaction)
                     }
+                    SettingsSection.LANGUAGE -> {
+                        SectionLabel(t(section.titleKey))
+                        LanguageSettingsRow(onClick = onOpenLanguage)
+                    }
+                    SettingsSection.MEDIA -> {
+                        SectionLabel(t(section.titleKey))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        ) {
+                            LkIcon(
+                                R.drawable.ic_lk_play_circle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                size = LkIconSize.Row,
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            // ADR-0047 / UX spec §3 — autoplay downloads media,
+                            // so it is off until the user turns it on.
+                            AutoplayVideoNotesSetting(modifier = Modifier.weight(1f))
+                        }
+                    }
+                    SettingsSection.ABOUT -> AboutSection(supportersState.rowVisible, onOpenSupport, onOpenSupporters)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            // docs/ux/text-size.md — below Theme.
-            TextSizeSettingsRow(onClick = onOpenTextSize)
-            // reactions-and-emoji D4 — the quick reaction lives in Appearance.
-            QuickReactionSettingRow(onSet = onSetQuickReaction)
-            // docs/ux/localization.md section 1: a top-level row after Appearance.
-            LanguageSettingsRow(onClick = onOpenLanguage)
-
-            SectionLabel(t("settings.section.media"))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-            ) {
-                LkIcon(
-                    R.drawable.ic_lk_play_circle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = LkIconSize.Row,
-                )
-                Spacer(Modifier.width(16.dp))
-                // ADR-0047 / UX spec §3 — autoplay downloads media, so it is
-                // off until the user turns it on.
-                AutoplayVideoNotesSetting(modifier = Modifier.weight(1f))
-            }
-
-            SectionLabel(t("settings.section.network"))
-            SettingsRow(t("settings.anti_censorship.title"), R.drawable.ic_lk_network_shield, onOpenAntiCensorship, route = SettingsSectionRoutes.ANTI_CENSORSHIP)
-
-            SectionLabel(t("settings.section.about"))
-            // docs/ux/beta-notice.md section 3 item 4: first in About.
-            InfoRow(
-                title = t("beta.notice.title"),
-                value = t("beta.notice.body"),
-                icon = R.drawable.ic_lk_info_circle,
-            )
-            InfoRow(
-                title = t("settings.about.version"),
-                value = "${me.lakko.app.BuildConfig.VERSION_NAME} (${me.lakko.app.BuildConfig.VERSION_CODE})",
-                icon = R.drawable.ic_lk_info_circle,
-            )
-            TranslationsUpdatedRow()
-            // docs/ux/donations.md section 4 - the app's own donations screen.
-            SettingsRow(t("settings.about.support"), R.drawable.ic_lk_heart, onOpenSupport, route = SettingsSectionRoutes.DONATIONS)
-            InfoRow(
-                title = t("settings.about.licence"),
-                value = t("settings.about.licence_body", mapOf("licence" to "AGPL-3.0-or-later")),
-                icon = R.drawable.ic_lk_doc_text,
-            )
-            // The order of web's About: after Licence.
-            InfoRow(
-                title = t("settings.about.protection.title"),
-                value = t("settings.about.protection.body"),
-                icon = R.drawable.ic_lk_lock_shield,
-            )
-            // `docs/ux/supporters.md` section 2.1: after "How Lakko protects
-            // you", only for a checked list with a name in it.
-            if (supportersState.rowVisible) {
-                SettingsRow(
-                    title = t("settings.about.supporters"),
-                    icon = R.drawable.ic_lk_star,
-                    onClick = onOpenSupporters,
-                    route = SettingsSectionRoutes.SUPPORTERS,
-                )
-            }
-            // docs/ux/legal-pages.md section 2 item 3: after "How Lakko protects you".
-            SettingsRow(
-                title = t("legal.terms_title"),
-                icon = R.drawable.ic_lk_doc,
-                onClick = { openInSystemBrowser(context, LegalPages.termsUrl()) },
-            )
-            SettingsRow(
-                title = t("legal.privacy_title"),
-                icon = R.drawable.ic_lk_lock,
-                onClick = { openInSystemBrowser(context, LegalPages.privacyUrl()) },
-            )
-            // ADR-0080 - the city database's attribution (CC BY 4.0).
-            Text(
-                t("settings.about.city_data"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider()
-            SectionLabel(t("settings.section.danger_zone"), danger = true)
-            SettingsRow(
-                title = t("settings.account.log_out"),
-                icon = R.drawable.ic_lk_logout,
-                onClick = { confirmingLogout = true },
-                danger = true,
-            )
-            SettingsRow(
-                title = t("settings.account.forget_device.label"),
-                icon = R.drawable.ic_lk_trash,
-                onClick = { confirmingForget = true },
-                danger = true,
-            )
-            SettingsRow(
-                title = t("settings.account.delete.confirm"),
-                icon = R.drawable.ic_lk_person_circle_xmark,
-                onClick = onDeleteAccount,
-                danger = true,
-                route = SettingsSectionRoutes.DELETE_ACCOUNT,
-            )
-            Text(
-                t("settings.account.danger_zone.footer"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
             Spacer(Modifier.height(24.dp))
         }
-        }
     }
 
-    if (confirmingLogout) {
-        LakkoDialog(
-            onDismissRequest = { confirmingLogout = false },
-            title = t("settings.account.log_out.title"),
-            body = t("settings.account.log_out.body"),
-            confirm = LakkoDialogAction(t("settings.account.log_out")) { confirmingLogout = false; onLogout() },
-        )
-    }
     if (confirmingForget) {
         LakkoDialog(
             onDismissRequest = { confirmingForget = false },
@@ -441,20 +338,135 @@ public fun SettingsScreen(
     }
 }
 
-/** Catalog key of a theme option's label. */
-private fun themeModeKey(mode: ThemeMode): String = when (mode) {
-    ThemeMode.System -> "settings.appearance.theme.system"
-    ThemeMode.Light -> "settings.appearance.theme.light"
-    ThemeMode.Dark -> "settings.appearance.theme.dark"
+/** Section 3 — the profile row at the top: avatar, name, username. */
+@Composable
+private fun ProfileHeader(
+    headerName: String,
+    username: String?,
+    ownAvatar: me.lakko.app.profile.AvatarRefs?,
+    onOpenProfile: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenProfile)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+    ) {
+        LakkoAvatar(name = headerName, seed = username ?: headerName, size = 56.dp, avatar = ownAvatar)
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            // A name keeps its own direction (FSI); a bare @username is LTR.
+            // In a narrow list column (navigation.md 9.2) a name wraps by
+            // words over two lines and an @username, one word, is cut with
+            // an ellipsis rather than broken mid-word.
+            val bareUsername = headerName.startsWith("@")
+            Text(
+                if (bareUsername) "⁦$headerName⁩" else "⁨$headerName⁩",
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = if (bareUsername) 1 else 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            username?.let {
+                // A username is always laid out LTR (docs/ux/localization.md
+                // section 6), isolated from an RTL interface around it.
+                Text(
+                    "⁦@$it⁩",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+        LkIcon(
+            R.drawable.ic_lk_chevron_forward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            size = LkIconSize.Row,
+        )
+    }
+    HorizontalDivider()
 }
 
 @Composable
-private fun SectionLabel(text: String, danger: Boolean = false) {
+private fun AboutSection(supportersVisible: Boolean, onOpenSupport: () -> Unit, onOpenSupporters: () -> Unit) {
+    val context = LocalContext.current
+    SectionLabel(t("settings.section.about"))
+    // docs/ux/beta-notice.md section 3 item 4: first in About.
+    InfoRow(
+        title = t("beta.notice.title"),
+        value = t("beta.notice.body"),
+        icon = R.drawable.ic_lk_info_circle,
+    )
+    InfoRow(
+        title = t("settings.about.version"),
+        value = "${me.lakko.app.BuildConfig.VERSION_NAME} (${me.lakko.app.BuildConfig.VERSION_CODE})",
+        icon = R.drawable.ic_lk_info_circle,
+    )
+    TranslationsUpdatedRow()
+    // docs/ux/donations.md section 4 - the app's own donations screen.
+    SettingsRow(t("settings.about.support"), R.drawable.ic_lk_heart, onOpenSupport, route = SettingsSectionRoutes.DONATIONS)
+    InfoRow(
+        title = t("settings.about.licence"),
+        value = t("settings.about.licence_body", mapOf("licence" to "AGPL-3.0-or-later")),
+        icon = R.drawable.ic_lk_doc_text,
+    )
+    InfoRow(
+        title = t("settings.about.protection.title"),
+        value = t("settings.about.protection.body"),
+        icon = R.drawable.ic_lk_lock_shield,
+    )
+    // `docs/ux/supporters.md` section 2.1: after "How Lakko protects you",
+    // only for a checked list with a name in it.
+    if (supportersVisible) {
+        SettingsRow(
+            title = t("settings.about.supporters"),
+            icon = R.drawable.ic_lk_star,
+            onClick = onOpenSupporters,
+            route = SettingsSectionRoutes.SUPPORTERS,
+        )
+    }
+    // docs/ux/legal-pages.md section 2 item 3.
+    SettingsRow(
+        title = t("legal.terms_title"),
+        icon = R.drawable.ic_lk_doc,
+        onClick = { openInSystemBrowser(context, LegalPages.termsUrl()) },
+    )
+    SettingsRow(
+        title = t("legal.privacy_title"),
+        icon = R.drawable.ic_lk_lock,
+        onClick = { openInSystemBrowser(context, LegalPages.privacyUrl()) },
+    )
+    // ADR-0080 - the city database's attribution (CC BY 4.0).
+    Text(
+        t("settings.about.city_data"),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier
+            .padding(start = 16.dp, top = 20.dp, bottom = 4.dp)
+            .semantics { heading() },
+    )
+}
+
+/** A card title inside a section (Your data, Recovery, Forget this device). */
+@Composable
+private fun SubLabel(text: String, danger: Boolean = false) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp),
     )
 }
 
@@ -511,9 +523,6 @@ private fun InfoRow(title: String, value: String, @androidx.annotation.DrawableR
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
     )
 }
-
-/** Below this width the Settings list is a narrow column (navigation.md 9.2). */
-private const val NARROW_COLUMN_DP: Int = 300
 
 @Composable
 private fun SettingsRow(

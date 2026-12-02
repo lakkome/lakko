@@ -5621,10 +5621,6 @@
       "text": "Rastgele konular karıştır",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "Henüz öneri yok. Konu seçin ya da gruplarınızdaki kişilerden kanallarını paylaşmalarını isteyin.",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "Konu seç",
       "status": "machine"
@@ -5635,22 +5631,6 @@
     },
     "discover.pick.title": {
       "text": "Birkaç konu seçin.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "{group} içinde {name} takip ediyor",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {{group} içinde {name} ve # kişi daha takip ediyor} other {{group} içinde {name} ve # kişi daha takip ediyor}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {{group} içinde # kişi takip ediyor} other {{group} içinde # kişi takip ediyor}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "bir grup",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5683,42 +5663,6 @@
     },
     "discover.settings": {
       "text": "Keşfet ayarları",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "Bu değiştirilemedi. Tekrar deneyin.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "Kanallarımı bu grupla paylaş",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "Bu gruptaki kişiler hangi kanalları takip ettiğinizi görebilir.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "Kişilerin hangi kanalları takip ettiğinizi görebildiği gruplar.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "Kanallarınızı hiçbir grupla paylaşmıyorsunuz.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "Hangi kanalları takip ettiğinizi görebilen gruplar",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "Paylaşmayı durdur",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "Paylaşım kapatılamadı. Tekrar deneyin.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "Paylaştığım kanallar",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -9013,10 +8957,6 @@
       "text": "Sürüm",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "Çıkış yapmak mesajlarınızı bu cihazda tutar. Bu cihazı unut, onları bu cihazdan kaldırır; hesabınız kalır. Hesabı sil, hesabınızı kalıcı olarak siler.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "Hesap anahtarları yakın zamanda sıfırlandı. Hesap {date} tarihine kadar silinemez.",
       "status": "machine"
@@ -9061,24 +9001,8 @@
       "text": "Cihazı unut",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "Bu cihazı unut",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Hesap verilerinizi bu tarayıcıdan kaldırır. Mesajlarınız diğer cihazlarınızda kalır; buraya geri dönmek için başka bir cihaza, anahtarları geri yükleyen bir geçiş anahtarına, kaydettiyseniz kurtarma ifadenize ya da anahtarları sıfırlamak için şifrenize ve ikinci bir giriş yoluna ihtiyacınız olacak.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Hesap verilerinizi bu cihazdan kaldırır. Mesajlarınız diğer cihazlarınızda kalır; buraya geri dönmek için başka bir cihaza, anahtarları geri yükleyen bir geçiş anahtarına, kaydettiyseniz kurtarma ifadenize ya da anahtarları sıfırlamak için şifrenize ve ikinci bir giriş yoluna ihtiyacınız olacak.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "Bu cihaz unutulsun mu?",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "Verileriniz, oturumu kapatma, bu cihaz ve hesabınızı silme.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9087,10 +9011,6 @@
     },
     "settings.account.log_out.body": {
       "text": "Mesajlarınız bu cihazda kalır. Şifrenizle veya geçiş anahtarınızla tekrar giriş yapın.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "Bu cihazda oturumunuzu kapatır. Verileriniz bir sonraki giriş için burada kalır.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -9145,10 +9065,6 @@
       "text": "Lakko'yu ağ engellemesinden gizle",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "Bu cihazdaki tema.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "Hızlı tepki",
       "status": "machine"
@@ -9177,32 +9093,8 @@
       "text": "Sistem",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "İndirildi: {file}",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "Verileriniz dışa aktarılamadı. Tekrar deneyin.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "Verilerimi dışa aktar",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "Mesajlarınız, kişileriniz ve gruplarınız uçtan uca şifrelenir ve yalnızca cihazlarınızda bulunur.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "Lakko'nun sunucularının hesabınız hakkında tuttuklarının bir kopyasını indirin. Mesajlarınız ve kişileriniz uçtan uca şifrelenir ve cihazlarınızda kalır, bu yüzden bu dosyada yer almaz.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "Dışa aktarma hazır. Kaydetmek için Paylaş'a dokunun.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "Dışa aktarmayı paylaş",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9269,10 +9161,6 @@
       "text": "Cihaz eklenemedi. Tekrar deneyin.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "Hesabınızda oturum açık olan telefonlar, tabletler ve bilgisayarlar.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "Kaldırılan bir cihaz o andan itibaren mesajlarınıza erişimini kaybeder. Kaldırma işlemi geçiş anahtarınızı isteyebilir.",
       "status": "machine"
@@ -9283,10 +9171,6 @@
     },
     "settings.devices.new_badge": {
       "text": "Yeni",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "Kaldır: {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9333,14 +9217,6 @@
       "text": "Bu cihaz",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "Şu anda kullandığınız cihaz.",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "Cihazlar",
-      "status": "machine"
-    },
     "settings.language.load_failed": {
       "text": "Bu dil yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
       "status": "machine"
@@ -9379,10 +9255,6 @@
     },
     "settings.media.lede": {
       "text": "Bu cihazda oynatma.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "Lakko kapalıyken yeni kanal gönderileriyle ilgili bildirimler gecikebilir.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9553,38 +9425,6 @@
       "text": "Adınız",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "Diğer cihazlar",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "Sohbetlerinizi yeni bir cihazda geri getirir",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "Şifrenizi unuttuğunuzda giriş yapmanızı sağlar",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "Kurtarma ifadeniz, başka bir cihaz veya hesap anahtarlarını geri yükleyen bir geçiş anahtarı sohbetlerinizi yeni bir cihazda geri getirir. Üç kelime ve kimlik doğrulayıcı kodu yalnızca hesap anahtarlarınızın zaten bulunduğu bir cihazda giriş yapmanızı sağlar.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# geçiş anahtarı.} other {# geçiş anahtarı.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "Hiç eklenmedi.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {Hiçbiri hesap anahtarlarını geri yüklemiyor.} one {# tanesi hesap anahtarlarını geri yüklüyor.} other {# tanesi hesap anahtarlarını geri yüklüyor.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "Geçiş anahtarı giriş yapmanızı sağlar ve mümkün olduğunda yeni bir cihazda anahtarlarınızı da geri yükler.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Ekranınızı başka kimsenin göremediğinden emin olun.",
       "status": "machine"
@@ -9633,14 +9473,6 @@
       "text": "Bu şifre doğru değil.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Kurtarmayı yönetmek için önce giriş yapın.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "Kurtarma",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "Bu hesap için zaten bir kimlik doğrulayıcı kurulmuş. Değiştirmek için önce kurtarma ifadenizle veya başka bir cihazdan tekrar giriş yapın.",
       "status": "machine"
@@ -9677,10 +9509,6 @@
       "text": "Kimlik doğrulayıcı uygulaması",
       "status": "machine"
     },
-    "settings.recovery.totp.unavailable": {
-      "text": "Kimlik doğrulayıcı kurulumu şu anda kullanılamıyor.",
-      "status": "machine"
-    },
     "settings.recovery.totp.open_app": {
       "text": "Kimlik doğrulayıcı uygulamasında aç",
       "status": "machine"
@@ -9705,20 +9533,8 @@
       "text": "Hakkında",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "Hesap",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "Görünüm",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "Tehlikeli bölge",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "Veriler",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9727,10 +9543,6 @@
     },
     "settings.section.media": {
       "text": "Medya",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "Ağ",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9747,34 +9559,6 @@
     },
     "settings.section.security": {
       "text": "Güvenlik",
-      "status": "machine"
-    },
-    "settings.security.attention_a11y": {
-      "text": "Güvenlik. Hesabınıza bir cihaz eklendi",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "Bu hesaptaki cihazları görün, ekleyin ve kaldırın.",
-      "status": "machine"
-    },
-    "settings.security.devices_and_recovery": {
-      "text": "Cihazlar ve kurtarma",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Nasıl giriş yaptığınız, hangi cihazların mesajlarınızı okuyabildiği ve nasıl geri döneceğiniz.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "Kurtarma ifadeniz ve hesabınıza geri dönmenin diğer yolları.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "Her kişinin bir güvenlik numarası vardır. Yüz yüze veya bir aramada karşılaştırın; numaralar eşleşiyorsa aranızda kimse yok demektir. Kişinin ayrıntılarında bulabilirsiniz.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "Güvenlik numaraları",
       "status": "machine"
     },
     "settings.text_size.large": {

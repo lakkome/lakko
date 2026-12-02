@@ -56,19 +56,12 @@ enum DiscoverSearchState: Equatable {
 /// Holds the state (per account, sealed on this device, ``DiscoverStore``)
 /// and the network: the once-a-day shortlist refresh in rounds of eight
 /// buckets padded with the month's decoys (``DiscoverDecoys``), the explicit
-/// search (one `directory-search` token; the UI says it is sent), the listing
-/// fetch of a group-shared card when it is opened, and the handle check before
-/// subscribing (``DiscoverCards/verifyDecision(cardChannelIdHex:resolvedHex:)``).
+/// search (one `directory-search` token; the UI says it is sent), and the
+/// handle check before subscribing (``DiscoverCards/verifyDecision(cardChannelIdHex:resolvedHex:)``).
 @MainActor
 final class DiscoverModel: ObservableObject {
 
     struct Deps {
-        /// The groups this device is in, for the group-shared source.
-        var liveGroups: @MainActor () -> Set<String>
-        var groupTitle: @MainActor (_ groupIdHex: String) -> String
-        /// A contact's display name for a member key, `nil` for a non-contact.
-        var contactName: @MainActor (_ memberKeyB64: String) -> String?
-        var ownKeyB64: @MainActor () -> String?
         /// Channels this device already follows or publishes.
         var following: @MainActor () -> Set<String>
         /// Channels this device can post to (holds publisher keys).
@@ -77,8 +70,7 @@ final class DiscoverModel: ObservableObject {
         /// `@name` record names, with its read key and name, or `nil`.
         var resolveHandle: (_ handle: String) async throws -> PublicChannelFound?
         /// Conversations hidden from feeds (`docs/ux/feed.md` section 5): a
-        /// hidden channel is no suggestion, and a hidden group contributes
-        /// no group-shared suggestions.
+        /// hidden channel is no suggestion.
         var hiddenFromFeeds: @MainActor () -> Set<String> = { [] }
     }
 
@@ -101,7 +93,6 @@ final class DiscoverModel: ObservableObject {
     private let accountIdB64: String
     private let client: ChannelsClient
     private let store: DiscoverStore
-    private let hub: SharedChannelsHub
     private let deps: Deps
     private var gone: Set<String> = []
     private var details: [String: DirectoryItem] = [:]
@@ -110,26 +101,19 @@ final class DiscoverModel: ObservableObject {
     init(
         accountIdB64: String,
         client: ChannelsClient,
-        hub: SharedChannelsHub,
         deps: Deps,
         store: DiscoverStore = DiscoverStore()
     ) {
         self.accountIdB64 = accountIdB64
         self.client = client
-        self.hub = hub
         self.deps = deps
         self.store = store
         self.topics = channelTopics()
-        hub.$row
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.recompute() }
-            .store(in: &cancellables)
     }
 
     /// Load the prefs once.
     func load() {
         guard !loaded else { return }
-        hub.bind()
         prefs = store.loadPrefs(accountIdB64: accountIdB64)
         loaded = true
         recompute()
@@ -177,37 +161,7 @@ final class DiscoverModel: ObservableObject {
             gone: gone)
     }
 
-    private func groupCards() -> [DirectoryCard] {
-        let shared = SharedChannels.aggregate(
-            row: hub.row, ownKeyB64: deps.ownKeyB64(),
-            liveGroups: deps.liveGroups().subtracting(deps.hiddenFromFeeds()))
-        return shared.map { s in
-            let best = s.byGroup.max { a, b in
-                a.value.count != b.value.count ? a.value.count < b.value.count : a.key > b.key
-            }
-            let names = (best?.value ?? []).compactMap { deps.contactName($0) }
-            let listing = details[s.channelIdHex]
-            let decoded = listing.flatMap { decode($0.listingB64) }
-            return DirectoryCard(
-                channelIdHex: s.channelIdHex,
-                handle: s.handle,
-                name: s.name,
-                description: decoded?.description,
-                topic: decoded?.topic,
-                language: decoded?.language,
-                band: listing?.subscribers,
-                source: .group,
-                serverRank: 1000,
-                followers: best.map {
-                    GroupFollowers(
-                        groupIdHex: $0.key, groupTitle: deps.groupTitle($0.key),
-                        count: $0.value.count, contactNames: names)
-                },
-                listingWire: listing.flatMap { Data(base64UrlNoPadListing: $0.listingB64) })
-        }
-    }
-
-    /// Rebuild the ranked suggestions from the cache and the shared lists.
+    /// Rebuild the ranked suggestions from the cache.
     func recompute() {
         guard loaded else { return }
         var fromBuckets: [DirectoryCard] = []
@@ -217,7 +171,7 @@ final class DiscoverModel: ObservableObject {
             }
         }
         let hidden = deps.hiddenFromFeeds()
-        let candidates = (fromBuckets + groupCards()).filter { !hidden.contains($0.channelIdHex) }
+        let candidates = fromBuckets.filter { !hidden.contains($0.channelIdHex) }
         cards = DiscoverCards.rank(candidates, context())
     }
 
@@ -351,7 +305,7 @@ final class DiscoverModel: ObservableObject {
         return DiscoverCopy.unavailable
     }
 
-    /// Fetch the public listing of a group-shared card (description, topic).
+    /// Fetch the public listing of a card that has no description yet.
     func openCard(_ card: DirectoryCard) async {
         guard card.description == nil else { return }
         do {

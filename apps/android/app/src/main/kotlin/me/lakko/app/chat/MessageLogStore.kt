@@ -702,6 +702,11 @@ public fun PersistedMessage.toChatMessage(): ChatMessage? {
 }
 
 /** `null` for an unrecognised outcome — see [PersistedMessage.toChatMessage]. */
+/** `docs/ux/settings.md` section 9 — a stored call row's line as the
+ *  conversation draws it, `null` for an outcome this build does not know. */
+public fun callLineOf(call: PersistedCall): String? =
+    call.toTranscriptEntry()?.let { me.lakko.app.calls.callRowText(it) }
+
 internal fun PersistedCall.toTranscriptEntry(): me.lakko.app.calls.CallTranscriptEntry? {
     val parsed = me.lakko.app.calls.CallOutcome.entries.firstOrNull {
         it.name.equals(outcome, ignoreCase = true)

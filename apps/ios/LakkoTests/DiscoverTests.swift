@@ -6,8 +6,8 @@ import XCTest
 
 @testable import Lakko
 
-/// ADR-0059 on iOS: the pure parts of Discover and the shared-channels
-/// envelope, mirroring web `discover/*.test.ts`.
+/// ADR-0059 on iOS: the pure parts of Discover, mirroring web
+/// `discover/*.test.ts`.
 final class DiscoverTests: XCTestCase {
 
     /// A deterministic source in [0, 1).
@@ -24,106 +24,6 @@ final class DiscoverTests: XCTestCase {
     private let oct: Int64 = 1_790_812_800_000 // 2026-10-01 UTC
 
     private func hex(_ b: UInt8) -> String { String(repeating: String(format: "%02x", b), count: 16) }
-
-    // MARK: - Shared channels: the envelope through the real core
-
-    func testChatClientRecognisesAComposedListAndKeepsItsOrder() throws {
-        let list = FfiSharedChannels(updatedAtMs: 42, channels: [
-            FfiSharedChannel(channelId: Data(repeating: 1, count: 16), handle: "books", name: "Books"),
-            FfiSharedChannel(channelId: Data(repeating: 2, count: 16), handle: "news_24", name: "News"),
-        ])
-        let bytes = try composeSharedChannelsEnvelope(list: list)
-        guard case .list(let decoded) = ChatClient.sniffSharedChannels(bytes) else {
-            return XCTFail("a composed list is a list")
-        }
-        XCTAssertEqual(decoded, list)
-    }
-
-    func testChatClientDropsADamagedListAndIgnoresWhatIsNotOne() throws {
-        let bytes = try composeSharedChannelsEnvelope(list: FfiSharedChannels(updatedAtMs: 1, channels: [
-            FfiSharedChannel(channelId: Data(repeating: 1, count: 16), handle: "books", name: "Books"),
-        ]))
-        // Truncated: the domain matched, the bounds fail.
-        XCTAssertEqual(ChatClient.sniffSharedChannels(bytes.dropLast(3)), .malformed)
-        XCTAssertEqual(ChatClient.sniffSharedChannels(Data(#"{"v":1,"text":"hi"}"#.utf8)), .none)
-        XCTAssertEqual(ChatClient.sniffSharedChannels(Data("lakko is a chat app".utf8)), .none)
-        XCTAssertEqual(ChatClient.sniffSharedChannels(Data()), .none)
-    }
-
-    // MARK: - Shared channels: the row
-
-    private func list(_ stamp: UInt64, _ ids: [UInt8]) -> SharedChannels.List {
-        SharedChannels.List(
-            updatedAtMs: stamp,
-            channels: ids.map { SharedChannels.Channel(channelIdHex: hex($0), handle: "ch\($0)x", name: "C\($0)") })
-    }
-
-    func testFilesPerMemberStrictlyNewerWinsEqualIsNot() {
-        let newer: (UInt64, UInt64) -> Bool = { $0 > $1 }
-        var row = SharedChannels.Row()
-        var r = SharedChannels.applyIncoming(row: row, groupIdHex: "g", memberKeyB64: "a", incoming: list(5, [1]), isNewer: newer)
-        XCTAssertEqual(r.verdict, .accept)
-        row = r.row
-        r = SharedChannels.applyIncoming(row: row, groupIdHex: "g", memberKeyB64: "a", incoming: list(5, [2]), isNewer: newer)
-        XCTAssertEqual(r.verdict, .rejectStale)
-        r = SharedChannels.applyIncoming(row: row, groupIdHex: "g", memberKeyB64: "a", incoming: list(4, [2]), isNewer: newer)
-        XCTAssertEqual(r.verdict, .rejectStale)
-        r = SharedChannels.applyIncoming(row: row, groupIdHex: "g", memberKeyB64: "b", incoming: list(1, [3]), isNewer: newer)
-        XCTAssertEqual(r.verdict, .accept)
-        row = r.row
-        r = SharedChannels.applyIncoming(row: row, groupIdHex: "g", memberKeyB64: "a", incoming: list(6, []), isNewer: newer)
-        XCTAssertEqual(r.verdict, .accept)
-        XCTAssertEqual(r.row.received["g"]?["a"]?.channels, [])
-        XCTAssertEqual(r.row.received["g"]?["b"]?.updatedAtMs, 1)
-    }
-
-    func testRefusesAListItCannotAttribute() {
-        let r = SharedChannels.applyIncoming(
-            row: SharedChannels.Row(), groupIdHex: "g", memberKeyB64: nil, incoming: list(1, [1]), isNewer: { $0 > $1 })
-        XCTAssertEqual(r.verdict, .rejectUnattributed)
-        XCTAssertTrue(r.row.received.isEmpty)
-    }
-
-    func testStampsASentListAfterThePreviousEvenWhenTheClockWentBack() {
-        XCTAssertEqual(SharedChannels.freshStamp(nowMs: 100, previous: nil), 100)
-        XCTAssertEqual(SharedChannels.freshStamp(nowMs: 100, previous: list(200, [])), 201)
-        XCTAssertEqual(SharedChannels.freshStamp(nowMs: 300, previous: list(200, [])), 300)
-    }
-
-    func testRoundTripsThroughTheSealedRowCodec() {
-        var row = SharedChannels.Row()
-        row.received["g1"] = ["k1": list(9, [1, 2])]
-        row.sent["g1"] = list(7, [3])
-        row.shareOn = ["g1", "g2"]
-        XCTAssertEqual(SharedChannels.decode(SharedChannels.encode(row)), row)
-        XCTAssertEqual(SharedChannels.decode(Data("not json".utf8)), SharedChannels.Row())
-    }
-
-    func testSharesOnlySubscribedListedChannelsWithAHandle() {
-        let out = SharedChannels.toShare([
-            .init(channelIdHex: hex(3), subscribed: true, listed: true, handle: "books", name: " Books "),
-            .init(channelIdHex: hex(1), subscribed: true, listed: true, handle: "news", name: "News"),
-            .init(channelIdHex: hex(2), subscribed: true, listed: false, handle: "secret", name: "Secret"),
-            .init(channelIdHex: hex(4), subscribed: false, listed: true, handle: "mine", name: "Mine"),
-            .init(channelIdHex: hex(5), subscribed: true, listed: true, handle: "", name: "No handle"),
-            .init(channelIdHex: hex(6), subscribed: true, listed: true, handle: "Caps", name: "Caps"),
-            .init(channelIdHex: hex(7), subscribed: true, listed: true, handle: "noname", name: "  "),
-        ])
-        XCTAssertEqual(out.map(\.channelIdHex), [hex(1), hex(3)])
-        XCTAssertEqual(out.last?.name, "Books")
-    }
-
-    func testAggregatesAcrossGroupsSkippingThisPersonAndGroupsNoLongerHeld() {
-        var row = SharedChannels.Row()
-        row.received["g1"] = ["a": list(1, [1]), "me": list(1, [2])]
-        row.received["g2"] = ["b": list(1, [1]), "c": list(1, [1])]
-        row.received["gone"] = ["d": list(1, [3])]
-        let out = SharedChannels.aggregate(row: row, ownKeyB64: "me", liveGroups: ["g1", "g2"])
-        XCTAssertEqual(out.map(\.channelIdHex), [hex(1)])
-        XCTAssertEqual(out.first?.byGroup["g1"], ["a"])
-        XCTAssertEqual(Set(out.first?.byGroup["g2"] ?? []), ["b", "c"])
-        XCTAssertEqual(out.first?.handle, "ch1x")
-    }
 
     // MARK: - Decoys
 
@@ -186,11 +86,11 @@ final class DiscoverTests: XCTestCase {
 
     private func card(
         _ b: UInt8, name: String = "N", topic: Int? = 1, language: String? = "en", band: String? = nil,
-        rank: Int = 0, followers: GroupFollowers? = nil, description: String? = "d", source: CardSource = .bucket
+        rank: Int = 0, description: String? = "d", source: CardSource = .bucket
     ) -> DirectoryCard {
         DirectoryCard(
             channelIdHex: hex(b), handle: "h\(b)xx", name: name, description: description, topic: topic,
-            language: language, band: band, source: source, serverRank: rank, followers: followers)
+            language: language, band: band, source: source, serverRank: rank)
     }
 
     private func ctx(
@@ -234,15 +134,12 @@ final class DiscoverTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.channelIdHex), [hex(5)])
     }
 
-    func testMergesAChannelSeenTwiceKeepingTheGroupFollowers() {
-        let followers = GroupFollowers(groupIdHex: "g", groupTitle: "Club", count: 2, contactNames: [])
+    func testMergesAChannelSeenTwiceKeepingTheRicherFieldsAndBestRank() {
         let ranked = DiscoverCards.rank([
             card(1, rank: 5),
-            card(1, topic: nil, language: nil, rank: 1000, followers: followers, description: nil, source: .group),
+            card(1, topic: nil, language: nil, rank: 1000, description: nil, source: .search),
         ], ctx())
         XCTAssertEqual(ranked.count, 1)
-        XCTAssertEqual(ranked[0].followers, followers)
-        XCTAssertEqual(ranked[0].source, .group)
         XCTAssertEqual(ranked[0].serverRank, 5)
         XCTAssertEqual(ranked[0].description, "d")
     }
@@ -252,21 +149,12 @@ final class DiscoverTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.channelIdHex), [hex(2), hex(1), hex(3)])
     }
 
-    func testReasonLineNamesContactsOnlyAndCountsTheRest() {
+    func testReasonLineSaysSearchOrTopic() {
         // The catalog wraps text arguments in bidi isolates (ADR-0061).
         func plain(_ text: String) -> String {
             text.filter { !"\u{2066}\u{2067}\u{2068}\u{2069}".contains($0) }
         }
         let name: (Int) -> String = { _ in "Books" }
-        XCTAssertEqual(
-            plain(DiscoverCards.reasonLine(card(1, followers: GroupFollowers(groupIdHex: "g", groupTitle: "Club", count: 3, contactNames: ["Anna"])), topicName: name)),
-            "Followed by Anna and 2 others in Club")
-        XCTAssertEqual(
-            plain(DiscoverCards.reasonLine(card(1, followers: GroupFollowers(groupIdHex: "g", groupTitle: "Club", count: 1, contactNames: ["Anna"])), topicName: name)),
-            "Followed by Anna in Club")
-        XCTAssertEqual(
-            plain(DiscoverCards.reasonLine(card(1, followers: GroupFollowers(groupIdHex: "g", groupTitle: "Club", count: 1, contactNames: [])), topicName: name)),
-            "Followed by 1 person in Club")
         XCTAssertEqual(plain(DiscoverCards.reasonLine(card(1, source: .search), topicName: name)), "Matches your search")
         XCTAssertEqual(plain(DiscoverCards.reasonLine(card(1), topicName: name)), "Popular in Books")
     }

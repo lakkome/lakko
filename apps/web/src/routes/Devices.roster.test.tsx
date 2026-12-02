@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   roster: null as null | (() => DeviceRoster | null),
 }));
 
-vi.mock("@solidjs/router", () => ({ A: () => null }));
+vi.mock("@solidjs/router", () => ({ A: () => null, useNavigate: () => () => undefined }));
 vi.mock("../l10n", () => ({
   t: (key: string) => key,
   currentLanguage: () => "en",

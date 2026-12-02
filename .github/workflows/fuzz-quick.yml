@@ -104,6 +104,8 @@ jobs:
             manifest: crates/lakko-feed/fuzz/Cargo.toml
           - crate: lakko-vault
             manifest: crates/lakko-vault/fuzz/Cargo.toml
+          - crate: lakko-export
+            manifest: crates/lakko-export/fuzz/Cargo.toml
           - crate: lakko-circle
             manifest: crates/lakko-circle/fuzz/Cargo.toml
           - crate: lakko-ballot

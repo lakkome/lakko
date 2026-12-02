@@ -101,6 +101,7 @@ fuzz-check:
     cargo check --manifest-path crates/lakko-device-link/fuzz/Cargo.toml
     cargo check --manifest-path crates/lakko-feed/fuzz/Cargo.toml
     cargo check --manifest-path crates/lakko-vault/fuzz/Cargo.toml
+    cargo check --manifest-path crates/lakko-export/fuzz/Cargo.toml
     cargo check --manifest-path crates/lakko-circle/fuzz/Cargo.toml
     cargo check --manifest-path crates/lakko-ballot/fuzz/Cargo.toml
     cargo check --manifest-path crates/lakko-l10n/fuzz/Cargo.toml
@@ -170,6 +171,8 @@ fuzz-list:
     @ls crates/lakko-feed/fuzz/fuzz_targets/ | sed 's/\.rs$//' | sed 's/^/  /'
     @echo "lakko-vault:"
     @ls crates/lakko-vault/fuzz/fuzz_targets/ | sed 's/\.rs$//' | sed 's/^/  /'
+    @echo "lakko-export:"
+    @ls crates/lakko-export/fuzz/fuzz_targets/ | sed 's/\.rs$//' | sed 's/^/  /'
     @echo "lakko-circle:"
     @ls crates/lakko-circle/fuzz/fuzz_targets/ | sed 's/\.rs$//' | sed 's/^/  /'
     @echo "lakko-ballot:"

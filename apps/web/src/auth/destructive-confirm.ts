@@ -96,6 +96,8 @@ export const FORGET_DEVICE_TITLE_KEY = "settings.account.forget_device.title";
 /** Carried over verbatim. The second sentence is the one fact that decides
  *  whether to press the button, so it is not summarised. */
 export const FORGET_DEVICE_BODY_KEY = "settings.account.forget_device.body";
+/** The desktop app's body: it names the device, not a browser. */
+export const FORGET_DEVICE_BODY_DEVICE_KEY = "settings.account.forget_device.body_device";
 
 /**
  * The action.
@@ -108,10 +110,10 @@ export const FORGET_DEVICE_BODY_KEY = "settings.account.forget_device.body";
 export const FORGET_DEVICE_CONFIRM_KEY = "settings.account.forget_device.confirm";
 
 /** The confirmation for wiping this browser's cached account. */
-export function forgetDeviceConfirmation(): ConfirmRequest {
+export function forgetDeviceConfirmation(desktop = false): ConfirmRequest {
   return {
     title: t(FORGET_DEVICE_TITLE_KEY),
-    body: t(FORGET_DEVICE_BODY_KEY),
+    body: t(desktop ? FORGET_DEVICE_BODY_DEVICE_KEY : FORGET_DEVICE_BODY_KEY),
     confirmLabel: t(FORGET_DEVICE_CONFIRM_KEY),
     cancelLabel: t("common.cancel"),
     tone: "danger",

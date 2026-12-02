@@ -1827,8 +1827,6 @@ public func nseIsServiceEnvelope(
     registrarSeedEnvelopeLen: Int,
     decodesAsScopedDiscovery: (Data) -> Bool,
     scopedDiscoveryEnvelopeLens: ClosedRange<Int>,
-    decodesAsSharedChannels: (Data) -> Bool,
-    sharedChannelsEnvelopeLens: ClosedRange<Int>,
     // ADR-0073 phase 2 — the ninth service envelope, the group-closed notice.
     // Defaulted so the older call sites (and the tests that stub every
     // decoder) keep compiling; a stub that says "never" only ever lets a
@@ -1922,10 +1920,6 @@ public func nseIsServiceEnvelope(
        decodesAsScopedDiscovery(bytes) {
         return true
     }
-    if nseLooksLikeSharedChannels(bytes, envelopeLens: sharedChannelsEnvelopeLens),
-       decodesAsSharedChannels(bytes) {
-        return true
-    }
     return false
 }
 
@@ -2011,28 +2005,6 @@ private let scopedDiscoveryEnvelopeFirstByte: UInt8 = 0x6C
 /// a setting or a delegation).
 public func nseLooksLikeScopedDiscovery(_ bytes: Data, envelopeLens: ClosedRange<Int>) -> Bool {
     envelopeLens.contains(bytes.count) && bytes.first == scopedDiscoveryEnvelopeFirstByte
-}
-
-/// First byte of the ADR-0059 shared-channels domain separator
-/// `lakko/shared-channels/v1\0` — the same ASCII `l` as every other in-group
-/// envelope domain, kept as its own constant for the same reason as the
-/// others: retiring one wire format must not re-point another's peek.
-private let sharedChannelsEnvelopeFirstByte: UInt8 = 0x6C
-
-/// Cheap PRE-FILTER for an ADR-0059 shared-channels list: a length inside the
-/// well-formed range plus the first domain byte. Variable length (up to 32
-/// channels of their own handle and name lengths), so the peek is a RANGE whose
-/// bounds arrive from the slim FFI (`sharedChannelsEnvelopeMinLen()` /
-/// `sharedChannelsEnvelopeMaxLen()`), never copied here: a stale upper bound
-/// fails in the dangerous direction (a long list would stop being suppressed
-/// and land in a notification as `lakko/shared-channels/v1` plus the channel
-/// names). The peek decides nothing; the injected decoder is the verdict.
-///
-/// ADR-0059 section 6 adds this eighth kind with the pin's treatment:
-/// recognised and suppressed, never stored (C-59). Which channels a person
-/// follows is not the extension's to learn: the slim decode returns no fields.
-public func nseLooksLikeSharedChannels(_ bytes: Data, envelopeLens: ClosedRange<Int>) -> Bool {
-    envelopeLens.contains(bytes.count) && bytes.first == sharedChannelsEnvelopeFirstByte
 }
 
 /// First byte of the frozen 25-byte ADR-0048 profile-request domain separator

@@ -454,6 +454,9 @@ public struct ChatScreen: View {
                 .frame(height: 1)
                 .accessibilityHidden(true)
             messagesList
+                // `docs/ux/settings.md` section 7.2 — the chat background,
+                // behind the message area only.
+                .background { ChatBackgroundLayer() }
             Divider()
             // Section 8 — the composer is REPLACED by the action bar while
             // selecting, the way the header is replaced by the selection bar.
@@ -4812,14 +4815,6 @@ struct GroupInfoScreen: View {
                 // role-disjoint controls is live, and the sentence explaining
                 // why the other is not — the section list says nothing about,
                 // and that is the whole of ADR-0045 UX §6.1. It stays here.
-                // ADR-0059 section 6 — share the listed channels this person
-                // follows with this group. Not a block of the shared info rule
-                // (`lakko-ui-rules`), as on web: shown in every group this
-                // device is still a member of.
-                if !viewModel.membershipHasEnded {
-                    ShareChannelsSection(
-                        hub: viewModel.sharedChannelsHub, groupIdHex: viewModel.groupIdHex)
-                }
                 // ADR-0099 / UX 2.1 — Report the group, by its `@name`, for
                 // anyone but the owner (the shared rule decides).
                 if sections.contains(.report), viewModel.groupHandle != nil {

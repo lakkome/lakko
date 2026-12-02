@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  DRAFT_GAP,
+  DRAFT_LINE,
   STUB_LINE,
   isUnfinished,
   legalPage,
@@ -77,6 +79,26 @@ describe("legal page renderer", () => {
     expect(html).toContain("<title>Privacy Policy</title>");
     expect(html).toContain(STUB_LINE);
     expect(html).not.toContain("TODO");
+  });
+
+  it("renders an unfinished source as a marked draft on a test deployment", () => {
+    const source = "# T\n\nKvK [TODO: number], [TODO: postal\naddress]. Done.";
+    const { html, stub } = legalPage(source, "Terms of Service", { drafts: true });
+    expect(stub).toBe(false);
+    expect(html).toContain(DRAFT_LINE);
+    expect(html).toContain(`KvK ${DRAFT_GAP}, ${DRAFT_GAP}. Done.`);
+    expect(html).not.toContain("TODO");
+    // Without the option the same source is still the stub.
+    expect(legalPage(source, "Terms of Service").stub).toBe(true);
+  });
+
+  it("the current sources leave no TODO on a draft page", () => {
+    for (const name of ["terms.md", "privacy.md"]) {
+      const source = readFileSync(join(HERE, "../../../../docs/legal", name), "utf8");
+      const { html } = legalPage(source, name, { drafts: true });
+      expect(html, name).not.toContain("TODO");
+      expect(html, name).not.toContain("FIX BEFORE PUBLISHING");
+    }
   });
 
   it("the current sources render without throwing", () => {

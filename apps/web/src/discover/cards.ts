@@ -3,7 +3,7 @@
 
 /**
  * Channel cards (docs/ux/feed.md section 6): what one suggestion is, how the
- * three sources become cards, how this device orders them, and the check a
+ * two sources become cards, how this device orders them, and the check a
  * card must pass before it can be subscribed to.
  *
  * **Ranking for the person happens here, not in the ADR-0063 engine.** The
@@ -12,8 +12,7 @@
  * is none of those, so it cannot be handed to `rankFeed` without inventing
  * fields. {@link scoreCard} is a small local scorer over what a card does
  * carry: whether its topic is one the person picked, its language, the
- * people in the person's groups who follow it, the banded subscriber count
- * and the server's public order. Integers only, so it orders the same on
+ * banded subscriber count and the server's public order. Integers only, so it orders the same on
  * every run. The weights are chosen, not measured.
  *
  * Pure: the wasm decoder is injected.
@@ -25,17 +24,7 @@ import type { FoundChannel } from "../channels/channel-lookup";
 export const SUBSCRIBER_BANDS = ["<10", "10+", "100+", "1k+", "10k+", "100k+"] as const;
 
 /** Where a card came from. */
-export type CardSource = "bucket" | "search" | "group";
-
-/** People in one group who follow a channel. */
-export interface GroupFollowers {
-  readonly groupIdB64: string;
-  readonly groupTitle: string;
-  /** Distinct members of that group sharing it. */
-  readonly count: number;
-  /** Display names of those among them who are the person's contacts. */
-  readonly contactNames: readonly string[];
-}
+export type CardSource = "bucket" | "search";
 
 /** One suggestion. */
 export interface DirectoryCard {
@@ -44,9 +33,9 @@ export interface DirectoryCard {
   /** The claimed handle. Never shown as a link until verified. */
   readonly handle: string;
   readonly name: string;
-  /** `null` until loaded (a group-shared card fetches it when opened). */
+  /** `null` when the listing carries none. */
   readonly description: string | null;
-  /** `null` when not known (a group-shared card before it is opened). */
+  /** `null` when not known. */
   readonly topic: number | null;
   readonly language: string | null;
   /** One of {@link SUBSCRIBER_BANDS}, or `null` when not known. */
@@ -54,9 +43,6 @@ export interface DirectoryCard {
   readonly source: CardSource;
   /** Position in the server's list (bucket or search), 0 = first. */
   readonly serverRank: number;
-  /** Set for a card that came from groups: the group with the most
-   *  followers, and the total across groups. */
-  readonly followers: GroupFollowers | null;
   /** ADR-0099 section 2 - the listing as the directory served it (base64),
    *  which a report on the card carries. */
   readonly listingB64?: string;
@@ -108,7 +94,6 @@ export function cardsFromItems(
       band: (SUBSCRIBER_BANDS as readonly string[]).includes(item.subscribers) ? item.subscribers : null,
       source,
       serverRank: i,
-      followers: null,
       listingB64: item.listing_b64,
     });
   });
@@ -141,7 +126,6 @@ export function scoreCard(card: DirectoryCard, ctx: CardContext): number {
   let score = 0;
   if (card.topic !== null && ctx.pickedTopics.has(card.topic)) score += 100;
   if (card.language !== null && card.language === ctx.language) score += 50;
-  if (card.followers !== null) score += 40 * Math.min(card.followers.count, 5);
   const band = card.band === null ? -1 : (SUBSCRIBER_BANDS as readonly string[]).indexOf(card.band);
   if (band >= 0) score += 10 * band;
   score += Math.max(0, 100 - card.serverRank);
@@ -165,8 +149,6 @@ export function rankCards(cards: readonly DirectoryCard[], ctx: CardContext): Di
     merged.set(c.channelIdHex, {
       ...withListing,
       serverRank: Math.min(held.serverRank, c.serverRank),
-      followers: held.followers ?? c.followers,
-      source: held.followers !== null || c.followers !== null ? "group" : withListing.source,
     });
   }
   return [...merged.values()]
@@ -197,19 +179,8 @@ export function cardRelation(
   return "none";
 }
 
-/** The reason line under a card (UX spec section 6). Names only contacts. */
+/** The reason line under a card (UX spec section 6). */
 export function reasonLine(card: DirectoryCard, topicName: (id: number) => string): string {
-  const f = card.followers;
-  if (f !== null) {
-    const named = f.contactNames.slice(0, 1);
-    if (named.length === 1) {
-      const others = f.count - 1;
-      const name = named[0] ?? "";
-      if (others <= 0) return t("discover.reason.followed_by", { name, group: f.groupTitle });
-      return t("discover.reason.followed_by_others", { count: others, name, group: f.groupTitle });
-    }
-    return t("discover.reason.followed_count", { count: f.count, group: f.groupTitle });
-  }
   if (card.source === "search") return t("discover.reason.search");
   return t("discover.reason.popular", {
     topic: card.topic === null ? t("discover.topic.other") : topicName(card.topic),

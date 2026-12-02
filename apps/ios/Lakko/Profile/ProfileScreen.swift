@@ -7,9 +7,17 @@ import UIKit
 
 /// Settings > Profile (UX `docs/ux/profile-screen.md`): the avatar, the name
 /// and the username, each edited in place, and Save. One centred column.
+/// Below the editor, Log out and Delete account (`docs/ux/settings.md`
+/// section 3).
 struct ProfileScreen: View {
     @StateObject private var model: ProfileEditModel
     @StateObject private var proof: FreshAuthProofModel
+    /// The delete-account flow (auth `DELETE /account`, the passkey action
+    /// ceremony on a 403, the discovery purge, then the local wipe).
+    @StateObject private var accountDeletion: PasskeysViewModel
+    let onLogout: () -> Void
+    @State private var confirmingLogout = false
+    @State private var confirmingDelete = false
     @ObservedObject private var l10n = Localization.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -31,10 +39,14 @@ struct ProfileScreen: View {
     init(
         model: @autoclosure @escaping () -> ProfileEditModel,
         proof: @autoclosure @escaping () -> FreshAuthProofModel,
+        accountDeletion: @autoclosure @escaping () -> PasskeysViewModel,
+        onLogout: @escaping () -> Void,
         tintIdentity: String
     ) {
         self._model = StateObject(wrappedValue: model())
         self._proof = StateObject(wrappedValue: proof())
+        self._accountDeletion = StateObject(wrappedValue: accountDeletion())
+        self.onLogout = onLogout
         self.tintIdentity = tintIdentity
     }
 
@@ -46,6 +58,7 @@ struct ProfileScreen: View {
                 nameRow
                 usernameRow
                 saveBlock
+                accountCards
             }
             .frame(maxWidth: 480)
             .padding(.horizontal, 16)
@@ -118,6 +131,18 @@ struct ProfileScreen: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { cropInput = input }
                 },
                 onClose: { cameraOpen = false })
+        }
+        .lakkoDialog(
+            isPresented: $confirmingLogout,
+            title: l10n.t("settings.account.log_out.title"),
+            message: l10n.t("settings.account.log_out.body")
+        ) {
+            [.danger(l10n.t("settings.account.log_out"), perform: onLogout), .cancel()]
+        }
+        // UX 17.3 — the app's own dialog: it carries the proof block.
+        .sheet(isPresented: $confirmingDelete) {
+            DeleteAccountDialog(viewModel: accountDeletion, onClose: { confirmingDelete = false })
+                .presentationDetents([.medium, .large])
         }
         .overlay {
             if model.leaveRequested {
@@ -364,6 +389,56 @@ struct ProfileScreen: View {
         .padding(.top, 8)
     }
 
+    // MARK: - Log out and Delete account (`docs/ux/settings.md` section 3)
+
+    /// Unsaved changes are asked about first; the action follows the answer.
+    private func afterUnsaved(_ action: @escaping () -> Void) {
+        if model.requestLeave(action) { action() }
+    }
+
+    private var accountCards: some View {
+        VStack(spacing: 16) {
+            // Section 3 (amended 2026-12-02): one button, nothing around it.
+            AuthSecondaryButton(
+                title: l10n.t("settings.account.log_out"), icon: .logout,
+                disabled: accountDeletion.isBusy
+            ) {
+                afterUnsaved { confirmingLogout = true }
+            }
+            .accessibilityIdentifier("profile-log-out")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(l10n.t("settings.account.delete.confirm"))
+                    .font(.headline)
+                    .foregroundStyle(Color.lakkoDanger)
+                Text(l10n.t("settings.account.delete.sub"))
+                    .font(.footnote)
+                    .foregroundStyle(Color.lakkoTextMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    afterUnsaved { confirmingDelete = true }
+                } label: {
+                    HStack(spacing: 8) {
+                        if accountDeletion.isBusy { ProgressView().controlSize(.small) }
+                        Text(l10n.t("settings.account.delete.confirm"))
+                            .font(.body.weight(.medium))
+                    }
+                    .foregroundStyle(Color.lakkoDanger)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LakkoRadius.control)
+                            .stroke(Color.lakkoDanger, lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(accountDeletion.isBusy)
+                .accessibilityIdentifier("profile-delete-account")
+            }
+            .modifier(ProfileCard(danger: true))
+        }
+        .padding(.top, 16)
+        .padding(.bottom, 24)
+    }
+
     // MARK: - Library pick
 
     private func loadPicked(_ item: PhotosPickerItem) async {
@@ -451,5 +526,21 @@ struct PendingAvatarPicture: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .accessibilityHidden(true)
+    }
+}
+
+/// A card of the profile page: the surface, a hairline, the card radius.
+private struct ProfileCard: ViewModifier {
+    let danger: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.lakkoSurface)
+            .clipShape(RoundedRectangle(cornerRadius: LakkoRadius.card))
+            .overlay(
+                RoundedRectangle(cornerRadius: LakkoRadius.card)
+                    .stroke(danger ? Color.lakkoDanger.opacity(0.4) : Color.lakkoBorder, lineWidth: 1))
     }
 }

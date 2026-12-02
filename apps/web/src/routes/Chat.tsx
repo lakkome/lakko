@@ -31,6 +31,7 @@
  * surface) is also a follow-up — current composer is a plain
  * `<input>`, no edit history.
  */
+import { useChatBackground } from "../chat/chat-background-runtime";
 import { fileReceivedProfile } from "../profile/returned-profile";
 import { accountSuspended } from "../auth/suspension-state";
 import { SuspendedComposerLine } from "../auth/SuspendedReadOnly";
@@ -378,8 +379,6 @@ import { isOneToOne, useProfiles } from "../profile/ProfileContext";
 import { intakeScopedEnvelope, noteIntroductionsAsk } from "../reach/scoped-intake";
 import { useGroupNames } from "../chat/GroupNameContext";
 import { usePins } from "../chat/PinContext";
-import { useSharedChannels } from "../discover/SharedChannelsContext";
-import { ShareChannelsSwitch } from "../discover/ShareChannelsSwitch";
 import {
   clampPinIndex,
   nextPinIndex,
@@ -861,6 +860,7 @@ function ChatView(props: {
   >;
   onLeave: () => void;
 }): JSX.Element {
+  const chatBackground = useChatBackground();
   // 1.16e6c2: wire the canonical Identity + post-mutation
   // snapshot persist into ChatClient so `sendMessage` /
   // `pollMessages` flush MLS state to IDB on every successful
@@ -885,7 +885,6 @@ function ChatView(props: {
   const pins = usePins();
   // ADR-0082 — on-device translation and transcription.
   const translation = useTranslation();
-  const sharedChannels = useSharedChannels();
   // ADR-0024 — the durable read watermarks both receive paths feed.
   const readWatermarkStore = useReadWatermarks();
   const callLog = useCallLog();
@@ -2667,7 +2666,6 @@ function ChatView(props: {
       groupNames.groupGrew(props.entry.groupIdB64);
       // ADR-0052 decision 3 — and the room's shared pins, original stamps.
       pins.groupGrew(props.entry.groupIdB64);
-      sharedChannels.groupGrew(props.entry.groupIdB64);
     }
   });
 
@@ -4943,16 +4941,6 @@ function ChatView(props: {
         void pins.receive(props.entry, e).catch((err) => {
           // eslint-disable-next-line no-console
           console.warn("pin receive failed", err);
-        });
-        continue;
-      }
-      // ADR-0059 section 6 — a member's shared channels. Filed per member
-      // (account key resolved at receipt) under the per-group lock; never a
-      // timeline row.
-      if (e.kind === "shared-channels") {
-        void sharedChannels.receive(props.entry, e).catch((err) => {
-          // eslint-disable-next-line no-console
-          console.warn("shared channels receive failed", err);
         });
         continue;
       }
@@ -9409,6 +9397,8 @@ function ChatView(props: {
       <div
         class="lk-chat-scroll"
         ref={scrollEl}
+        // docs/ux/settings.md 7.2: this device's chat background.
+        style={chatBackground.style()}
       >
       {/* The in-call UI and the remote audio sinks of both call kinds are the
           call host's (`calls/CallHostContext.tsx`), rendered on every screen. */}
@@ -10376,10 +10366,6 @@ function ChatView(props: {
             )}
           </Show>
           <Show when={notice()}>{(message) => <div class="form-notice">{message()}</div>}</Show>
-          {/* ADR-0059 section 6 — share the listed channels this person
-              follows with this group. Not a block of the shared info rule
-              (`lakko-ui-rules`): it is shown in every group this device is
-              still a member of. */}
           {/* ADR-0087 — the photo, the header line, the @name, Who can join
               and Reactions (`chat/GroupInfoExtras.tsx`). */}
           <GroupInfoExtras
@@ -10392,9 +10378,6 @@ function ChatView(props: {
             sections={groupSections()}
             onOpenScreen={(screen) => goToInfoScreen(screen)}
           />
-          <Show when={!membershipEnded()}>
-            <ShareChannelsSwitch entry={props.entry} />
-          </Show>
           {/* ADR-0082 / UX 3.7 — a setting of this device only. */}
           <AutoTranslateSwitch conversation={props.entry.groupIdB64} />
           {/* ADR-0051 — the `Group name` row (UX spec §3.1.2 / §5). Visible to
@@ -11988,12 +11971,6 @@ function timelineRowToPersisted(
     // ADR-0052 decision 3 — consumed by the pin gate, never a timeline row
     // (no "pinned a message" transcript row in this version). Never persist
     // it.
-    return null;
-  }
-  if (row.event.kind === "shared-channels") {
-    // ADR-0059 section 6 — consumed by the shared-channels store, never a
-    // timeline row. Never persist it: which channels a member follows is
-    // not part of the transcript.
     return null;
   }
   if (row.event.kind === "scopedDiscovery") {

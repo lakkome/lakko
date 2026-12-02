@@ -51,7 +51,6 @@ import { installChannelDeletedHandler } from "../channels/api";
 import { loadKnownGroupIds, saveKnownGroupIds } from "../devices/state-bundle";
 import { useDeviceGroupSync } from "../devices/sync/DeviceGroupSyncContext";
 import { groupIdHex } from "../devices/sync/state";
-import { useSharedChannels } from "../discover/SharedChannelsContext";
 import { withoutConversation } from "../feed/feed-marks";
 import { updateFeedMarks } from "../feed/feed-marks-store";
 import { onGroupMlsIdle, withGroupMlsLock } from "../mls/group-lock";
@@ -238,7 +237,6 @@ export function MembershipEndProvider(props: { children: JSX.Element }): JSX.Ele
   const groupNames = useGroupNames();
   const groupClosed = useGroupClosed();
   const pins = usePins();
-  const sharedChannels = useSharedChannels();
   const readWatermarks = useReadWatermarks();
   const callLog = useCallLog();
   const translation = useTranslation();
@@ -296,7 +294,6 @@ export function MembershipEndProvider(props: { children: JSX.Element }): JSX.Ele
     forgetGroupName: (g) => groupNames.forgetGroup(g),
     forgetGroupClosed: (g) => groupClosed.forget(g),
     forgetReadWatermarks: (g) => readWatermarks.forgetGroup(g),
-    forgetSharedChannels: (g) => sharedChannels.forgetGroup(g),
     forgetCallLog: (g) => callLog.forgetGroup(g),
     forgetTranslations: (g) => translation?.forgetConversation(g) ?? Promise.resolve(),
   };

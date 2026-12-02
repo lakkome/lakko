@@ -27,17 +27,17 @@ export function passwordOnlyNoticeApplies(
 }
 
 /**
- * The two places of the notice. The sign-up step is not one of them since
- * 2026-11-29 (maintainer): the step is about the second way in only, and
- * the dialog opens after it.
+ * The one place of the notice itself. The sign-up step is not one since
+ * 2026-11-29 (maintainer): the step is about the second way in only, and the
+ * dialog opens after it. The standing place, Settings > Security > Protect
+ * your account (`docs/ux/settings.md` section 5; the Recovery page is gone),
+ * says it in its status line with the same two actions.
  */
-export type PasswordOnlyPlace = "settings-recovery" | "dialog";
+export type PasswordOnlyPlace = "dialog";
 
 /**
  * Whether the notice is shown in `place`.
  *
- *   - `settings-recovery`: for as long as it applies; it cannot be
- *     dismissed there.
  *   - `dialog`: once on a device, the first time the app opens after a
  *     sign-in or a sign-up there (after the protect step's `Continue`). Not
  *     while a step that comes before every route is up, and never again
@@ -55,8 +55,8 @@ export function passwordOnlyShownIn(
     readonly guardStepUp?: boolean;
   },
 ): boolean {
+  void place;
   if (!args.applies) return false;
-  if (place !== "dialog") return true;
   return args.dialogSeen !== true && args.guardStepUp !== true;
 }
 

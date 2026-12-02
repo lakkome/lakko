@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Lakko Contributors
+
+[package]
+name = "lakko-export-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Opt out of the parent workspace - cargo-fuzz crates require nightly and
+# libfuzzer-sys, which we don't want as a workspace-wide dep.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+lakko-export = { path = ".." }
+
+# docs/ux/settings.md section 9.3: the readable chat page is built from the
+# conversation JSON the client wrote. The client builds that JSON from
+# messages other people sent, so its text is chosen by strangers. The parser
+# and renderer must never panic, and the page must never carry a script.
+[[bin]]
+name = "render_chat_html"
+path = "fuzz_targets/render_chat_html.rs"
+test = false
+doc = false
+bench = false

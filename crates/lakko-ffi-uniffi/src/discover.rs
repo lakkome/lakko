@@ -5,9 +5,7 @@
 //! channel owner key and its request proof, the public listing codec, the
 //! fixed topic list and the language rule.
 //!
-//! The shared-channels group envelope (ADR-0059 §6) lives in
-//! [`crate::contacts`] beside its sibling service envelopes; the metadata
-//! record v2 (topic, language, listed) is [`crate::channels::FfiChannelMeta`].
+//! The metadata record v2 (topic, language, listed) is [`crate::channels::FfiChannelMeta`].
 //!
 //! [ADR-0059]: ../../../docs/adr/0059-channel-discover.md
 

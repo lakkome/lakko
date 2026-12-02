@@ -121,6 +121,11 @@ public fun ProfileSettingsScreen(
      *  the wide Settings content column (`navigation.md` 9.2: no back icon). */
     onBack: (() -> Unit)?,
     viewModel: ProfileEditViewModel = viewModel(),
+    /** `docs/ux/settings.md` section 3 — Log out, below the editor; `null`
+     *  hides the card. */
+    onLogout: (() -> Unit)? = null,
+    /** `docs/ux/settings.md` section 3 — Delete account, the last card. */
+    onDeleteAccount: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -149,6 +154,7 @@ public fun ProfileSettingsScreen(
     BackHandler(enabled = onBack != null) { onBack?.let(requestLeave) }
 
     var menuOpen by remember { mutableStateOf(false) }
+    var confirmingLogout by remember { mutableStateOf(false) }
     var mediaError: UiText? by remember { mutableStateOf(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -235,6 +241,27 @@ public fun ProfileSettingsScreen(
                 if (viewModel.savedLine) {
                     Text(t("profile.save.done"), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
+                // `docs/ux/settings.md` section 3 — Log out and Delete account,
+                // each behind the "Save changes?" question when the editor
+                // holds unsaved changes.
+                if (onLogout != null) {
+                    // `docs/ux/settings.md` section 3 (amended): one
+                    // secondary button, no card, title or line around it.
+                    Spacer(Modifier.height(12.dp))
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { requestLeave { confirmingLogout = true } },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(t("settings.account.log_out")) }
+                }
+                if (onDeleteAccount != null) {
+                    AccountActionCard(
+                        title = t("settings.account.delete.confirm"),
+                        line = t("settings.account.delete.sub"),
+                        button = t("settings.account.delete.confirm"),
+                        danger = true,
+                        onClick = { requestLeave(onDeleteAccount) },
+                    )
+                }
             }
         }
     }
@@ -313,6 +340,18 @@ public fun ProfileSettingsScreen(
                 onDone = { if (plausible) viewModel.answerAddress(address.trim()) },
             )
         }
+    }
+
+    if (confirmingLogout && onLogout != null) {
+        LakkoDialog(
+            onDismissRequest = { confirmingLogout = false },
+            title = t("settings.account.log_out.title"),
+            body = t("settings.account.log_out.body"),
+            confirm = LakkoDialogAction(t("settings.account.log_out")) {
+                confirmingLogout = false
+                onLogout()
+            },
+        )
     }
 
     leaveAsk?.let { proceed ->
@@ -543,3 +582,38 @@ private fun InlineTextField(
     )
 }
 
+
+/** `docs/ux/settings.md` section 3 — one card with a title, a line and a
+ *  button: Log out (secondary) or Delete account (danger). */
+@Composable
+private fun AccountActionCard(
+    title: String,
+    line: String,
+    button: String,
+    danger: Boolean,
+    onClick: () -> Unit,
+) {
+    val accent = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    androidx.compose.material3.OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = accent)
+            Text(
+                line,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            androidx.compose.material3.OutlinedButton(
+                onClick = onClick,
+                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = accent),
+                border = if (danger) {
+                    androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                } else {
+                    androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(enabled = true)
+                },
+            ) { Text(button) }
+        }
+    }
+}

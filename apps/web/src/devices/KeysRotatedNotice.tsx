@@ -45,7 +45,7 @@ export function KeysRotatedNotice(): JSX.Element {
             <button
               type="button"
               class="small"
-              onClick={() => navigate(paths.settingsSection("recovery"))}
+              onClick={() => navigate(paths.settingsSection("security"))}
             >
               {t("devices.rotated.show_phrase")}
             </button>

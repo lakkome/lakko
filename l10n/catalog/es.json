@@ -5621,10 +5621,6 @@
       "text": "Mezclar temas al azar",
       "status": "machine"
     },
-    "discover.nothing_yet": {
-      "text": "Aún no hay sugerencias. Elige temas o pide a la gente de tus grupos que comparta sus canales.",
-      "status": "machine"
-    },
     "discover.pick.a11y": {
       "text": "Elegir temas",
       "status": "machine"
@@ -5635,22 +5631,6 @@
     },
     "discover.pick.title": {
       "text": "Elige algunos temas.",
-      "status": "machine"
-    },
-    "discover.reason.followed_by": {
-      "text": "Lo sigue {name} en {group}",
-      "status": "machine"
-    },
-    "discover.reason.followed_by_others": {
-      "text": "{count, plural, one {Lo siguen {name} y # persona más en {group}} other {Lo siguen {name} y # personas más en {group}}}",
-      "status": "machine"
-    },
-    "discover.reason.followed_count": {
-      "text": "{count, plural, one {Lo sigue # persona en {group}} other {Lo siguen # personas en {group}}}",
-      "status": "machine"
-    },
-    "discover.reason.group_fallback": {
-      "text": "un grupo",
       "status": "machine"
     },
     "discover.reason.popular": {
@@ -5683,42 +5663,6 @@
     },
     "discover.settings": {
       "text": "Ajustes de Descubrir",
-      "status": "machine"
-    },
-    "discover.share.error": {
-      "text": "No se pudo cambiar. Inténtalo de nuevo.",
-      "status": "machine"
-    },
-    "discover.share.label": {
-      "text": "Compartir mis canales con este grupo",
-      "status": "machine"
-    },
-    "discover.share.line": {
-      "text": "La gente de este grupo puede ver qué canales sigues.",
-      "status": "machine"
-    },
-    "discover.shared.desc": {
-      "text": "Grupos donde la gente puede ver qué canales sigues.",
-      "status": "machine"
-    },
-    "discover.shared.empty": {
-      "text": "No compartes tus canales con ningún grupo.",
-      "status": "machine"
-    },
-    "discover.shared.settings_sub": {
-      "text": "Grupos que pueden ver qué canales sigues",
-      "status": "machine"
-    },
-    "discover.shared.stop": {
-      "text": "Dejar de compartir",
-      "status": "machine"
-    },
-    "discover.shared.stop_failed": {
-      "text": "No se pudo dejar de compartir. Inténtalo de nuevo.",
-      "status": "machine"
-    },
-    "discover.shared.title": {
-      "text": "Canales que comparto",
       "status": "machine"
     },
     "discover.topic.art_design": {
@@ -9013,10 +8957,6 @@
       "text": "Versión",
       "status": "machine"
     },
-    "settings.account.danger_zone.footer": {
-      "text": "Cerrar sesión conserva tus mensajes en este dispositivo. Olvidar este dispositivo los quita de este dispositivo; tu cuenta se mantiene. Eliminar cuenta borra tu cuenta para siempre.",
-      "status": "machine"
-    },
     "settings.account.delete.blocked": {
       "text": "Las claves de la cuenta se restablecieron hace poco. La cuenta no se puede eliminar hasta el {date}.",
       "status": "machine"
@@ -9061,24 +9001,8 @@
       "text": "Olvidar dispositivo",
       "status": "machine"
     },
-    "settings.account.forget_device.label": {
-      "text": "Olvidar este dispositivo",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub": {
-      "text": "Quita los datos de tu cuenta de este navegador. Tus mensajes siguen en tus otros dispositivos; para volver aquí necesitarás otro dispositivo, una llave de acceso que restaure claves, tu frase de recuperación si la guardaste, o tu contraseña con una segunda forma de entrar para restablecer las claves.",
-      "status": "machine"
-    },
-    "settings.account.forget_device.sub_desktop": {
-      "text": "Quita los datos de tu cuenta de este dispositivo. Tus mensajes siguen en tus otros dispositivos; para volver aquí necesitarás otro dispositivo, una llave de acceso que restaure claves, tu frase de recuperación si la guardaste, o tu contraseña con una segunda forma de entrar para restablecer las claves.",
-      "status": "machine"
-    },
     "settings.account.forget_device.title": {
       "text": "¿Olvidar este dispositivo?",
-      "status": "machine"
-    },
-    "settings.account.lede": {
-      "text": "Tus datos, cerrar sesión, este dispositivo y eliminar tu cuenta.",
       "status": "machine"
     },
     "settings.account.log_out": {
@@ -9087,10 +9011,6 @@
     },
     "settings.account.log_out.body": {
       "text": "Tus mensajes se quedan en este dispositivo. Vuelve a iniciar sesión con tu contraseña o llave de acceso.",
-      "status": "machine"
-    },
-    "settings.account.log_out.sub": {
-      "text": "Cierra tu sesión en este dispositivo. Tus datos se quedan aquí para el próximo inicio de sesión.",
       "status": "machine"
     },
     "settings.account.log_out.title": {
@@ -9145,10 +9065,6 @@
       "text": "Ocultar Lakko de los bloqueos de red",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "El tema en este dispositivo.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "Reacción rápida",
       "status": "machine"
@@ -9177,32 +9093,8 @@
       "text": "Sistema",
       "status": "machine"
     },
-    "settings.data.downloaded": {
-      "text": "Descargado {file}.",
-      "status": "machine"
-    },
-    "settings.data.error.generic": {
-      "text": "No se pudieron exportar tus datos. Inténtalo de nuevo.",
-      "status": "machine"
-    },
     "settings.data.export": {
       "text": "Exportar mis datos",
-      "status": "machine"
-    },
-    "settings.data.export_note": {
-      "text": "Tus mensajes, contactos y grupos tienen cifrado de extremo a extremo y solo están en tus dispositivos.",
-      "status": "machine"
-    },
-    "settings.data.lede": {
-      "text": "Descarga una copia de lo que los servidores de Lakko guardan sobre tu cuenta. Tus mensajes y contactos tienen cifrado de extremo a extremo y se quedan en tus dispositivos, así que no forman parte de este archivo.",
-      "status": "machine"
-    },
-    "settings.data.ready": {
-      "text": "Exportación lista. Toca Compartir para guardarla.",
-      "status": "machine"
-    },
-    "settings.data.share": {
-      "text": "Compartir exportación",
       "status": "machine"
     },
     "settings.data.title": {
@@ -9269,10 +9161,6 @@
       "text": "No se pudo añadir el dispositivo. Inténtalo de nuevo.",
       "status": "machine"
     },
-    "settings.devices.lede": {
-      "text": "Los teléfonos, tabletas y computadoras con sesión iniciada en tu cuenta.",
-      "status": "machine"
-    },
     "settings.devices.list.lede": {
       "text": "Un dispositivo quitado pierde el acceso a tus mensajes desde ese momento. Quitar uno puede pedir tu llave de acceso.",
       "status": "machine"
@@ -9283,10 +9171,6 @@
     },
     "settings.devices.new_badge": {
       "text": "Nuevo",
-      "status": "machine"
-    },
-    "settings.devices.remove.confirm_named": {
-      "text": "Quitar {device}",
       "status": "machine"
     },
     "settings.devices.remove.reason_stolen": {
@@ -9333,14 +9217,6 @@
       "text": "Este dispositivo",
       "status": "machine"
     },
-    "settings.devices.this_device.sub": {
-      "text": "El dispositivo que estás usando ahora.",
-      "status": "machine"
-    },
-    "settings.devices.title": {
-      "text": "Dispositivos",
-      "status": "machine"
-    },
     "settings.language.load_failed": {
       "text": "No se pudo cargar este idioma. Comprueba tu conexión e inténtalo de nuevo.",
       "status": "machine"
@@ -9379,10 +9255,6 @@
     },
     "settings.media.lede": {
       "text": "Reproducción en este dispositivo.",
-      "status": "machine"
-    },
-    "settings.notifications.channel_posts_late": {
-      "text": "Mientras Lakko está cerrado, los avisos de nuevas publicaciones de canales pueden llegar tarde.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -9553,38 +9425,6 @@
       "text": "Tu nombre",
       "status": "machine"
     },
-    "settings.recovery.devices.title": {
-      "text": "Otros dispositivos",
-      "status": "machine"
-    },
-    "settings.recovery.group.keys": {
-      "text": "Recupera tus chats en un dispositivo nuevo",
-      "status": "machine"
-    },
-    "settings.recovery.group.signin": {
-      "text": "Inicia tu sesión cuando olvidas tu contraseña",
-      "status": "machine"
-    },
-    "settings.recovery.lede": {
-      "text": "Tu frase de recuperación, otro dispositivo o una llave de acceso que restaure claves recuperan tus chats en un dispositivo nuevo. Tres palabras y un código de la app de autenticación solo inician tu sesión en un dispositivo que ya tiene tus claves.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.count": {
-      "text": "{count, plural, one {# llave de acceso.} other {# llaves de acceso.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.none": {
-      "text": "No se añadió ninguna.",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.restoring": {
-      "text": "{count, plural, =0 {Ninguna restaura claves.} one {# restaura claves.} other {# restauran claves.}}",
-      "status": "machine"
-    },
-    "settings.recovery.passkeys.sub": {
-      "text": "Una llave de acceso te permite iniciar sesión y, cuando puede, también restaura tus claves en un dispositivo nuevo.",
-      "status": "machine"
-    },
     "settings.recovery.phrase.confirm_show": {
       "text": "Asegúrate de que nadie más pueda ver tu pantalla.",
       "status": "machine"
@@ -9633,14 +9473,6 @@
       "text": "Esa contraseña no es correcta.",
       "status": "machine"
     },
-    "settings.recovery.sign_in_first": {
-      "text": "Inicia sesión primero para gestionar la recuperación.",
-      "status": "machine"
-    },
-    "settings.recovery.title": {
-      "text": "Recuperación",
-      "status": "machine"
-    },
     "settings.recovery.totp.already_enabled": {
       "text": "Esta cuenta ya tiene una app de autenticación configurada. Para reemplazarla, primero vuelve a iniciar sesión con tu frase de recuperación o desde otro dispositivo.",
       "status": "machine"
@@ -9677,10 +9509,6 @@
       "text": "App de autenticación",
       "status": "machine"
     },
-    "settings.recovery.totp.unavailable": {
-      "text": "La configuración de la app de autenticación no está disponible ahora.",
-      "status": "machine"
-    },
     "settings.recovery.totp.open_app": {
       "text": "Abrir en la app de autenticación",
       "status": "machine"
@@ -9705,20 +9533,8 @@
       "text": "Acerca de",
       "status": "machine"
     },
-    "settings.section.account": {
-      "text": "Cuenta",
-      "status": "machine"
-    },
     "settings.section.appearance": {
       "text": "Apariencia",
-      "status": "machine"
-    },
-    "settings.section.danger_zone": {
-      "text": "Zona de peligro",
-      "status": "machine"
-    },
-    "settings.section.data": {
-      "text": "Datos",
       "status": "machine"
     },
     "settings.section.folders": {
@@ -9727,10 +9543,6 @@
     },
     "settings.section.media": {
       "text": "Multimedia",
-      "status": "machine"
-    },
-    "settings.section.network": {
-      "text": "Red",
       "status": "machine"
     },
     "settings.section.notifications": {
@@ -9747,34 +9559,6 @@
     },
     "settings.section.security": {
       "text": "Seguridad",
-      "status": "machine"
-    },
-    "settings.security.attention_a11y": {
-      "text": "Seguridad. Se añadió un dispositivo a tu cuenta",
-      "status": "machine"
-    },
-    "settings.security.devices.sub": {
-      "text": "Consulta, añade y quita los dispositivos de esta cuenta.",
-      "status": "machine"
-    },
-    "settings.security.devices_and_recovery": {
-      "text": "Dispositivos y recuperación",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Cómo inicias sesión, qué dispositivos pueden leer tus mensajes y cómo vuelves a entrar.",
-      "status": "machine"
-    },
-    "settings.security.recovery.sub": {
-      "text": "Tu frase de recuperación y las otras formas de volver a tu cuenta.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.sub": {
-      "text": "Cada contacto tiene un número de seguridad. Compáralo en persona o en una llamada; si los números coinciden, nadie está en medio. Lo encuentras en los detalles del contacto.",
-      "status": "machine"
-    },
-    "settings.security.safety_numbers.title": {
-      "text": "Números de seguridad",
       "status": "machine"
     },
     "settings.text_size.large": {

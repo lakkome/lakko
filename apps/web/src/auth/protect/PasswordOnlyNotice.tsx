@@ -3,10 +3,11 @@
 
 /**
  * "Your chats depend on your password" (docs/ux/identity-recovery.md 19.1d):
- * the one notice, drawn in its two places and nowhere else: the top of
- * Settings > Security > Recovery, and once after a sign-in or a sign-up on
+ * the one notice, drawn in one place: once after a sign-in or a sign-up on
  * a device as the app's own dialog (`AccountNotices.tsx`). Never on the
- * "Protect your account" step (maintainer, 2026-11-29). Whether it applies is `password-only.ts`; this
+ * "Protect your account" step (maintainer, 2026-11-29); Settings > Security
+ * says the same in its status line (`ProtectionCard.tsx`; the Recovery page
+ * is gone, docs/ux/settings.md 5). Whether it applies is `password-only.ts`; this
  * file holds markup only.
  *
  * In the warning colour with the warning icon (not the danger colour:
@@ -61,14 +62,4 @@ export function PasswordOnlyNotice(props: {
   );
 }
 
-/** The authenticator-only note of 19.1a and 19.1c, in the same style. */
-export function WarningNote(props: { readonly text: string }): JSX.Element {
-  return (
-    <div class="lk-warning-note" role="status">
-      <span class="lk-warning-note-icon" aria-hidden="true">
-        <Icon name="warning" size={20} />
-      </span>
-      <div class="lk-warning-note-body">{props.text}</div>
-    </div>
-  );
-}
+export { WarningNote } from "./WarningNote";

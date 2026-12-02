@@ -27,6 +27,7 @@ mod passkeys;
 mod probe;
 mod proxy;
 mod save_file;
+mod save_stream;
 #[cfg(not(target_os = "macos"))]
 mod tray;
 mod tunnel;

@@ -387,6 +387,8 @@ differences are the title, the compose action and the row title rule.
 
 ### 5.5 Settings
 
+**Superseded 2026-12-02 by [settings.md](settings.md)** (sections, what each holds, the export). The list below is history.
+
 - Header: avatar, name, @username; tapping opens Profile.
 - Sections and rows:
   - Account: Profile (name), Username.

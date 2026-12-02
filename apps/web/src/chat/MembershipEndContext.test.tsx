@@ -141,9 +141,6 @@ vi.mock("./GroupNameContext", () => ({
 }));
 vi.mock("./GroupClosedContext", () => ({ useGroupClosed: () => ({ forget: async () => undefined }) }));
 vi.mock("./PinContext", () => ({ usePins: () => ({ forgetConversation: async () => undefined }) }));
-vi.mock("../discover/SharedChannelsContext", () => ({
-  useSharedChannels: () => ({ forgetGroup: async () => undefined }),
-}));
 vi.mock("./ReadWatermarkContext", () => ({ useReadWatermarks: () => ({ forgetGroup: () => undefined }) }));
 vi.mock("../calls/CallLogContext", () => ({ useCallLog: () => ({ forgetGroup: () => undefined }) }));
 vi.mock("./membership-end-idb", () => ({

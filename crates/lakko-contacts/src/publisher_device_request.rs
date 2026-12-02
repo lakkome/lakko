@@ -543,7 +543,6 @@ mod tests {
             crate::visibility::REACH_STATE_ENVELOPE_DOMAIN_V1,
             crate::registrar_seed::REGISTRAR_SEED_ENVELOPE_DOMAIN_V1,
             crate::rejoin_present::REJOIN_PRESENT_DOMAIN_V1,
-            crate::shared_channels::SHARED_CHANNELS_ENVELOPE_DOMAIN_V1,
             crate::visibility::VISIBILITY_ENVELOPE_DOMAIN_V1,
             b"lakko/publisher-step-down/v1\x00".as_slice(),
         ];

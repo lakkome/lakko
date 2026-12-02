@@ -853,49 +853,6 @@ public class ChatViewModel(
     public val isGroupChat: Boolean
         get() = repo.conversationKind(groupIdHex) == me.lakko.app.chat.ConversationKind.Group
 
-    // --- ADR-0059 section 6: Share my channels with this group ---
-
-    /** Whether this conversation is a group (the switch is a group's). */
-    public fun isGroupConversation(): Boolean =
-        isGroupConversation(repo, groupIdHex)
-
-    /** The shared-channels row; the switch reads `groupIdHex in shareOn`. */
-    public val sharedChannelsRow: StateFlow<me.lakko.app.discover.SharedChannelsRow>
-        get() = repo.sharedChannels.row
-
-    private val mutableShareChannelsBusy = MutableStateFlow(false)
-    public val shareChannelsBusy: StateFlow<Boolean> = mutableShareChannelsBusy.asStateFlow()
-    private val mutableShareChannelsError = MutableStateFlow<UiText?>(null)
-    public val shareChannelsError: StateFlow<UiText?> = mutableShareChannelsError.asStateFlow()
-
-    /** Load the row for this account (the sheet calls it when shown). */
-    public fun openSharedChannels() {
-        viewModelScope.launch { runCatching { repo.sharedChannels.open() } }
-    }
-
-    /** Turn the switch on or off. It changes only once the send succeeded. */
-    public fun setShareChannels(on: Boolean) {
-        if (mutableShareChannelsBusy.value) return
-        mutableShareChannelsBusy.value = true
-        mutableShareChannelsError.value = null
-        viewModelScope.launch {
-            try {
-                repo.sharedChannels.setSharing(groupIdHex, on)
-            } catch (cause: kotlinx.coroutines.CancellationException) {
-                throw cause
-            } catch (cause: Throwable) {
-                android.util.Log.w("ChatViewModel", "share channels switch failed", cause)
-                mutableShareChannelsError.value = when ((cause as? me.lakko.app.discover.SharingRefused)?.reason) {
-                    me.lakko.app.discover.SharingRefused.Reason.SIGNED_OUT -> UiText("common.error.session_ended")
-                    me.lakko.app.discover.SharingRefused.Reason.NOT_A_MEMBER -> UiText("chat.ended.no_longer_member")
-                    null -> UiText("discover.share.error")
-                }
-            } finally {
-                mutableShareChannelsBusy.value = false
-            }
-        }
-    }
-
     // --- Group membership (A4) ---
 
     private val mutableMembers: MutableStateFlow<List<GroupMember>> =

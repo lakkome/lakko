@@ -63,6 +63,7 @@ pub mod discovery;
 pub mod donation;
 pub mod ds_proof;
 pub mod ds_statement;
+pub mod export;
 pub mod feed;
 pub mod group_contact_request;
 pub mod handles;
@@ -964,6 +965,13 @@ pub enum FfiError {
     /// `lakko_transparency::ResetFilterError`.
     #[error("{0}")]
     ResetFilter(String),
+
+    /// A data-export step was refused (`export.rs`, docs/ux/settings.md
+    /// section 9). The message is `"<code>: <reason>"` with the frozen codes
+    /// of `lakko_export::ExportError`. Appended after `ResetFilter` so every
+    /// earlier variant keeps its ordinal.
+    #[error("{0}")]
+    Export(String),
 }
 
 impl From<lakko_contacts::username::UsernameError> for FfiError {

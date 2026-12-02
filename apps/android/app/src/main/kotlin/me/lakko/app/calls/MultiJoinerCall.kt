@@ -831,9 +831,6 @@ class MultiJoinerCall private constructor(
             // UX 15.1 (2026-11-24) - a publisher's reader key too.
             FfiIncomingEnvelopeKind.PUBLISHER_READER_KEY,
             -> Unit
-            // ADR-0059 - a shared-channels list rides the GROUP JOURNAL and
-            // speaks for its MLS sender, never the SFU signal-relay; dropped.
-            FfiIncomingEnvelopeKind.SHARED_CHANNELS -> Unit
             // ADR-0073 phase 2 — a group-closed notice rides the GROUP JOURNAL,
             // where the chat receive loop checks the sender's role. A relay
             // payload closes nothing; dropped.

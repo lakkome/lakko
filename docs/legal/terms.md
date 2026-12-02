@@ -2,22 +2,22 @@
 <!-- SPDX-FileCopyrightText: 2026 Lakko Contributors -->
 
 <!--
-DRAFT, 2026-11-19. Not legal advice; have it read by someone who knows Dutch consumer
+DRAFT, updated 2026-12-02. Not legal advice; have it read by someone who knows Dutch consumer
 law before publishing (consumer terms in the EU cannot exclude what the law does not
 allow to be excluded). Fill every TODO.
 -->
 
 # Lakko Terms of Service
 
-Last updated: TODO (date of publication)
+Last updated: [TODO: date of publication]
 
 These terms are in English only during the beta.
 
 ## 1. Who you agree with
 
 The Lakko service (the servers at lakko.me and the apps that use them) is provided by
-**VVG**, a sole proprietorship registered in the Netherlands (KvK TODO), TODO postal
-address, contact TODO hello@lakko.me. By creating an account you agree to these terms
+**VVG**, a sole proprietorship registered in the Netherlands (KvK [TODO: number]), [TODO: postal
+address], contact hello@lakko.me. By creating an account you agree to these terms
 and to the [Privacy Policy](https://lakko.me/privacy).
 
 ## 2. A beta, not yet audited
@@ -56,7 +56,8 @@ listings, the volume and pattern of requests, and reports we receive.
 You can delete your account at any time in Settings. We may limit, suspend or close an
 account that breaks these terms or endangers the service or others, and we may end the
 beta or the service; where we can, we will give notice first so you can keep what is on
-your devices.
+your devices. A suspended account can still read what is on its devices, delete itself
+and appeal the decision in the app.
 
 ## 6. The software
 

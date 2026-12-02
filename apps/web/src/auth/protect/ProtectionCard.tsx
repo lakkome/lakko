@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * Settings > Account: how the account is protected
+ * Settings > Security > Protect your account (`docs/ux/settings.md` 5): how
+ * the account is protected
  * (docs/ux/identity-recovery.md sections 19.1, 19.1c, 19.1d, 19.2 and 19.5,
  * as amended 2026-11-26).
  *
@@ -14,8 +15,10 @@
  *     synced register, ADR-0075 as amended 2026-10-13), else On / Off, with
  *     Replace and Remove. Removing the account's last second way in is
  *     refused with the app's own dialog (19.1c);
- *   - the `Recovery phrase` row: `Show recovery phrase` once the phrase was
- *     saved, `Save a recovery phrase` for every other account.
+ *   - the `Recovery phrase` row (`PhraseRow.tsx`): `Show recovery phrase`
+ *     once the phrase was saved (the words in place), `Save a recovery
+ *     phrase` for every other account, the three-words line under it;
+ *   - the `Authenticator app` row (`RecoveryFactors.tsx`).
  *
  * There is no banner and no "Not protected" state any more: every account
  * has a second way in (19.1a), and the email vault is gone.
@@ -41,7 +44,10 @@ import {
   type EmailRowAction,
 } from "./account-protection";
 import { heldAddress } from "./address-register";
-import { accountFactors, refreshFactors } from "./factors";
+import { accountFactors, refreshFactors, totpOnlyWarningKey } from "./factors";
+import { PhraseRow } from "./PhraseRow";
+import { WarningNote } from "./WarningNote";
+import { AuthenticatorRow } from "../RecoveryFactors";
 import { refusedAsLastFactor } from "./last-factor";
 import { passwordOnlyNoticeApplies, passwordOnlyOffersPasskey } from "./password-only";
 import { phraseProtectedHere, protectionStatus } from "./protection-state";
@@ -123,6 +129,8 @@ export function ProtectionCard(): JSX.Element {
       {(_status) => (
         <section class="lk-card">
           <h2>{t("protect.title")}</h2>
+          {/* UX 19.1c: the authenticator app is the only second way in. */}
+          <Show when={totpOnlyWarningKey(factors(), phraseSaved())}>{(key) => <WarningNote text={t(key())} />}</Show>
           <Show when={statusKey()}>
             {(key) => (
               <p
@@ -145,6 +153,9 @@ export function ProtectionCard(): JSX.Element {
               </Show>
             </div>
           </Show>
+          {/* docs/ux/settings.md section 5: every way back in, in one card:
+              the phrase, the recovery email, the authenticator app. */}
+          <PhraseRow phraseProtected={phraseSaved} onSave={() => setSheet("phrase")} />
           <Show when={rows()?.email}>
             {(email) => (
               <div class="lk-card-row">
@@ -177,27 +188,7 @@ export function ProtectionCard(): JSX.Element {
               </div>
             )}
           </Show>
-          <div class="lk-card-row">
-            <span class="lk-card-row-icon">
-              <Icon name="key" size={20} />
-            </span>
-            <div class="lk-card-row-body">
-              <span class="lk-card-row-title">{t("recovery_phrase.label")}</span>
-              <span class="lk-card-row-sub">{t("protect.phrase.body")}</span>
-            </div>
-            <Show
-              when={rows()?.phrase === "show"}
-              fallback={
-                <button type="button" class="lk-card-row-action" onClick={() => setSheet("phrase")}>
-                  {t("protect.phrase.title")}
-                </button>
-              }
-            >
-              <A href={paths.settingsSection("recovery")} class="lk-card-row-action">
-                {t("settings.recovery.phrase.show")}
-              </A>
-            </Show>
-          </div>
+          <AuthenticatorRow />
 
           <ModalLayer open={sheet() === "email"} title={t("recovery_email.title")} onClose={closed}>
             <Show when={sheet() === "email"}>

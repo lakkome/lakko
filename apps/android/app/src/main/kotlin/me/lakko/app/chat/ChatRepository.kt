@@ -7412,9 +7412,6 @@ public class ChatRepository(
             // ADR-0052 decision 3 — and the shared pins, verbatim with their
             // original stamps, on the same schedule.
             pinRepublish.onGrowth(groupIdHex)
-            // ADR-0059 section 6 — and this person's shared channel list,
-            // verbatim with its original stamp, where the switch is on.
-            sharedChannels.groupGrew(groupIdHex)
             // ADR-0092 section 3.9 — the committer of an admission hands every
             // open poll and checklist to the newcomer.
             if (ownAdd) {
@@ -7543,32 +7540,6 @@ public class ChatRepository(
      * to refresh and Retry. Bound at [bootstrap], reset in [clear].
      */
     public val feedRefresh: me.lakko.app.feed.FeedRefreshStatus = me.lakko.app.feed.FeedRefreshStatus()
-
-    public val sharedChannels: me.lakko.app.discover.SharedChannelsRepository by lazy {
-        me.lakko.app.discover.SharedChannelsRepository(
-            account = { currentAccountIdB64.get() },
-            broadcast = { groupIdHex, envelope ->
-                val identity = canonicalIdentity.get() ?: throw IllegalStateException("Sign in again.")
-                val record = groups[groupIdHex] ?: throw IllegalStateException("You are no longer in this group.")
-                forSession {
-                    // Walk 3, W3-R2 — `null` is a held send.
-                    broadcastControlToGroup(
-                        identity = identity,
-                        groupIdHex = groupIdHex,
-                        group = record.group,
-                        envelope = envelope,
-                    ) != null
-                }
-            },
-            isLive = { groupIdHex ->
-                val record = groups[groupIdHex]
-                record != null && readIsActive { record.group.isActive() } != false
-            },
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            load = { me.lakko.app.discover.DiscoverStore.loadShared(applicationContext, it) },
-            save = { acct, row -> me.lakko.app.discover.DiscoverStore.saveShared(applicationContext, acct, row) },
-        )
-    }
 
     // -----------------------------------------------------------------
     // ADR-0052 decision 3 — shared and personal pins
@@ -12445,12 +12416,6 @@ public class ChatRepository(
                     // and the write are one serialized read-decide-write.
                     receivePin(record.group, groupIdHex, senderKey, op)
                 },
-                sharedChannelsSink = { senderKey, list ->
-                    // ADR-0059 section 6 — LAUNCHED onto the shared-channels
-                    // scope, never applied under this lock (see
-                    // SharedChannelsRepository on the lock order).
-                    sharedChannels.receive(groupIdHex, senderKey, list)
-                },
                 registrarSeedSink = { senderKey, envelope ->
                     // ADR-0057 — inside the locked apply region, so the owner
                     // is read off the role table as it stands at receipt.
@@ -13793,9 +13758,6 @@ public class ChatRepository(
         canonicalIdentity.set(null)
         accountIdentity.getAndSet(null)?.close()
         publishedAccountIdentity.getAndSet(null)?.close()
-        // ADR-0059 section 6 — the in-memory shared-channels row (the sealed
-        // file stays for the next sign-in unless forget-device deletes it).
-        sharedChannels.clear()
         feedRefresh.reset()
         mutableState.value = ChatRepositoryState()
     }
@@ -16622,7 +16584,6 @@ public class ChatRepository(
         step("unapplied rows") { unappliedRequests.clearForGroup(accountIdB64, groupIdHex) }
         step("leave record") { leaveRecords.clear(accountIdB64, groupIdHex) }
         step("pins") { PinStore.deleteGroup(applicationContext, accountIdB64, groupIdHex) }
-        step("shared channels") { sharedChannels.forgetGroup(groupIdHex) }
         step("claim state") {
             successorClaims.remove(accountIdB64, hex)
             invalidateDeadSession(groupIdHex)
@@ -17921,7 +17882,6 @@ public class ChatRepository(
             groupNameRepublish.publishNow(groupIdHex)
             groupSettingsRepublish.publishNow(groupIdHex)
             pinRepublish.onGrowth(groupIdHex)
-            sharedChannels.groupGrew(groupIdHex)
         } catch (ended: me.lakko.app.StaleBindingException) {
             throw ended
         } catch (cause: kotlinx.coroutines.CancellationException) {
@@ -18873,9 +18833,6 @@ public class ChatRepository(
                             },
                             pinSink = { senderKey, op ->
                                 receivePin(record.group, groupIdHex, senderKey, op)
-                            },
-                            sharedChannelsSink = { senderKey, list ->
-                                sharedChannels.receive(groupIdHex, senderKey, list)
                             },
                             registrarSeedSink = { senderKey, envelope ->
                                 receiveRegistrarSeed(record.group, groupIdHex, senderKey, envelope)
@@ -20701,7 +20658,6 @@ private class GroupRecord(
         groupNameSink: ((MemberIdentity?, uniffi.lakko_ffi_uniffi.FfiGroupName, me.lakko.app.push.GroupPushRouting.OwnerLookup?) -> Unit)? = null,
         profileRequestSink: ((MemberIdentity?) -> Unit)? = null,
         pinSink: ((MemberIdentity?, uniffi.lakko_ffi_uniffi.FfiPinOp) -> Unit)? = null,
-        sharedChannelsSink: ((MemberIdentity?, me.lakko.app.discover.SharedList) -> Unit)? = null,
         registrarSeedSink: ((MemberIdentity?, ByteArray) -> Unit)? = null,
         /** ADR-0091 phase 2 — the group's knock key from (sender key, envelope). */
         knockKeySink: ((MemberIdentity?, uniffi.lakko_ffi_uniffi.FfiKnockKey) -> Unit)? = null,
@@ -20899,14 +20855,6 @@ private class GroupRecord(
                     // accept.
                     val op = event.pin
                     if (op != null) pinSink?.invoke(event.senderKey, op)
-                }
-                is IncomingChatEvent.SharedChannels -> {
-                    // ADR-0059 section 6 — a member's shared channel list. Not
-                    // a timeline row and never persisted. A malformed envelope
-                    // (`list == null`) is consumed as a no-op; the sink files a
-                    // well-formed one under the sender key resolved at receipt.
-                    val list = event.list
-                    if (list != null) sharedChannelsSink?.invoke(event.senderKey, list)
                 }
                 is IncomingChatEvent.RegistrarSeed -> {
                     // ADR-0057 obligation 4 — a registrar seed. Not a timeline
