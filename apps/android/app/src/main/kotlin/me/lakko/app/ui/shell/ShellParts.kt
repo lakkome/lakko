@@ -63,6 +63,27 @@ internal fun SelectChatHint(text: String) {
  */
 internal const val PHONE_FORM_MAX_WIDTH_DP: Int = 560
 
+/**
+ * The colours of a top bar that stands over a centred column in a wide
+ * window (`docs/ux/navigation.md` 9.2: the Feed, the sign-up and protect
+ * steps): the page colour, so the column and the page beside it are one
+ * surface and no band of another colour floats over the column. In a narrow
+ * window the Material default, unchanged.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun pageTopBarColors(): androidx.compose.material3.TopAppBarColors {
+    val page = MaterialTheme.colorScheme.background
+    return if (wideWindowNow()) {
+        androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = page,
+            scrolledContainerColor = page,
+        )
+    } else {
+        androidx.compose.material3.TopAppBarDefaults.topAppBarColors()
+    }
+}
+
 /** Whether the window is wide now (the one value of section 9.1). */
 @Composable
 internal fun wideWindowNow(): Boolean {

@@ -684,8 +684,11 @@ list column never changes because of it.
 | Settings | the section list (the profile header and the sections), at most 280 wide | the chosen section; a page reached from a section (Devices, a Privacy page) opens here with a back icon to the section | Profile is shown and no section row is drawn selected, as on web |
 
 Full-window screens stay full window in both layouts: the call screen, the
-signed-out screens (sign-in, sign-up, recovery; on a wide window their phone
-layout is centred at most 480 wide, chosen), the invitation landing pages,
+signed-out screens (sign-in, sign-up, recovery) and the steps between
+sign-up and the app (Protect your account and the screens it opens; on a
+wide window their phone layout, title bar included, is centred at most 480
+wide, chosen, on one page surface: the bar is the page colour, so no band of
+another colour stands over the column), the invitation landing pages,
 the removed-device screen. The collapsed call window floats above both
 layouts as today ([`calls.md`](calls.md) section 4.5). Lakko's sheets, menus
 and dialogs keep their phone form, centred on the window at most 560 wide

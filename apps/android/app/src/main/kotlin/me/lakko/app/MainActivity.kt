@@ -1196,7 +1196,16 @@ private fun AppRoot(
             factorReadWaited = true
         }
         if (protectOwed || factorStepOpen) {
-            androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
+            // In a wide window the bars beside the centred step are the page
+            // surface too (navigation.md 9.2); a narrow one is unchanged.
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = if (me.lakko.app.ui.shell.wideWindowNow()) {
+                    MaterialTheme.colorScheme.background
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            ) {
                 InsetRoot {
                     me.lakko.app.ui.auth.ProtectAccountStep(
                         repository = authRepository,
@@ -4305,10 +4314,6 @@ private fun SessionRoot(
  *  (web `--content-w`). */
 private const val FEED_MAX_WIDTH_DP: Int = 720
 
-/** `docs/ux/navigation.md` 9.2 — the signed-out screens' width in a wide
- *  window (chosen). */
-private const val SIGNED_OUT_MAX_WIDTH_DP: Int = 480
-
 /** App-level receive loop: DS long-poll budget per pass. */
 private const val APP_LONG_POLL_SECS: Int = 30
 
@@ -4583,10 +4588,18 @@ private fun AnonRoot(
     // docs/ux/navigation.md 9.2 — the signed-out screens stay full window;
     // in a wide one their phone layout is centred at most 480 wide.
     val wideAnon = me.lakko.app.ui.shell.rememberWideWindow()
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+    // One page surface beside the column (the screens inside paint the same).
     Box(
         modifier = if (wideAnon) {
-            Modifier.widthIn(max = SIGNED_OUT_MAX_WIDTH_DP.dp).fillMaxHeight()
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        } else {
+            Modifier.fillMaxSize()
+        },
+        contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+    ) {
+    Box(
+        modifier = if (wideAnon) {
+            Modifier.widthIn(max = me.lakko.app.ui.auth.SIGNED_OUT_MAX_WIDTH_DP.dp).fillMaxHeight()
         } else {
             Modifier.fillMaxSize()
         },

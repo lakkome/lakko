@@ -5,6 +5,7 @@ package me.lakko.app.ui.auth
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -61,6 +63,13 @@ import me.lakko.app.ui.components.LkIconSize
  * with the 16 dp page padding, and the small building blocks every form
  * repeats. Insets: the roots outside the tabbed shell already pad the safe
  * drawing area (which includes the keyboard), so the scaffold sees none.
+ *
+ * In a wide window (`docs/ux/navigation.md` 9.2) the screen keeps its phone
+ * form: the bar and the column are one centred column at most
+ * [SIGNED_OUT_MAX_WIDTH_DP] wide on one page surface, the bar in the page
+ * colour so no band of another colour stands over the column. A narrow
+ * window draws exactly as before. One structure at both widths, so a width
+ * change lays the screen out again without resetting it (section 9.4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,34 +81,55 @@ public fun AuthScaffold(
     showLanguageButton: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val wide = me.lakko.app.ui.shell.wideWindowNow()
+    val page = MaterialTheme.colorScheme.background
+    val column = if (wide) Modifier.widthIn(max = SIGNED_OUT_MAX_WIDTH_DP.dp) else Modifier
     Scaffold(
         modifier = modifier,
+        containerColor = page,
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                TopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                LkIcon(R.drawable.ic_lk_chevron_back, contentDescription = t("common.back"))
+                            }
                         }
-                    }
-                },
-                actions = {
-                    if (showLanguageButton) me.lakko.app.ui.settings.AuthLanguageButton()
-                },
-            )
+                    },
+                    actions = {
+                        if (showLanguageButton) me.lakko.app.ui.settings.AuthLanguageButton()
+                    },
+                    colors = me.lakko.app.ui.shell.pageTopBarColors(),
+                    modifier = column,
+                )
+            }
         },
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            content = content,
-        )
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = column
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                content = content,
+            )
+        }
     }
 }
+
+/**
+ * `docs/ux/navigation.md` 9.2 — the signed-out screens and the sign-up /
+ * protect steps keep their phone layout in a wide window, centred at most
+ * this wide (chosen).
+ */
+internal const val SIGNED_OUT_MAX_WIDTH_DP: Int = 480
 
 /** The logo tile, used once on the auth screens (design system section 1). */
 @Composable
