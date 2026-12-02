@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Lakko Contributors
 
 /**
- * The pure half of `legal-pages.mjs` (docs/ux/legal-pages.md): turn the
+ * The pure half of `legal-pages.mjs` (docs/ux/legal-pages.md, and the FAQ of
+ * docs/ux/faq.md): turn the
  * Markdown sources in `docs/legal/` into standalone HTML pages. No I/O, no
  * dependencies, so the vitest suite can drive it.
  *
@@ -168,16 +169,16 @@ code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size:
 
 /**
  * A complete standalone page.
- * @param {{ title: string, bodyHtml: string }} page
+ * @param {{ title: string, bodyHtml: string, extraStyle?: string }} page
  */
-export function htmlPage({ title, bodyHtml }) {
+export function htmlPage({ title, bodyHtml, extraStyle = "" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<style>${STYLE}</style>
+<style>${STYLE}${extraStyle}</style>
 </head>
 <body>
 <main>
@@ -208,4 +209,111 @@ export function legalPage(source, fallbackTitle) {
   }
   const { title, html } = renderMarkdown(source);
   return { stub: false, html: htmlPage({ title: title ?? fallbackTitle, bodyHtml: html }) };
+}
+
+/**
+ * A heading's anchor: lower case letters and digits joined by `-`
+ * (docs/ux/faq.md section 2). Repeats get `-2`, `-3` through `seen`.
+ * @param {string} text
+ * @param {Map<string, number>} seen
+ */
+export function anchorFor(text, seen) {
+  const base =
+    text
+      .toLowerCase()
+      .replace(/[`*]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "section";
+  const count = (seen.get(base) ?? 0) + 1;
+  seen.set(base, count);
+  return count === 1 ? base : `${base}-${count}`;
+}
+
+const FAQ_STYLE = `
+h2 { font-size: 1.35rem; margin: 40px 0 8px; }
+h3 { font-size: 1.05rem; line-height: 1.35; margin: 24px 0 6px; }
+h2 a, h3 a { color: inherit; text-decoration: none; }
+h2 a:hover, h3 a:hover, h2 a:focus-visible, h3 a:focus-visible { text-decoration: underline; }
+nav.toc { margin: 24px 0 8px; }
+nav.toc h2 { font-size: 1.05rem; margin: 20px 0 4px; }
+nav.toc ul { list-style: none; padding: 0; margin: 0 0 8px; }
+nav.toc li { margin: 2px 0; }
+.top { font-size: 0.9rem; margin: 16px 0 0; }
+:target { scroll-margin-top: 16px; }
+`;
+
+/**
+ * The FAQ page (docs/ux/faq.md): `#` title, intro paragraphs, `##`
+ * sections, `###` questions with their answers. Writes a contents block of
+ * every section and question, then the sections; every heading has an
+ * anchor and is a link to it.
+ * @param {string} source
+ * @param {string} fallbackTitle
+ * @returns {{ html: string, stub: boolean }}
+ */
+export function faqPage(source, fallbackTitle) {
+  if (isUnfinished(source)) return legalPage(source, fallbackTitle);
+  const lines = stripHtmlComments(source).replace(/\r\n?/g, "\n").split("\n");
+  /** @type {string | null} */
+  let title = null;
+  /** @type {string[]} */
+  const intro = [];
+  /** @type {{ text: string, id: string, questions: { text: string, id: string, body: string[] }[] }[]} */
+  const sections = [];
+  const seen = new Map();
+  /** @type {string[]} */
+  let target = intro;
+  for (const raw of lines) {
+    const heading = /^(#{1,3})\s+(.*)$/.exec(raw.trimEnd());
+    if (heading) {
+      const level = (heading[1] ?? "#").length;
+      const text = (heading[2] ?? "").trim();
+      if (level === 1) {
+        if (title === null) title = text;
+        continue;
+      }
+      if (level === 2) {
+        sections.push({ text, id: anchorFor(text, seen), questions: [] });
+        target = [];
+        continue;
+      }
+      const section = sections[sections.length - 1];
+      if (!section) {
+        target = intro;
+        continue;
+      }
+      const question = { text, id: anchorFor(text, seen), body: [] };
+      section.questions.push(question);
+      target = question.body;
+      continue;
+    }
+    target.push(raw);
+  }
+  const pageTitle = title ?? fallbackTitle;
+  const link = (/** @type {string} */ id, /** @type {string} */ text) =>
+    `<a href="#${escapeHtml(id)}">${renderInline(text)}</a>`;
+  const out = [`<h1 id="top">${renderInline(pageTitle)}</h1>`];
+  const introHtml = renderMarkdown(intro.join("\n")).html;
+  if (introHtml !== "") out.push(introHtml);
+  out.push('<nav class="toc" aria-label="Contents">');
+  for (const s of sections) {
+    out.push(`<h2>${link(s.id, s.text)}</h2>`);
+    if (s.questions.length > 0) {
+      out.push(`<ul>\n${s.questions.map((q) => `<li>${link(q.id, q.text)}</li>`).join("\n")}\n</ul>`);
+    }
+  }
+  out.push("</nav>");
+  for (const s of sections) {
+    out.push(`<section>\n<h2 id="${escapeHtml(s.id)}">${link(s.id, s.text)}</h2>`);
+    for (const q of s.questions) {
+      out.push(`<h3 id="${escapeHtml(q.id)}">${link(q.id, q.text)}</h3>`);
+      const body = renderMarkdown(q.body.join("\n")).html;
+      if (body !== "") out.push(body);
+    }
+    out.push('<p class="top"><a href="#top">Back to top</a></p>\n</section>');
+  }
+  return {
+    stub: false,
+    html: htmlPage({ title: pageTitle, bodyHtml: out.join("\n"), extraStyle: FAQ_STYLE }),
+  };
 }
