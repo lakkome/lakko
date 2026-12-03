@@ -12,13 +12,16 @@
 //! Backend ([`store`]): the local filesystem rooted at `LAKKO_BLOB_DIR`, laid
 //! out `<root>/<hex[0:2]>/<hex[2:4]>/<hex>`, or an S3-compatible bucket when
 //! the `LAKKO_STORAGE_S3_*` variables are set (ADR-0065 amendment of
-//! 2026-11-19); one storage node today. Upload temporaries and the account
+//! 2026-11-19); one storage node today. The vault objects of ADR-0064 rest
+//! in the same store (since 2026-12-03). Upload temporaries and the account
 //! backups stay under `LAKKO_BLOB_DIR` with either backend.
 //!
-//! `lakko-svc-storage migrate-to-s3` copies every blob file under
-//! `LAKKO_BLOB_DIR` into the configured bucket (skipping objects already
-//! there at the same length, checking each copy by `HEAD`), prints the
-//! counts and exits non-zero on any failure. It deletes nothing locally.
+//! `lakko-svc-storage migrate-to-s3` copies every blob file and every vault
+//! object file (`.lakko-vaults/`, since 2026-12-03) under `LAKKO_BLOB_DIR`
+//! into the configured bucket (skipping objects already there at the same
+//! length, checking each copy by `HEAD`), logs the counts of each kind and
+//! exits non-zero on any failure. It deletes nothing locally. Run it with the
+//! service stopped, so no vault object is written while it copies.
 //!
 //! # ADR-0065: lifetime, owner delete, a gate
 //!
@@ -42,7 +45,8 @@
 //!
 //! - `LAKKO_BIND` - `host:port` (default `127.0.0.1:8083`)
 //! - `LAKKO_BLOB_DIR` - blob root (default `./target/dev-blobs/`); with S3,
-//!   the upload temporaries and the backups only
+//!   the upload temporaries, the backups and the file index only (blobs and
+//!   vault objects go to the bucket)
 //! - `LAKKO_STORAGE_S3_ENDPOINT`, `LAKKO_STORAGE_S3_BUCKET`,
 //!   `LAKKO_STORAGE_S3_REGION`, `LAKKO_STORAGE_S3_ACCESS_KEY`,
 //!   `LAKKO_STORAGE_S3_SECRET_KEY`, `LAKKO_STORAGE_S3_PATH_STYLE` - the
@@ -152,7 +156,7 @@ pub(crate) static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("./migrat
 pub(crate) struct AppState {
     /// Local directory: upload temporaries, backups, the free-space check.
     pub(crate) blob_root: Arc<PathBuf>,
-    /// Where blob bytes rest.
+    /// Where blob bytes and vault objects rest.
     pub(crate) store: Arc<dyn BlobStore>,
     /// Session-token key for the per-account backup routes.
     pub(crate) session_token_secret: Arc<TokenSecret>,
@@ -348,10 +352,18 @@ async fn migrate_to_s3(blob_root: &std::path::Path) -> Result<()> {
         copied = report.copied,
         already_there = report.present,
         failed = report.failed,
-        "migrate-to-s3 done"
+        "migrate-to-s3: blobs done"
     );
-    if report.failed > 0 {
-        bail!("migrate-to-s3: {} file(s) failed", report.failed);
+    let vaults = store::s3::migrate_vault_files(&s3, blob_root).await?;
+    tracing::info!(
+        copied = vaults.copied,
+        already_there = vaults.present,
+        failed = vaults.failed,
+        "migrate-to-s3: vault objects done"
+    );
+    let failed = report.failed + vaults.failed;
+    if failed > 0 {
+        bail!("migrate-to-s3: {failed} file(s) failed");
     }
     Ok(())
 }
@@ -614,8 +626,8 @@ async fn health() -> impl IntoResponse {
     (StatusCode::OK, "ok\n")
 }
 
-/// Readiness probe - the local blob root is writable and the blob store is
-/// usable (with S3: the bucket answers `HEAD`).
+/// Readiness probe - the local blob root is writable and the store of blobs
+/// and vault objects is usable (with S3: the bucket answers `HEAD`).
 async fn ready(State(state): State<AppState>) -> impl IntoResponse {
     if let Err(e) = store::probe_writable(&state.blob_root).await {
         tracing::warn!(error = %e, "readiness probe: blob root not writable");

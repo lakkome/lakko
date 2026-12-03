@@ -605,8 +605,12 @@ sudo systemctl restart lakko-svc-discovery   # the file is read once at startup
 ## Blob bytes in object storage (ADR-0065 amendment)
 
 Since 2026-11-19 the storage service can keep blob bytes in an S3-compatible bucket
-instead of `/var/lib/lakko/blobs` (`services/storage/src/store/s3.rs`). Clients do not
-change: they still talk only to `storage.lakko.me`. Tested against a SeaweedFS S3 gateway
+instead of `/var/lib/lakko/blobs` (`services/storage/src/store/s3.rs`); since 2026-12-03
+the conversation vault objects of ADR-0064 go to the same bucket too (they were under
+`/var/lib/lakko/blobs/.lakko-vaults/` before). Clients do not change: they still talk
+only to `storage.lakko.me`. The bucket credentials need list permission as well as
+read, write and delete (deleting a vault lists its objects); the startup check lists
+once and refuses to start without it. Tested against a SeaweedFS S3 gateway
 in Docker; **not yet run against Hetzner Object Storage**.
 
 **Create the bucket (Hetzner Cloud Console > Object Storage):** location **NBG1**, the
@@ -635,15 +639,19 @@ logged).
 1. `sudo systemctl stop lakko-svc-storage` (no uploads during the copy).
 2. Add the variables above, then run as `lakkome` with the service's environment:
    `set -a; . /etc/lakko/lakko.env; set +a; LAKKO_BLOB_DIR=/var/lib/lakko/blobs ~/.cargo/bin/lakko-svc-storage migrate-to-s3`
-   (the binary path is where `deploy.sh` installs it). It copies every blob file that is
-   not in the bucket yet, checks each copy's length, prints copied / already there /
-   failed, exits non-zero on any failure and deletes nothing. Running it again is safe.
+   (the binary path is where `deploy.sh` installs it). It copies every blob file and
+   every vault object file (`.lakko-vaults/`) that is not in the bucket yet, checks each
+   copy's length, logs copied / already there / failed for blobs and for vault objects,
+   exits non-zero on any failure and deletes nothing. Running it again is safe.
 3. `sudo systemctl start lakko-svc-storage`; check `/ready`, open an old attachment in a
    client.
-4. After a few days, remove the local blob shards (`/var/lib/lakko/blobs/??/`); keep
-   `backup/` and the index directory.
+4. After a few days, remove the local blob shards (`/var/lib/lakko/blobs/??/`) and
+   `/var/lib/lakko/blobs/.lakko-vaults/`; keep `backup/` and the index directory.
 
-Objects are named `blobs/<64-hex id>`. Upload temp files stay on the local disk under
+Objects are named `blobs/<64-hex id>` and `vaults/<64-hex vault id>/<name>` (`claim`,
+`head.v<n>.<token>`, `chunk.<k>.v<n>.<token>`; each version written once under its own
+name). Vault objects in the bucket are not in the restic backup either: losing them
+loses saved conversation history. Upload temp files stay on the local disk under
 `/var/lib/lakko/blobs/.lakko-upload/` and are removed after each write; account backups
 stay local and in the nightly restic backup. Blob bytes in the bucket are not in that
 backup: losing them loses attachments, not accounts.

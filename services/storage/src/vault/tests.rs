@@ -3,7 +3,9 @@
 
 //! Route tests of the vault surface. The scenarios run over the file index
 //! always, and over the MariaDB index when `LAKKO_STORAGE_TEST_DATABASE_URL`
-//! is set (they skip silently otherwise).
+//! is set (they skip silently otherwise). The objects rest in the local
+//! store, and again in an S3 store: the in-process fake always, the test
+//! object store when `LAKKO_STORAGE_TEST_S3_*` is set.
 
 use std::sync::Arc;
 
@@ -110,17 +112,30 @@ fn chunk_path(hex: &str, n: &str) -> String {
     format!("/vault/{hex}/chunk/{n}")
 }
 
-/// The vault's object files on disk.
-fn object_files(state: &AppState, hex: &str) -> Vec<String> {
-    let dir = vault_dir(&state.blob_root, &parse_vault_id(hex).unwrap());
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return Vec::new();
+/// The vault's stored objects, whichever store holds them.
+async fn object_files(state: &AppState, hex: &str) -> Vec<String> {
+    state
+        .store
+        .vault_object_names(&parse_vault_id(hex).unwrap())
+        .await
+        .unwrap()
+}
+
+/// A state over the file index whose objects rest in an S3 store: the
+/// in-process fake, or the test object store when `real` and configured
+/// (`None`: skip).
+async fn s3_state(real: bool) -> Option<(AppState, tempfile::TempDir)> {
+    let (mut state, tmp) = state();
+    let upload_dir = tmp.path().join(".lakko-upload");
+    let s3 = if real {
+        crate::store::s3::tests::test_store(upload_dir).await?
+    } else {
+        crate::store::s3::fake::store("lakko-vault-test", upload_dir)
+            .await
+            .0
     };
-    let mut names: Vec<String> = rd
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    names
+    state.store = Arc::new(s3);
+    Some((state, tmp))
 }
 
 /// A state over the MariaDB index, or `None` (the test skips).
@@ -276,7 +291,7 @@ async fn version_scenario(state: AppState) {
     assert_eq!(s, StatusCode::OK);
     assert_eq!(b, object_body(2, 0xA2));
     // Version 1's file is gone; the claim and version 2 remain.
-    let files = object_files(&state, &hex);
+    let files = object_files(&state, &hex).await;
     assert_eq!(files.len(), 2, "{files:?}");
     assert_eq!(files[0], "claim");
     assert!(files[1].starts_with("head.v2."), "{files:?}");
@@ -439,11 +454,11 @@ async fn delete_scenario(state: AppState) {
     ] {
         assert_eq!(send(&app, req).await.0, StatusCode::CREATED);
     }
-    assert_eq!(object_files(&state, &hex).len(), 3);
+    assert_eq!(object_files(&state, &hex).await.len(), 3);
     let whole = format!("/vault/{hex}");
     let del = || signed("DELETE", &whole, Vec::new(), Some(&WRITE_SEED), now_ms());
     assert_eq!(send(&app, del()).await.0, StatusCode::NO_CONTENT);
-    assert!(object_files(&state, &hex).is_empty());
+    assert!(object_files(&state, &hex).await.is_empty());
     // Gone: every signed route is the uniform 401, a second delete too.
     assert_eq!(send(&app, del()).await.0, StatusCode::UNAUTHORIZED);
     assert_eq!(
@@ -549,11 +564,11 @@ async fn race_scenario(state: AppState) {
         }
     }
     assert_eq!(created, 1);
-    assert_eq!(object_files(&state, &hex).len(), 2);
+    assert_eq!(object_files(&state, &hex).await.len(), 2);
 }
 
-macro_rules! over_both_indexes {
-    ($file:ident, $sql:ident, $scenario:ident) => {
+macro_rules! over_each_backend {
+    ($scenario:ident, $file:ident, $sql:ident, $fake_s3:ident, $real_s3:ident) => {
         #[tokio::test]
         async fn $file() {
             let (state, _tmp) = state();
@@ -567,16 +582,200 @@ macro_rules! over_both_indexes {
             };
             $scenario(state).await;
         }
+
+        #[tokio::test]
+        async fn $fake_s3() {
+            let Some((state, _tmp)) = s3_state(false).await else {
+                return;
+            };
+            $scenario(state).await;
+        }
+
+        #[tokio::test]
+        async fn $real_s3() {
+            let Some((state, _tmp)) = s3_state(true).await else {
+                return;
+            };
+            $scenario(state).await;
+        }
     };
 }
 
-over_both_indexes!(claim_over_file, claim_over_sql, claim_scenario);
-over_both_indexes!(version_over_file, version_over_sql, version_scenario);
-over_both_indexes!(chunks_over_file, chunks_over_sql, chunk_scenario);
-over_both_indexes!(proof_over_file, proof_over_sql, proof_scenario);
-over_both_indexes!(delete_over_file, delete_over_sql, delete_scenario);
-over_both_indexes!(limits_over_file, limits_over_sql, limits_scenario);
-over_both_indexes!(race_over_file, race_over_sql, race_scenario);
+over_each_backend!(
+    claim_scenario,
+    claim_over_file,
+    claim_over_sql,
+    claim_over_fake_s3,
+    claim_over_s3
+);
+over_each_backend!(
+    version_scenario,
+    version_over_file,
+    version_over_sql,
+    version_over_fake_s3,
+    version_over_s3
+);
+over_each_backend!(
+    chunk_scenario,
+    chunks_over_file,
+    chunks_over_sql,
+    chunks_over_fake_s3,
+    chunks_over_s3
+);
+over_each_backend!(
+    proof_scenario,
+    proof_over_file,
+    proof_over_sql,
+    proof_over_fake_s3,
+    proof_over_s3
+);
+over_each_backend!(
+    delete_scenario,
+    delete_over_file,
+    delete_over_sql,
+    delete_over_fake_s3,
+    delete_over_s3
+);
+over_each_backend!(
+    limits_scenario,
+    limits_over_file,
+    limits_over_sql,
+    limits_over_fake_s3,
+    limits_over_s3
+);
+over_each_backend!(
+    race_scenario,
+    race_over_file,
+    race_over_sql,
+    race_over_fake_s3,
+    race_over_s3
+);
+over_each_backend!(
+    failed_write_scenario,
+    failed_write_over_file,
+    failed_write_over_sql,
+    failed_write_over_fake_s3,
+    failed_write_over_s3
+);
+
+/// A write whose object cannot be stored answers 500 and leaves no row:
+/// the object reads as it was, and the version is free for the next write.
+async fn failed_write_scenario(state: AppState) {
+    let app = build_app(state.clone());
+    let hex = random_hex();
+    assert_eq!(claim(&app, &hex, &WRITE_SEED).await, StatusCode::CREATED);
+    let path = head_path(&hex);
+    assert_eq!(
+        send(&app, put(&path, object_body(1, 1))).await.0,
+        StatusCode::CREATED
+    );
+    let failing = AppState {
+        store: Arc::new(FailingStore(state.store.clone())),
+        ..state.clone()
+    };
+    let failing_app = build_app(failing);
+    let (s, b) = send(&failing_app, put(&path, object_body(2, 2))).await;
+    assert_eq!(
+        (s, code(&b).as_str()),
+        (StatusCode::INTERNAL_SERVER_ERROR, "internal")
+    );
+    // A new chunk that never stored leaves no row either.
+    let (s, _) = send(&failing_app, put(&chunk_path(&hex, "0"), object_body(1, 3))).await;
+    assert_eq!(s, StatusCode::INTERNAL_SERVER_ERROR);
+    let (s, b) = send(&app, get(&path)).await;
+    assert_eq!((s, b), (StatusCode::OK, object_body(1, 1)));
+    let (s, b) = send(&app, get(&chunk_path(&hex, "0"))).await;
+    assert_eq!(
+        (s, code(&b).as_str()),
+        (StatusCode::NOT_FOUND, "vault-object-not-found")
+    );
+    // Version 2 and chunk 0 are free; the failed writes left no object.
+    assert_eq!(
+        send(&app, put(&path, object_body(2, 4))).await.0,
+        StatusCode::CREATED
+    );
+    assert_eq!(
+        send(&app, put(&chunk_path(&hex, "0"), object_body(1, 5)))
+            .await
+            .0,
+        StatusCode::CREATED
+    );
+    let (s, b) = send(&app, get(&path)).await;
+    assert_eq!((s, b), (StatusCode::OK, object_body(2, 4)));
+    let files = object_files(&state, &hex).await;
+    assert_eq!(files.len(), 3, "{files:?}");
+}
+
+/// A store whose vault object writes fail; everything else is `inner`'s.
+struct FailingStore(Arc<dyn crate::store::BlobStore>);
+
+#[async_trait::async_trait]
+impl crate::store::BlobStore for FailingStore {
+    fn name(&self) -> &'static str {
+        "failing"
+    }
+    fn temp_dir(&self, id: &crate::index::BlobId) -> std::path::PathBuf {
+        self.0.temp_dir(id)
+    }
+    async fn put_file(
+        &self,
+        id: &crate::index::BlobId,
+        temp: tempfile::NamedTempFile,
+        len: u64,
+    ) -> Result<(), crate::store::StoreError> {
+        self.0.put_file(id, temp, len).await
+    }
+    async fn open(
+        &self,
+        id: &crate::index::BlobId,
+    ) -> Result<Option<(u64, crate::store::BlobStream)>, crate::store::StoreError> {
+        self.0.open(id).await
+    }
+    async fn head(
+        &self,
+        id: &crate::index::BlobId,
+    ) -> Result<Option<u64>, crate::store::StoreError> {
+        self.0.head(id).await
+    }
+    async fn delete(&self, id: &crate::index::BlobId) -> Result<(), crate::store::StoreError> {
+        self.0.delete(id).await
+    }
+    async fn ready(&self) -> Result<(), crate::store::StoreError> {
+        self.0.ready().await
+    }
+    async fn put_vault_object(
+        &self,
+        _id: &VaultId,
+        _name: &str,
+        _bytes: Bytes,
+        _mode: PutMode,
+    ) -> Result<(), crate::store::StoreError> {
+        Err(crate::store::StoreError::Remote("test: writes fail".into()))
+    }
+    async fn get_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+    ) -> Result<Option<Vec<u8>>, crate::store::StoreError> {
+        self.0.get_vault_object(id, name).await
+    }
+    async fn delete_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+    ) -> Result<(), crate::store::StoreError> {
+        self.0.delete_vault_object(id, name).await
+    }
+    async fn vault_object_names(
+        &self,
+        id: &VaultId,
+    ) -> Result<Vec<String>, crate::store::StoreError> {
+        self.0.vault_object_names(id).await
+    }
+    async fn delete_vault(&self, id: &VaultId) -> Result<(), crate::store::StoreError> {
+        self.0.delete_vault(id).await
+    }
+}
 
 // ============================================================================
 // Parsers and the router

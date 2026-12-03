@@ -20,9 +20,19 @@
 //!
 //! # Object keys
 //!
-//! A blob is the object `blobs/<64 lower-case hex of its id>`. Nothing else
-//! is in the key: no account, no node, no date. The prefix leaves room for
-//! other object kinds (ADR-0064's vault objects) in the same bucket.
+//! A blob is the object `blobs/<64 lower-case hex of its id>`. A vault
+//! object of ADR-0064 (since 2026-12-03) is `vaults/<64 lower-case hex of
+//! the vault id>/<name>`, the name being `claim`, `head.v<n>.<token>` or
+//! `chunk.<k>.v<n>.<token>` ([`crate::vault`]). Nothing else is in a key:
+//! no account, no node, no date.
+//!
+//! A vault object version is written once under its own name: the name
+//! carries the 16-byte reservation token, so no two writers produce one key,
+//! and the service never writes a version's key a second time (S3 has no
+//! portable create-only `PUT`, so the uniqueness of the name is what keeps an
+//! object from being replaced). Deleting a vault lists the prefix
+//! `vaults/<id>/` (`ListObjectsV2`) and deletes each object, so the bucket
+//! credentials need list permission; the startup check lists once.
 //!
 //! # Requests
 //!
@@ -42,8 +52,8 @@ use reqwest::header::CONTENT_LENGTH;
 use reqwest::{StatusCode, Url};
 use rusty_s3::{Bucket, Credentials, S3Action as _, UrlStyle};
 
-use super::{BlobStore, BlobStream, StoreError};
-use crate::index::BlobId;
+use super::{BlobStore, BlobStream, PutMode, StoreError, MAX_VAULT_OBJECT_BYTES};
+use crate::index::{BlobId, VaultId};
 
 /// The variables, in the order a missing one is named.
 pub(crate) const VARS: [&str; 6] = [
@@ -57,6 +67,17 @@ pub(crate) const VARS: [&str; 6] = [
 
 /// The object key prefix of blobs.
 const BLOB_PREFIX: &str = "blobs/";
+
+/// The object key prefix of vault objects.
+const VAULT_PREFIX: &str = "vaults/";
+
+/// Keys asked for per `ListObjectsV2` page. A vault holds at most a claim,
+/// a head and its chunks plus orphans, so one page is the usual case.
+const LIST_PAGE: usize = 1000;
+
+/// Pages listed before a vault listing gives up. Chosen: far above any vault
+/// the per-vault chunk limit allows.
+const MAX_LIST_PAGES: usize = 64;
 
 /// A key that is never a blob, for the startup check: it must not exist.
 const ABSENT_PROBE_KEY: &str = "lakko-probe/absent";
@@ -184,6 +205,16 @@ pub(crate) fn object_key(id: &BlobId) -> String {
     format!("{BLOB_PREFIX}{}", hex::encode(id))
 }
 
+/// The key prefix of vault `id`'s objects, ending in `/`.
+pub(crate) fn vault_prefix(id: &VaultId) -> String {
+    format!("{VAULT_PREFIX}{}/", hex::encode(id))
+}
+
+/// The object key of the vault object `name` of vault `id`.
+pub(crate) fn vault_object_key(id: &VaultId, name: &str) -> String {
+    format!("{}{name}", vault_prefix(id))
+}
+
 /// Blob bytes in a bucket.
 pub(crate) struct S3Store {
     bucket: Bucket,
@@ -258,17 +289,21 @@ impl S3Store {
     }
 
     /// Startup check: the bucket answers `HEAD` with 200 (it exists and the
-    /// credentials are accepted) and a key that is never written answers 404
-    /// (objects can be read). Creates the local temporary directory.
+    /// credentials are accepted), a key that is never written answers 404
+    /// (objects can be read) and a listing answers 200 (vault deletion lists
+    /// a vault's prefix). Creates the local temporary directory.
     pub(crate) async fn check(&self) -> Result<(), StoreError> {
         tokio::fs::create_dir_all(&self.temp_root).await?;
         self.head_bucket(SMALL_TIMEOUT).await?;
-        match self.head_key(ABSENT_PROBE_KEY).await? {
-            None => Ok(()),
-            Some(_) => Err(StoreError::Remote(
+        if self.head_key(ABSENT_PROBE_KEY).await?.is_some() {
+            return Err(StoreError::Remote(
                 "the probe key that must be absent exists".into(),
-            )),
+            ));
         }
+        // Deleting a vault lists its prefix; a credential without list
+        // permission would leave every deleted vault's objects behind.
+        self.list_page(ABSENT_PROBE_KEY, None, 1).await?;
+        Ok(())
     }
 
     async fn head_bucket(&self, timeout: Duration) -> Result<(), StoreError> {
@@ -325,11 +360,16 @@ impl S3Store {
         path: &Path,
         len: u64,
     ) -> Result<(), StoreError> {
+        self.put_key_path(&object_key(id), path, len).await
+    }
+
+    /// Write the local file `path` of `len` bytes as the object `key`,
+    /// streamed. The file is left in place.
+    async fn put_key_path(&self, key: &str, path: &Path, len: u64) -> Result<(), StoreError> {
         let file = tokio::fs::File::open(path).await?;
-        let key = object_key(id);
         let url = self
             .bucket
-            .put_object(Some(&self.credentials), &key)
+            .put_object(Some(&self.credentials), key)
             .sign(PRESIGN);
         let body = reqwest::Body::wrap_stream(crate::stream::ReaderStream::new(file));
         let resp = self
@@ -345,6 +385,135 @@ impl S3Store {
             StatusCode::OK | StatusCode::CREATED | StatusCode::NO_CONTENT => Ok(()),
             s => Err(unexpected("object PUT", s)),
         }
+    }
+}
+
+impl S3Store {
+    /// Write `bytes` as the object `key`.
+    async fn put_key_bytes(&self, key: &str, bytes: bytes::Bytes) -> Result<(), StoreError> {
+        let url = self
+            .bucket
+            .put_object(Some(&self.credentials), key)
+            .sign(PRESIGN);
+        let len = bytes.len();
+        let resp = self
+            .http
+            .put(url)
+            .header(CONTENT_LENGTH, len)
+            .body(bytes)
+            .timeout(PUT_TIMEOUT)
+            .send()
+            .await
+            .map_err(|e| transport("object PUT", &e))?;
+        match resp.status() {
+            StatusCode::OK | StatusCode::CREATED | StatusCode::NO_CONTENT => Ok(()),
+            s => Err(unexpected("object PUT", s)),
+        }
+    }
+
+    /// Read the whole object `key`, at most `cap` bytes, or `None` when it
+    /// is not stored.
+    async fn get_key_bytes(&self, key: &str, cap: usize) -> Result<Option<Vec<u8>>, StoreError> {
+        let url = self
+            .bucket
+            .get_object(Some(&self.credentials), key)
+            .sign(PRESIGN);
+        let resp = self
+            .http
+            .get(url)
+            .timeout(PUT_TIMEOUT)
+            .send()
+            .await
+            .map_err(|e| transport("object GET", &e))?;
+        match resp.status() {
+            StatusCode::OK => {},
+            StatusCode::NOT_FOUND => return Ok(None),
+            s => return Err(unexpected("object GET", s)),
+        }
+        let too_big = || StoreError::Remote("object GET above the size ceiling".into());
+        if header_length(&resp).is_some_and(|n| usize::try_from(n).map_or(true, |n| n > cap)) {
+            return Err(too_big());
+        }
+        let mut out = Vec::new();
+        let mut body = resp.bytes_stream();
+        while let Some(chunk) = body.next().await {
+            let chunk = chunk.map_err(|e| transport("object GET", &e))?;
+            if out.len().saturating_add(chunk.len()) > cap {
+                return Err(too_big());
+            }
+            out.extend_from_slice(&chunk);
+        }
+        Ok(Some(out))
+    }
+
+    /// Delete the object `key`; an absent object is not an error.
+    async fn delete_key(&self, key: &str) -> Result<(), StoreError> {
+        let url = self
+            .bucket
+            .delete_object(Some(&self.credentials), key)
+            .sign(PRESIGN);
+        let resp = self
+            .http
+            .delete(url)
+            .timeout(SMALL_TIMEOUT)
+            .send()
+            .await
+            .map_err(|e| transport("object DELETE", &e))?;
+        match resp.status() {
+            StatusCode::OK | StatusCode::NO_CONTENT | StatusCode::NOT_FOUND => Ok(()),
+            s => Err(unexpected("object DELETE", s)),
+        }
+    }
+
+    /// One `ListObjectsV2` page under `prefix`: the keys and the token of the
+    /// next page.
+    async fn list_page(
+        &self,
+        prefix: &str,
+        token: Option<&str>,
+        max_keys: usize,
+    ) -> Result<(Vec<String>, Option<String>), StoreError> {
+        let mut action = self.bucket.list_objects_v2(Some(&self.credentials));
+        action.with_prefix(prefix);
+        action.with_max_keys(max_keys);
+        if let Some(t) = token {
+            action.with_continuation_token(t);
+        }
+        let url = action.sign(PRESIGN);
+        let resp = self
+            .http
+            .get(url)
+            .timeout(SMALL_TIMEOUT)
+            .send()
+            .await
+            .map_err(|e| transport("object LIST", &e))?;
+        match resp.status() {
+            StatusCode::OK => {},
+            s => return Err(unexpected("object LIST", s)),
+        }
+        let text = resp
+            .text()
+            .await
+            .map_err(|e| transport("object LIST", &e))?;
+        let parsed = rusty_s3::actions::ListObjectsV2::parse_response(&text)
+            .map_err(|_| StoreError::Remote("object LIST answer does not parse".into()))?;
+        let keys = parsed.contents.into_iter().map(|c| c.key).collect();
+        Ok((keys, parsed.next_continuation_token))
+    }
+
+    /// Every key under `prefix`.
+    async fn list_keys(&self, prefix: &str) -> Result<Vec<String>, StoreError> {
+        let mut keys = Vec::new();
+        let mut token: Option<String> = None;
+        for _ in 0..MAX_LIST_PAGES {
+            let (page, next) = self.list_page(prefix, token.as_deref(), LIST_PAGE).await?;
+            keys.extend(page);
+            match next {
+                Some(t) => token = Some(t),
+                None => return Ok(keys),
+            }
+        }
+        Err(StoreError::Remote("object LIST has too many pages".into()))
     }
 }
 
@@ -404,27 +573,62 @@ impl BlobStore for S3Store {
     }
 
     async fn delete(&self, id: &BlobId) -> Result<(), StoreError> {
-        let key = object_key(id);
-        let url = self
-            .bucket
-            .delete_object(Some(&self.credentials), &key)
-            .sign(PRESIGN);
-        let resp = self
-            .http
-            .delete(url)
-            .timeout(SMALL_TIMEOUT)
-            .send()
-            .await
-            .map_err(|e| transport("object DELETE", &e))?;
-        match resp.status() {
-            StatusCode::OK | StatusCode::NO_CONTENT | StatusCode::NOT_FOUND => Ok(()),
-            s => Err(unexpected("object DELETE", s)),
-        }
+        self.delete_key(&object_key(id)).await
     }
 
     async fn ready(&self) -> Result<(), StoreError> {
         super::probe_writable(&self.temp_root).await?;
         self.head_bucket(READY_TIMEOUT).await
+    }
+
+    async fn put_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+        bytes: bytes::Bytes,
+        _mode: PutMode,
+    ) -> Result<(), StoreError> {
+        // A failed PUT stores nothing: S3 makes an object visible only once
+        // its whole body has arrived.
+        self.put_key_bytes(&vault_object_key(id, name), bytes).await
+    }
+
+    async fn get_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+    ) -> Result<Option<Vec<u8>>, StoreError> {
+        self.get_key_bytes(&vault_object_key(id, name), MAX_VAULT_OBJECT_BYTES)
+            .await
+    }
+
+    async fn delete_vault_object(&self, id: &VaultId, name: &str) -> Result<(), StoreError> {
+        self.delete_key(&vault_object_key(id, name)).await
+    }
+
+    #[cfg(test)]
+    async fn vault_object_names(&self, id: &VaultId) -> Result<Vec<String>, StoreError> {
+        let prefix = vault_prefix(id);
+        let mut names: Vec<String> = self
+            .list_keys(&prefix)
+            .await?
+            .into_iter()
+            .filter_map(|k| k.strip_prefix(&prefix).map(str::to_owned))
+            .filter(|n| !n.is_empty() && !n.contains('/'))
+            .collect();
+        names.sort();
+        Ok(names)
+    }
+
+    async fn delete_vault(&self, id: &VaultId) -> Result<(), StoreError> {
+        let prefix = vault_prefix(id);
+        let mut first_error = None;
+        for key in self.list_keys(&prefix).await? {
+            if let Err(e) = self.delete_key(&key).await {
+                first_error.get_or_insert(e);
+            }
+        }
+        first_error.map_or(Ok(()), Err)
     }
 }
 
@@ -481,5 +685,103 @@ pub(crate) async fn migrate_files(store: &S3Store, root: &Path) -> anyhow::Resul
     Ok(report)
 }
 
+/// The local vault object files under `root`: `(vault id, name, length)`.
+/// Only the layout the service writes is taken (a two-hex shard, a 64-hex
+/// vault directory under its own shard, regular files); temporaries of a
+/// write in progress (dot files) are not.
+pub(crate) fn list_vault_files(root: &Path) -> std::io::Result<Vec<(VaultId, String, u64)>> {
+    let base = root.join(super::VAULT_DIR);
+    let lower_hex = |s: &str, len: usize| {
+        s.len() == len && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    };
+    let mut out = Vec::new();
+    let shards = match std::fs::read_dir(&base) {
+        Ok(rd) => rd,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
+        Err(e) => return Err(e),
+    };
+    for shard in shards {
+        let shard = shard?;
+        let shard_name = shard.file_name().to_string_lossy().into_owned();
+        if !lower_hex(&shard_name, 2) || !shard.file_type()?.is_dir() {
+            continue;
+        }
+        for vault in std::fs::read_dir(shard.path())? {
+            let vault = vault?;
+            let vault_name = vault.file_name().to_string_lossy().into_owned();
+            if !lower_hex(&vault_name, 64)
+                || vault_name[0..2] != shard_name
+                || !vault.file_type()?.is_dir()
+            {
+                continue;
+            }
+            let Ok(raw) = hex::decode(&vault_name) else {
+                continue;
+            };
+            let Ok(id) = VaultId::try_from(raw.as_slice()) else {
+                continue;
+            };
+            for f in std::fs::read_dir(vault.path())? {
+                let f = f?;
+                let name = f.file_name().to_string_lossy().into_owned();
+                if name.starts_with('.') || name.contains('/') || !f.file_type()?.is_file() {
+                    continue;
+                }
+                out.push((id, name, f.metadata()?.len()));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Copy every local vault object file under `root` into the bucket, as
+/// [`migrate_files`] does for blobs: `HEAD`; when absent or of another
+/// length, `PUT`, then `HEAD` again and compare the length. Deletes nothing
+/// locally. The index is not touched: it names objects by vault id, name
+/// and version, which the copy keeps.
+pub(crate) async fn migrate_vault_files(
+    store: &S3Store,
+    root: &Path,
+) -> anyhow::Result<MigrateReport> {
+    let owned = root.to_path_buf();
+    let files = tokio::task::spawn_blocking(move || list_vault_files(&owned)).await??;
+    let mut report = MigrateReport::default();
+    for (id, name, len) in files {
+        let key = vault_object_key(&id, &name);
+        match store.head_key(&key).await {
+            Ok(Some(n)) if n == len => {
+                report.present += 1;
+                continue;
+            },
+            Ok(_) => {},
+            Err(e) => {
+                tracing::warn!(error = %e, "migrate: vault HEAD before the copy failed");
+                report.failed += 1;
+                continue;
+            },
+        }
+        let path = super::vault_dir(root, &id).join(&name);
+        if let Err(e) = store.put_key_path(&key, &path, len).await {
+            tracing::warn!(error = %e, "migrate: vault PUT failed");
+            report.failed += 1;
+            continue;
+        }
+        match store.head_key(&key).await {
+            Ok(Some(n)) if n == len => report.copied += 1,
+            Ok(_) => {
+                tracing::warn!("migrate: the vault copy does not have the file's length");
+                report.failed += 1;
+            },
+            Err(e) => {
+                tracing::warn!(error = %e, "migrate: vault HEAD after the copy failed");
+                report.failed += 1;
+            },
+        }
+    }
+    Ok(report)
+}
+
+#[cfg(test)]
+pub(crate) mod fake;
 #[cfg(test)]
 pub(crate) mod tests;

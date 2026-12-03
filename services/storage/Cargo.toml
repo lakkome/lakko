@@ -97,8 +97,12 @@ lakko-vault.workspace = true
 lakko-moderation.workspace = true
 # ADR-0065 amendment (2026-11-19): blob bytes in an S3-compatible bucket.
 # `rusty-s3` only signs requests (sans-IO); `rustcrypto` is its HMAC/SHA-2
-# backend, so no `aws-lc` enters the build (the ADR-0026 lesson).
-rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto"] }
+# backend, so no `aws-lc` enters the build (the ADR-0026 lesson). `xml`
+# (since 2026-12-03) parses the `ListObjectsV2` answer that deleting a vault
+# needs (ADR-0064 vault objects in the bucket); it adds `instant-xml`,
+# `instant-xml-macros` and `xmlparser` (Apache-2.0 OR MIT), the crates
+# rusty-s3 uses for XML by default.
+rusty-s3 = { version = "0.12", default-features = false, features = ["rustcrypto", "xml"] }
 # The HTTP client for the bucket, as the other services use it (rustls on
 # ring); `stream` for the streamed PUT body and the streamed GET.
 reqwest = { version = "0.12", default-features = false, features = [

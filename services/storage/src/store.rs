@@ -17,6 +17,15 @@
 //! local temporary file first and checked against its content address; the
 //! store then takes that verified file ([`BlobStore::put_file`]). Account
 //! backups ([`crate::backup`]) stay on the local disk under either backend.
+//!
+//! The vault objects of ADR-0064 section 1 ([`crate::vault`]) rest in the
+//! same store (since 2026-12-03): under `<root>/.lakko-vaults/<id[0:2]>/<id>/`
+//! with [`FsStore`], as the objects `vaults/<id>/<name>` with
+//! [`s3::S3Store`]. A vault object is small (at most
+//! `lakko_vault::seal::MAX_OBJECT_BYTES`) and is written and read whole.
+//! Its name is chosen by the service, never by a client: `claim`, or
+//! `head.v<n>.<token>` / `chunk.<k>.v<n>.<token>` with the 16-byte
+//! reservation token in hex, so two writers never produce one name.
 
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -24,10 +33,33 @@ use std::pin::Pin;
 use async_trait::async_trait;
 use bytes::Bytes;
 use futures::Stream;
+use tokio::io::AsyncReadExt as _;
 
-use crate::index::BlobId;
+use crate::index::{BlobId, VaultId};
 
 pub(crate) mod s3;
+
+/// The vault directory under the local root. A dot directory, so the blob
+/// import and the blob migration never take it for a blob shard.
+pub(crate) const VAULT_DIR: &str = ".lakko-vaults";
+
+/// The largest vault object the store hands back: the claim is 32 bytes,
+/// every other object at most the sealed-object ceiling. A larger object in
+/// the store (only a store the service did not write could hold one) is an
+/// error, not a read.
+pub(crate) const MAX_VAULT_OBJECT_BYTES: usize = lakko_vault::seal::MAX_OBJECT_BYTES;
+
+/// How a vault object write treats an existing object of the same name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PutMode {
+    /// The name is new; [`FsStore`] refuses to replace an existing file.
+    /// (The S3 backend writes plainly: the names that use this mode carry
+    /// a fresh reservation token, so no other writer produces them.)
+    Once,
+    /// Replace whatever is there (the `claim` object of a re-claimed vault,
+    /// whose earlier files a failed delete may have left behind).
+    Overwrite,
+}
 
 /// A blob's bytes, streamed.
 pub(crate) type BlobStream = Pin<Box<dyn Stream<Item = std::io::Result<Bytes>> + Send>>;
@@ -45,7 +77,7 @@ pub(crate) enum StoreError {
     Remote(String),
 }
 
-/// Where blob bytes rest.
+/// Where blob bytes and vault objects rest.
 #[async_trait]
 pub(crate) trait BlobStore: Send + Sync {
     /// Short backend name for logs (`fs` / `s3`).
@@ -78,7 +110,50 @@ pub(crate) trait BlobStore: Send + Sync {
 
     /// Whether the store can be used now (`/ready`).
     async fn ready(&self) -> Result<(), StoreError>;
+
+    /// Store `bytes` as the vault object `name` of vault `id`. On success
+    /// the whole object is durable; on failure nothing readable is left
+    /// under `name`.
+    async fn put_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+        bytes: Bytes,
+        mode: PutMode,
+    ) -> Result<(), StoreError>;
+
+    /// The vault object `name` of vault `id`, or `None` when it is not
+    /// stored.
+    async fn get_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+    ) -> Result<Option<Vec<u8>>, StoreError>;
+
+    /// Delete one vault object. Deleting what is not stored succeeds.
+    async fn delete_vault_object(&self, id: &VaultId, name: &str) -> Result<(), StoreError>;
+
+    /// The names of the vault's stored objects, sorted (temporaries of a
+    /// write in progress are not listed).
+    #[cfg(test)]
+    async fn vault_object_names(&self, id: &VaultId) -> Result<Vec<String>, StoreError>;
+
+    /// Delete every object of vault `id`, orphans of abandoned writes
+    /// included. Deleting a vault with no object succeeds.
+    async fn delete_vault(&self, id: &VaultId) -> Result<(), StoreError>;
 }
+
+/// `<root>/.lakko-vaults/<id[0:2]>/<id>`.
+pub(crate) fn vault_dir(root: &Path, id: &VaultId) -> PathBuf {
+    let hex = hex::encode(id);
+    let mut p = root.join(VAULT_DIR);
+    p.push(&hex[0..2]);
+    p.push(&hex);
+    p
+}
+
+/// The prefix of a write's temporary file in a local vault directory.
+const VAULT_TEMP_PREFIX: &str = ".tmp-";
 
 /// Resolve `<root>/<hex[0:2]>/<hex[2:4]>/<hex>`.
 pub(crate) fn blob_path(root: &Path, id: &BlobId) -> PathBuf {
@@ -169,6 +244,91 @@ impl BlobStore for FsStore {
     async fn ready(&self) -> Result<(), StoreError> {
         probe_writable(&self.root).await?;
         Ok(())
+    }
+
+    async fn put_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+        bytes: Bytes,
+        mode: PutMode,
+    ) -> Result<(), StoreError> {
+        let dir = vault_dir(&self.root, id);
+        let target = dir.join(name);
+        tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+            std::fs::create_dir_all(&dir)?;
+            let mut tmp = tempfile::Builder::new()
+                .prefix(VAULT_TEMP_PREFIX)
+                .tempfile_in(&dir)?;
+            std::io::Write::write_all(tmp.as_file_mut(), &bytes)?;
+            tmp.as_file().sync_data()?;
+            match mode {
+                PutMode::Once => tmp.persist_noclobber(target).map(|_| ()),
+                PutMode::Overwrite => tmp.persist(target).map(|_| ()),
+            }
+            .map_err(|e| e.error)
+        })
+        .await
+        .map_err(|_| StoreError::Remote("vault write task failed".into()))??;
+        Ok(())
+    }
+
+    async fn get_vault_object(
+        &self,
+        id: &VaultId,
+        name: &str,
+    ) -> Result<Option<Vec<u8>>, StoreError> {
+        let path = vault_dir(&self.root, id).join(name);
+        let file = match tokio::fs::File::open(&path).await {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let len = file.metadata().await?.len();
+        if usize::try_from(len).map_or(true, |n| n > MAX_VAULT_OBJECT_BYTES) {
+            return Err(StoreError::Remote(
+                "vault object above the size ceiling".into(),
+            ));
+        }
+        let mut out = Vec::new();
+        file.take(len).read_to_end(&mut out).await?;
+        Ok(Some(out))
+    }
+
+    async fn delete_vault_object(&self, id: &VaultId, name: &str) -> Result<(), StoreError> {
+        match tokio::fs::remove_file(vault_dir(&self.root, id).join(name)).await {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    #[cfg(test)]
+    async fn vault_object_names(&self, id: &VaultId) -> Result<Vec<String>, StoreError> {
+        let dir = vault_dir(&self.root, id);
+        let mut rd = match tokio::fs::read_dir(&dir).await {
+            Ok(rd) => rd,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e.into()),
+        };
+        let mut names = Vec::new();
+        while let Some(entry) = rd.next_entry().await? {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') || !entry.file_type().await?.is_file() {
+                continue;
+            }
+            names.push(name);
+        }
+        names.sort();
+        Ok(names)
+    }
+
+    async fn delete_vault(&self, id: &VaultId) -> Result<(), StoreError> {
+        match tokio::fs::remove_dir_all(vault_dir(&self.root, id)).await {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.into()),
+        }
     }
 }
 

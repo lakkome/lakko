@@ -81,21 +81,26 @@
 //! `LAKKO_STORAGE_VAULT_MAX_BYTES`, `LAKKO_STORAGE_VAULT_MAX_CHUNKS` and
 //! `LAKKO_STORAGE_VAULT_WRITES_PER_HOUR`.
 //!
-//! # Files
+//! # Objects
 //!
-//! Objects are files under `<blob root>/.lakko-vaults/<id[0:2]>/<id>/`,
-//! written once: `claim` (the 32-byte write key), `head.v<n>.<token>` and
-//! `chunk.<k>.v<n>.<token>`, where `<token>` is the 16-byte reservation token
-//! in hex. The token keeps a writer whose reservation timed out from
-//! replacing the file of the writer that took it over; no name is ever
-//! overwritten. A write stores its file, then commits the version in the
-//! index, then deletes the version it replaced. A reservation whose writer
-//! never committed is taken over by the next writer after
-//! [`RESERVATION_MS`]; its file, if one was stored, is left as an orphan.
-//! Nothing here lists directories: rebuilding a lost index from the files is
-//! not built.
+//! Objects rest in the service's store ([`crate::store`]): files under
+//! `<blob root>/.lakko-vaults/<id[0:2]>/<id>/` with the local store, the
+//! objects `vaults/<id>/<name>` in the bucket with the S3 store (since
+//! 2026-12-03). Each is written once under its own name: `claim` (the
+//! 32-byte write key), `head.v<n>.<token>` and `chunk.<k>.v<n>.<token>`,
+//! where `<token>` is the 16-byte reservation token in hex. The token keeps
+//! a writer whose reservation timed out from replacing the object of the
+//! writer that took it over; no name is ever overwritten (the claim aside,
+//! which a re-claim of a deleted vault rewrites). A write stores its object,
+//! then commits the version in the index, then deletes the version it
+//! replaced; an object that could not be stored leaves no committed row
+//! (the reservation is released), and a commit that fails deletes the
+//! object it just stored. A reservation whose writer never committed is
+//! taken over by the next writer after [`RESERVATION_MS`]; its object, if
+//! one was stored, is left as an orphan until the vault is deleted (delete
+//! removes everything under the vault, orphans included). Rebuilding a lost
+//! index from the objects is not built.
 
-use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::Bytes;
@@ -107,23 +112,22 @@ use base64::Engine as _;
 use lakko_anon_token::TokenContext;
 use lakko_vault::seal::{MAX_OBJECT_BYTES, MIN_OBJECT_BYTES};
 use serde::Deserialize;
-use tokio::io::AsyncWriteExt as _;
 
 use crate::index::{
     today, ClaimOutcome, CommitOutcome, IndexError, ObjectAddr, ReservationToken, ReserveOutcome,
     VaultId, VaultLimits, VaultRow, WriteRequest,
 };
+use crate::store::PutMode;
 use crate::AppState;
-
-/// The vault directory under the blob root. A dot directory, so the blob
-/// import never takes it for a blob shard.
-pub(crate) const VAULT_DIR: &str = ".lakko-vaults";
 
 /// Bytes of the version prefix of an object body.
 pub(crate) const VERSION_LEN: usize = 8;
 
 /// Body ceiling of a head or chunk write.
 pub(crate) const MAX_OBJECT_BODY: usize = VERSION_LEN + MAX_OBJECT_BYTES;
+
+/// The name of a vault's claim object (its 32-byte write key).
+pub(crate) const CLAIM_OBJECT: &str = "claim";
 
 /// Body ceiling of a claim: a small JSON object.
 pub(crate) const MAX_CLAIM_BODY: usize = 1024;
@@ -222,11 +226,6 @@ impl From<IndexError> for VaultError {
     }
 }
 
-fn internal_io(ctx: &'static str, e: &std::io::Error) -> VaultError {
-    tracing::error!(error = %e, "{ctx}");
-    VaultError::Internal
-}
-
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -257,16 +256,7 @@ pub(crate) fn parse_chunk_no(s: &str) -> Result<u32, VaultError> {
     s.parse::<u32>().map_err(|_| VaultError::ChunkMalformed)
 }
 
-/// `<blob root>/.lakko-vaults/<id[0:2]>/<id>`.
-pub(crate) fn vault_dir(root: &Path, id: &VaultId) -> PathBuf {
-    let hex = hex::encode(id);
-    let mut p = root.join(VAULT_DIR);
-    p.push(&hex[0..2]);
-    p.push(&hex);
-    p
-}
-
-/// The file name of one committed or reserved object version.
+/// The name of one committed or reserved object version.
 pub(crate) fn object_file_name(addr: ObjectAddr, version: u64, token: &ReservationToken) -> String {
     let token = hex::encode(token);
     match addr {
@@ -328,20 +318,6 @@ fn parse_claim(body: &[u8]) -> Result<[u8; 32], VaultError> {
     Ok(key)
 }
 
-/// Store the claim object (the write key) in a new vault directory.
-async fn write_claim_file(dir: PathBuf, key: [u8; 32]) -> std::io::Result<()> {
-    tokio::task::spawn_blocking(move || -> std::io::Result<()> {
-        std::fs::create_dir_all(&dir)?;
-        let mut tmp = tempfile::Builder::new().prefix(".tmp-").tempfile_in(&dir)?;
-        std::io::Write::write_all(tmp.as_file_mut(), &key)?;
-        tmp.as_file().sync_data()?;
-        tmp.persist(dir.join("claim")).map_err(|e| e.error)?;
-        Ok(())
-    })
-    .await
-    .map_err(std::io::Error::other)?
-}
-
 /// `PUT /vault/{id}` - claim a vault for a write key. The body is checked
 /// before the token is spent, so a malformed claim costs none; a well-formed
 /// claim spends one token whatever the outcome.
@@ -375,7 +351,12 @@ pub(crate) async fn claim_vault(
     };
     match state.vaults.claim(row).await {
         Ok(ClaimOutcome::Created) => {
-            if let Err(e) = write_claim_file(vault_dir(&state.blob_root, &id), key).await {
+            let claim = Bytes::copy_from_slice(&key);
+            if let Err(e) = state
+                .store
+                .put_vault_object(&id, CLAIM_OBJECT, claim, PutMode::Overwrite)
+                .await
+            {
                 tracing::error!(error = %e, "store the vault claim object");
                 if let Err(e) = state.vaults.unclaim(&id).await {
                     tracing::error!(error = %e, "undo a vault claim");
@@ -406,34 +387,9 @@ fn split_body(body: &[u8]) -> Result<(u64, &[u8]), VaultError> {
     Ok((version, sealed))
 }
 
-/// Store `sealed` as a new file named `name` in `dir`, never replacing an
-/// existing name.
-async fn store_object(dir: PathBuf, name: String, sealed: Bytes) -> std::io::Result<()> {
-    tokio::fs::create_dir_all(&dir).await?;
-    let tmp = {
-        let dir = dir.clone();
-        tokio::task::spawn_blocking(move || {
-            tempfile::Builder::new().prefix(".tmp-").tempfile_in(&dir)
-        })
-        .await
-        .map_err(std::io::Error::other)??
-    };
-    let mut writer = tokio::fs::File::from_std(tmp.as_file().try_clone()?);
-    writer.write_all(&sealed).await?;
-    writer.flush().await?;
-    writer.sync_data().await?;
-    let target = dir.join(name);
-    tokio::task::spawn_blocking(move || tmp.persist_noclobber(target).map(|_| ()))
-        .await
-        .map_err(std::io::Error::other)?
-        .map_err(|e| e.error)
-}
-
-async fn remove_object_file(dir: &Path, name: &str) {
-    match tokio::fs::remove_file(dir.join(name)).await {
-        Ok(()) => {},
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {},
-        Err(e) => tracing::warn!(error = %e, "remove a replaced vault object"),
+async fn remove_object(state: &AppState, id: &VaultId, name: &str) {
+    if let Err(e) = state.store.delete_vault_object(id, name).await {
+        tracing::warn!(error = %e, "remove a vault object");
     }
 }
 
@@ -463,29 +419,34 @@ async fn put_object(
         ReserveOutcome::VaultFull => return Err(VaultError::Full),
         ReserveOutcome::RateLimited => return Err(VaultError::WriteRate),
     };
-    let dir = vault_dir(&state.blob_root, id);
     let name = object_file_name(addr, version, &token);
     let sealed = body.slice(VERSION_LEN..);
-    if let Err(e) = store_object(dir.clone(), name.clone(), sealed).await {
-        let failure = internal_io("store a vault object", &e);
+    if let Err(e) = state
+        .store
+        .put_vault_object(id, &name, sealed, PutMode::Once)
+        .await
+    {
+        tracing::error!(error = %e, store = state.store.name(), "store a vault object");
+        // Nothing was committed: the reservation goes, the object's version
+        // stays where it was.
         if let Err(e) = state.vaults.release(id, addr, &token).await {
             tracing::error!(error = %e, "release a vault reservation");
         }
-        return Err(failure);
+        return Err(VaultError::Internal);
     }
     match state.vaults.commit(id, addr, &token, size).await {
         Ok(CommitOutcome::Committed { replaced }) => {
             if let Some((old_version, old_token)) = replaced {
-                remove_object_file(&dir, &object_file_name(addr, old_version, &old_token)).await;
+                remove_object(state, id, &object_file_name(addr, old_version, &old_token)).await;
             }
             Ok(StatusCode::CREATED.into_response())
         },
         Ok(CommitOutcome::Lost) => {
-            remove_object_file(&dir, &name).await;
+            remove_object(state, id, &name).await;
             Err(VaultError::VersionConflict)
         },
         Err(e) => {
-            remove_object_file(&dir, &name).await;
+            remove_object(state, id, &name).await;
             Err(e.into())
         },
     }
@@ -528,9 +489,8 @@ async fn get_object(
     headers: &HeaderMap,
 ) -> Result<Response, VaultError> {
     authorise(state, id, "GET", path, &[], headers).await?;
-    let dir = vault_dir(&state.blob_root, id);
-    // A write that commits between the index read and the file read deletes
-    // the file of the version just read; read the row again once.
+    // A write that commits between the index read and the object read
+    // deletes the object of the version just read; read the row again once.
     let mut attempt = 0;
     let (row, sealed) = loop {
         let row = state
@@ -538,15 +498,18 @@ async fn get_object(
             .object(id, addr)
             .await?
             .ok_or(VaultError::NotFound)?;
-        let file = dir.join(object_file_name(addr, row.version, &row.token));
-        match tokio::fs::read(&file).await {
-            Ok(b) => break (row, b),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound && attempt == 0 => attempt += 1,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                tracing::error!("vault object row without a file");
+        let name = object_file_name(addr, row.version, &row.token);
+        match state.store.get_vault_object(id, &name).await {
+            Ok(Some(b)) => break (row, b),
+            Ok(None) if attempt == 0 => attempt += 1,
+            Ok(None) => {
+                tracing::error!("vault object row without an object");
                 return Err(VaultError::Internal);
             },
-            Err(e) => return Err(internal_io("read a vault object", &e)),
+            Err(e) => {
+                tracing::error!(error = %e, store = state.store.name(), "read a vault object");
+                return Err(VaultError::Internal);
+            },
         }
     };
     let mut out = Vec::with_capacity(VERSION_LEN + sealed.len());
@@ -582,7 +545,7 @@ pub(crate) async fn get_chunk(
 // DELETE /vault/{id}
 // ============================================================================
 
-/// `DELETE /vault/{id}` - remove the vault, its rows first, then its files.
+/// `DELETE /vault/{id}` - remove the vault, its rows first, then its objects.
 /// The id may be claimed again afterwards.
 pub(crate) async fn delete_vault(
     State(state): State<AppState>,
@@ -593,14 +556,10 @@ pub(crate) async fn delete_vault(
     let path = format!("/vault/{hex}");
     authorise(&state, &id, "DELETE", &path, &[], &headers).await?;
     state.vaults.delete_vault(&id).await?;
-    match tokio::fs::remove_dir_all(vault_dir(&state.blob_root, &id)).await {
-        Ok(()) => {},
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {},
-        Err(e) => {
-            // The rows are gone, so the vault is already unreachable; the
-            // files are orphans on disk.
-            tracing::warn!(error = %e, "delete vault files after the rows");
-        },
+    if let Err(e) = state.store.delete_vault(&id).await {
+        // The rows are gone, so the vault is already unreachable; what was
+        // not deleted is orphaned in the store.
+        tracing::warn!(error = %e, store = state.store.name(), "delete vault objects after the rows");
     }
     Ok(StatusCode::NO_CONTENT.into_response())
 }
