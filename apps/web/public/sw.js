@@ -233,11 +233,11 @@ async function cacheFirst(req) {
 }
 
 async function networkFirstWithCacheFallback(req) {
-  // The Terms of Service, the Privacy Policy (docs/ux/legal-pages.md) and the
-  // FAQ (docs/ux/faq.md) are
-  // static pages of their own, not the app: never stored as the shell, and
-  // never answered with the shell when offline.
-  if (/^\/(?:terms|privacy|faq)(?:\/|\/index\.html)?$/.test(new URL(req.url).pathname)) {
+  // The Terms of Service, the Privacy Policy (docs/ux/legal-pages.md), the
+  // FAQ and the Advanced FAQ (docs/ux/faq.md) are static pages of their own,
+  // not the app: never stored as the shell, and never answered with the
+  // shell when offline.
+  if (/^\/(?:terms|privacy|faq|faq\/advanced)(?:\/|\/index\.html)?$/.test(new URL(req.url).pathname)) {
     return fetch(req);
   }
   try {

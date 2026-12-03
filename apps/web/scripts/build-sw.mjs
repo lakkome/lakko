@@ -143,8 +143,8 @@ function main() {
     // 4 MB of pictures, fetched when a person opens the Background section
     // or picks one, never on install.
     if (isCallBackground(rel)) continue;
-    // The legal pages and the FAQ (scripts/legal-pages.mjs) are pages of
-    // their own, not part of the app.
+    // The legal pages and the FAQ pages, `faq/` and `faq/advanced/`
+    // (scripts/legal-pages.mjs), are pages of their own, not part of the app.
     if (/^(terms|privacy|faq)[\\/]/.test(rel)) continue;
     if (rel === "index.html") continue; // already covered by ROOT_ASSETS
     precache.add("/" + rel);

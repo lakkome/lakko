@@ -179,8 +179,9 @@ code mailed to the backer, exchanged in the app for a token that our server cann
 connect to the code or to the email address it was sent to. Both are built on every
 client (2026-11-20) and not yet walked. `TODO: walk both before the campaign.`
 
-Not offered on purpose: paid features, ads, or anything that needs us to know who you
-are inside the app.
+Not offered on purpose: ads, or anything that needs us to know who you are inside the
+app. The core of Lakko stays free; advanced features will be paid later (none are
+decided yet), and during the beta everything is free.
 
 ## Timeline
 
@@ -208,7 +209,9 @@ limit is lifted when it is done.`
 **Can you read my messages?** No. They are encrypted on your device and only the people
 in the conversation can read them.
 
-**Is it free?** Yes. The money here pays for the servers and the launch, not for access.
+**Is it free?** The core features are free and stay free. Advanced features will be paid
+later; during the beta everything is free. The money here pays for the servers and the
+launch, not for access.
 
 **Why is it still limited to 1000 accounts after the campaign?** Because it has not been
 independently audited yet. We would rather keep it small than ask many people to trust

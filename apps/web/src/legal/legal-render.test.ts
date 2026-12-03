@@ -21,6 +21,7 @@ import {
   legalPage,
   renderInline,
   renderMarkdown,
+  stripHtmlComments,
 } from "../../scripts/legal-render.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -46,6 +47,11 @@ describe("legal page renderer", () => {
     expect(renderInline("**VVG** & <b> [Privacy](https://lakko.me/privacy) `a<b>`")).toBe(
       '<strong>VVG</strong> &amp; &lt;b&gt; <a href="https://lakko.me/privacy">Privacy</a> <code>a&lt;b&gt;</code>',
     );
+  });
+
+  it("keeps a link to an anchor on the same page", () => {
+    expect(renderInline("[Q](#can-anyone-read-my-messages)")).toBe('<a href="#can-anyone-read-my-messages">Q</a>');
+    expect(renderInline('[x](#a"b)')).not.toContain("href");
   });
 
   it("keeps no link with an unsafe scheme", () => {
@@ -103,6 +109,34 @@ describe("legal page renderer", () => {
     }
   });
 
+  it("renders pipe tables with a header row, row headers and escaped cells", () => {
+    const { html } = renderMarkdown(
+      "Before.\n\n| | A | B |\n|---|:---:|---|\n| Row <1> | **yes** | a \\| b |\n| Row 2 | [x](https://lakko.me/x) | |\n\nAfter.",
+    );
+    expect(html).toBe(
+      [
+        "<p>Before.</p>",
+        '<div class="table-wrap">',
+        "<table>",
+        '<thead>\n<tr><th scope="col"></th><th scope="col">A</th><th scope="col">B</th></tr>\n</thead>',
+        "<tbody>",
+        '<tr><th scope="row">Row &lt;1&gt;</th><td><strong>yes</strong></td><td>a | b</td></tr>',
+        '<tr><th scope="row">Row 2</th><td><a href="https://lakko.me/x">x</a></td><td></td></tr>',
+        "</tbody>",
+        "</table>",
+        "</div>",
+        "<p>After.</p>",
+      ].join("\n"),
+    );
+  });
+
+  it("keeps the legal pages at their reading width, without the FAQ layout", () => {
+    const { html } = legalPage("# Terms\n\nBody.", "Terms of Service");
+    expect(html).toContain("max-width: 42rem");
+    expect(html).not.toContain("faq-layout");
+    expect(html).not.toContain("78rem");
+  });
+
   it("the current sources render without throwing", () => {
     for (const name of ["terms.md", "privacy.md"]) {
       const source = readFileSync(join(HERE, "../../../../docs/legal", name), "utf8");
@@ -129,13 +163,19 @@ describe("FAQ page renderer (docs/ux/faq.md)", () => {
     );
     expect(stub).toBe(false);
     expect(html).toContain("<title>Lakko FAQ</title>");
-    expect(html).toContain('<h1 id="top">Lakko FAQ</h1>');
+    expect(html).toContain('<header class="faq-head">\n<h1 id="top">Lakko FAQ</h1>');
     expect(html).toContain("<p>Intro &lt;x&gt;.</p>");
     expect(html).toContain('<li><a href="#what-is-it">What is it?</a></li>');
     expect(html).toContain('<h2 id="general"><a href="#general">General</a></h2>');
     expect(html).toContain('<h3 id="encrypted"><a href="#encrypted">Encrypted?</a></h3>');
     expect(html).toContain("<p>A messenger.</p>\n<ul>\n<li>one</li>\n</ul>");
     expect(html.indexOf('nav class="toc"')).toBeLessThan(html.indexOf('<h2 id="general">'));
+    // Contents and answers sit in one layout box, contents first, so a wide
+    // screen can show them side by side (docs/ux/faq.md section 1).
+    expect(html).toContain('<div class="faq-layout">\n<nav class="toc" aria-label="Contents">');
+    expect(html).toContain('<li><a href="#general">General</a>\n<ul>');
+    expect(html.indexOf('<div class="faq-body">')).toBeGreaterThan(html.indexOf("</nav>"));
+    expect(html).toContain("max-width: 78rem");
     expect(html.match(/Back to top/g)?.length).toBe(2);
     expect(html).not.toContain("<script");
     expect(html).not.toContain("note");
@@ -147,15 +187,56 @@ describe("FAQ page renderer (docs/ux/faq.md)", () => {
     expect(html).toContain(STUB_LINE);
   });
 
-  it("the current FAQ renders finished, with unique anchors", () => {
-    const source = readFileSync(join(HERE, "../../../../docs/faq/faq.md"), "utf8");
-    const { html, stub } = faqPage(source, "Lakko FAQ");
-    expect(stub).toBe(false);
-    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThan(10);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) {
-      if (id !== "top") expect(html).toContain(`href="#${id}"`);
+  const faqSource = (name: string) => readFileSync(join(HERE, "../../../../docs/faq", name), "utf8");
+
+  for (const [name, title] of [
+    ["faq.md", "Lakko FAQ"],
+    ["advanced.md", "Lakko Advanced FAQ"],
+  ] as const) {
+    it(`the current ${name} renders finished, with unique anchors and working in-page links`, () => {
+      const source = faqSource(name);
+      // Even on a test deployment the FAQ pages are never drafts.
+      expect(isUnfinished(source), name).toBe(false);
+      const { html, stub } = faqPage(source, title, { drafts: true });
+      expect(stub).toBe(false);
+      expect(html).toContain(`<title>${title}</title>`);
+      expect(html).not.toContain(DRAFT_LINE);
+      const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1] ?? "");
+      expect(ids.length).toBeGreaterThan(10);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) {
+        if (id !== "top") expect(html).toContain(`href="#${id}"`);
+      }
+      // Every link to an anchor on the same page lands on a heading, and
+      // every in-text anchor link of the source became a link.
+      const inText = [...stripHtmlComments(source).matchAll(/\]\(#([^)]+)\)/g)].map((m) => m[1]);
+      for (const id of inText) expect(html, `${name} link #${id}`).toContain(`href="#${id}"`);
+      for (const m of html.matchAll(/href="#([^"]+)"/g)) {
+        expect(ids, `${name} #${m[1]}`).toContain(m[1]);
+      }
+      expect(html).not.toContain("<script");
+    });
+  }
+
+  it("the two FAQ pages link to each other, and every cross-page anchor exists", () => {
+    const faq = faqPage(faqSource("faq.md"), "Lakko FAQ").html;
+    const advanced = faqPage(faqSource("advanced.md"), "Lakko Advanced FAQ").html;
+    expect(faq).toContain('href="/faq/advanced"');
+    expect(advanced).toContain('href="/faq"');
+    const advancedIds = new Set([...advanced.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+    for (const m of faq.matchAll(/href="\/faq\/advanced#([^"]+)"/g)) {
+      expect(advancedIds.has(m[1]), `/faq/advanced#${m[1]}`).toBe(true);
+    }
+  });
+
+  it("the FAQ comparison table has the four apps as columns", () => {
+    const html = faqPage(faqSource("faq.md"), "Lakko FAQ").html;
+    expect(html).toContain(
+      '<th scope="col"></th><th scope="col">Lakko</th><th scope="col">Telegram</th><th scope="col">WhatsApp</th><th scope="col">Signal</th>',
+    );
+    const table = html.slice(html.indexOf("<table>"), html.indexOf("</table>"));
+    for (const row of table.split("\n").filter((r) => r.startsWith('<tr><th scope="row">'))) {
+      expect(row.match(/<td>/g)?.length, row).toBe(4);
     }
   });
 });
