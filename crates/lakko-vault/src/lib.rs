@@ -27,6 +27,10 @@
 //! - [`record`] - the saved records and their bounded, canonical codec.
 //! - [`merge`] - how two devices' copies of a conversation's messages become
 //!   one.
+//! - [`retention`], [`history_step`], [`history_layout`] - the local-storage
+//!   rules of the 2026-12-03 amendment: which rows a device may let go,
+//!   which part of the saved history to read next, and how a conversation's
+//!   messages are laid out for writing.
 //!
 //! It is pure: no clock, no random source, no network and no store. The
 //! caller passes the time to a proof and the nonce to a seal, so the crate is
@@ -40,10 +44,13 @@
 //! [ADR-0064]: ../../../docs/adr/0064-conversation-backup-and-device-re-entry.md
 //! [ADR-0065]: ../../../docs/adr/0065-attachment-lifetime-and-access.md
 
+pub mod history_layout;
+pub mod history_step;
 pub mod keys;
 pub mod merge;
 pub mod proof;
 pub mod record;
+pub mod retention;
 pub mod seal;
 
 #[doc(hidden)]
@@ -51,6 +58,8 @@ pub mod fuzz_api;
 
 pub use lakko_crypto::SecretBytes;
 
+pub use history_layout::{plan_history_layout, HistoryLayout, LayoutError, LayoutRow, NewChunk};
+pub use history_step::{next_older_step, step_holding, HistoryStep};
 pub use keys::{ConversationRef, RefKind, VaultRef, VaultRefError, VaultRoot};
 pub use merge::merge_messages;
 pub use proof::{ProofError, StorageProof};
@@ -60,6 +69,7 @@ pub use record::{
     VaultAttachment, VaultCall, VaultCallOutcome, VaultForward, VaultForwardOrigin, VaultIndex,
     VaultMessage, VaultPerson, VaultReaction, VaultReply, VaultThumb,
 };
+pub use retention::{rows_to_let_go, HeldRow, KEEP_NEWEST_MESSAGES};
 pub use seal::{open_object, seal_object, ObjectKind, SealError};
 
 /// Lowercase hex, for the unit tests' pinned values.

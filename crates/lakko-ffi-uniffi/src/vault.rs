@@ -1458,6 +1458,215 @@ pub fn merge_vault_messages(
     Ok(messages_from_core(merge_messages(&a, &b)))
 }
 
+// --- local history rules (ADR-0064 amendment of 2026-12-03) -------------
+
+/// One row this device holds, as the keep rule sees it
+/// ([`lakko_vault::retention`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct VaultHeldRow {
+    /// The journal id; for a message not sent yet, the client's order key.
+    pub message_id: u64,
+    /// Waiting to be sent, held, or failed with Retry.
+    pub pending: bool,
+    /// Pinned in the conversation, for everyone or for this account.
+    pub pinned: bool,
+}
+
+/// Indices of `rows` this device may let go, ascending: beyond the `keep`
+/// newest, at or below `watermark`, not pending, not pinned; nothing while
+/// `history_full` or with no watermark. See [`lakko_vault::retention`].
+#[uniffi::export]
+#[must_use]
+pub fn vault_rows_to_let_go(
+    rows: Vec<VaultHeldRow>,
+    watermark: Option<u64>,
+    keep: u32,
+    history_full: bool,
+) -> Vec<u32> {
+    let rows: Vec<lakko_vault::HeldRow> = rows
+        .into_iter()
+        .map(|r| lakko_vault::HeldRow {
+            message_id: r.message_id,
+            pending: r.pending,
+            pinned: r.pinned,
+        })
+        .collect();
+    lakko_vault::rows_to_let_go(&rows, watermark, keep as usize, history_full)
+        .into_iter()
+        .map(as_u32)
+        .collect()
+}
+
+/// Messages a device keeps per conversation (1,000, chosen).
+#[uniffi::export]
+#[must_use]
+pub fn vault_keep_newest_messages() -> u32 {
+    as_u32(lakko_vault::KEEP_NEWEST_MESSAGES)
+}
+
+/// One step of saved history to read ([`lakko_vault::history_step`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum VaultHistoryStep {
+    /// The head's tail: read the head again.
+    Tail,
+    /// One chunk.
+    Chunk {
+        /// Its number (index in the chunk table, the route's `{n}`).
+        number: u32,
+        /// Its version, from the chunk table.
+        version: u64,
+    },
+    /// No older step (scrolling), or the message is not saved (jumping).
+    Nothing,
+}
+
+impl From<lakko_vault::HistoryStep> for VaultHistoryStep {
+    fn from(s: lakko_vault::HistoryStep) -> Self {
+        match s {
+            lakko_vault::HistoryStep::Tail => Self::Tail,
+            lakko_vault::HistoryStep::Chunk { number, version } => Self::Chunk { number, version },
+            lakko_vault::HistoryStep::Nothing => Self::Nothing,
+        }
+    }
+}
+
+fn chunk_table(chunks: &[VaultChunkEntry]) -> Vec<rec::ChunkEntry> {
+    chunks
+        .iter()
+        .map(|c| rec::ChunkEntry {
+            count: c.count,
+            first_id: c.first_id,
+            last_id: c.last_id,
+            version: c.version,
+        })
+        .collect()
+}
+
+/// The step holding the messages just older than `before_id` (the oldest
+/// message held, `u64::MAX` when none). `tail_first_id`: the lowest id in
+/// the head's tail.
+#[uniffi::export]
+#[must_use]
+pub fn vault_next_older_step(
+    chunks: Vec<VaultChunkEntry>,
+    tail_first_id: Option<u64>,
+    before_id: u64,
+) -> VaultHistoryStep {
+    lakko_vault::next_older_step(&chunk_table(&chunks), tail_first_id, before_id).into()
+}
+
+/// The step holding `message_id`, for a jump to an older message.
+#[uniffi::export]
+#[must_use]
+pub fn vault_step_holding(
+    chunks: Vec<VaultChunkEntry>,
+    tail_first_id: Option<u64>,
+    message_id: u64,
+) -> VaultHistoryStep {
+    lakko_vault::step_holding(&chunk_table(&chunks), tail_first_id, message_id).into()
+}
+
+/// One message to save ([`lakko_vault::history_layout`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct VaultLayoutRow {
+    /// Its journal id.
+    pub message_id: u64,
+    /// Its [`vault_encoded_message_len`].
+    pub encoded_len: u64,
+}
+
+/// A chunk to write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct VaultNewChunk {
+    /// Its number in the new chunk table.
+    pub number: u32,
+    /// First row it holds (index into the rows passed).
+    pub start: u32,
+    /// One past the last row it holds.
+    pub end: u32,
+    /// Its lowest message id.
+    pub first_id: u64,
+    /// Its highest message id.
+    pub last_id: u64,
+}
+
+/// What to write.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VaultHistoryLayout {
+    /// New chunks, oldest first.
+    pub new_chunks: Vec<VaultNewChunk>,
+    /// The head's tail is `rows[tail_start..]`.
+    pub tail_start: u32,
+    /// The watermark once the write succeeds; `None` when nothing is saved.
+    pub watermark: Option<u64>,
+}
+
+/// Lay out the rows above the last chunk for writing: which roll into new
+/// chunks and which stay in the head's tail. `head_fixed_bytes`: the length
+/// of the head encoded with an empty tail.
+///
+/// # Errors
+///
+/// `FfiError::Vault` with `rows-not-ascending`, `row-inside-chunks`,
+/// `row-too-large`, `head-too-large` or `too-many-chunks`.
+#[uniffi::export]
+pub fn vault_plan_history_layout(
+    chunks: Vec<VaultChunkEntry>,
+    head_fixed_bytes: u64,
+    rows: Vec<VaultLayoutRow>,
+) -> Result<VaultHistoryLayout, FfiError> {
+    let rows: Vec<lakko_vault::LayoutRow> = rows
+        .into_iter()
+        .map(|r| lakko_vault::LayoutRow {
+            message_id: r.message_id,
+            encoded_len: usize::try_from(r.encoded_len).unwrap_or(usize::MAX),
+        })
+        .collect();
+    let head = usize::try_from(head_fixed_bytes).unwrap_or(usize::MAX);
+    let plan = lakko_vault::plan_history_layout(&chunk_table(&chunks), head, &rows)
+        .map_err(|e| refusal(e.code(), e))?;
+    Ok(VaultHistoryLayout {
+        new_chunks: plan
+            .new_chunks
+            .into_iter()
+            .map(|c| VaultNewChunk {
+                number: c.number,
+                start: as_u32(c.start),
+                end: as_u32(c.end),
+                first_id: c.first_id,
+                last_id: c.last_id,
+            })
+            .collect(),
+        tail_start: as_u32(plan.tail_start),
+        watermark: plan.watermark,
+    })
+}
+
+/// Bytes `message` takes in a chunk or a head's tail.
+///
+/// # Errors
+///
+/// `FfiError::Vault` when a field is the wrong length.
+#[uniffi::export]
+pub fn vault_encoded_message_len(message: VaultMessage) -> Result<u64, FfiError> {
+    let core = message_to_core(message)?;
+    Ok(rec::encoded_message_len(&core) as u64)
+}
+
+/// A tail larger than this rolls into a chunk (256 KiB, chosen).
+#[uniffi::export]
+#[must_use]
+pub fn vault_tail_target_bytes() -> u64 {
+    lakko_vault::history_layout::TAIL_TARGET_BYTES as u64
+}
+
+/// A new chunk stops growing at this size (1 MiB, chosen).
+#[uniffi::export]
+#[must_use]
+pub fn vault_chunk_target_bytes() -> u64 {
+    lakko_vault::history_layout::CHUNK_TARGET_BYTES as u64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2158,5 +2367,63 @@ mod tests {
         assert!(!shown.contains("94, 94"));
         assert!(!shown.contains("2, 2, 2"));
         assert!(!shown.contains("5, 5, 5"));
+    }
+
+    #[test]
+    fn the_history_rules_reach_the_core() {
+        let rows: Vec<VaultHeldRow> = (1..=5)
+            .map(|message_id| VaultHeldRow {
+                message_id,
+                pending: false,
+                pinned: false,
+            })
+            .collect();
+        assert_eq!(vault_rows_to_let_go(rows, Some(3), 2, false), vec![0, 1, 2]);
+        assert_eq!(vault_keep_newest_messages(), 1_000);
+        let chunks = vec![VaultChunkEntry {
+            count: 2,
+            first_id: 1,
+            last_id: 10,
+            version: 4,
+        }];
+        assert_eq!(
+            vault_next_older_step(chunks.clone(), Some(11), 11),
+            VaultHistoryStep::Chunk {
+                number: 0,
+                version: 4
+            }
+        );
+        assert_eq!(
+            vault_step_holding(chunks.clone(), Some(11), 12),
+            VaultHistoryStep::Tail
+        );
+        assert_eq!(
+            vault_step_holding(chunks.clone(), None, 12),
+            VaultHistoryStep::Nothing
+        );
+        let layout_rows: Vec<VaultLayoutRow> = (11..=600)
+            .map(|message_id| VaultLayoutRow {
+                message_id,
+                encoded_len: 50,
+            })
+            .collect();
+        let plan = vault_plan_history_layout(chunks.clone(), 200, layout_rows).unwrap();
+        assert_eq!(plan.new_chunks.len(), 1);
+        assert_eq!(plan.new_chunks[0].number, 1);
+        assert_eq!(plan.tail_start, 512);
+        assert_eq!(plan.watermark, Some(600));
+        let bad = vault_plan_history_layout(
+            chunks,
+            0,
+            vec![VaultLayoutRow {
+                message_id: 5,
+                encoded_len: 1,
+            }],
+        );
+        assert!(matches!(bad, Err(FfiError::Vault(m)) if m.starts_with("row-inside-chunks:")));
+        let m = plain_message(7, 7, "hi");
+        let len = vault_encoded_message_len(m.clone()).unwrap();
+        let chunk = encode_history_chunk(vec![m]).unwrap();
+        assert_eq!(chunk.len() as u64, len + 3);
     }
 }

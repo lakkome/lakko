@@ -211,6 +211,15 @@ pub const MAX_GROUP_INFO_BYTES: usize = 1 << 20;
 /// Most entries in the index.
 pub const MAX_INDEX_ENTRIES: usize = 65_536;
 
+/// Bytes a chunk adds around its messages: the version byte and the
+/// two-byte message count. A chunk's encoding is this plus the sum of
+/// [`encoded_message_len`] over its messages.
+pub const CHUNK_FRAME_BYTES: usize = 3;
+
+/// Bytes the tail's message count adds to a head; already part of a head
+/// encoded with an empty tail.
+pub const TAIL_COUNT_BYTES: usize = 2;
+
 const FLAG_EDITED: u8 = 1 << 0;
 const FLAG_DELETED: u8 = 1 << 1;
 const FLAG_KNOWN: u8 = FLAG_EDITED | FLAG_DELETED;
@@ -1115,6 +1124,17 @@ fn put_attachment(out: &mut Vec<u8>, attachment: &VaultAttachment) {
     put_bytes_u8(out, attachment.title.as_bytes());
     put_bytes_u8(out, attachment.artist.as_bytes());
     put_bytes_u16(out, &attachment.inline_thumb);
+}
+
+/// How many bytes `message` takes in a chunk or a head's tail. Bounds are
+/// not checked here: a message outside them is refused when its record is
+/// encoded, whatever this says. Used to lay a conversation out
+/// ([`crate::history_layout`]) without encoding whole records.
+#[must_use]
+pub fn encoded_message_len(message: &VaultMessage) -> usize {
+    let mut out = Vec::new();
+    put_message(&mut out, message);
+    out.len()
 }
 
 fn put_message(out: &mut Vec<u8>, message: &VaultMessage) {

@@ -28,6 +28,7 @@
 
 pub mod archived_section;
 pub mod attachment_menu;
+pub mod auto_download;
 pub mod av_align;
 pub mod block;
 pub mod call_bar;
@@ -46,6 +47,7 @@ pub mod initials;
 pub mod language_detect;
 pub mod layer_display;
 pub mod lookup;
+pub mod media_cache;
 pub mod media_mosaic;
 pub mod message_links;
 pub mod pin_order;

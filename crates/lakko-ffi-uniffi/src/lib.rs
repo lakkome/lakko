@@ -97,6 +97,7 @@ pub mod reset_seal;
 pub mod scoped_discovery;
 pub mod sframe;
 pub mod sfu_signaling;
+pub mod storage_rules;
 pub mod supporters;
 pub mod synced_state;
 pub mod translation;

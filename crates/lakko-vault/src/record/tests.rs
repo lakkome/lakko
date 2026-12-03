@@ -1384,3 +1384,19 @@ fn the_call_outcome_bytes_are_frozen() {
     let bytes: Vec<u8> = VaultCallOutcome::ALL.iter().map(|o| o.to_wire()).collect();
     assert_eq!(bytes, [1, 2, 3, 4, 5]);
 }
+
+#[test]
+fn encoded_message_len_adds_up_to_the_record_lengths() {
+    let messages = vec![minimal(1), full(2), minimal(3)];
+    let lens: usize = messages.iter().map(encoded_message_len).sum();
+    let chunk = HistoryChunk {
+        messages: messages.clone(),
+    };
+    assert_eq!(chunk.encode().unwrap().len(), CHUNK_FRAME_BYTES + lens);
+
+    let mut with_tail = head();
+    with_tail.tail.clear();
+    let empty_len = with_tail.encode().unwrap().len();
+    with_tail.tail = messages;
+    assert_eq!(with_tail.encode().unwrap().len(), empty_len + lens);
+}

@@ -2070,6 +2070,276 @@ pub fn merge_vault_messages(a: Vec<VaultMessage>, b: Vec<VaultMessage>) -> Vec<V
         .collect()
 }
 
+// --- local history rules (ADR-0064 amendment of 2026-12-03) -------------
+
+/// The chunk table as the rules read it, from three parallel arrays. An
+/// array that is short of an entry reads as 0 there.
+fn chunk_table(first_ids: &[u64], last_ids: &[u64], versions: &[u64]) -> Vec<rec::ChunkEntry> {
+    let n = first_ids.len().max(last_ids.len()).max(versions.len());
+    (0..n)
+        .map(|i| rec::ChunkEntry {
+            count: 0,
+            first_id: first_ids.get(i).copied().unwrap_or(0),
+            last_id: last_ids.get(i).copied().unwrap_or(0),
+            version: versions.get(i).copied().unwrap_or(0),
+        })
+        .collect()
+}
+
+/// The rows this device may let go ([`lakko_vault::retention`]): indices
+/// into three parallel arrays, `messageIds` (`BigUint64Array`; for a message
+/// not sent yet the client's order key), `pending` and `pinned` (`1` true,
+/// else false), ascending. `watermark` (`bigint`, `undefined` when nothing is
+/// confirmed saved), `keep` (pass `vaultKeepNewestMessages()`), and
+/// `historyFull` (nothing goes while true).
+#[wasm_bindgen(js_name = vaultRowsToLetGo)]
+#[must_use]
+pub fn vault_rows_to_let_go(
+    message_ids: &[u64],
+    pending: &[u8],
+    pinned: &[u8],
+    watermark: Option<u64>,
+    keep: u32,
+    history_full: bool,
+) -> Vec<u32> {
+    let rows: Vec<lakko_vault::HeldRow> = message_ids
+        .iter()
+        .enumerate()
+        .map(|(i, &message_id)| lakko_vault::HeldRow {
+            message_id,
+            // A row an array is short of is kept: read as pending.
+            pending: pending.get(i).map_or(true, |&b| b == 1),
+            pinned: pinned.get(i) == Some(&1),
+        })
+        .collect();
+    lakko_vault::rows_to_let_go(&rows, watermark, keep as usize, history_full)
+        .into_iter()
+        .map(as_u32)
+        .collect()
+}
+
+/// Messages a device keeps per conversation (1,000, chosen).
+#[wasm_bindgen(js_name = vaultKeepNewestMessages)]
+#[must_use]
+pub fn vault_keep_newest_messages() -> u32 {
+    as_u32(lakko_vault::KEEP_NEWEST_MESSAGES)
+}
+
+/// One step of saved history to read ([`lakko_vault::history_step`]).
+#[wasm_bindgen]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VaultHistoryStep {
+    inner: lakko_vault::HistoryStep,
+}
+
+#[wasm_bindgen]
+impl VaultHistoryStep {
+    /// `"tail"` (read the head again), `"chunk"`, or `"nothing"` (no older
+    /// step when scrolling; not saved when jumping).
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn kind(&self) -> String {
+        match self.inner {
+            lakko_vault::HistoryStep::Tail => "tail",
+            lakko_vault::HistoryStep::Chunk { .. } => "chunk",
+            lakko_vault::HistoryStep::Nothing => "nothing",
+        }
+        .to_string()
+    }
+
+    /// The chunk's number (the route's `{n}`), for `"chunk"`.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn number(&self) -> Option<u32> {
+        match self.inner {
+            lakko_vault::HistoryStep::Chunk { number, .. } => Some(number),
+            _ => None,
+        }
+    }
+
+    /// The chunk's version (`bigint`), for `"chunk"`.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn version(&self) -> Option<u64> {
+        match self.inner {
+            lakko_vault::HistoryStep::Chunk { version, .. } => Some(version),
+            _ => None,
+        }
+    }
+}
+
+/// The step holding the messages just older than `beforeId` (the oldest
+/// message held; `2n ** 64n - 1n` when none). The chunk table is three
+/// parallel `BigUint64Array`s; `tailFirstId` the lowest id in the head's
+/// tail (`undefined` when empty).
+#[wasm_bindgen(js_name = vaultNextOlderStep)]
+#[must_use]
+pub fn vault_next_older_step(
+    chunk_first_ids: &[u64],
+    chunk_last_ids: &[u64],
+    chunk_versions: &[u64],
+    tail_first_id: Option<u64>,
+    before_id: u64,
+) -> VaultHistoryStep {
+    let table = chunk_table(chunk_first_ids, chunk_last_ids, chunk_versions);
+    VaultHistoryStep {
+        inner: lakko_vault::next_older_step(&table, tail_first_id, before_id),
+    }
+}
+
+/// The step holding `messageId`, for a jump to an older message. Arguments
+/// as [`vault_next_older_step`].
+#[wasm_bindgen(js_name = vaultStepHolding)]
+#[must_use]
+pub fn vault_step_holding(
+    chunk_first_ids: &[u64],
+    chunk_last_ids: &[u64],
+    chunk_versions: &[u64],
+    tail_first_id: Option<u64>,
+    message_id: u64,
+) -> VaultHistoryStep {
+    let table = chunk_table(chunk_first_ids, chunk_last_ids, chunk_versions);
+    VaultHistoryStep {
+        inner: lakko_vault::step_holding(&table, tail_first_id, message_id),
+    }
+}
+
+/// What to write ([`lakko_vault::history_layout`]).
+#[wasm_bindgen]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VaultHistoryLayout {
+    inner: lakko_vault::HistoryLayout,
+}
+
+#[wasm_bindgen]
+impl VaultHistoryLayout {
+    /// The new chunks' numbers, oldest first.
+    #[wasm_bindgen(getter, js_name = chunkNumbers)]
+    #[must_use]
+    pub fn chunk_numbers(&self) -> Vec<u32> {
+        self.inner.new_chunks.iter().map(|c| c.number).collect()
+    }
+
+    /// Each new chunk's first row (index into the rows passed).
+    #[wasm_bindgen(getter, js_name = chunkStarts)]
+    #[must_use]
+    pub fn chunk_starts(&self) -> Vec<u32> {
+        self.inner
+            .new_chunks
+            .iter()
+            .map(|c| as_u32(c.start))
+            .collect()
+    }
+
+    /// One past each new chunk's last row.
+    #[wasm_bindgen(getter, js_name = chunkEnds)]
+    #[must_use]
+    pub fn chunk_ends(&self) -> Vec<u32> {
+        self.inner
+            .new_chunks
+            .iter()
+            .map(|c| as_u32(c.end))
+            .collect()
+    }
+
+    /// Each new chunk's lowest message id (`BigUint64Array`).
+    #[wasm_bindgen(getter, js_name = chunkFirstIds)]
+    #[must_use]
+    pub fn chunk_first_ids(&self) -> Vec<u64> {
+        self.inner.new_chunks.iter().map(|c| c.first_id).collect()
+    }
+
+    /// Each new chunk's highest message id (`BigUint64Array`).
+    #[wasm_bindgen(getter, js_name = chunkLastIds)]
+    #[must_use]
+    pub fn chunk_last_ids(&self) -> Vec<u64> {
+        self.inner.new_chunks.iter().map(|c| c.last_id).collect()
+    }
+
+    /// The head's tail is `rows[tailStart..]`.
+    #[wasm_bindgen(getter, js_name = tailStart)]
+    #[must_use]
+    pub fn tail_start(&self) -> u32 {
+        as_u32(self.inner.tail_start)
+    }
+
+    /// The watermark once the write succeeds (`bigint`), `undefined` when
+    /// nothing is saved.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn watermark(&self) -> Option<u64> {
+        self.inner.watermark
+    }
+}
+
+fn try_plan_history_layout(
+    chunk_last_ids: &[u64],
+    head_fixed_bytes: u32,
+    message_ids: &[u64],
+    encoded_lens: &[u32],
+) -> Result<VaultHistoryLayout, Refusal> {
+    let table = chunk_table(&[], chunk_last_ids, &[]);
+    let rows: Vec<lakko_vault::LayoutRow> = message_ids
+        .iter()
+        .enumerate()
+        .map(|(i, &message_id)| lakko_vault::LayoutRow {
+            message_id,
+            // A row the lengths array is short of cannot be laid out.
+            encoded_len: encoded_lens.get(i).map_or(usize::MAX, |&l| l as usize),
+        })
+        .collect();
+    let inner = lakko_vault::plan_history_layout(&table, head_fixed_bytes as usize, &rows)
+        .map_err(|e| Refusal::new(e.code(), e))?;
+    Ok(VaultHistoryLayout { inner })
+}
+
+/// Lay out the rows above the last chunk for writing: which roll into new
+/// chunks and which stay in the head's tail. `chunkLastIds`: the head's
+/// chunk table's `lastId`s (`BigUint64Array`); `headFixedBytes`: the length
+/// of the head encoded with an empty tail; the rows as `messageIds`
+/// (`BigUint64Array`, strictly ascending) and `encodedLens`
+/// (`vaultEncodedMessageLen` of each).
+///
+/// # Errors
+///
+/// Throws `rows-not-ascending`, `row-inside-chunks`, `row-too-large`,
+/// `head-too-large` or `too-many-chunks`, as `"<code>: <reason>"`.
+#[wasm_bindgen(js_name = vaultPlanHistoryLayout)]
+pub fn vault_plan_history_layout(
+    chunk_last_ids: &[u64],
+    head_fixed_bytes: u32,
+    message_ids: &[u64],
+    encoded_lens: &[u32],
+) -> Result<VaultHistoryLayout, JsError> {
+    Ok(try_plan_history_layout(
+        chunk_last_ids,
+        head_fixed_bytes,
+        message_ids,
+        encoded_lens,
+    )?)
+}
+
+/// Bytes `message` takes in a chunk or a head's tail.
+#[wasm_bindgen(js_name = vaultEncodedMessageLen)]
+#[must_use]
+pub fn vault_encoded_message_len(message: &VaultMessage) -> u32 {
+    as_u32(rec::encoded_message_len(&message.inner))
+}
+
+/// A tail larger than this rolls into a chunk (256 KiB, chosen).
+#[wasm_bindgen(js_name = vaultTailTargetBytes)]
+#[must_use]
+pub fn vault_tail_target_bytes() -> u32 {
+    as_u32(lakko_vault::history_layout::TAIL_TARGET_BYTES)
+}
+
+/// A new chunk stops growing at this size (1 MiB, chosen).
+#[wasm_bindgen(js_name = vaultChunkTargetBytes)]
+#[must_use]
+pub fn vault_chunk_target_bytes() -> u32 {
+    as_u32(lakko_vault::history_layout::CHUNK_TARGET_BYTES)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2835,5 +3105,46 @@ mod tests {
         assert!(!shown.contains("94, 94"));
         assert!(!shown.contains("2, 2, 2"));
         assert!(!shown.contains("5, 5, 5"));
+    }
+
+    #[test]
+    fn the_history_rules_reach_the_core() {
+        let ids: Vec<u64> = (1..=5).collect();
+        assert_eq!(
+            vault_rows_to_let_go(&ids, &[0; 5], &[0, 0, 1, 0, 0], Some(3), 2, false),
+            vec![0, 1]
+        );
+        // A row the pending array is short of stays.
+        assert_eq!(
+            vault_rows_to_let_go(&ids, &[0], &[], Some(3), 2, false),
+            vec![0]
+        );
+        assert_eq!(vault_keep_newest_messages(), 1_000);
+        let step = vault_next_older_step(&[1], &[10], &[4], Some(11), 11);
+        assert_eq!(
+            (step.kind().as_str(), step.number(), step.version()),
+            ("chunk", Some(0), Some(4))
+        );
+        assert_eq!(
+            vault_step_holding(&[1], &[10], &[4], None, 12).kind(),
+            "nothing"
+        );
+        assert_eq!(
+            vault_step_holding(&[1], &[10], &[4], Some(11), 12).kind(),
+            "tail"
+        );
+        let rows: Vec<u64> = (11..=600).collect();
+        let lens = vec![50u32; rows.len()];
+        let plan = try_plan_history_layout(&[10], 200, &rows, &lens).unwrap();
+        assert_eq!(plan.chunk_numbers(), vec![1]);
+        assert_eq!(plan.chunk_first_ids(), vec![11]);
+        assert_eq!(plan.tail_start(), 512);
+        assert_eq!(plan.watermark(), Some(600));
+        let err = try_plan_history_layout(&[10], 0, &[5], &[1]).unwrap_err();
+        assert!(err.to_string().starts_with("row-inside-chunks:"));
+        let m = plain_message(7, 7, "hi");
+        let len = vault_encoded_message_len(&m);
+        let chunk = try_encode_history_chunk(vec![m]).unwrap();
+        assert_eq!(chunk.len(), len as usize + 3);
     }
 }

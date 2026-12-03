@@ -132,6 +132,7 @@ pub mod scoped_discovery;
 pub mod sframe;
 pub mod sfu_signaling;
 pub mod storage;
+pub mod storage_rules;
 pub mod supersession;
 pub mod supporters;
 pub mod sync;
