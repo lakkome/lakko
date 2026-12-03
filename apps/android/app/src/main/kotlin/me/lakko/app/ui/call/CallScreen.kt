@@ -91,6 +91,7 @@ import me.lakko.app.l10n.LocalStrings
 import me.lakko.app.l10n.Strings
 import me.lakko.app.l10n.t
 import me.lakko.app.l10n.text
+import me.lakko.app.calls.AppCallHost
 import me.lakko.app.calls.CallCue
 import me.lakko.app.calls.CallCueTracker
 import me.lakko.app.calls.GROUP_CONTROL_SIDE_MARGIN_DP
@@ -358,7 +359,10 @@ public fun CallScreen(
     // docs/ux/calls.md section 4.1 — where the call's sound comes out and
     // which microphone it takes. There is no Speaker button: the route is a
     // rule, and the Settings sheet is where a person chooses otherwise.
-    val audio = remember(context) { CallAudioRouter(context) }
+    // One router for the process, owned by the call host: the call keeps its
+    // mode and route while this screen is collapsed or in picture-in-picture,
+    // and the host lets go when the call ends (`AppCallHost.callAudioRouter`).
+    val audio = remember(context) { AppCallHost.callAudioRouter(context) }
     // ADR-0032 piece B2b — scope for the mid-call camera-on
     // (`session.addLocalVideo()` is a suspend function launched from the
     // camera button's callback). Tied to this composition; torn down with
@@ -377,7 +381,10 @@ public fun CallScreen(
             selectedInputId = callState.devices.audioInput.value,
         )
         onDispose {
-            audio.stop()
+            // A live call keeps its audio while the screen is put away; the
+            // host stops the router when the call ends. A screen that closes
+            // with no call holding the audio (a prejoin left) lets go here.
+            if (!AppCallHost.holdsCallAudioNow()) audio.stop()
             sounds.release()
             // Only what this composition made. A host's state outlives the
             // screen by design, and resetting it here is what turned a

@@ -478,6 +478,10 @@ public final class CallSession: ObservableObject {
         // a window where libwebrtc would tee bytes unencrypted).
         if !attachSFrame(on: rtc) {
             NSLog("dial: SFrame attach failed — refusing per security invariant #4")
+            // `self.rtc` is not set yet, so the teardown below cannot reach
+            // this connection: close it here, which also frees the noise
+            // suppressor it armed.
+            rtc.close()
             endLocal(reason: .error)
             return
         }
@@ -904,6 +908,10 @@ public final class CallSession: ObservableObject {
         // G3-sframe-native N-6 — same attach point as dial().
         if !attachSFrame(on: rtc) {
             NSLog("acceptCall: SFrame attach failed — refusing per security invariant #4")
+            // `self.rtc` is not set yet, so the teardown below cannot reach
+            // this connection: close it here, which also frees the noise
+            // suppressor it armed.
+            rtc.close()
             endLocal(reason: .error)
             return
         }

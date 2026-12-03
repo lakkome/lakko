@@ -34,6 +34,18 @@ struct ChannelConversationScreen: View {
     @StateObject private var media: ChatMediaController
     @StateObject private var caret = ComposerCaret()
     @EnvironmentObject private var sync: DeviceGroupSyncRepository
+    @EnvironmentObject private var callHost: CallHost
+    @EnvironmentObject private var groupCallHost: GroupCallHost
+
+    /// ADR-0047 §6 — a call owns the audio session, here as in a chat and the
+    /// feed: a voice message or video note in a post pauses when a call starts
+    /// (it kept playing into the call before).
+    private var callOwnsCapture: Bool {
+        CallCapture.ownsCapture(
+            callIsLive: callHost.occupiesSlot || callHost.otherCallBusy || groupCallHost.occupiesSlot,
+            oneToOneState: callHost.activeCallState,
+            otherKindInSlot: callHost.otherCallBusy || groupCallHost.occupiesSlot)
+    }
     @EnvironmentObject private var inviteIntake: InviteIntake
     @ObservedObject private var l10n = Localization.shared
     /// docs/ux/connection-state.md — "Waiting for network..." /
@@ -220,6 +232,8 @@ struct ChannelConversationScreen: View {
                     actions: [.primary(Localization.text("common.ok")) { onEnded() }])
             }
             .onChange(of: onScreen) { _, _ in markNewestRead() }
+            .onAppear { media.callActive = callOwnsCapture }
+            .onChange(of: callOwnsCapture) { _, live in media.callActive = live }
             .onDisappear { media.chatHidden() }
             .sheet(item: $picker) { request in
                 Group {

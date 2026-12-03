@@ -322,6 +322,14 @@ const MODEL_SAMPLE_RATE = 48_000;
 const READY_TIMEOUT_MS = 3_000;
 /** How long `AudioContext.resume()` may take; chosen, not measured. */
 const RESUME_TIMEOUT_MS = 2_000;
+/**
+ * How long fetching `lakko_noise.wasm` and loading the worklet module may
+ * take; chosen, not measured. Without a bound a stalled fetch would keep the
+ * graph's `AudioContext` open after the call is over (the session cannot
+ * reach a build that never returns), and an open context holds the tab's
+ * audio output.
+ */
+export const LOAD_TIMEOUT_MS = 15_000;
 
 let wasmBytes: Promise<ArrayBuffer> | null = null;
 
@@ -376,8 +384,8 @@ export const createWorkletDenoiser: DenoiserFactory = async (raw, onFailure) => 
     }
     if (ctx.audioWorklet === undefined) throw new Error("no AudioWorklet");
     const { noiseWorkletUrl, noiseWasmUrl } = await import("./noise-assets");
-    const bytes = await loadNoiseWasm(noiseWasmUrl);
-    await ctx.audioWorklet.addModule(noiseWorkletUrl);
+    const bytes = await withTimeout(loadNoiseWasm(noiseWasmUrl), LOAD_TIMEOUT_MS, "lakko_noise.wasm");
+    await withTimeout(ctx.audioWorklet.addModule(noiseWorkletUrl), LOAD_TIMEOUT_MS, "worklet module");
 
     const source = ctx.createMediaStreamSource(new MediaStream([raw]));
     const node = new AudioWorkletNode(ctx, "lakko-noise", {

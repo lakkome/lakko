@@ -29,52 +29,122 @@ public enum MediaAudioSession {
     }
 
     private static let log = Logger(subsystem: "me.lakko.media", category: "audio-session")
-    private static var owner: Use?
+    private static var holders = MediaSessionHolders()
 
-    /// Configure and activate the session for `use`. Returns `false` (and
-    /// leaves the session alone) while a call is live; throws when the system
-    /// refuses the category, which the caller treats as a failed capture.
-    /// Every mutation goes through ``CallAudioSession`` rather than
-    /// `AVAudioSession` directly. WebRTC's `RTCAudioSession` is a locking proxy
-    /// whose header forbids direct setters, and a media owner shares the
-    /// process with the call stack's one long-lived audio device module — so a
-    /// category applied behind its back outlives this recording and breaks the
-    /// next call's microphone.
+    /// Take the session for `use` on behalf of `holder` (the player or the
+    /// recorder; its identity, so a second `begin` by the same holder is not a
+    /// second hold). Returns `false` (and leaves the session alone) while a
+    /// call is live; throws when the system refuses the category, which the
+    /// caller treats as a failed capture.
+    ///
+    /// Several holders share the session: a voice message, a video note, an
+    /// audio file and the recorder each hold it on their own, and the session
+    /// stays active until the last one lets go. The category is the
+    /// recorder's while it records, else playback's. Every mutation goes
+    /// through ``CallAudioSession`` rather than `AVAudioSession` directly.
+    /// WebRTC's `RTCAudioSession` is a locking proxy whose header forbids
+    /// direct setters, and a media owner shares the process with the call
+    /// stack's one long-lived audio device module — so a category applied
+    /// behind its back outlives this recording and breaks the next call's
+    /// microphone. Its activation count is kept balanced: one activation for
+    /// the first holder, one deactivation for the last.
     @discardableResult
-    public static func begin(_ use: Use, callActive: Bool) throws -> Bool {
+    public static func begin(_ use: Use, holder: AnyHashable, callActive: Bool) throws -> Bool {
         guard !callActive, !CallAudioSession.callOwnsSession else { return false }
-        switch use {
-        case .record:
-            guard CallAudioSession.apply(
-                category: .playAndRecord,
-                mode: .default,
-                options: [.defaultToSpeaker, .allowBluetoothHFP]
-            ) else {
-                throw MediaAudioSessionError.categoryRefused
-            }
-        case .playback:
-            // A voice message the user tapped plays even in silent mode, like
-            // any other deliberate playback.
-            guard CallAudioSession.apply(
-                category: .playback,
-                mode: .spokenAudio,
-                options: [.duckOthers]
-            ) else {
-                throw MediaAudioSessionError.categoryRefused
-            }
+        var next = holders
+        let change = next.add(holder, use)
+        switch change {
+        case .none:
+            break
+        case let .activate(effective), let .recategorize(effective):
+            guard applyCategory(effective) else { throw MediaAudioSessionError.categoryRefused }
+        case .deactivate:
+            break
         }
-        CallAudioSession.setActive(true)
-        owner = use
+        holders = next
+        if case .activate = change { CallAudioSession.setActive(true) }
         return true
     }
 
-    /// Release the session if `use` still owns it, restoring the `.ambient`
-    /// shape the call cue controller relies on.
-    public static func end(_ use: Use) {
-        guard owner == use else { return }
-        owner = nil
-        CallAudioSession.setActive(false)
-        CallAudioSession.applyCuePosture()
+    /// `holder` lets go. The session is released when it was the last
+    /// holder, restoring the `.ambient` shape the call cue controller relies
+    /// on; otherwise it keeps playing for the others. A holder that holds
+    /// nothing changes nothing.
+    public static func end(holder: AnyHashable) {
+        switch holders.remove(holder) {
+        case .none, .activate:
+            break
+        case .deactivate:
+            CallAudioSession.setActive(false)
+            CallAudioSession.applyCuePosture()
+        case let .recategorize(effective):
+            if !applyCategory(effective) {
+                log.error("could not put the session back to the remaining holders' category")
+            }
+        }
+    }
+
+    private static func applyCategory(_ use: Use) -> Bool {
+        switch use {
+        case .record:
+            return CallAudioSession.apply(
+                category: .playAndRecord,
+                mode: .default,
+                options: [.defaultToSpeaker, .allowBluetoothHFP]
+            )
+        case .playback:
+            // A voice message the user tapped plays even in silent mode, like
+            // any other deliberate playback.
+            return CallAudioSession.apply(
+                category: .playback,
+                mode: .spokenAudio,
+                options: [.duckOthers]
+            )
+        }
+    }
+}
+
+/// Who holds the media session, and what each `add` / `remove` asks of it.
+/// Pure, so the owner rule is testable without an audio session.
+public struct MediaSessionHolders {
+    public enum Change: Equatable {
+        /// Nothing to do: the holder already held it, or held nothing.
+        case none
+        /// The first holder: set the category and activate.
+        case activate(MediaAudioSession.Use)
+        /// The holders' category changed (the recorder came or went).
+        case recategorize(MediaAudioSession.Use)
+        /// The last holder left: deactivate.
+        case deactivate
+    }
+
+    private var uses: [AnyHashable: MediaAudioSession.Use] = [:]
+
+    public init() {}
+
+    /// The category the holders need now, or `nil` with none.
+    public var effective: MediaAudioSession.Use? {
+        if uses.isEmpty { return nil }
+        return uses.values.contains(.record) ? .record : .playback
+    }
+
+    public var count: Int { uses.count }
+
+    public mutating func add(_ holder: AnyHashable, _ use: MediaAudioSession.Use) -> Change {
+        let before = effective
+        uses[holder] = use
+        let after = effective
+        if before == nil, let after { return .activate(after) }
+        if let after, after != before { return .recategorize(after) }
+        return .none
+    }
+
+    public mutating func remove(_ holder: AnyHashable) -> Change {
+        let before = effective
+        guard uses.removeValue(forKey: holder) != nil else { return .none }
+        guard let after = effective else { return .deactivate }
+        // The recorder leaving while playback goes on: back to playback.
+        return after != before ? .recategorize(after) : .none
     }
 }
 

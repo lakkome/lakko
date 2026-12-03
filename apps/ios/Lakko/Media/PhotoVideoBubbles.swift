@@ -615,14 +615,14 @@ struct VideoPlayerScreen: View {
             let asset = AVURLAsset(url: url, options: [AVURLAssetOverrideMIMETypeKey: "video/mp4"])
             let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
             self.player = player
-            audioStarted = (try? MediaAudioSession.begin(.playback, callActive: callActive)) != nil
+            audioStarted = (try? MediaAudioSession.begin(.playback, holder: player, callActive: callActive)) == true
             player.play()
             shareURL = MediaShareCopy.link(url, ref: ref)
         }
         .onDisappear {
             player?.pause()
+            if audioStarted, let player { MediaAudioSession.end(holder: player) }
             player = nil
-            if audioStarted { MediaAudioSession.end(.playback) }
             if let shareURL { try? FileManager.default.removeItem(at: shareURL.deletingLastPathComponent()) }
         }
     }

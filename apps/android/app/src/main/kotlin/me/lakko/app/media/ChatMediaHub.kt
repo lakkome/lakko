@@ -55,6 +55,15 @@ public class ChatMediaHub(
         ChatMediaCache.sweepStale(appContext.cacheDir, keep = it)
     }
     public val exclusive: ExclusivePlayback = ExclusivePlayback()
+
+    /** A call starting pauses what plays here and drops a pending
+     *  auto-continue ([PlaybackInterrupt]); unregistered in [dispose]. */
+    private val unregisterInterrupt: () -> Unit = PlaybackInterrupt.register {
+        scope.launch(Dispatchers.Main.immediate) {
+            mutableRequestedPlay.value = null
+            exclusive.pauseHolder()
+        }
+    }
     /** One storage client for every download in this chat, closed on
      *  [dispose] — not one per bubble. */
     private val storage = me.lakko.app.storage.StorageClient()
@@ -383,6 +392,7 @@ public class ChatMediaHub(
 
     /** The chat screen left: stop playback and delete every decrypted file. */
     public fun dispose() {
+        unregisterInterrupt()
         stopPlayer()
         exclusive.stopAll()
         mutableVoice.value = VoicePlayback()

@@ -12,11 +12,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import initWasm, * as wasm from "../../wasm/lakko_ffi_wasm";
 import {
   browserDetection,
+  RECOGNITION_END_GRACE_MS,
   browserTranscription,
   browserTranslation,
   coreDetection,
@@ -394,6 +395,61 @@ describe("the microphone guard (capture-watch.ts)", () => {
     await expect(engine.transcribe(new Blob([new Uint8Array([1])]), "en")).rejects.toMatchObject({
       name: "MicrophoneGuard",
     });
+  });
+
+  it("gives up and closes the audio context when the recognizer never says it ended", async () => {
+    vi.useFakeTimers();
+    try {
+      const g = graph();
+      let closes = 0;
+      const factory = (): ReturnType<typeof g.factory> => ({
+        ...g.factory(),
+        decodeAudioData: () => Promise.resolve({ duration: 2 } as AudioBuffer),
+        close: () => {
+          closes += 1;
+          return Promise.resolve();
+        },
+      });
+      class Silent {
+        private local = false;
+        get processLocally(): boolean {
+          return this.local;
+        }
+        set processLocally(v: boolean) {
+          this.local = v;
+        }
+        lang = "";
+        continuous = false;
+        interimResults = false;
+        maxAlternatives = 0;
+        onresult: unknown = null;
+        onerror: unknown = null;
+        onend: unknown = null;
+        start(): void {}
+        stop(): void {}
+        abort(): void {}
+        static available(): Promise<unknown> {
+          return Promise.resolve("available");
+        }
+        static install(): Promise<unknown> {
+          return Promise.resolve(true);
+        }
+      }
+      const engine = browserTranscription(Silent as never, factory as never, () => () => undefined);
+      const running = engine.transcribe(new Blob([new Uint8Array([1])]), "en");
+      const outcome = running.then(
+        () => "resolved",
+        (e: unknown) => (e instanceof Error ? e.message : String(e)),
+      );
+      await vi.advanceTimersByTimeAsync(2_000 + RECOGNITION_END_GRACE_MS - 1);
+      expect(closes).toBe(0);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(await outcome).toBe("recognition-timeout");
+      expect(closes).toBe(1);
+      expect(g.track.stopped).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not fire for an ordinary failure", async () => {

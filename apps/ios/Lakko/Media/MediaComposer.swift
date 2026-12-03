@@ -508,17 +508,17 @@ struct VideoNoteOverlay: View {
             guard let queue else { return }
             withSound.toggle()
             if withSound {
-                _ = try? MediaAudioSession.begin(.playback, callActive: media.callActive)
+                _ = try? MediaAudioSession.begin(.playback, holder: ObjectIdentifier(self), callActive: media.callActive)
                 queue.seek(to: .zero)
             } else {
-                MediaAudioSession.end(.playback)
+                MediaAudioSession.end(holder: ObjectIdentifier(self))
             }
             queue.isMuted = !withSound
         }
 
         func stop(media: ChatMediaController) {
             queue?.pause()
-            if withSound { MediaAudioSession.end(.playback) }
+            if withSound { MediaAudioSession.end(holder: ObjectIdentifier(self)) }
             withSound = false
             looper = nil
             queue = nil

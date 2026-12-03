@@ -53,13 +53,15 @@ public class CallAudioRouter(
     /** Hand the audio module its preferred input, or `null` for the
      *  platform's own. Injected so the router holds no WebRTC type. */
     private val preferInput: (AudioDeviceInfo?) -> Unit = WebRtcPeerConnection::setPreferredAudioInput,
+    /** The audio mode found before the first router took the call mode;
+     *  shared by every router of the process. */
+    private val modeKeeper: CallAudioModeKeeper = CallAudioModeKeeper.shared,
 ) {
 
     private val appContext: Context = context.applicationContext
     private val audio: AudioManager? =
         appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-    private var previousMode: Int? = null
     private var engaged: Boolean = false
 
     /** The call's default output is the loudspeaker ([callPlaysOnLoudspeaker]). */
@@ -97,8 +99,11 @@ public class CallAudioRouter(
 
     /**
      * Take the audio focus shape of a call: communication mode, and the call's
-     * route. Idempotent — a second call while engaged does nothing, so an
-     * activity recreate cannot stack modes.
+     * route. A second call while engaged takes the mode nothing more (an
+     * activity recreate cannot stack modes) and only puts the route on what
+     * this call wants: the call screen coming back over a collapsed call
+     * hands its rule and the person's choices to the router the call host
+     * engaged.
      *
      * @param loudspeaker the call's default output is the loudspeaker
      *   ([callPlaysOnLoudspeaker]); otherwise the earpiece.
@@ -107,17 +112,31 @@ public class CallAudioRouter(
      */
     public fun start(loudspeaker: Boolean, selectedOutputId: Int? = null, selectedInputId: Int? = null) {
         val manager = audio ?: return
-        if (engaged) return
+        if (engaged) {
+            this.loudspeaker = loudspeaker
+            this.selectedOutputId = selectedOutputId
+            this.selectedInputId = selectedInputId
+            apply()
+            return
+        }
         engaged = true
         this.loudspeaker = loudspeaker
         this.selectedOutputId = selectedOutputId
         this.selectedInputId = selectedInputId
-        previousMode = manager.mode
+        modeKeeper.take(manager.mode)
         runCatching { manager.mode = AudioManager.MODE_IN_COMMUNICATION }
             .onFailure { warn("could not enter communication mode", it) }
         runCatching { manager.registerAudioDeviceCallback(deviceCallback, null) }
             .onFailure { warn("could not watch the audio devices", it) }
         apply()
+    }
+
+    /** Whether this router holds the call mode now. */
+    public val isEngaged: Boolean get() = engaged
+
+    /** [start] when nothing has yet; leaves an engaged router as it is. */
+    public fun ensureStarted(loudspeaker: Boolean) {
+        if (!engaged) start(loudspeaker)
     }
 
     /** Put the route back the way it was found. Idempotent. */
@@ -138,11 +157,15 @@ public class CallAudioRouter(
         }.onFailure { warn("could not clear the call audio route", it) }
         runCatching { preferInput(null) }
             .onFailure { warn("could not clear the preferred microphone", it) }
-        previousMode?.let { mode ->
+        // The mode goes back only when the last router lets go, to what it was
+        // before the first one took it. Two call screens can be up at once (a
+        // one-to-one's ended screen while a group call opens); a mode saved
+        // per router made the second save the call mode as "previous" and put
+        // it back after every call had ended.
+        modeKeeper.give()?.let { mode ->
             runCatching { manager.mode = mode }
                 .onFailure { warn("could not restore the audio mode", it) }
         }
-        previousMode = null
         mutableOutputs.value = emptyList()
         mutableInputs.value = emptyList()
     }
@@ -287,5 +310,38 @@ public class CallAudioRouter(
 
     private companion object {
         private const val TAG = "CallAudioRouter"
+    }
+}
+
+/**
+ * The audio mode the process had before any call screen took the call mode,
+ * held while at least one [CallAudioRouter] is engaged. Main thread.
+ */
+public class CallAudioModeKeeper {
+    private var holders = 0
+    private var saved: Int? = null
+
+    /** A router takes the call mode; the first one records [current]. */
+    @Synchronized
+    public fun take(current: Int) {
+        if (holders == 0) saved = current
+        holders += 1
+    }
+
+    /** A router lets go. The mode to put back when it was the last holder,
+     *  otherwise `null` (another call screen still needs the call mode). */
+    @Synchronized
+    public fun give(): Int? {
+        if (holders == 0) return null
+        holders -= 1
+        if (holders > 0) return null
+        val mode = saved
+        saved = null
+        return mode
+    }
+
+    public companion object {
+        /** The process's one keeper. */
+        public val shared: CallAudioModeKeeper = CallAudioModeKeeper()
     }
 }

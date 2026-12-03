@@ -90,6 +90,12 @@ public class ExclusivePlayback {
     @Synchronized
     public fun current(): String? = holder?.first
 
+    /** Pause the holder and keep it — a call started; the person resumes it. */
+    public fun pauseHolder() {
+        val previous = synchronized(this) { holder }
+        previous?.second?.invoke()
+    }
+
     /** Pause and forget the holder — the chat closed. */
     @Synchronized
     public fun stopAll() {

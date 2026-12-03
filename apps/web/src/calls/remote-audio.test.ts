@@ -325,6 +325,55 @@ describe("WebAudioRemotePlayer", () => {
     expect(ctx.resumes).toBe(2);
   });
 
+  it("closes a context made for a stream it then could not play", () => {
+    const ctxs: FakeContext[] = [];
+    let refuse = true;
+    const p = new WebAudioRemotePlayer<FakeStream>(() => {
+      const c = new FakeContext();
+      const make = c.createMediaStreamSource.bind(c);
+      c.createMediaStreamSource = (): GraphNode => {
+        if (refuse) throw new Error("no source");
+        return make();
+      };
+      ctxs.push(c);
+      return c;
+    }, () => undefined);
+    expect(p.attach(new FakeStream())).toBeNull();
+    expect(ctxs[0]!.closed).toBe(true);
+    // The next stream gets a fresh context, which stays while it plays.
+    refuse = false;
+    const a = p.attach(new FakeStream());
+    expect(ctxs.length).toBe(2);
+    expect(ctxs[1]!.closed).toBe(false);
+    a?.detach();
+    expect(ctxs[1]!.closed).toBe(true);
+  });
+
+  it("keeps the context a playing stream uses when another stream fails", () => {
+    const ctx = new FakeContext();
+    const p = new WebAudioRemotePlayer<FakeStream>(() => ctx, () => undefined);
+    const a = p.attach(new FakeStream());
+    const make = ctx.createMediaStreamSource.bind(ctx);
+    ctx.createMediaStreamSource = (): GraphNode => {
+      throw new Error("no source");
+    };
+    expect(p.attach(new FakeStream())).toBeNull();
+    expect(ctx.closed).toBe(false);
+    ctx.createMediaStreamSource = make;
+    a?.detach();
+    expect(ctx.closed).toBe(true);
+  });
+
+  it("closes a context whose level meter could not be made", () => {
+    const ctx = new FakeContext();
+    ctx.createAnalyser = (): LevelNode => {
+      throw new Error("no analyser");
+    };
+    const p = new WebAudioRemotePlayer<FakeStream>(() => ctx, () => undefined);
+    expect(p.attach(new FakeStream())).toBeNull();
+    expect(ctx.closed).toBe(true);
+  });
+
   it("says so and plays nothing when no context can be made", () => {
     const lines: string[] = [];
     const p = new WebAudioRemotePlayer<FakeStream>(() => {

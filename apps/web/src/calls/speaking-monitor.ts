@@ -315,8 +315,13 @@ export class SpeakingMonitor {
     this.localId = people.find((p) => p.isLocal)?.id ?? null;
     if (people.length === 0) {
       // The call is over: the next one starts from a tracker that has heard
-      // nobody, and nothing is held in wasm memory between calls.
+      // nobody, and nothing is held in wasm memory between calls. The audio
+      // context goes too: the screen holding this monitor may stay up after
+      // the call (its ended state), and an open context holds the tab's
+      // audio output, so the browser shows the tab as playing sound. A next
+      // call opens a new one on its first tap.
       this.freeTracker();
+      this.closeTaps();
     } else {
       const tracker = this.ensureTracker();
       tracker?.setLocal(this.localId);

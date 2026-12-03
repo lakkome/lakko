@@ -457,6 +457,15 @@ export function createLocalRecognizer(api: RecognitionStatic, language: string):
  *  last word is not cut. Chosen, not measured. */
 const TAIL_MS = 600;
 
+/**
+ * How long past the recording's own length (and the tail) a recognizer may
+ * take to say it ended. Chosen, not measured. A recognizer that never fires
+ * `onend` would otherwise leave the transcription pending for good, and with
+ * it the `AudioContext` that decoded the recording: an open context holds the
+ * tab's audio output, so the browser shows the tab as playing sound.
+ */
+export const RECOGNITION_END_GRACE_MS = 15_000;
+
 /** The words in a result list: the final ones, then the interim tail. */
 export function transcriptOf(results: RecognitionResultList): { text: string; final: string } {
   let final = "";
@@ -527,12 +536,28 @@ export function browserTranscription(
         if (track === undefined) throw new Error("no audio track");
         const recognizer = createLocalRecognizer(api, language);
         let stopWatching = (): void => undefined;
+        let deadline: ReturnType<typeof setTimeout> | undefined;
         try {
         return await new Promise<TranscriptOutcome>((resolve, reject) => {
           let heard = "";
           let failed: string | null = null;
           let ended = false;
           let guarded = false;
+          const lengthMs = Number.isFinite(buffer.duration) ? Math.max(0, buffer.duration * 1000) : 0;
+          deadline = setTimeout(() => {
+            try {
+              source.stop();
+            } catch {
+              // Not started or already stopped.
+            }
+            try {
+              recognizer.abort();
+            } catch {
+              // Already gone.
+            }
+            track.stop();
+            reject(new Error("recognition-timeout"));
+          }, lengthMs + TAIL_MS + RECOGNITION_END_GRACE_MS);
           // A capture started while this runs: stop at once (module doc of
           // `capture-watch.ts`).
           stopWatching = captureStarts(() => {
@@ -549,6 +574,7 @@ export function browserTranscription(
             failed = e.error ?? "unknown";
           };
           recognizer.onend = () => {
+            clearTimeout(deadline);
             track.stop();
             // A session that reads a supplied track has no reason to ask for
             // the microphone; one that did is treated as having listened to it.
@@ -574,6 +600,7 @@ export function browserTranscription(
           source.start();
         });
         } finally {
+          clearTimeout(deadline);
           stopWatching();
         }
       } finally {

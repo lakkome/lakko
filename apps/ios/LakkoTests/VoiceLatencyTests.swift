@@ -207,3 +207,45 @@ final class VoiceLatencyTests: XCTestCase {
         XCTAssertEqual(VoiceSeekGate.longPressSeconds, 0.5, accuracy: 0.0001)
     }
 }
+
+/// Who holds the media audio session (``MediaSessionHolders``): one player
+/// letting go must not stop the session another player or the recorder is
+/// still using, and the session is released only with the last holder.
+final class MediaSessionHoldersTests: XCTestCase {
+
+    func testTheFirstHolderActivatesAndTheLastReleases() {
+        var h = MediaSessionHolders()
+        XCTAssertEqual(h.add("voice", .playback), .activate(.playback))
+        XCTAssertEqual(h.add("video-note", .playback), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.remove("voice"), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.effective, .playback)
+        XCTAssertEqual(h.remove("video-note"), .deactivate)
+        XCTAssertNil(h.effective)
+    }
+
+    func testASecondBeginByTheSameHolderIsNotASecondHold() {
+        var h = MediaSessionHolders()
+        XCTAssertEqual(h.add("voice", .playback), .activate(.playback))
+        XCTAssertEqual(h.add("voice", .playback), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.count, 1)
+        XCTAssertEqual(h.remove("voice"), .deactivate)
+    }
+
+    func testAnEndByAHolderThatHoldsNothingChangesNothing() {
+        var h = MediaSessionHolders()
+        XCTAssertEqual(h.remove("nobody"), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.add("recorder", .record), .activate(.record))
+        XCTAssertEqual(h.remove("voice"), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.effective, .record)
+    }
+
+    func testTheRecorderComingAndGoingMovesTheCategoryAndKeepsPlaybackOn() {
+        var h = MediaSessionHolders()
+        XCTAssertEqual(h.add("voice", .playback), .activate(.playback))
+        XCTAssertEqual(h.add("recorder", .record), .recategorize(.record))
+        XCTAssertEqual(h.add("file", .playback), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.remove("recorder"), .recategorize(.playback))
+        XCTAssertEqual(h.remove("voice"), MediaSessionHolders.Change.none)
+        XCTAssertEqual(h.remove("file"), .deactivate)
+    }
+}

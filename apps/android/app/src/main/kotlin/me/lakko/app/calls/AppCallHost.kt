@@ -29,6 +29,7 @@ import me.lakko.app.chat.ChatRepository
 import uniffi.lakko_ffi_uniffi.FfiCallEndReason
 import uniffi.lakko_ffi_uniffi.FfiCallSignalingBody
 import uniffi.lakko_ffi_uniffi.Identity
+import uniffi.lakko_ffi_uniffi.callHoldsCapture
 import uniffi.lakko_ffi_uniffi.callRingWindowMs
 import uniffi.lakko_ffi_uniffi.composeCallSignaling
 import uniffi.lakko_ffi_uniffi.sfuRoomForCall
@@ -157,6 +158,60 @@ public object AppCallHost {
         }.stateIn(scope, SharingStarted.Eagerly, null)
     }
 
+    /**
+     * Whether a call holds the device's audio: a call in the slot, except a
+     * one-to-one still ringing in unanswered. The same rule the recorder
+     * stands aside on ([callOwnsCapture]). Drives the call's audio mode and
+     * route ([callAudioRouter]) for the whole life of the call, collapsed and
+     * in picture-in-picture included, and pauses media when it turns on.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public val holdsCallAudio: StateFlow<Boolean> by lazy {
+        val oneToOne = instance.active.flatMapLatest { call ->
+            call?.session?.state?.map { call to it } ?: flowOf(null)
+        }
+        combine(occupant, oneToOne) { occupantNow, pair ->
+            callOwnsCapture(
+                occupant = occupantNow,
+                call = pair?.first,
+                state = pair?.second ?: CallSession.WebCallState.Done,
+                holdsCapture = ::callHoldsCapture,
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, false)
+    }
+
+    /** [holdsCallAudio] now. */
+    public fun holdsCallAudioNow(): Boolean = holdsCallAudio.value
+
+    private var router: CallAudioRouter? = null
+    private var audioWatch: kotlinx.coroutines.Job? = null
+
+    /** The process's one call audio router. The call screen hands it its rule
+     *  and the person's choices; this host engages it when a call starts
+     *  holding the audio and lets it go when no call does. */
+    public fun callAudioRouter(context: Context): CallAudioRouter =
+        router ?: CallAudioRouter(context.applicationContext).also { router = it }
+
+    private fun watchCallAudio(context: Context) {
+        if (audioWatch != null) return
+        val appContext = context.applicationContext
+        var before: Boolean? = null
+        audioWatch = scope.launch {
+            holdsCallAudio.collect { holds ->
+                val starts = me.lakko.app.media.callStartsPlaybackInterrupt(holds, before)
+                before = holds
+                if (starts) {
+                    me.lakko.app.media.PlaybackInterrupt.interrupt()
+                    // Until the call screen says otherwise: a group or link call
+                    // plays on the loudspeaker, a one-to-one on the earpiece.
+                    callAudioRouter(appContext).ensureStarted(loudspeaker = occupantNow() != CallKind.ONE_TO_ONE)
+                } else if (!holds) {
+                    router?.stop()
+                }
+            }
+        }
+    }
+
     /** The call occupying the slot right now (not waiting for a flow emission). */
     public fun occupantNow(): CallKind? = callSlotOccupant(
         oneToOneInCall = instance.hasCall,
@@ -180,6 +235,7 @@ public object AppCallHost {
         sessionTokenProvider: () -> String?,
     ) {
         historyContext = applicationContext.applicationContext
+        watchCallAudio(applicationContext)
         instance.attach(
             ChatRepositoryCallPort(applicationContext, repository, sessionTokenProvider))
         // docs/ux/calls.md section 2.1 — the phone rings for an offer this

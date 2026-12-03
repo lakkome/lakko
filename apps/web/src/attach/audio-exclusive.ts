@@ -12,7 +12,14 @@ export interface Pausable {
   readonly paused: boolean;
 }
 
+import { onPlaybackInterrupt } from "../media/playback-interrupt";
+
 let current: Pausable | null = null;
+
+// A call starting pauses the audio file that plays (`playback-interrupt.ts`).
+onPlaybackInterrupt(() => {
+  if (current !== null && !current.paused) current.pause();
+});
 
 /** Call when `el` starts playing: the previously claimed element is paused. */
 export function claimPlayback(el: Pausable): void {

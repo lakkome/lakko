@@ -133,6 +133,8 @@ public final class ChatMediaController: ObservableObject {
             guard callActive, !oldValue else { return }
             if recState != .idle { dispatch(.cancel) }
             stopPlayback()
+            // An audio file plays through its own player, outside the claim.
+            AudioFilePlayer.shared.pauseForCall()
         }
     }
     public let hasCamera: Bool
@@ -210,6 +212,11 @@ public final class ChatMediaController: ObservableObject {
     }
 
     private var voicePlayer: AVPlayer?
+    /// Counts `startVoice` calls. A start waits for its file; a newer start
+    /// made meanwhile wins, and the older one must not install a second
+    /// player nobody can pause (it kept playing, and its end observer later
+    /// stopped the newer one and deactivated the session under it).
+    private var voiceStartGeneration = 0
     private var voiceObserver: Any?
     private var voiceEndObserver: NSObjectProtocol?
     private var inflight: [String: Task<URL, Error>] = [:]
@@ -1057,7 +1064,7 @@ public final class ChatMediaController: ObservableObject {
                 player.pause()
                 voice?.playing = false
                 releaseClaim(key)
-                MediaAudioSession.end(.playback)
+                MediaAudioSession.end(holder: ObjectIdentifier(self))
             } else {
                 resumeVoice(player, key: key)
             }
@@ -1074,7 +1081,7 @@ public final class ChatMediaController: ObservableObject {
     }
 
     private func resumeVoice(_ player: AVPlayer, key: String) {
-        _ = try? MediaAudioSession.begin(.playback, callActive: callActive)
+        _ = try? MediaAudioSession.begin(.playback, holder: ObjectIdentifier(self), callActive: callActive)
         claim(key) { [weak self] in
             self?.voicePlayer?.pause()
             self?.voice?.playing = false
@@ -1084,6 +1091,8 @@ public final class ChatMediaController: ObservableObject {
     }
 
     private func startVoice(key: String, ref: AttachmentRef?, fileURL: URL?, from: Int64) async {
+        voiceStartGeneration &+= 1
+        let generation = voiceStartGeneration
         stopPlayback()
         failedKeys.remove(key)
         failureKinds.removeValue(forKey: key)
@@ -1106,6 +1115,9 @@ public final class ChatMediaController: ObservableObject {
             failedKeys.insert(key)
             return
         }
+        guard generation == voiceStartGeneration else { return }
+        // Whatever an older start installed while this one waited goes first.
+        stopPlayback()
         let asset = AVURLAsset(url: url, options: [AVURLAssetOverrideMIMETypeKey: "audio/mp4"])
         let item = AVPlayerItem(asset: asset)
         let player = AVPlayer(playerItem: item)
@@ -1141,6 +1153,10 @@ public final class ChatMediaController: ObservableObject {
         }
         if key != Self.previewKey, ref != nil { markPlayed(key) }
         if from > 0 { await player.seek(to: CMTime(value: from, timescale: 1000)) }
+        guard generation == voiceStartGeneration, voicePlayer === player else {
+            player.pause()
+            return
+        }
         resumeVoice(player, key: key)
     }
 
@@ -1179,7 +1195,7 @@ public final class ChatMediaController: ObservableObject {
         voicePlayer?.pause()
         voicePlayer = nil
         voice = nil
-        MediaAudioSession.end(.playback)
+        MediaAudioSession.end(holder: ObjectIdentifier(self))
     }
 }
 

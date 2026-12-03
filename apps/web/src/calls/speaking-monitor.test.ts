@@ -510,6 +510,48 @@ describe("an audio context that is not running", () => {
   });
 });
 
+describe("the browser's taps", () => {
+  it("closes its context on closeTaps and makes a new one for the next tap", () => {
+    const made: { closes: number }[] = [];
+    class FakeContext {
+      public state = "running";
+      public closes = 0;
+      public constructor() {
+        made.push(this);
+      }
+      public addEventListener(): void {}
+      public async resume(): Promise<void> {}
+      public createMediaStreamSource(): { connect(): void; disconnect(): void } {
+        return { connect: () => undefined, disconnect: () => undefined };
+      }
+      public createAnalyser(): { fftSize: number; getFloatTimeDomainData(b: Float32Array): void } {
+        return { fftSize: 512, getFloatTimeDomainData: () => undefined };
+      }
+      public async close(): Promise<void> {
+        this.closes += 1;
+        this.state = "closed";
+      }
+    }
+    const g = globalThis as { AudioContext?: unknown };
+    const before = g.AudioContext;
+    g.AudioContext = FakeContext;
+    try {
+      const taps = browserTaps(() => undefined);
+      taps.openTap(stream())?.close();
+      expect(made.length).toBe(1);
+      taps.closeTaps();
+      taps.closeTaps();
+      expect(made[0]!.closes).toBe(1);
+      taps.openTap(stream());
+      expect(made.length).toBe(2);
+      taps.closeTaps();
+      expect(made[1]!.closes).toBe(1);
+    } finally {
+      g.AudioContext = before;
+    }
+  });
+});
+
 describe("the diagnostics report", () => {
   it("says every 2 seconds, per person, the path, its peak, the threshold and every path's raw value", async () => {
     const r = rig();
@@ -767,6 +809,25 @@ describe("what it costs", () => {
     const before = r.snapshots.length;
     await r.run(500);
     expect(r.snapshots.length).toBe(before);
+  });
+
+  it("lets the audio graph go when the roster empties, and opens taps again for the next call", async () => {
+    const r = rig();
+    const mine = stream();
+    r.monitor.sync([me(mine), peer("b", undefined, stream(LOUD))]);
+    await r.run(500);
+    const opened = r.taps.opened;
+    expect(opened).toBeGreaterThan(0);
+    expect(r.taps.released).toBe(0);
+    // The call ended but the screen holding the monitor is still up.
+    r.monitor.sync([]);
+    expect(r.taps.closed).toBe(opened);
+    expect(r.taps.released).toBe(1);
+    r.monitor.sync([me(stream()), peer("b", undefined, stream(LOUD))]);
+    await r.run(500);
+    expect(r.taps.opened).toBeGreaterThan(opened);
+    r.monitor.dispose();
+    expect(r.taps.closed).toBe(r.taps.opened);
   });
 
   it("stops the timer when nobody is left to read and starts it again", () => {

@@ -312,6 +312,10 @@ export class WebAudioRemotePlayer<S extends SinkStream> {
       source.connect(this.meter);
     } catch (err) {
       this.say(`[call] remote audio: could not play through web audio: ${playRefusalOf(err)}`);
+      // A context made for this stream and playing nothing else is closed
+      // now: nothing would ever detach from it, and an open context holds
+      // the tab's audio output (the tab reads as playing).
+      if (this.attached === 0) this.close();
       return null;
     }
     this.attached += 1;
@@ -355,8 +359,10 @@ export class WebAudioRemotePlayer<S extends SinkStream> {
 
   private ensure(): PlaybackContext<S> | null {
     if (this.ctx !== null) return this.ctx;
+    let made: PlaybackContext<S> | null = null;
     try {
       const ctx = this.makeContext();
+      made = ctx;
       const meter = ctx.createAnalyser();
       meter.fftSize = LEVEL_WINDOW;
       this.ctx = ctx;
@@ -364,6 +370,8 @@ export class WebAudioRemotePlayer<S extends SinkStream> {
       this.say(`[call] remote audio: web audio context ${ctx.state}`);
       return ctx;
     } catch (err) {
+      // Made, then failed: close it rather than leave it holding the output.
+      if (made !== null) void made.close().catch(() => undefined);
       this.say(`[call] remote audio: no web audio context: ${playRefusalOf(err)}`);
       return null;
     }

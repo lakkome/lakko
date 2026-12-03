@@ -76,6 +76,8 @@
  * `link-call-host.ts`.
  */
 import { accountSuspended } from "../auth/suspension-state";
+import { callOwnsCaptureNow } from "./capture-rule";
+import { callStartsPlaybackInterrupt, interruptPlayback } from "../media/playback-interrupt";
 import {
   createContext,
   createEffect,
@@ -3511,6 +3513,18 @@ export function CallHostView(): JSX.Element {
   onCleanup(() => {
     stopVibration();
     sounds.dispose();
+  });
+
+  // A call taking the device's audio (placed, ringing in, joined, any kind)
+  // pauses the voice message, video note or audio file that plays, on every
+  // screen: nothing plays into the call (`media/playback-interrupt.ts`). The
+  // same reading the recorder stands aside on.
+  let heldBefore: boolean | undefined;
+  createEffect(() => {
+    const holds = callOwnsCaptureNow(uiRules(), host);
+    const before = heldBefore;
+    heldBefore = holds;
+    if (callStartsPlaybackInterrupt(holds, before)) untrack(interruptPlayback);
   });
 
   // The 1x1 sink: the same binding, retry and console line as a group

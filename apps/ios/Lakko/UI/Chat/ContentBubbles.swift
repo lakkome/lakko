@@ -506,11 +506,19 @@ final class AudioFilePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var failedKey: Data?
     private var player: AVAudioPlayer?
     private var ticker: Timer?
+    /// Whether this player took the audio session through
+    /// ``MediaAudioSession`` (no call was live), so it gives it back when it
+    /// stops. Without that the session stayed active after the file ended,
+    /// and the category was set behind the call stack's back.
+    private var ownsSession = false
 
     func toggle(ref: AttachmentRef) {
         if playingKey == ref.blobId {
             player?.pause()
             playingKey = nil
+            ticker?.invalidate()
+            ticker = nil
+            releaseSession()
             return
         }
         player?.stop()
@@ -520,7 +528,11 @@ final class AudioFilePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 failedKey = ref.blobId
                 return
             }
-            try? AVAudioSession.sharedInstance().setCategory(.playback)
+            if !ownsSession {
+                // `false` while a call is live: the file plays through the
+                // call's session, which is not touched.
+                ownsSession = (try? MediaAudioSession.begin(.playback, holder: ObjectIdentifier(self), callActive: false)) == true
+            }
             p.delegate = self
             p.play()
             player = p
@@ -536,6 +548,16 @@ final class AudioFilePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// A call started: pause what plays and give the session back.
+    func pauseForCall() {
+        guard playingKey != nil else { return }
+        player?.pause()
+        playingKey = nil
+        ticker?.invalidate()
+        ticker = nil
+        releaseSession()
+    }
+
     func seek(to fraction: Double) {
         guard let p = player else { return }
         p.currentTime = p.duration * fraction
@@ -546,7 +568,15 @@ final class AudioFilePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
             self.playingKey = nil
             self.progress = 0
             self.ticker?.invalidate()
+            self.ticker = nil
+            self.releaseSession()
         }
+    }
+
+    private func releaseSession() {
+        guard ownsSession else { return }
+        ownsSession = false
+        MediaAudioSession.end(holder: ObjectIdentifier(self))
     }
 }
 

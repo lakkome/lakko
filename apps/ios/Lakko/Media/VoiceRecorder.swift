@@ -57,9 +57,17 @@ public final class VoiceRecorder: NSObject, AVAudioRecorderDelegate {
 
     public func start(directory: URL) throws {
         discard()
-        try MediaAudioSession.begin(.record, callActive: false)
+        try MediaAudioSession.begin(.record, holder: ObjectIdentifier(self), callActive: false)
         ownsSession = true
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            // Every failure after `begin` gives the session back: with no
+            // recorder, `stop` / `discard` would never reach `releaseSession`
+            // and the session would stay active (and owned) for good.
+            releaseSession()
+            throw error
+        }
         let url = directory.appendingPathComponent("voice-\(UUID().uuidString).m4a")
         let settings: [String: Any] = [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -162,7 +170,7 @@ public final class VoiceRecorder: NSObject, AVAudioRecorderDelegate {
     private func releaseSession() {
         guard ownsSession else { return }
         ownsSession = false
-        MediaAudioSession.end(.record)
+        MediaAudioSession.end(holder: ObjectIdentifier(self))
     }
 
     nonisolated public func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {

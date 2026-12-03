@@ -584,17 +584,20 @@ private struct MediaGalleryPage: View {
         // is stated rather than guessed from the extension.
         let asset = AVURLAsset(url: url, options: [AVURLAssetOverrideMIMETypeKey: "video/mp4"])
         let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+        // A player replaced without a stop lets its hold go first.
+        if audioStarted, let old = self.player { MediaAudioSession.end(holder: old) }
         self.player = player
-        audioStarted = (try? MediaAudioSession.begin(.playback, callActive: callActive)) != nil
+        // `== true`: a refusal (a call is live) holds nothing, so nothing is let go later.
+        audioStarted = (try? MediaAudioSession.begin(.playback, holder: player, callActive: callActive)) == true
         player.play()
     }
 
     private func stopVideo() {
         player?.pause()
-        player = nil
-        if audioStarted {
-            MediaAudioSession.end(.playback)
-            audioStarted = false
+        if audioStarted, let player {
+            MediaAudioSession.end(holder: player)
         }
+        audioStarted = false
+        player = nil
     }
 }

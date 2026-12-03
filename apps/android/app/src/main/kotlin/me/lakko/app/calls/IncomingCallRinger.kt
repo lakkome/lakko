@@ -299,8 +299,9 @@ public object IncomingCallRinger : IncomingCallRingPort {
         if (mode == AudioManager.RINGER_MODE_NORMAL) {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             if (uri != null) {
+                var made: MediaPlayer? = null
                 try {
-                    ringtonePlayer = MediaPlayer().apply {
+                    ringtonePlayer = MediaPlayer().also { made = it }.apply {
                         setAudioAttributes(
                             AudioAttributes.Builder()
                                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -316,6 +317,9 @@ public object IncomingCallRinger : IncomingCallRingPort {
                     // A ringtone the device will not play is not a reason to
                     // fail the call: the screen is up either way.
                     Log.w(TAG, "could not play the incoming-call ringtone", cause)
+                    // The player was made before the step that failed: free
+                    // it now rather than leave its native player to the GC.
+                    made?.let { runCatching { it.release() } }
                     ringtonePlayer = null
                 }
             }

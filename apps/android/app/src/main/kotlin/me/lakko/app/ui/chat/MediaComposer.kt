@@ -267,6 +267,10 @@ internal class RecordController(
      *  a release that lands while start is still blocked is applied after. */
     private var voiceStart: Deferred<Boolean>? = null
     private var video: VideoNoteRecorder? = null
+    /** A video note handed to the finish coroutine that has not started yet.
+     *  If the screen goes away first the coroutine is cancelled before its
+     *  `finally` exists, so `dispose` releases the camera and microphone. */
+    private var finishingVideo: VideoNoteRecorder? = null
     private var previewView: PreviewView? = null
     private var tickJob: Job? = null
     private var noticeJob: Job? = null
@@ -739,7 +743,9 @@ internal class RecordController(
                         VoiceFinish(started = ok, take = if (ok) rec.finish() else null)
                     }
                 }
+                finishingVideo = vn
                 scope.launch {
+                    if (finishingVideo === vn) finishingVideo = null
                     var captureStarted = false
                     val take = try {
                         when {
@@ -831,6 +837,8 @@ internal class RecordController(
         }
         voiceStart = null
         video?.release()
+        finishingVideo?.release()
+        finishingVideo = null
         voice = null
         video = null
         videoLive = false

@@ -384,8 +384,9 @@ export class MediaTake {
   private startLevelSampling(): void {
     const tracks = this.stream.getAudioTracks();
     if (tracks.length === 0 || typeof AudioContext === "undefined") return;
+    let ctx: AudioContext | null = null;
     try {
-      const ctx = new AudioContext();
+      ctx = new AudioContext();
       const source = ctx.createMediaStreamSource(new MediaStream(tracks));
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
@@ -401,7 +402,11 @@ export class MediaTake {
         this.levels.push(level);
       }, LEVEL_SAMPLE_MS);
     } catch {
-      // No meter and no waveform; the recording itself is unaffected.
+      // No meter and no waveform; the recording itself is unaffected. A
+      // context made before the failure is closed here: nothing else holds
+      // it, and an open one keeps the tab's audio output (the tab reads as
+      // playing) after the take is gone.
+      void ctx?.close().catch(() => undefined);
       this.audioContext = null;
     }
   }

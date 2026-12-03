@@ -426,8 +426,13 @@ final class VideoNotePlayerModel: ObservableObject {
             player?.pause()
             paused = true
             media.releaseClaim(key)
+            // Paused with sound, nothing plays: give the session back (as a
+            // paused voice message does) rather than keep it active and other
+            // apps ducked until the bubble leaves the screen.
+            if mode == .sound { MediaAudioSession.end(holder: ObjectIdentifier(self)) }
         case .resume:
             media.claim(key) { [weak self] in self?.pauseForOther() }
+            if mode == .sound { _ = try? MediaAudioSession.begin(.playback, holder: ObjectIdentifier(self), callActive: media.callActive) }
             player?.play()
             paused = false
         case .start:
@@ -440,7 +445,7 @@ final class VideoNotePlayerModel: ObservableObject {
         let gen = generation
         media.stopPlayback()
         media.claim(key) { [weak self] in self?.pauseForOther() }
-        _ = try? MediaAudioSession.begin(.playback, callActive: media.callActive)
+        _ = try? MediaAudioSession.begin(.playback, holder: ObjectIdentifier(self), callActive: media.callActive)
         player.isMuted = false
         // The item is ready, so the seek completes.
         if CMTimeCompare(player.currentTime(), .zero) != 0 {
@@ -448,7 +453,7 @@ final class VideoNotePlayerModel: ObservableObject {
         }
         guard gen == generation, self.player === player else {
             media.releaseClaim(key)
-            MediaAudioSession.end(.playback)
+            MediaAudioSession.end(holder: ObjectIdentifier(self))
             return
         }
         mode = .sound
@@ -511,7 +516,7 @@ final class VideoNotePlayerModel: ObservableObject {
         Self.log.error("video note playback failed: reason=\(reason, privacy: .public) domain=\(domain, privacy: .public) code=\(code, privacy: .public)")
         if mode == .sound, let key, let media {
             media.releaseClaim(key)
-            MediaAudioSession.end(.playback)
+            MediaAudioSession.end(holder: ObjectIdentifier(self))
         }
         discardPlayer()
         mode = .poster
@@ -534,7 +539,7 @@ final class VideoNotePlayerModel: ObservableObject {
             return
         }
         media.releaseClaim(key)
-        MediaAudioSession.end(.playback)
+        MediaAudioSession.end(holder: ObjectIdentifier(self))
         player.seek(to: .zero)
         progress = 0
         paused = false
@@ -570,7 +575,7 @@ final class VideoNotePlayerModel: ObservableObject {
         generation += 1
         if mode == .sound {
             media.releaseClaim(key)
-            MediaAudioSession.end(.playback)
+            MediaAudioSession.end(holder: ObjectIdentifier(self))
         }
         discardPlayer()
         mode = .poster

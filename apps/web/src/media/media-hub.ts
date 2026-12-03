@@ -23,6 +23,7 @@ import { downloadAndDecryptRef, type AttachmentRefBytes, type ThumbRefBytes } fr
 import { inlineMediaType as wasmInlineMediaType } from "../../wasm/lakko_ffi_wasm";
 import { blobTypeFor, inlineTypeOf, renderDecision, type InlineType, type RenderDecision } from "./inline-media";
 import { ObjectUrlRegistry } from "./object-url-registry";
+import { onPlaybackInterrupt } from "./playback-interrupt";
 import { nextVoiceToPlay, type VoiceQueueItem } from "./playback-queue";
 
 /** Lowercase hex of a blob id — the key every media URL is filed under. */
@@ -114,6 +115,12 @@ export function createMediaHub(opts: {
   // The same ownership as `current`, readable reactively. Written wherever
   // `current` is, and nowhere else, so the two cannot disagree.
   const [activeKey, setActiveKey] = createSignal<string | null>(null);
+  // A call starting pauses what plays and drops a pending auto-continue
+  // (`playback-interrupt.ts`). The claim stays, as on a person's own pause.
+  const unhookInterrupt = onPlaybackInterrupt(() => {
+    setRequestedPlay(null);
+    current?.pause();
+  });
 
   function file(key: string, bytes: Uint8Array | Blob, mime: string | undefined): string | null {
     const type = blobTypeFor(mime, allowlist);
@@ -235,6 +242,7 @@ export function createMediaHub(opts: {
       setRequestedPlay(next);
     },
     dispose() {
+      unhookInterrupt();
       current?.pause();
       current = null;
       setActiveKey(null);
