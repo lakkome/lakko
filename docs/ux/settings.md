@@ -146,6 +146,17 @@ The section's lede: "The devices that can read your messages."
   ("Автовоспроизведение видеосообщений" in Media). In the wide section
   list a section name stays on one line and shrinks a little instead.
 - **Appearance > Theme.** See section 7.1.
+- **Media > Storage (dated note 2026-12-03).** Media gets a first row
+  **Storage**, with the space Lakko uses on this device on the end side,
+  opening the Storage page (‹ Media): usage by kind, Clear cache, the
+  maximum cache size, files by chat. Under it a card **Automatic
+  download** (On Wi-Fi, On mobile data, and When roaming on Android), each
+  row opening a page of switches by kind (`storage.md` 5.1.5), then Autoplay
+  video notes as today. Media's lede becomes "Downloads,
+  playback and storage on this device." Spec:
+  [`storage.md`](storage.md) section 6. Storage sits under Media rather
+  than as an eleventh section because what fills it is downloaded media;
+  the section list of section 1 is unchanged.
 
 ### 7.1 Theme previews
 
@@ -316,3 +327,11 @@ successor group after a contact reset their keys, ADR-0073) is one entry in
 Only what this device holds is exported: messages from before this device
 joined a conversation are not in the file unless the device received them.
 README.txt says so.
+
+Dated note 2026-12-03: once a device keeps only the newest messages of each
+chat ([`storage.md`](storage.md) 3.1), "what this device holds" includes
+the chat's older messages in the account's saved history: Export fetches
+them while making the file (the step line counts chats as before), so
+letting rows go on the device never makes the export shorter. A step that
+cannot be fetched is written as a gap line in the chat's file and the export
+goes on.

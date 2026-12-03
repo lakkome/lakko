@@ -125,6 +125,14 @@ blob ids are known only to the members who received the message, and keeping
 a file they can already read costs the service a year of storage and nothing
 else.
 
+**Dated note 2026-12-03 ([ADR-0064](0064-conversation-backup-and-device-re-entry.md)
+amendment of that day, UX [`storage.md`](../ux/storage.md) 5.4).** Clients
+will keep downloaded files in a cache across launches, so a view no longer
+implies a download. A device therefore also puts in its keep batches the
+blob ids of files it showed or played from its cache, each at most once every
+30 days (chosen, not measured). The rule of section 2 and this route are
+unchanged; only what feeds the keep batch grows.
+
 ### 4. Saved messages
 
 Save is a personal bookmark that belongs to the account, not the device.

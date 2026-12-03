@@ -4,7 +4,16 @@
 # UX spec: conversations on a restored or added device
 
 Owner: [ADR-0064](../adr/0064-conversation-backup-and-device-re-entry.md).
-Status: with the ADR (Accepted 2026-10-02). Applies to web, iOS and Android identically.
+Status: with the ADR (Accepted 2026-10-02). Applies to web, the desktop app, iOS
+and Android identically.
+
+**Dated note 2026-12-03 (maintainer decision to finish ADR-0064 and keep the
+phone from filling up).** The saved history is no longer only for a new or
+restored device: every device keeps the newest messages of each chat and
+loads older ones from the saved history when the person scrolls up, and keeps
+downloaded files in a size-limited cache. That model, the scroll-up states,
+saving and the Settings > Media > Storage page are in
+[`storage.md`](storage.md). Sections 2.3 and 2.5 below are amended to match.
 
 ## 1. User goal and entry points
 
@@ -73,7 +82,9 @@ today ("You left" / "You were removed"), readable, and never waits.
 Shown exactly as in a live conversation: authors, replies, forwards,
 reactions, edits, attachments, pins. Scrolling up loads earlier messages in
 steps; a quiet "Loading earlier messages" row shows while a step is on its
-way. An attachment whose file is no longer available shows the "no longer
+way. The row's other states (offline, failed with **Try again**, a step that
+cannot be read) are those of [`storage.md`](storage.md) 3.2, the same on
+every device, restored or not (amended 2026-12-03). An attachment whose file is no longer available shows the "no longer
 available" state of
 [`saved-messages-and-file-lifetime.md`](saved-messages-and-file-lifetime.md).
 
@@ -87,8 +98,11 @@ until this device has joined its publishers, by the same rule.
 
 - **Saved history cannot be fetched** (network): the list shows what it has;
   a conversation whose earlier messages are missing shows, at the top of the
-  conversation, "Earlier messages could not be loaded." with **Try again**.
-  It is retried on the next launch without being asked.
+  conversation, the row of [`storage.md`](storage.md) 3.2: "Earlier messages
+  will load when you're online." while offline (loads by itself), or
+  "Earlier messages could not be loaded." with **Try again** after a failure
+  (keys `chat.history.offline`, `chat.history.failed`). It is retried on the
+  next launch without being asked.
 - **No saved history exists** for a conversation: it appears when this device
   has joined it, with no earlier messages.
 - **The account already has 8 devices**: this device cannot join a

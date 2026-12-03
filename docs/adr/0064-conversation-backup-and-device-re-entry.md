@@ -555,6 +555,51 @@ it. The maintainer chose entry from a server-held GroupInfo over a manual
   after decision A the head is replaced, not merged, since the re-founded
   group's low epochs would otherwise lose to the dead group's.
 
+**Amended 2026-12-03 (maintainer): every device keeps only what is recent,
+and a cache for files.** The maintainer decided to finish this ADR and to keep
+an active person's device from filling up. UX spec:
+[`docs/ux/storage.md`](../ux/storage.md). What it adds to the architecture;
+no decision above changes:
+
+1. **The saved history is every device's older history, not only a restored
+   one's.** A device keeps the newest messages of each conversation (1,000,
+   chosen, not measured) and lets an older row go once the conversation's
+   vault holds it; scrolling up reads the older steps from the vault's chunks
+   (section 2 records, `merge_messages`). Never let go: a row the vault does
+   not hold yet, a message waiting to be sent or failed, a pinned message.
+   There is no setting to keep everything (maintainer).
+2. **Per-conversation local records.** The local message log stops being one
+   sealed blob per account, read and rewritten whole on every change and on
+   every background wake; it is stored per conversation, so letting rows go,
+   paging, and the iOS notification extension's and Android background
+   decrypt's reads touch one conversation.
+3. **A saved-history watermark per conversation**: the highest message id the
+   vault is confirmed (by a write or a read) to hold, with every id below it.
+   Nothing above it is let go. An edit, delete or reaction arriving for a
+   row already let go is recorded on arrival (it cannot be decrypted again)
+   and applied to the vault at the next batch and to the row when its step is
+   read; the author gate (C-68) uses the author key the saved row carries.
+4. **A media cache per device.** Downloaded and sent attachment bytes are kept
+   across launches, sealed under the device key, with a person-chosen size
+   limit (default 2 GB on phones and tablets, 5 GB on the desktop app and in a
+   browser, maintainer) and least-recently-opened eviction; which files load
+   by themselves is a per-device setting by kind and network, decided by one
+   shared rule in `lakko-ui-rules`. Today no client keeps attachment bytes
+   past a session, so plaintext media at rest is new; flagged for a
+   `lakko-security` look.
+5. **Cache views count as accesses for ADR-0065.** A file shown from the
+   cache is reported in the device's keep batch (`POST /blob/keep`), at most
+   once every 30 days per file (chosen), so ADR-0065's "a file nobody opens
+   for a year is removed" still means what a person reads it to mean. Dated
+   note in ADR-0065 section 3.
+6. **Server limits to revisit** before large groups are saved: the per-vault
+   limits of `services/storage/src/vault.rs` (64 MiB, 256 chunks) cap a
+   conversation at about 131,000 messages by chunk count (arithmetic, not a
+   measurement); vault objects sit on the storage host's local disk even
+   when files are in S3.
+7. **Export** fetches a chat's older messages from the vault while making the
+   file, so letting rows go never shortens it (`docs/ux/settings.md` 9.3).
+
 ## Alternatives considered
 
 1. **History inside the account backup.** One 4 MiB blob rewritten whole,

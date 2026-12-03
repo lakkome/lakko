@@ -471,6 +471,14 @@ the thumb's aspect, and without both a 4:3 placeholder.
 - Time, ticks and edited marker sit on the media in a small translucent pill, bottom right.
 - Only bytes that decrypted and authenticated are ever shown (§4 failure rule).
 
+**Dated note 2026-12-03 (maintainer).** The two rules above (photos
+automatic, videos on tap) and the session-only cache are replaced by
+[`storage.md`](storage.md): what loads by itself is a per-device setting by
+kind and network (section 5.1, defaults there), and downloaded files are
+kept in a size-limited cache across launches (section 5.2). The bubble
+states of this table stay; a file that did not load by itself shows the
+download control of `storage.md` 5.1.4.
+
 ### Viewer
 
 Tap a photo: full-screen viewer, black background, pinch/scroll zoom on native, close by
