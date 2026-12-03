@@ -75,7 +75,8 @@ on the web), as the legal rows do. No in-app web view. Decided by the maintainer
 - Each answer describes what Lakko does today. A feature that is not built is not
   mentioned; a protection that is not finished says so and points to the Advanced FAQ.
 - The beta (1000 accounts), the missing independent audit and the small team are stated
-  in the first section, and again in "Where is Lakko weaker?".
+  in the first section. There is no "Where is Lakko weaker?" question (maintainer,
+  2026-12-03).
 - **Money (maintainer, 2026-12-03):** the core features are free, some advanced
   features will be paid later, everything is free during the beta, no ads, donations
   support the project (`/donations`). No paid feature is named: none is decided.
@@ -83,7 +84,7 @@ on the web), as the legal rows do. No in-app web view. Decided by the maintainer
   app. Every statement about another app is taken from that company's own documents and
   its source link is kept in the HTML comment at the top of `docs/faq/faq.md`, with the
   date it was checked. A statement that could not be checked is left out (independent
-  audits of the other apps are not compared). Where Lakko is weaker, the page says so.
+  audits of the other apps are not compared).
 - **Privacy law:** what Lakko's servers hold and do not hold comes from
   [`docs/legal/privacy.md`](../legal/privacy.md) and must stay consistent with it; the
   FAQ claims no certification, data protection officer or legal status, and repeats none
@@ -95,7 +96,7 @@ on the web), as the legal rows do. No in-app web view. Decided by the maintainer
    source, who makes it.
 2. Your safety: the safety questions of section 4, how to check you talk to the right
    person, calls, blocking, audit, reporting a security problem.
-3. Lakko, Telegram, WhatsApp and Signal: the table and its text; where Lakko is weaker.
+3. Lakko, Telegram, WhatsApp and Signal: the table and its text.
 4. Your data and privacy law: what the servers hold and do not hold, where they are, the
    GDPR, rights in the United States, Export my data, Delete account, what Lakko could
    give to authorities.

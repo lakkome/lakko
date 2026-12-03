@@ -315,16 +315,6 @@ What the rows mean in practice:
   But it is new, unaudited and in beta, while the other three have been in use for
   years.
 
-### Where is Lakko weaker?
-
-- **It is new.** Signal, WhatsApp and Telegram have been in use for years. Lakko is a beta, limited to 1000 accounts, and things still break.
-- **It is not independently audited yet.**
-- **Lost devices mean lost history.** Lakko has no backup of your messages. If you lose
-  every device, your old messages are gone, even if you get your account back.
-- **Your network address is visible** to Lakko's servers while you are connected, as it
-  is for the others. Use a VPN or Tor if that matters to you.
-- **Small team, few servers.** If Lakko's servers are down, Lakko does not work.
-
 ## Your data and privacy law
 
 ### What personal data do Lakko's servers hold?
