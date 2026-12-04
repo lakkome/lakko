@@ -278,6 +278,7 @@ import {
 import { refreshFactors, type AccountFactors } from "./protect/factors";
 import { actionHashForResetKeys } from "./webauthn-client";
 import { subscribeToPush, unsubscribeFromPush } from "../push/subscribe";
+import { installOwedUnsubscribeRetry } from "../push/group-routing";
 import { SessionBinding, StaleBindingError } from "./binding-epoch";
 import { releaseWakeBinding } from "../push/wake-binding";
 import { anonTokens } from "../tokens/anon-token-pool";
@@ -1621,6 +1622,14 @@ export function AuthProvider(props: { children: JSX.Element }): JSX.Element {
   // Forget device seals an account's stores before it deletes them, a
   // sign-out seals its session-token row, and a landing opens them again.
   onCleanup(installAccountStorageGate());
+  // 2026-12-04 — push-gw rows this browser owes an unsubscribe (an earlier
+  // account's, a foreign wake's) are sent on every return to the foreground.
+  onCleanup(
+    installOwedUnsubscribeRetry(() => {
+      const s = state();
+      return s.kind === "session" ? s.account.accountId : null;
+    }),
+  );
   /** `accountIdB64` is landing on this browser: its local stores accept
    *  writes again. Called where a flow first holds the account id of a
    *  session it was just given, and at every landing. */

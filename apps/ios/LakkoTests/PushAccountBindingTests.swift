@@ -284,3 +284,118 @@ final class PushAccountBindingTests: XCTestCase {
         )
     }
 }
+
+/// 2026-12-04 — a wake for a subscription the signed-in account does not hold
+/// (an account that used this device before), and the device-level list of
+/// unsubscribes the device owes push-gw.
+@MainActor
+final class ForeignPushWakeTests: XCTestCase {
+
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+    private let accountA = "AAAAAAAAAAAAAAAAAAAAAA=="
+    private let accountB = "BBBBBBBBBBBBBBBBBBBBBB=="
+    private let gidOne = String(repeating: "1", count: 64)
+    private let gidTwo = String(repeating: "2", count: 64)
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "foreign-push-wake-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        super.tearDown()
+    }
+
+    private func id(_ byte: UInt8) -> Data { Data(repeating: byte, count: 16) }
+
+    func testAWakeForAnotherAccountsSubscriptionIsForeign() {
+        let routes = PushRoutingStore(defaults: defaults)
+        let mine = routes.ensureSubscriptionId(accountIdB64: accountA, pushGidHex: gidOne)
+        let theirs = routes.ensureSubscriptionId(accountIdB64: accountB, pushGidHex: gidOne)
+        let binding = PushAccountBinding(accountIdB64: accountA)
+        let held = { routes.subscriptionIds(accountIdB64: $0) }
+
+        XCTAssertNil(ForeignPushWake.subscription(
+            wakeSubscriptionIdHex: PushAccountBinding.hex(mine), binding: binding, heldIds: held))
+        XCTAssertEqual(ForeignPushWake.subscription(
+            wakeSubscriptionIdHex: PushAccountBinding.hex(theirs).uppercased(), binding: binding, heldIds: held),
+            PushAccountBinding.hex(theirs))
+        XCTAssertEqual(ForeignPushWake.subscription(
+            wakeSubscriptionIdHex: PushAccountBinding.hex(id(9)), binding: binding, heldIds: held),
+            PushAccountBinding.hex(id(9)), "an id no account here holds is foreign")
+    }
+
+    func testWithNoAccountSignedInEveryWellFormedWakeIsForeign() {
+        let hex = PushAccountBinding.hex(id(7))
+        XCTAssertEqual(ForeignPushWake.subscription(
+            wakeSubscriptionIdHex: hex, binding: nil, heldIds: { _ in [] }), hex)
+    }
+
+    func testAWakeWithoutAWellFormedSIsNotForeign() {
+        let binding = PushAccountBinding(accountIdB64: accountA)
+        XCTAssertNil(ForeignPushWake.subscription(wakeSubscriptionIdHex: nil, binding: binding, heldIds: { _ in [] }))
+        XCTAssertNil(ForeignPushWake.subscription(wakeSubscriptionIdHex: "zz", binding: nil, heldIds: { _ in [] }))
+    }
+
+    func testTheOwedListSurvivesTheAccountWipe() {
+        let routes = PushRoutingStore(defaults: defaults)
+        let sub = routes.ensureSubscriptionId(accountIdB64: accountA, pushGidHex: gidOne)
+        let owed = OwedPushUnsubscribes(defaults: defaults)
+        owed.add(routes.subscriptionIds(accountIdB64: accountA))
+        routes.clear(accountIdB64: accountA)
+
+        XCTAssertTrue(routes.subscriptionIds(accountIdB64: accountA).isEmpty)
+        XCTAssertEqual(owed.all(), [sub], "the wipe leaves the device-level list")
+    }
+
+    func testAStashedWipeGoesToTheOwedList() {
+        let owed = OwedPushUnsubscribes(defaults: defaults)
+        PendingPushUnsubscribes.stash([id(3), id(3)], owed: owed)
+        XCTAssertEqual(owed.all(), [id(3)])
+    }
+
+    func testTheOwedListIsBoundedOldestFirst() {
+        let owed = OwedPushUnsubscribes(defaults: defaults)
+        for n in 0..<(OwedPushUnsubscribes.limit + 2) {
+            var bytes = Data(repeating: 0, count: 14)
+            bytes.append(UInt8(n >> 8))
+            bytes.append(UInt8(n & 0xff))
+            owed.add([bytes], nowMs: Int64(1_000 + n))
+        }
+        let all = owed.all()
+        XCTAssertEqual(all.count, OwedPushUnsubscribes.limit)
+        XCTAssertEqual(all.first?.suffix(2), Data([0, 2]), "the two oldest were dropped")
+    }
+
+    func testARetryKeepsWhatFailedAndDropsWhatPushGwAnswered() async {
+        let owed = OwedPushUnsubscribes(defaults: defaults)
+        owed.add([id(1), id(2), id(3)], nowMs: 1)
+        struct Offline: Error {}
+        var sent: [Data] = []
+        await OwedPushUnsubscribes.retry(
+            owed.all(), owed: owed, heldBySignedIn: [id(3)]
+        ) { subId in
+            sent.append(subId)
+            if subId == self.id(2) { throw Offline() }
+        }
+        XCTAssertEqual(sent, [id(1), id(2)], "the signed-in account's own id is never sent")
+        XCTAssertEqual(owed.all(), [id(2)], "a failure stays owed; an answered or held id leaves")
+
+        // The next run (a session landed) sends the rest.
+        await OwedPushUnsubscribes.retry(owed.all(), owed: owed, heldBySignedIn: []) { _ in }
+        XCTAssertTrue(owed.all().isEmpty)
+    }
+
+    func testOnlyMarkedNotificationsAreTakenDown() {
+        let ids = LakkoForeignWakeNotification.identifiers([
+            (identifier: "a", userInfo: [LakkoForeignWakeNotification.userInfoKey: true]),
+            (identifier: "b", userInfo: [LakkoQuietNotification.userInfoKey: true]),
+            (identifier: "c", userInfo: [:]),
+        ])
+        XCTAssertEqual(ids, ["a"])
+    }
+}

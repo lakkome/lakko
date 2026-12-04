@@ -316,9 +316,6 @@ public enum HistoryBundleCodec {
         callIndex: CallHistoryBacking,
         gap: GapContext?
     ) -> Int {
-        let existing = store.getLog(accountIdB64: accountIdB64)
-            ?? MessageLogPayload(version: 1, groups: [:])
-
         var decoded: [String: [PersistedMessage]] = [:]
         for g in opened.groups {
             // G-6 step 2: decode the canonical cross-platform placeholder via
@@ -352,15 +349,16 @@ public enum HistoryBundleCodec {
                 }
             }
         }
-        let merged = Self.mergeBundle(held: existing.groups, decoded: decoded)
+        // Only the conversations the bundle names are read and written
+        // (`docs/ux/storage.md` section 8: the log is stored per
+        // conversation).
+        var held: [String: PersistedGroup] = [:]
+        for hex in decoded.keys {
+            if let slot = store.getGroup(accountIdB64: accountIdB64, groupIdHex: hex) { held[hex] = slot }
+        }
+        let merged = Self.mergeBundle(held: held, decoded: decoded)
 
-        store.putLog(
-            accountIdB64: accountIdB64,
-            payload: MessageLogPayload(
-                version: existing.version,
-                groups: merged.groups
-            )
-        )
+        store.putGroups(accountIdB64: accountIdB64, groups: merged.groups)
         // The call rows just written go into the Calls index in the same step,
         // whether or not the chat repository runs (`docs/ux/navigation.md`
         // section 6.2). The kind is not known here: a group until the index or
@@ -388,7 +386,7 @@ public enum HistoryBundleCodec {
 
     /// What ``mergeBundle(held:decoded:)`` made of one bundle.
     struct MergedBundle: Equatable {
-        /// The whole log after the merge.
+        /// The `held` conversations after the merge.
         let groups: [String: PersistedGroup]
         /// How many rows the merge added across all groups.
         let applied: Int

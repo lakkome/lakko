@@ -64,6 +64,16 @@ struct NseRealDecryptDeps: NsePushDecryptDeps {
         )
     }
 
+    /// 2026-12-04 — a wake the bound account holds no subscription for
+    /// (``ForeignPushWake``): the binding and the bound account's subscription
+    /// ids, both plain App Group reads. READ-ONLY.
+    func foreignSubscription(wakeSubscriptionIdHex: String?) -> String? {
+        ForeignPushWake.subscription(
+            wakeSubscriptionIdHex: wakeSubscriptionIdHex,
+            binding: PushAccountBindingStore.live.current(),
+            heldIds: { pushRoutes.subscriptionIds(accountIdB64: $0) })
+    }
+
     /// ADR-0042 Sprint 4 — the App-Group reverse-index read that turns the
     /// wake's opaque `push_gid` hex back into the real `group_id`, for the
     /// bound account only. Reuses ``PushRoutingStore`` (compiled into the NSE
@@ -121,9 +131,10 @@ struct NseRealDecryptDeps: NsePushDecryptDeps {
                 ownPersonKeyB64: mirror.ownPersonKeyB64,
                 canonical: { $0 },
                 loadLog: {
-                    guard let payload = log.getLog(accountIdB64: accountIdB64) else { return nil }
-                    return ResendMarker.HeldLog(rows: { hex in
-                        payload.groups[hex]?.messages.filter { $0.messageId > 0 }.map {
+                    // One conversation file per segment asked for, never the
+                    // whole log (`docs/ux/storage.md` section 8).
+                    ResendMarker.HeldLog(rows: { hex in
+                        log.getGroup(accountIdB64: accountIdB64, groupIdHex: hex)?.messages.filter { $0.messageId > 0 }.map {
                             ResendMarker.HeldRow(
                                 messageId: $0.messageId,
                                 direction: $0.direction == "outgoing"
@@ -139,23 +150,23 @@ struct NseRealDecryptDeps: NsePushDecryptDeps {
     /// received; what tells this device's own message coming back from one
     /// it cannot read. READ-ONLY: the log the app wrote (C-59).
     func heldMessageIds(accountIdB64: String, groupIdHex: String) -> Set<Int64> {
-        guard let messages = messageLog.getLog(accountIdB64: accountIdB64)?
-            .groups[groupIdHex.lowercased()]?.messages else { return [] }
+        guard let messages = messageLog.getGroup(
+            accountIdB64: accountIdB64, groupIdHex: groupIdHex.lowercased())?.messages else { return [] }
         return Set(messages.lazy.map(\.messageId).filter { $0 > 0 })
     }
 
     /// The app's stored row when it is a message from someone else, read
     /// fresh from the log the app wrote. READ-ONLY (C-59).
     func storedIncomingMessage(accountIdB64: String, groupIdHex: String, messageId: Int64) -> NseStoredMessage? {
-        guard let row = messageLog.getLog(accountIdB64: accountIdB64)?
-            .groups[groupIdHex.lowercased()]?.messages.first(where: { $0.messageId == messageId }),
+        guard let row = messageLog.getGroup(
+            accountIdB64: accountIdB64, groupIdHex: groupIdHex.lowercased())?.messages.first(where: { $0.messageId == messageId }),
               row.direction == "incoming", !row.deleted else { return nil }
         return NseStoredMessage(text: row.text, attachmentCount: row.attachments.count, authorKeyB64: row.authorKeyB64)
     }
 
     func storedRowExists(accountIdB64: String, groupIdHex: String, messageId: Int64) -> Bool {
-        messageLog.getLog(accountIdB64: accountIdB64)?
-            .groups[groupIdHex.lowercased()]?.messages.contains(where: { $0.messageId == messageId }) ?? false
+        messageLog.getGroup(
+            accountIdB64: accountIdB64, groupIdHex: groupIdHex.lowercased())?.messages.contains(where: { $0.messageId == messageId }) ?? false
     }
 
     /// This account's own person key, from the App Group mirror the APP
@@ -218,7 +229,7 @@ struct NseRealDecryptDeps: NsePushDecryptDeps {
     }
 
     func startCursor(accountIdB64: String, groupHex: String) -> Int64? {
-        messageLog.getLog(accountIdB64: accountIdB64)?.groups[groupHex]?.cursor
+        messageLog.getGroup(accountIdB64: accountIdB64, groupIdHex: groupHex)?.cursor
     }
 
     /// ADR-0041 Finding-1 — read the armed flag the app mirrors into the

@@ -207,9 +207,9 @@ import { loadWasm as loadWasmForCalls, wasmSync } from "../wasm";
 // this is the same instance and not a second one.
 import { membershipRefusalRetryMaySucceed as wasmMembershipRefusalRetryMaySucceed } from "../../wasm/lakko_ffi_wasm";
 import {
-  loadMessageLog,
-  MESSAGE_LOG_VERSION,
-  updateMessageLog,
+  loadGroupsFromMessageLog,
+  updateGroupInMessageLog,
+  type MessageLogPayload,
   type PersistedMessage,
 } from "../chat/message-log-store";
 import { getDeviceKey } from "../auth/key-store";
@@ -1624,13 +1624,9 @@ function ChatView(props: {
           // ADR-0092 — the content object, verbatim (as a sent row persists).
           ...(payload.content === undefined ? {} : { content: payload.content }),
         };
-        await updateMessageLog(s.account.accountId, deviceKey, (existing) => {
-          const groups = existing?.groups ?? {};
-          return {
-            version: MESSAGE_LOG_VERSION,
-            groups: { ...groups, [hex]: appendToGroupSlot(groups[hex], [sent], 0) },
-          };
-        });
+        await updateGroupInMessageLog(s.account.accountId, deviceKey, hex, (slot) =>
+          appendToGroupSlot(slot, [sent], 0),
+        );
       }
     }
   }
@@ -5144,11 +5140,11 @@ function ChatView(props: {
         segmentIndexOf: (id) => lineageView.segmentIndexOf(id),
         ownPersonKeyB64: ownPersonKeyB64(chats.identity()),
         canonical: (k) => resendAliases.get(k) ?? k,
-        loadLog: async () => {
+        loadLog: async (hexes) => {
           const account = accountIdB64ForLog();
           if (account === null) return null;
           const deviceKey = await getDeviceKey(account);
-          return deviceKey === null ? null : loadMessageLog(account, deviceKey);
+          return deviceKey === null ? null : loadGroupsFromMessageLog(account, deviceKey, hexes);
         },
       });
       // ADR-0087 section 9 — the batch that ended this conversation: nothing
@@ -8463,7 +8459,7 @@ function ChatView(props: {
 
   /** ADR-0073 R.5 — fill `historyRows` from the logs of the conversation's
    *  older groups. Pure display: nothing here writes anywhere. */
-  function seedHistoryRows(log: NonNullable<Awaited<ReturnType<typeof loadMessageLog>>>): void {
+  function seedHistoryRows(log: MessageLogPayload): void {
     const segments = historySegments();
     const history: TimelineRow[] = [];
     const ops = new Map<number, MessageOpState>();
@@ -8488,8 +8484,9 @@ function ChatView(props: {
       if (accountIdB64 === null) return;
       const deviceKey = await getDeviceKey(accountIdB64);
       if (deviceKey === null) return;
-      const log = await loadMessageLog(accountIdB64, deviceKey);
-      if (log !== null) seedHistoryRows(log);
+      // The older segments' records only (docs/ux/storage.md section 8).
+      const hexes = historySegments().map((g) => hexOf(g.group.groupId));
+      seedHistoryRows(await loadGroupsFromMessageLog(accountIdB64, deviceKey, hexes));
     })().catch((err: unknown) => {
       // eslint-disable-next-line no-console
       console.warn("conversation history load failed", err);
@@ -8781,9 +8778,13 @@ function ChatView(props: {
         didHydrateFromLog = true;
         return;
       }
-      const log = await loadMessageLog(accountIdB64, deviceKey);
+      // This conversation's record and its older segments' records, never
+      // the rest of the account's log (docs/ux/storage.md section 8).
+      const log = await loadGroupsFromMessageLog(accountIdB64, deviceKey, [
+        groupIdHexForLog(),
+        ...historySegments().map((g) => hexOf(g.group.groupId)),
+      ]);
       didHydrateFromLog = true;
-      if (log === null) return;
       // ADR-0073 R.5 — the conversation's older groups, read-only, above.
       seedHistoryRows(log);
       const slot = log.groups[groupIdHexForLog()];
@@ -8858,13 +8859,9 @@ function ChatView(props: {
         if (baseline === null) return;
         const changed = baseline.changed(messages);
         if (changed.length === 0 && !baseline.cursorAdvanced(at)) return;
-        await updateMessageLog(accountIdB64, deviceKey, (existing) => {
-          const groups = existing?.groups ?? {};
-          return {
-            version: MESSAGE_LOG_VERSION,
-            groups: { ...groups, [hex]: mergeClosedViewSlot(groups[hex], changed, at) },
-          };
-        });
+        await updateGroupInMessageLog(accountIdB64, deviceKey, hex, (slot) =>
+          mergeClosedViewSlot(slot, changed, at),
+        );
         // Only once the write landed: a failed one leaves the rows owed.
         baseline.accept(changed, at);
         return;
@@ -8874,17 +8871,10 @@ function ChatView(props: {
       // have filed newer rows for this chat after this view last looked (the
       // hand-off at mount, or this final write landing after the view closed).
       // See `chat/background-log.ts`.
-      await updateMessageLog(accountIdB64, deviceKey, (existing) => {
-        const groups = existing?.groups ?? {};
-        return {
-          // Bumped on write: this device now writes `authorKeyB64`.
-          version: MESSAGE_LOG_VERSION,
-          groups: {
-            ...groups,
-            [hex]: mergeForegroundSlot(groups[hex], { messages, cursor: at }),
-          },
-        };
-      });
+      // This conversation's record only (docs/ux/storage.md section 8).
+      await updateGroupInMessageLog(accountIdB64, deviceKey, hex, (slot) =>
+        mergeForegroundSlot(slot, { messages, cursor: at }),
+      );
     } catch (err) {
       // eslint-disable-next-line no-console
       console.warn("persistToLogBestEffort failed", err);

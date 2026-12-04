@@ -145,6 +145,11 @@ function idbRows(acct: string, acctUrl: string): { db: string; store: string; ro
     byId("lakko-mls", "snapshots"),
     { db: "lakko-mls", store: "commit-outbox", row: { id: `${acct}#1`, accountId: acct, commit: ct } },
     byId("lakko-message-log", "logs"),
+    // docs/ux/storage.md section 8: one record and one summary per
+    // conversation, and the account's side lists.
+    { db: "lakko-message-log", store: "conversations", row: { accountId: acct, groupIdHex: "ab12", ciphertext: ct } },
+    { db: "lakko-message-log", store: "summaries", row: { accountId: acct, groupIdHex: "ab12", ciphertext: ct } },
+    byId("lakko-message-log", "meta"),
     { db: "lakko-unsent-files", store: "files", row: { key: `${acct}|${G}|1`, accountId: acct, ciphertext: ct } },
     byId("lakko-channel-log", "logs"),
     byId("lakko-channel-post-log", "logs"),
@@ -718,6 +723,9 @@ const CLASSIFIED: Record<string, "account" | "device" | "retired" | "not-storage
   "lakko-carried-copies": "account",
   "lakko-superseded-keys": "account",
   "lakko-push-routing": "account",
+  // 2026-12-04 — push-gw subscription ids this browser owes an unsubscribe,
+  // whichever account made them: kept through every wipe.
+  "lakko-push-owed": "device",
   "lakko-anon-tokens": "account",
   "lakko-session-tokens": "account",
   "lakko.backup.phrase": "account",

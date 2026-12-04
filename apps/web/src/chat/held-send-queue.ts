@@ -36,7 +36,7 @@ import {
 import { forwardRefFromPersisted, persistedFromForwardRef } from "./forward";
 import { HeldSendStore, type HeldSend } from "./held-send";
 import {
-  loadMessageLog,
+  loadMessageLogSide,
   setHeldInMessageLog,
   type PersistedHeldSend,
   type PersistedMessage,
@@ -183,8 +183,7 @@ export async function restoreHeldSends(accountIdB64: string, nowMs: number = Dat
   try {
     const deviceKey = await getDeviceKey(accountIdB64);
     if (deviceKey === null) return;
-    const log = await loadMessageLog(accountIdB64, deviceKey);
-    const stored = log?.held ?? [];
+    const stored = (await loadMessageLogSide(accountIdB64, deviceKey))?.held ?? [];
     if (stored.length === 0 || heldSends.all().length > 0) return;
     const entries: (readonly [string, HeldSend<HeldMessage>])[] = [];
     for (const row of stored) {

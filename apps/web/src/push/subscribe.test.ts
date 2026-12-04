@@ -16,6 +16,7 @@ const calls = vi.hoisted(() => ({
   bindings: [] as string[],
   registered: 0,
   rotated: [] as string[],
+  retried: [] as Array<string | null>,
   tokens: 0,
   registerGate: null as null | Promise<void>,
 }));
@@ -29,6 +30,14 @@ vi.mock("./group-routing", () => ({
   },
   unsubscribeAllForAccount: async (account: string): Promise<void> => {
     calls.rotated.push(account);
+  },
+  // 2026-12-04 — an account switch owes the previous account's ids and sends
+  // them once the new account is bound.
+  oweAllForAccount: async (account: string): Promise<void> => {
+    calls.rotated.push(account);
+  },
+  retryOwedUnsubscribes: async (account: string | null): Promise<void> => {
+    calls.retried.push(account);
   },
 }));
 vi.mock("./device-token", () => ({
@@ -75,6 +84,7 @@ beforeEach(() => {
   calls.bindings.length = 0;
   calls.registered = 0;
   calls.rotated.length = 0;
+  calls.retried.length = 0;
   calls.tokens = 0;
   calls.registerGate = null;
   permission = deferred<string>();
@@ -107,6 +117,7 @@ describe("subscribeToPush", () => {
     expect(calls.tokens).toBe(1);
     expect(calls.registered).toBe(1);
     expect(calls.bindings).toEqual(["A"]);
+    expect(calls.retried, "owed removals are sent once A is bound").toEqual(["A"]);
   });
 
   it("does nothing after a sign-out during the permission prompt", async () => {

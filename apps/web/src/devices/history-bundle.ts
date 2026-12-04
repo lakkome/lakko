@@ -65,11 +65,11 @@ import {
 } from "../calls/call-log-history";
 import type { CallLogData } from "../calls/call-log-store";
 import {
+  loadGroupFromMessageLog,
+  loadGroupsFromMessageLog,
   loadMessageLog,
-  MESSAGE_LOG_VERSION,
-  updateMessageLog,
+  updateGroupInMessageLog,
   type PersistedAttachment,
-  type PersistedGroup,
   type PersistedMessage,
 } from "../chat/message-log-store";
 
@@ -313,17 +313,17 @@ async function fileOpenedHistoryBundle(
 
   let applied = 0;
   if (bundled.some((b) => !b.callsOnly)) {
-    await updateMessageLog(args.accountIdB64, args.deviceKey, (current) => {
-      const groups: { [hex: string]: PersistedGroup } = { ...(current?.groups ?? {}) };
-      applied = 0;
-      for (const { hex, rows, newest, callsOnly } of bundled) {
-        if (callsOnly) continue;
-        const filed = fileHistoryRows(groups[hex], rows, newest);
-        groups[hex] = filed.slot;
-        applied += filed.added;
-      }
-      return { version: current?.version ?? MESSAGE_LOG_VERSION, groups };
-    });
+    // Each conversation's own record (docs/ux/storage.md section 8).
+    for (const { hex, rows, newest, callsOnly } of bundled) {
+      if (callsOnly) continue;
+      let added = 0;
+      await updateGroupInMessageLog(args.accountIdB64, args.deviceKey, hex, (slot) => {
+        const filed = fileHistoryRows(slot, rows, newest);
+        added = filed.added;
+        return filed.slot;
+      });
+      applied += added;
+    }
   }
   if (callsByGroup.size > 0) {
     try {
@@ -372,9 +372,8 @@ export async function buildGapHistoryBundle(args: {
    *  outgoing rows (live walk 3). */
   readonly ownAuthorKeyB64?: string | null;
 }): Promise<Uint8Array | null> {
-  const log = await loadMessageLog(args.accountIdB64, args.deviceKey);
-  const slot = log?.groups[args.slotHex];
-  if (slot === undefined) return null;
+  const slot = await loadGroupFromMessageLog(args.accountIdB64, args.deviceKey, args.slotHex);
+  if (slot === null) return null;
   const groupIdBytes = hexToBytes(args.slotHex);
   if (groupIdBytes === null) return null;
   const carried = slot.messages.filter((m) => !isBookkeepingSystemRow(m));
@@ -463,9 +462,9 @@ export async function buildHistoryPage(args: {
   readonly requesterCurrentKey?: Uint8Array | null;
   readonly requesterRetiredKeys?: readonly Uint8Array[];
 }): Promise<{ readonly sealed: Uint8Array; readonly rows: number; readonly oldestMessageId: bigint | null } | null> {
-  const log = await loadMessageLog(args.accountIdB64, args.deviceKey);
+  const log = await loadGroupsFromMessageLog(args.accountIdB64, args.deviceKey, args.sourceSlotsHex);
   const slots = args.sourceSlotsHex.flatMap((hex) => {
-    const slot = log?.groups[hex];
+    const slot = log.groups[hex];
     return slot === undefined ? [] : [slot.messages];
   });
   if (slots.length === 0) return null;

@@ -101,6 +101,9 @@ final class NsePushDecryptTests: XCTestCase {
         var lastLookupSub: String?
         /// When set, the only subscription id the account holds.
         var heldSub: String?
+        /// 2026-12-04 — what the foreign-subscription check answers.
+        var foreign: String?
+        var foreignCount = 0
         var lastFetchGroupIdBytes: Data?
         var lastCursorGroupHex: String?
         /// ADR-0053 — the group the fetch was handed to sign with.
@@ -137,6 +140,11 @@ final class NsePushDecryptTests: XCTestCase {
             self.dsThrows = dsThrows
             self.openThrows = openThrows
             self.armed = armed
+        }
+
+        func foreignSubscription(wakeSubscriptionIdHex: String?) -> String? {
+            foreignCount += 1
+            return foreign
         }
 
         func boundAccount(wakeSubscriptionIdHex: String?) -> String? {
@@ -748,6 +756,27 @@ final class NsePushDecryptTests: XCTestCase {
         XCTAssertEqual(deps.boundCount, 1)
         XCTAssertEqual(deps.lookupCount, 0, "no reverse-index read")
         XCTAssertTrue(deps.readAccounts.isEmpty, "no per-account store read")
+        XCTAssertEqual(deps.openCount, 0)
+        XCTAssertEqual(deps.dsFetchCount, 0)
+    }
+
+    /// 2026-12-04 — a wake for a subscription the signed-in account does not
+    /// hold is foreign: decided first (even with anti-censorship armed), and
+    /// nothing else is read.
+    func testAForeignSubscriptionIsDecidedFirstAndReadsNothing() async {
+        let group = FakeThrowawayGroup(decode: { _ in self.chat("secret") })
+        let deps = FakeDeps(
+            account: okAccount(), group: group, rows: [row(10, 1)],
+            route: (accountIdB64: accountId, groupIdHex: groupHex), armed: true)
+        deps.foreign = wakeSub
+        let outcome = await decryptPushOutcome(
+            NsePushWake(groupHex: pushGidHex, pointer: 11, subscriptionIdHex: wakeSub), deps)
+
+        XCTAssertEqual(outcome, .foreign(subscriptionIdHex: wakeSub))
+        XCTAssertEqual(deps.foreignCount, 1)
+        XCTAssertEqual(deps.boundCount, 0)
+        XCTAssertEqual(deps.lookupCount, 0)
+        XCTAssertTrue(deps.readAccounts.isEmpty)
         XCTAssertEqual(deps.openCount, 0)
         XCTAssertEqual(deps.dsFetchCount, 0)
     }

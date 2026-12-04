@@ -38,7 +38,7 @@ import type {
 } from "./attachments";
 import { forwardRefFromPersisted, persistedFromForwardRef } from "./forward";
 import {
-  loadMessageLog,
+  loadMessageLogSide,
   setOutboxInMessageLog,
   type PersistedAttachment,
   type PersistedForward,
@@ -481,8 +481,7 @@ export function deviceStorePersistence(
     async load(account) {
       const key = await deviceKeyOf(account);
       if (key === null) return [];
-      const log = await loadMessageLog(account, key);
-      return log?.outbox ?? [];
+      return (await loadMessageLogSide(account, key))?.outbox ?? [];
     },
     async putFile(account, groupIdB64, tempId, file) {
       const key = await deviceKeyOf(account);

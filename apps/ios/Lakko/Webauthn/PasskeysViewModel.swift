@@ -644,9 +644,15 @@ public final class PasskeysViewModel: ObservableObject {
             cleanups.append(AccountDeletionCleanup(name: "push") {
                 var failed: [Data] = []
                 var lastError: Error?
+                // 2026-12-04 — owed (device-level) until push-gw answers, so a
+                // removal that fails here is sent again by a later sign-in on
+                // this device rather than left waking it.
+                let owed = OwedPushUnsubscribes.live
+                owed.add(remaining)
                 for subId in remaining {
                     do {
                         try await push.unsubscribe(subId: subId)
+                        owed.remove(subId)
                     } catch {
                         failed.append(subId)
                         lastError = error

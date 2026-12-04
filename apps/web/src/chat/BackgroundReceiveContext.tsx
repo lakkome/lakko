@@ -125,9 +125,10 @@ import { usePins } from "./PinContext";
 import { useReadWatermarks } from "./ReadWatermarkContext";
 import { readIsActive } from "./membership-ended";
 import {
-  loadMessageLog,
-  MESSAGE_LOG_VERSION,
-  updateMessageLog,
+  loadGroupFromMessageLog,
+  loadGroupsFromMessageLog,
+  loadMessageLogSummaries,
+  updateGroupInMessageLog,
   type PersistedMessage,
 } from "./message-log-store";
 import {
@@ -417,8 +418,9 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       const out = new Map<string, number>();
       const deviceKey = await getDeviceKey(accountIdB64);
       if (deviceKey === null) return out;
-      const log = await loadMessageLog(accountIdB64, deviceKey);
-      for (const [hex, slot] of Object.entries(log?.groups ?? {})) {
+      // The summaries carry every conversation's cursor; no history is read.
+      const summaries = await loadMessageLogSummaries(accountIdB64, deviceKey);
+      for (const [hex, slot] of Object.entries(summaries)) {
         const cursor = Number(slot.cursor);
         if (Number.isSafeInteger(cursor) && cursor >= 0) out.set(hex, cursor);
       }
@@ -1167,8 +1169,7 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       if (signedAtMs === undefined) return;
       const deviceKey = await getDeviceKey(account);
       if (deviceKey === null) return;
-      const log = await loadMessageLog(account, deviceKey);
-      const stored = log?.groups[hexOf(old)]?.messages ?? [];
+      const stored = (await loadGroupFromMessageLog(account, deviceKey, hexOf(old)))?.messages ?? [];
       const byId = new Map(stored.map((m) => [Number(m.messageId), m]));
       const ids = messagesToResend(
         stored.map((m) => ({
@@ -1362,13 +1363,9 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
           const deviceKey = await getDeviceKey(account);
           if (deviceKey !== null) {
             const hex = hexOf(view.head);
-            await updateMessageLog(account, deviceKey, (current) => {
-              const groups = current?.groups ?? {};
-              return {
-                version: MESSAGE_LOG_VERSION,
-                groups: { ...groups, [hex]: appendToGroupSlot(groups[hex], sent, 0) },
-              };
-            });
+            await updateGroupInMessageLog(account, deviceKey, hex, (slot) =>
+              appendToGroupSlot(slot, sent, 0),
+            );
           }
           // A view of the conversation that was mounting while this ran
           // read the log before the write above and found the queue empty:
@@ -2054,9 +2051,9 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       segmentIndexOf: (id) => lineageView.segmentIndexOf(id),
       ownPersonKeyB64: ownPersonKeyB64(chats.identity()),
       canonical: (k) => aliases.get(k) ?? k,
-      loadLog: async () => {
+      loadLog: async (hexes) => {
         const deviceKey = await getDeviceKey(account);
-        return deviceKey === null ? null : loadMessageLog(account, deviceKey);
+        return deviceKey === null ? null : loadGroupsFromMessageLog(account, deviceKey, hexes);
       },
     });
     // ADR-0087 section 9 — the batch that ended this conversation: every row
@@ -2324,9 +2321,8 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
       // messages, for the unseen-reactions button.
       const unseen: number[] = [];
       const ownKey = ownPersonKeyB64(chats.identity());
-      await updateMessageLog(account, deviceKey, (current) => {
-        const groups = current?.groups ?? {};
-        const appended = appendToGroupSlot(groups[hex], messages, cursor);
+      await updateGroupInMessageLog(account, deviceKey, hex, (slot) => {
+        const appended = appendToGroupSlot(slot, messages, cursor);
         unseen.length = 0;
         if (ownKey !== null) {
           for (const op of ops) {
@@ -2346,14 +2342,7 @@ export function BackgroundReceiveProvider(props: { children: JSX.Element }): JSX
             if (m.deleted === true && Number.isFinite(id) && !before.has(id)) newlyDeleted.push(id);
           }
         }
-        return {
-          version: MESSAGE_LOG_VERSION,
-          groups: {
-            ...groups,
-            [hex]:
-              folded === appended.messages ? appended : { ...appended, messages: folded },
-          },
-        };
+        return folded === appended.messages ? appended : { ...appended, messages: folded };
       });
       for (const id of unseen) markUnseenReaction(account, entry.groupIdB64, id);
       // The pin store is the live session's.

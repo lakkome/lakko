@@ -14,7 +14,7 @@ import type { ActiveGroup } from "../chat/ChatContext";
 import { summarizeGroupSlot } from "../chat/background-log";
 import { conversationKindOf } from "../chat/conversation-kind";
 import { readIsActive } from "../chat/membership-ended";
-import { loadMessageLog, type PersistedGroup } from "../chat/message-log-store";
+import { loadMessageLogSummaries, type PersistedGroup } from "../chat/message-log-store";
 import { personKeysOf } from "../chat/person-key";
 import { groupIdHex as syncGroupIdHex } from "../devices/sync/state";
 
@@ -58,8 +58,8 @@ export async function sharedGroupsFor(input: {
   if (input.accountIdB64 !== null) {
     try {
       const key = await getDeviceKey(input.accountIdB64);
-      const log = key === null ? null : await loadMessageLog(input.accountIdB64, key);
-      slots = log?.groups ?? {};
+      // The summaries carry each conversation's last time; no history is read.
+      slots = key === null ? {} : await loadMessageLogSummaries(input.accountIdB64, key);
     } catch {
       slots = {};
     }

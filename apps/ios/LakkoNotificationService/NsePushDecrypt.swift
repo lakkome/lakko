@@ -440,6 +440,12 @@ public enum NsePushOutcome: Equatable {
     /// Reactions-and-emoji spec section 12 — reactions were taken back before
     /// anything else was said: withdraw their notifications, deliver quietly.
     case withdrawReactions(keys: [String], tag: String)
+    /// 2026-12-04 — the wake names a subscription the bound account does not
+    /// hold (an account that used this device earlier, a row its sign-out
+    /// could not remove), or no account is signed in here. Nothing of it is
+    /// shown that the person could read: the extension delivers it passively
+    /// (it must deliver something), and the id is owed an unsubscribe.
+    case foreign(subscriptionIdHex: String)
     /// Nothing to say — the extension shows its generic fallback.
     case none
 }
@@ -481,6 +487,11 @@ public struct NsePushPreview: Equatable {
 /// snapshot. The production implementation (`NseRealThrowawayGroup`) wraps a
 /// throwaway `Identity` + `Group`; ``close()`` frees them and MUST NEVER
 /// persist / snapshot them back (read-only-throwaway discipline).
+public extension NsePushDecryptDeps {
+    /// A fake that does not model subscriptions holds every one.
+    func foreignSubscription(wakeSubscriptionIdHex: String?) -> String? { nil }
+}
+
 public extension NseThrowawayGroup {
     var isGroupConversation: Bool { false }
 }
@@ -527,6 +538,11 @@ public protocol NsePushDecryptDeps {
     /// account's push, so every later read — route, seed, snapshot, cursor,
     /// name, mute — is for this account and no other. READ-ONLY.
     func boundAccount(wakeSubscriptionIdHex: String?) -> String?
+
+    /// 2026-12-04 — the normalised hex of the wake's `s` when it is a
+    /// well-formed subscription id that the bound account does not hold, or
+    /// no account is bound (``ForeignPushWake``); `nil` otherwise. READ-ONLY.
+    func foreignSubscription(wakeSubscriptionIdHex: String?) -> String?
 
     /// ADR-0042 Sprint 4 with ADR-0078 — reverse-map an opaque `push_gid`
     /// (lowercase hex, the wake's `g`) to the real `group_id` it routes for
@@ -758,6 +774,13 @@ public func decryptPushOutcome(
     //    is mirrored from the app's preference into the shared App Group
     //    suite (the NSE cannot read the app's private UserDefaults.standard).
     nseTrace("wake received g=\(wake?.groupHex != nil) p=\(wake?.pointer.map(String.init) ?? "nil") s=\(wake?.subscriptionIdHex != nil)")
+    // 2026-12-04 — a wake for a subscription the bound account does not hold
+    //    (or for no account) is decided first, before anything else is read:
+    //    it belongs to no session on this device, so nothing of it is shown.
+    if let foreign = deps.foreignSubscription(wakeSubscriptionIdHex: wake?.subscriptionIdHex) {
+        nseTrace("foreign: the wake's subscription is not the signed-in account's")
+        return .foreign(subscriptionIdHex: foreign)
+    }
     if deps.isAntiCensorshipArmed() { nseTrace("generic: anti-censorship armed"); return .none }
 
     // 1. Only GroupMessage wakes carry a 64-hex group + a pointer. A Wakeup /

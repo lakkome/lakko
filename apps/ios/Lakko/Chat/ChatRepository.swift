@@ -1181,6 +1181,11 @@ public final class ChatRepository: ObservableObject {
         // are independent (MLS state ⊥ message timeline), so a
         // corrupt / missing log doesn't block the rest of the
         // bootstrap.
+        // `docs/ux/storage.md` section 8 — the log is stored per
+        // conversation; a log an earlier build kept in one file is split
+        // first (once; the old file goes only after every conversation reads
+        // back).
+        messageLogStore.convertLegacyIfNeeded(accountIdB64: newAccountIdB64)
         if let log = messageLogStore.getLog(accountIdB64: newAccountIdB64) {
             for (groupIdHex, persisted) in log.groups {
                 guard let record = groups[groupIdHex] else { continue }

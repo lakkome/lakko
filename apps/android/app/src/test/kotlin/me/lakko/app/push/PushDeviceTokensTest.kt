@@ -70,17 +70,80 @@ class PushDeviceTokensTest {
         assertNull(tokens.fcm)
     }
 
+    private fun owed(): PendingPushUnsubscribes {
+        context.getSharedPreferences("me.lakko.push-sub.pending-unsubscribe.v1", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        return PendingPushUnsubscribes(context)
+    }
+
+    private fun hexes(ids: List<ByteArray>): List<String> = ids.map(PushClient::pseudonymHex)
+
     @Test
-    fun `stashed subscription ids drain once`() {
-        val pending = PendingPushUnsubscribes(context)
-        pending.drain()
+    fun `stashed subscription ids are kept once each, oldest first`() {
+        val owed = owed()
         val a = ByteArray(16) { 1 }
         val b = ByteArray(16) { 2 }
-        pending.stash(listOf(a, b))
-        pending.stash(listOf(a))
-        val drained = pending.drain().map { PushClient.pseudonymHex(it) }.toSet()
-        assertEquals(setOf(PushClient.pseudonymHex(a), PushClient.pseudonymHex(b)), drained)
-        assertTrue(pending.drain().isEmpty())
+        owed.stash(listOf(b), nowMs = 2)
+        owed.stash(listOf(a, b), nowMs = 1)
+        owed.stashHex(listOf("not hex"), nowMs = 3)
+        // b was owed first (t=2) and kept its time; a arrived at t=1.
+        assertEquals(hexes(listOf(a, b)), hexes(owed.all()))
+    }
+
+    @Test
+    fun `the owed list survives the account wipe`() {
+        val owed = owed()
+        val routes = PushRouteStore(context)
+        val account = "QUFBQUFBQUFBQUFBQUFBQQ=="
+        val sub = routes.ensureSubscriptionId(account, "1".repeat(64))
+        me.lakko.app.account.AccountLocalWipe.wipeAccountLocalData(context, account)
+        assertTrue(routes.subscriptionIds(account).isEmpty(), "the route rows went")
+        assertEquals(hexes(listOf(sub)), hexes(owed.all()))
+    }
+
+    @Test
+    fun `the owed list is bounded and drops the oldest`() {
+        val owed = owed()
+        for (n in 0 until PendingPushUnsubscribes.LIMIT + 2) {
+            val id = ByteArray(16).also { it[14] = (n shr 8).toByte(); it[15] = n.toByte() }
+            owed.stash(listOf(id), nowMs = 1_000L + n)
+        }
+        val all = owed.all()
+        assertEquals(PendingPushUnsubscribes.LIMIT, all.size)
+        assertEquals(2.toByte(), all.first()[15])
+    }
+
+    @Test
+    fun `a retry keeps what failed and drops what push-gw answered`() = kotlinx.coroutines.runBlocking {
+        val owed = owed()
+        val a = ByteArray(16) { 1 }
+        val b = ByteArray(16) { 2 }
+        val c = ByteArray(16) { 3 }
+        owed.stash(listOf(a, b, c), nowMs = 1)
+        val sent = mutableListOf<String>()
+        PendingPushUnsubscribes.retry(
+            owed.all(), owed, heldBySignedIn = setOf(PushClient.pseudonymHex(c)),
+        ) { id ->
+            sent += PushClient.pseudonymHex(id)
+            if (id.contentEquals(b)) throw java.io.IOException("offline")
+        }
+        assertEquals(hexes(listOf(a, b)), sent)
+        assertEquals(hexes(listOf(b)), hexes(owed.all()))
+        PendingPushUnsubscribes.retry(owed.all(), owed, heldBySignedIn = emptySet()) { }
+        assertTrue(owed.all().isEmpty(), "the next run sends the rest")
+    }
+
+    @Test
+    fun `a wake for a subscription the signed-in account does not hold is foreign`() {
+        val mine = "a".repeat(32)
+        val theirs = "b".repeat(32)
+        val binding = PushWakeBinding("QUFBQUFBQUFBQUFBQUFBQQ==")
+        val held = { _: String -> listOf(mine) }
+        assertNull(foreignSubscriptionHex(mine, binding, held))
+        assertEquals(theirs, foreignSubscriptionHex(theirs.uppercase(), binding, held))
+        assertEquals("no account signed in", mine, foreignSubscriptionHex(mine, null, held))
+        assertNull("a malformed s names nothing", foreignSubscriptionHex("zz", null, held))
+        assertNull(foreignSubscriptionHex(null, binding, held))
     }
 
     @Test

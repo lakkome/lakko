@@ -454,6 +454,9 @@ class AccountLocalWipeTest {
             "lakko-mls-snapshots/$safe.channels.bin",
             "lakko-mls-snapshots/$safe.bin.tmp",
             "lakko-message-logs/$safe.bin",
+            // docs/ux/storage.md section 8: the per-conversation log.
+            "lakko-message-logs/$safe/index.bin",
+            "lakko-message-logs/$safe/c/aaaa.bin",
             "lakko-device-group-snapshots/$safe.bin",
             "lakko-device-sync-state/$safe.bin",
             // The played marks (the process-wide MediaPrefs is not used here:
@@ -610,8 +613,9 @@ class AccountLocalWipeTest {
         /** Eight Keystore-envelope files, one played-marks file, one recall
          *  record, one commit-outbox entry, one anonymous-token pool and one
          *  sealed successor-claim file per account, and (ADR-0079) one sealed
-         *  pending-contacts file. */
-        const val FILES_SEEDED_PER_ACCOUNT = 16
+         *  pending-contacts file, and (docs/ux/storage.md section 8) the
+         *  message log's index and one conversation file. */
+        const val FILES_SEEDED_PER_ACCOUNT = 18
 
         /** Device-wide rows of builds before 2026-09-30, never read. */
         val RETIRED_ROWS = listOf(

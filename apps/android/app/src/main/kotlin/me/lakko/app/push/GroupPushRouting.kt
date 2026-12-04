@@ -2162,7 +2162,14 @@ public class NativePushRoutingPorts(
     }
 
     override suspend fun unsubscribeFromPushGid(pushGid: ByteArray) {
+        // 2026-12-04 — owed (device-level) until push-gw answers, so a removal
+        // that fails or times out here is sent again at the next run with a
+        // session instead of leaving a row that wakes this device.
+        val subId = routeStore.subscriptionId(accountIdB64, PushClient.pseudonymHex(pushGid))
+        val owed = PendingPushUnsubscribes(context)
+        subId?.let { owed.stash(listOf(it)) }
         unsubscribeFn(pushGid)
+        subId?.let { owed.remove(it) }
     }
 
     override fun deleteRoute(pushGid: ByteArray) {

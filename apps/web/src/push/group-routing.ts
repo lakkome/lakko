@@ -225,6 +225,9 @@ import {
   putGroupRouting,
 } from "./group-routing-store";
 import { pushWakeKey } from "./wake-key";
+import { idbOwedStore, oweAllForAccount, retryOwed } from "./owed-unsubscribes";
+
+export { oweAllForAccount };
 
 /** `push_routing_secret` length (bytes) — mirrors the Rust
  *  `PUSH_ROUTING_SECRET_LEN`. */
@@ -516,26 +519,69 @@ export async function resubscribeAllForAccount(accountId: string): Promise<void>
  * per row; never throws.
  */
 export async function unsubscribeAllForAccount(accountId: string): Promise<void> {
-  let routes: Awaited<ReturnType<typeof listRoutesForAccount>>;
+  // 2026-12-04 — every id is owed first (device-level, survives the wipe and
+  // the next sign-in of any account) and leaves the list only when push-gw
+  // answered; one that fails now is sent again by a later run.
+  await oweAllForAccount(accountId);
+  await sendOwedUnsubscribes(new Set());
+}
+
+/**
+ * 2026-12-04 — send what this browser owes push-gw each time the page returns
+ * to the foreground, for the account `signedIn` names (nothing while signed
+ * out). Returns the uninstaller. A no-op without a document.
+ */
+export function installOwedUnsubscribeRetry(signedIn: () => string | null): () => void {
+  const doc = globalThis.document;
+  if (doc === undefined) return () => undefined;
+  let running = false;
+  const onVisibility = (): void => {
+    if (doc.visibilityState !== "visible" || running) return;
+    const accountId = signedIn();
+    if (accountId === null) return;
+    running = true;
+    void retryOwedUnsubscribes(accountId).finally(() => {
+      running = false;
+    });
+  };
+  doc.addEventListener("visibilitychange", onVisibility);
+  return () => doc.removeEventListener("visibilitychange", onVisibility);
+}
+
+/**
+ * 2026-12-04 — send every unsubscribe this browser owes push-gw
+ * ({@link idbOwedStore}), except the ids `heldBySignedIn` names (the signed-in
+ * account's own, which are never sent). Never throws.
+ */
+export async function sendOwedUnsubscribes(heldBySignedIn: ReadonlySet<string>): Promise<void> {
   try {
-    routes = await listRoutesForAccount(accountId);
+    await retryOwed(idbOwedStore, heldBySignedIn, (hex) =>
+      withNetworkTimeout("unsubscribe", () => new PushClient().unsubscribe(fromHex(hex))).then(() => undefined),
+    );
   } catch (err) {
     // eslint-disable-next-line no-console
-    console.warn("push unsubscribe-all: routes unreadable", err);
+    console.warn("push owed unsubscribes not sent", err);
+  }
+}
+
+/**
+ * 2026-12-04 — run when a session lands and when the page returns to the
+ * foreground: send what this browser owes, keeping the ids `accountId` (the
+ * signed-in account) holds. `null` sends nothing: before a sign-in's own ids
+ * are known they could not be told apart. Never throws.
+ */
+export async function retryOwedUnsubscribes(accountId: string | null): Promise<void> {
+  if (accountId === null) return;
+  let held: ReadonlySet<string>;
+  try {
+    const routes = await listRoutesForAccount(accountId);
+    held = new Set(routes.map((r) => r.subIdHex).filter((h): h is string => typeof h === "string"));
+  } catch {
+    // The account's own ids cannot be read: send nothing rather than risk
+    // removing one of them.
     return;
   }
-  for (const route of routes) {
-    if (route.subIdHex === undefined || !/^[0-9a-f]{32}$/.test(route.subIdHex)) continue;
-    const subId = fromHex(route.subIdHex);
-    try {
-      await withNetworkTimeout("unsubscribe", () => new PushClient().unsubscribe(subId));
-    } catch (err) {
-      // A row left behind holds a token sealed under a key push-gw only sees
-      // inside a wake; it goes when the provider reports the token invalid.
-      // eslint-disable-next-line no-console
-      console.warn("push unsubscribe failed for one subscription", err);
-    }
-  }
+  await sendOwedUnsubscribes(held);
 }
 
 function fromHex(hex: string): Uint8Array {
@@ -606,9 +652,16 @@ export async function retireOldPushGid(
     }
   } catch (err) {
     // The new id is already armed; a failed unsubscribe leaves a row that
-    // nothing notifies again, not a broken group.
+    // nothing notifies again, not a broken group. Owed (2026-12-04): sent
+    // again at the next run with a session.
     // eslint-disable-next-line no-console
     console.warn("push_gid unsubscribe failed", err);
+    try {
+      const subId = await getRouteSubId(accountId, oldGidHex);
+      if (subId !== null) await idbOwedStore.add([toHex(subId)]);
+    } catch {
+      // The owed list is best-effort here; the route row goes below.
+    }
   }
   try {
     await deleteRoute(accountId, oldGidHex);

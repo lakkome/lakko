@@ -884,6 +884,9 @@ struct LakkoApp: App {
                     // ADR-0099 step 3 — a suspended account asks auth again
                     // on every return to the foreground.
                     Task { await SuspensionCenter.shared.noteForeground() }
+                    // 2026-12-04 — push-gw rows this device owes an
+                    // unsubscribe (an earlier account's, a foreign wake's).
+                    Task { await PushSubscriber.shared.retryOwedUnsubscribes() }
                 }
             }
             // ADR-0061 — the mirrored names carry words of the interface

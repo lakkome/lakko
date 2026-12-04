@@ -7,7 +7,6 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -21,9 +20,9 @@ import javax.crypto.spec.GCMParameterSpec
  * Mirror of:
  *
  *   * `apps/ios/Lakko/Chat/MessageLogStore.swift`
- *   * `apps/web/src/chat/message-log-store.ts` (forthcoming)
+ *   * `apps/web/src/chat/message-log-store.ts`
  *
- * Persists the per-account `{ groupIdHex → (cursor, messages) }`
+ * Persists the per-account `{ groupIdHex -> (cursor, messages) }`
  * map the in-memory [ChatRepository] keeps in
  * [GroupRecord]. Without this layer the timeline vanishes on
  * every app launch — MLS state survives via
@@ -41,24 +40,19 @@ import javax.crypto.spec.GCMParameterSpec
  *   * `noBackupFilesDir` so a Google-cloud-backup auto-restore
  *     does NOT carry the timeline across devices.
  *
- * ## On-disk layout
+ * ## On-disk layout (`docs/ux/storage.md` section 8, 2026-12-03)
  *
- * ```text
- *   noBackupFilesDir/lakko-message-logs/
- *     <accountIdB64>.bin     12-byte IV | ciphertext | 16-byte tag
- * ```
+ * One sealed file per conversation and a small sealed index per account,
+ * so a change to one conversation writes one file and the background
+ * decrypt reads one file; see [ConversationLogFiles] for the layout, the
+ * index and the one-time conversion of the old whole-account file. Every
+ * file is `12-byte IV | ciphertext | 16-byte tag` under the same key.
  *
- * Plaintext is the JSON-encoded [MessageLogPayload]. Format
- * version field (`version: 1`) keeps older blobs decryptable
- * across migrations.
+ * The conversion runs at the first [getLog] / [putLog] /
+ * [deleteGroupFromLog] of an account under the store gate; the background
+ * read ([getGroup]) never converts and reads either layout.
  */
 public object MessageLogStore {
-
-    private const val AES_GCM_NOPAD = "AES/GCM/NoPadding"
-    private const val GCM_IV_LEN = 12
-    private const val GCM_TAG_BITS = 128
-    private const val AES_KEY_BITS = 256
-    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 
     /** Keystore alias for the wrap key. Versioned so a future
      *  rotation has somewhere to go. Distinct from the
@@ -68,192 +62,226 @@ public object MessageLogStore {
     public const val WRAP_KEY_ALIAS: String = "me.lakko.message-log-wrap.v1"
 
     /** Subdirectory under the app's no-backup files dir where
-     *  per-account message-log envelopes live. */
+     *  per-account message logs live. */
     private const val ENVELOPE_DIR = "lakko-message-logs"
 
+    /** One [ConversationLogFiles] per account, so its index cache is shared
+     *  by every caller; every call on one is made under its monitor. */
+    private val accounts = HashMap<String, ConversationLogFiles>()
+
+    /** The sealer of every log file: the Keystore wrap key. Tests on the
+     *  host JVM (no Android Keystore) put a fake here and call
+     *  [resetForTest]. */
+    internal var sealer: LogSealer = KeystoreLogSealer
+
+    /** Forget every account instance (and its index cache). Tests only. */
+    internal fun resetForTest() {
+        synchronized(accounts) { accounts.clear() }
+    }
+
+    private fun filesFor(context: Context, accountIdB64: String): ConversationLogFiles =
+        synchronized(accounts) {
+            val key = me.lakko.app.account.AccountStoreGate.key(accountIdB64)
+            accounts.getOrPut(key) {
+                val root = File(context.noBackupFilesDir, ENVELOPE_DIR)
+                if (!root.exists()) root.mkdirs()
+                ConversationLogFiles(root, accountIdB64, sealer)
+            }
+        }
+
     /**
-     * `ignoreUnknownKeys = true`, and the reason is a RETIRED field rather
-     * than a future one.
-     *
-     * ADR-0023 persisted the author's MLS LEAF (`authorLeaf`) and each
-     * reaction's reactor leaf (`reactorLeaf`). Both are gone — a leaf is a
-     * position, so a stored one names a different member after the next commit
-     * — but they are still written into every envelope on disk today. Under
-     * the previous `ignoreUnknownKeys = false` those retired keys would throw,
-     * [getLog] would return `null`, and the whole account's transcript would
-     * be silently discarded. Skipping them instead is what makes "do not
-     * migrate, do not wipe" true: a pre-existing row decodes with the new
-     * [PersistedMessage.authorKeyB64] absent, which reads as an unknown author
-     * and fails the edit/delete gate closed — exactly the posture every
-     * reloaded row had before authorship was persisted at all.
-     *
-     * Output stays predictable for golden tests (`prettyPrint = false`,
-     * `explicitNulls = true`).
+     * The one-time conversion of the old whole-account file, under the
+     * store gate (a write: refused once the account's session ended).
+     * Call holding the instance's monitor.
      */
-    private val json: Json = Json {
-        ignoreUnknownKeys = true
-        prettyPrint = false
-        explicitNulls = true
+    private fun convertIfNeeded(files: ConversationLogFiles, accountIdB64: String) {
+        if (!files.legacyFile.exists()) return
+        val outcome = me.lakko.app.account.AccountStoreGate.write(accountIdB64) { files.convertLegacy() }
+        when (outcome) {
+            null, LegacyConversion.NOTHING, LegacyConversion.CONVERTED -> Unit
+            LegacyConversion.KEPT ->
+                android.util.Log.w("MessageLogStore", "message log conversion not done; retried at the next open")
+            LegacyConversion.DROPPED_UNREADABLE ->
+                android.util.Log.w("MessageLogStore", "old message log could not be opened and was removed")
+        }
     }
 
     /**
-     * Persist [payload] for [accountIdB64]. Overwrites any
-     * prior envelope. Best-effort — Keystore / FS failures
-     * surface as `false` so the caller doesn't crash the
-     * mutation flow.
+     * Make [accountIdB64]'s log exactly [payload]: the file of each
+     * conversation that changed is written, the files of conversations not
+     * in it are deleted. Best-effort — Keystore / FS failures surface as
+     * `false` so the caller doesn't crash the mutation flow.
      */
     public fun putLog(
         context: Context,
         accountIdB64: String,
         payload: MessageLogPayload,
-    ): Boolean =
-        // `false` as well when the account's session has ended: nothing is
-        // written back for it (see [me.lakko.app.account.AccountStoreGate]).
-        me.lakko.app.account.AccountStoreGate.write(accountIdB64) {
-            putLogWhileOpen(context, accountIdB64, payload)
-        } ?: false
-
-    private fun putLogWhileOpen(
-        context: Context,
-        accountIdB64: String,
-        payload: MessageLogPayload,
     ): Boolean {
-        val plaintext = try {
-            json.encodeToString(MessageLogPayload.serializer(), payload).toByteArray(Charsets.UTF_8)
-        } catch (_: Throwable) {
-            return false
-        }
-        val wrap = try {
-            getOrCreateWrapKey()
-        } catch (_: Throwable) {
-            return false
-        }
-        return try {
-            val cipher = Cipher.getInstance(AES_GCM_NOPAD)
-            cipher.init(Cipher.ENCRYPT_MODE, wrap)
-            val iv = cipher.iv
-            check(iv.size == GCM_IV_LEN) {
-                "unexpected GCM IV length from Keystore: ${iv.size}"
+        val files = filesFor(context, accountIdB64)
+        return synchronized(files) {
+            convertIfNeeded(files, accountIdB64)
+            // `false` as well when the account's session has ended: nothing is
+            // written back for it (see [me.lakko.app.account.AccountStoreGate]).
+            val result = me.lakko.app.account.AccountStoreGate.write(accountIdB64) {
+                files.putAll(payload.groups)
+            } ?: return@synchronized false
+            if (result.written > 0 || result.deleted > 0) {
+                android.util.Log.d(
+                    "MessageLogStore",
+                    "message log write: ${result.written} of ${result.total} conversations " +
+                        "(${result.cursorOnly} cursor only), ${result.deleted} removed",
+                )
             }
-            val ciphertext = cipher.doFinal(plaintext)
-
-            val out = ByteArray(GCM_IV_LEN + ciphertext.size)
-            System.arraycopy(iv, 0, out, 0, GCM_IV_LEN)
-            System.arraycopy(ciphertext, 0, out, GCM_IV_LEN, ciphertext.size)
-            envelopeFile(context, accountIdB64).writeBytes(out)
-            true
-        } catch (_: Throwable) {
-            false
+            result.ok
         }
     }
 
     /**
-     * Read + unwrap the log for [accountIdB64]. Returns `null`
-     * when:
-     *   * no envelope on disk for this account,
-     *   * Keystore access denied / wrap key rotated since the
-     *     envelope was written,
-     *   * truncated / non-JSON blob (corrupt — caller starts
-     *     with an empty timeline and re-bootstraps from the DS
-     *     journal cursor).
+     * Read the whole log for [accountIdB64] (every conversation file).
+     * Returns `null` when no log is on disk for this account. A
+     * conversation file that does not open (Keystore access denied, wrap
+     * key rotated, damaged bytes) is left out — the caller starts that
+     * timeline empty and re-bootstraps from the DS journal cursor.
      */
     public fun getLog(context: Context, accountIdB64: String): MessageLogPayload? {
-        val file = envelopeFile(context, accountIdB64)
-        if (!file.exists()) return null
-        val blob = try {
-            file.readBytes()
-        } catch (_: Throwable) {
-            return null
+        val files = filesFor(context, accountIdB64)
+        return synchronized(files) {
+            convertIfNeeded(files, accountIdB64)
+            files.readAll()
         }
-        if (blob.size <= GCM_IV_LEN) return null
-        val iv = blob.copyOfRange(0, GCM_IV_LEN)
-        val ciphertext = blob.copyOfRange(GCM_IV_LEN, blob.size)
-
-        val wrap = try {
-            getOrCreateWrapKey()
-        } catch (_: Throwable) {
-            return null
-        }
-        val plaintext = try {
-            val cipher = Cipher.getInstance(AES_GCM_NOPAD)
-            cipher.init(Cipher.DECRYPT_MODE, wrap, GCMParameterSpec(GCM_TAG_BITS, iv))
-            cipher.doFinal(ciphertext)
-        } catch (_: Throwable) {
-            return null
-        }
-        return decodeLogPayload(String(plaintext, Charsets.UTF_8))
     }
 
     /**
-     * The pure JSON half of [getLog]: `null` on anything that will not decode.
+     * One conversation of [accountIdB64]'s log, reading that conversation's
+     * file only (or, before the conversion ran, the old whole-account file).
+     * Writes nothing: this is the background decrypt's read (C-59), and it
+     * takes no lock, since every file is replaced by a rename.
+     */
+    public fun getGroup(context: Context, accountIdB64: String, groupIdHex: String): PersistedGroup? =
+        try {
+            filesFor(context, accountIdB64).readOne(groupIdHex)
+        } catch (_: Throwable) {
+            null
+        }
+
+    /** [getGroup] as a one-conversation [MessageLogPayload], for the readers
+     *  written against the whole log. */
+    public fun getGroupLog(context: Context, accountIdB64: String, groupIdHex: String): MessageLogPayload? =
+        getGroup(context, accountIdB64, groupIdHex)?.let { MessageLogPayload(groups = mapOf(groupIdHex to it)) }
+
+    /** What a list row needs per conversation, without opening the
+     *  conversation files ([ConversationSummary]). */
+    public fun summaries(context: Context, accountIdB64: String): Map<String, ConversationSummary> {
+        val files = filesFor(context, accountIdB64)
+        return synchronized(files) {
+            convertIfNeeded(files, accountIdB64)
+            files.summaries()
+        }
+    }
+
+    /**
+     * The pure JSON half of the old whole-account read: `null` on anything
+     * that will not decode.
      *
-     * Split out of [getLog] for the same reason [withoutGroup] is split out of
-     * [deleteGroupFromLog] — the host suite has no Keystore and no `Context`,
-     * and this is where the rule that could actually be wrong lives. What it
-     * pins is the retired-key behaviour above: an envelope written by the
-     * pre-fix build carries `authorLeaf` / `reactorLeaf`, and this must still
-     * hand back the transcript rather than `null`.
+     * What it pins is the retired-key behaviour of [messageLogJson]: an
+     * envelope written by the pre-fix build carries `authorLeaf` /
+     * `reactorLeaf`, and this must still hand back the transcript rather
+     * than `null`. ADR-0023 persisted the author's MLS LEAF and each
+     * reaction's reactor leaf; both are gone (a leaf is a position, so a
+     * stored one names a different member after the next commit), and
+     * `ignoreUnknownKeys = true` is what makes "do not migrate, do not wipe"
+     * true: such a row decodes with [PersistedMessage.authorKeyB64] absent,
+     * which reads as an unknown author and fails the edit/delete gate closed.
      */
     internal fun decodeLogPayload(plaintext: String): MessageLogPayload? =
         try {
-            json.decodeFromString(MessageLogPayload.serializer(), plaintext)
+            messageLogJson.decodeFromString(MessageLogPayload.serializer(), plaintext)
         } catch (_: Throwable) {
             null
         }
 
     /**
-     * Erase the log for [accountIdB64]. No-op when absent.
-     * Called from `forgetDevice`. The Keystore wrap key is
-     * left intact — shared across accounts on the same
-     * device, rotating it would invalidate every surviving
-     * envelope.
+     * Erase the log for [accountIdB64] (the old file and every conversation
+     * file). No-op when absent. Called from `forgetDevice`. The Keystore
+     * wrap key is left intact — shared across accounts on the same device,
+     * rotating it would invalidate every surviving log.
      */
     public fun deleteLog(context: Context, accountIdB64: String) {
-        envelopeFile(context, accountIdB64).delete()
+        val files = filesFor(context, accountIdB64)
+        synchronized(files) { files.deleteAll() }
+        synchronized(accounts) { accounts.remove(me.lakko.app.account.AccountStoreGate.key(accountIdB64)) }
     }
 
     /**
-     * ADR-0045 UX §6.2.4 — drop ONE group's transcript from this device.
+     * ADR-0045 UX §6.2.4 — drop ONE group's transcript from this device:
+     * its conversation file and index entry.
      *
-     * No client had a per-group history delete before: [deleteLog] and its
-     * `IdentitySnapshotStore` sibling are whole-ACCOUNT operations. But the log
-     * is a per-account blob keyed `{ groupIdHex -> PersistedGroup }`
-     * internally, so dropping one group's entry is a read-modify-write on a
-     * store that already exists rather than a new one.
-     *
-     * Returns `false` when there was nothing to drop (no envelope, an
-     * undecryptable one, or no entry for this group), so the caller can tell
-     * "deleted" from "there was nothing there" without a second read — and can
-     * skip the re-encrypt + write entirely.
+     * Returns `false` when there was nothing to drop, so the caller can tell
+     * "deleted" from "there was nothing there".
      *
      * **What this does NOT remove, stated because the confirmation copy
      * ([DELETE_CHAT_BODY]) is exact rather than sweeping:** the inactive MLS
-     * group stays in the provider snapshot as inert bytes. `Group` exposes no
-     * delete, so a `Group::delete` is a real (small) core follow-up rather than
-     * something this rides free. The remnant is inert in the strong sense — it
-     * cannot send, decrypt, export or process — but it is not nothing.
+     * group stays in the provider snapshot as inert bytes unless the caller
+     * also deletes it.
      */
     public fun deleteGroupFromLog(
         context: Context,
         accountIdB64: String,
         groupIdHex: String,
     ): Boolean {
-        val payload = getLog(context, accountIdB64) ?: return false
-        val next = withoutGroup(payload, groupIdHex) ?: return false
-        return putLog(context, accountIdB64, next)
+        val files = filesFor(context, accountIdB64)
+        return synchronized(files) {
+            convertIfNeeded(files, accountIdB64)
+            me.lakko.app.account.AccountStoreGate.write(accountIdB64) { files.deleteOne(groupIdHex) } ?: false
+        }
+    }
+}
+
+/** Seals log files under the Keystore wrap key [MessageLogStore.WRAP_KEY_ALIAS]. */
+internal object KeystoreLogSealer : LogSealer {
+    private const val AES_GCM_NOPAD = "AES/GCM/NoPadding"
+    private const val GCM_IV_LEN = 12
+    private const val GCM_TAG_BITS = 128
+    private const val AES_KEY_BITS = 256
+    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+
+    override fun seal(plaintext: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(AES_GCM_NOPAD)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateWrapKey())
+        val iv = cipher.iv
+        check(iv.size == GCM_IV_LEN) { "unexpected GCM IV length from Keystore: ${iv.size}" }
+        val ciphertext = cipher.doFinal(plaintext)
+        val out = ByteArray(GCM_IV_LEN + ciphertext.size)
+        System.arraycopy(iv, 0, out, 0, GCM_IV_LEN)
+        System.arraycopy(ciphertext, 0, out, GCM_IV_LEN, ciphertext.size)
+        return out
     }
 
-    // -----------------------------------------------------------------
-    // Internal
-    // -----------------------------------------------------------------
+    override fun open(blob: ByteArray): ByteArray {
+        if (blob.size <= GCM_IV_LEN) throw LogOpenException(permanent = true)
+        val key = try {
+            getOrCreateWrapKey()
+        } catch (e: Throwable) {
+            throw LogOpenException(permanent = false, cause = e)
+        }
+        return try {
+            val cipher = Cipher.getInstance(AES_GCM_NOPAD)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, blob, 0, GCM_IV_LEN))
+            cipher.doFinal(blob, GCM_IV_LEN, blob.size - GCM_IV_LEN)
+        } catch (e: javax.crypto.AEADBadTagException) {
+            throw LogOpenException(permanent = true, cause = e)
+        } catch (e: Throwable) {
+            throw LogOpenException(permanent = false, cause = e)
+        }
+    }
 
     private fun getOrCreateWrapKey(): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        ks.getKey(WRAP_KEY_ALIAS, null)?.let { existing ->
+        ks.getKey(MessageLogStore.WRAP_KEY_ALIAS, null)?.let { existing ->
             return existing as SecretKey
         }
         val builder = KeyGenParameterSpec.Builder(
-            WRAP_KEY_ALIAS,
+            MessageLogStore.WRAP_KEY_ALIAS,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
         )
             .setKeySize(AES_KEY_BITS)
@@ -264,13 +292,6 @@ public object MessageLogStore {
         val kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         kg.init(builder.build())
         return kg.generateKey()
-    }
-
-    private fun envelopeFile(context: Context, accountIdB64: String): File {
-        val dir = File(context.noBackupFilesDir, ENVELOPE_DIR)
-        if (!dir.exists()) dir.mkdirs()
-        val safe = accountIdB64.replace("/", "_")
-        return File(dir, "$safe.bin")
     }
 }
 
@@ -307,6 +328,13 @@ public data class PersistedGroup(
      * the log must carry it through.
      */
     val syncedThroughMessageId: Long? = null,
+    /**
+     * `docs/ux/storage.md` section 8 — the saved-history watermark: the
+     * highest message id the conversation's vault is confirmed to hold with
+     * every id below it. Nothing above it may be let go. `null` until saving
+     * the history is built; nothing writes it yet.
+     */
+    val savedThroughMessageId: Long? = null,
 )
 
 /**

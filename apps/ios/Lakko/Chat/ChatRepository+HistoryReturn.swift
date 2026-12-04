@@ -129,11 +129,10 @@ extension ChatRepository {
             isOneToOne: facts.kind == .chat, ownIsOwnerOrAdmin: ownIsAdmin),
               let rendezvous = try? gapHistoryRendezvous(gapKey: request.gapKeyPub) else { return }
         persistMessageLogBestEffort()
-        let log = messageLogStore.getLog(accountIdB64: accountIdB64)
         let page = Self.historyAnswerPage(
             sourcesNewestFirst: served,
             rowsOf: { hex in
-                let held = (log?.groups[hex]?.messages ?? []).filter { !HistoryBundleCodec.isBookkeepingSystemRow($0) }
+                let held = (messageLogStore.getGroup(accountIdB64: accountIdB64, groupIdHex: hex)?.messages ?? []).filter { !HistoryBundleCodec.isBookkeepingSystemRow($0) }
                 // D3 (live walk 2026-11-26) — this account's messages sent
                 // into the old one-to-one after the reset are sent again
                 // into the successor with the re-send marker (ADR-0073 R.7

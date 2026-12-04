@@ -26,7 +26,7 @@ import { authorIdentityToPersisted, resolveMemberIdentity, type RosterMember } f
 import type { ActiveGroup } from "./ChatContext";
 import type { ChatClient } from "./client";
 import { appendToGroupSlot } from "./background-log";
-import { MESSAGE_LOG_VERSION, updateMessageLog, type PersistedMessage } from "./message-log-store";
+import { updateGroupInMessageLog, type PersistedMessage } from "./message-log-store";
 
 /** Publish `text` to `entry` and record the sent row. Throws when the publish
  *  fails; nothing is recorded then. */
@@ -80,11 +80,5 @@ export async function sendTextToConversation(deps: {
     createdAt: result.createdAt,
     authorKeyB64: authorIdentityToPersisted(author),
   };
-  await updateMessageLog(deps.accountId, deviceKey, (existing) => {
-    const groups = existing?.groups ?? {};
-    return {
-      version: MESSAGE_LOG_VERSION,
-      groups: { ...groups, [hex]: appendToGroupSlot(groups[hex], [sent], 0) },
-    };
-  });
+  await updateGroupInMessageLog(deps.accountId, deviceKey, hex, (slot) => appendToGroupSlot(slot, [sent], 0));
 }

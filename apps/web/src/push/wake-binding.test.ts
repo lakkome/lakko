@@ -146,7 +146,9 @@ describe("the callers (source)", () => {
     const sw = read("../../public/sw.js");
     const handler = sw.slice(sw.indexOf("async function handlePush(wake) {"));
     const gate = handler.indexOf("admission = await admitWake(wake);");
-    const drop = handler.indexOf("if (admission === null) return;");
+    // 2026-12-04 — a refused wake records its subscription as owed an
+    // unsubscribe, then returns; nothing is posted or shown before that.
+    const drop = handler.indexOf("if (admission === null) {");
     expect(gate).toBeGreaterThan(-1);
     expect(drop).toBeGreaterThan(gate);
     expect(handler.indexOf("LAKKO_PUSH_WAKE")).toBeGreaterThan(drop);
@@ -161,14 +163,18 @@ describe("the callers (source)", () => {
   it("subscribeToPush removes another account's subscriptions, then records and re-subscribes", () => {
     const src = read("./subscribe.ts");
     const previous = src.indexOf("previousBoundAccount(existing, accountIdB64)");
-    const unsubscribeOld = src.indexOf("await unsubscribeAllForAccount(previous)");
+    // 2026-12-04 — the previous account's ids are owed, and the owed
+    // removals are sent once this account is bound, before re-subscribing.
+    const unsubscribeOld = src.indexOf("await oweAllForAccount(previous)");
     const token = src.indexOf("setDevicePushToken(tokenBytes)");
     const record = src.indexOf("await recordWakeBinding(accountIdB64)");
+    const owedSent = src.indexOf("await retryOwedUnsubscribes(accountIdB64)");
     const resubscribe = src.indexOf("await resubscribeAllForAccount(accountIdB64)");
     expect(previous).toBeGreaterThan(-1);
     expect(unsubscribeOld).toBeGreaterThan(previous);
     expect(token).toBeGreaterThan(unsubscribeOld);
     expect(record).toBeGreaterThan(token);
-    expect(resubscribe).toBeGreaterThan(record);
+    expect(owedSent).toBeGreaterThan(record);
+    expect(resubscribe).toBeGreaterThan(owedSent);
   });
 });

@@ -83,34 +83,108 @@ public class PushDeviceTokens(private val prefsProvider: () -> SharedPreferences
 }
 
 /**
- * Subscription ids a wipe removed from the route rows before the sign-out's
- * unsubscribe could read them (ADR-0078): [PushSubscriber.unsubscribe] drains
- * them. Plain app [SharedPreferences]; an id names a push-gw row and nothing
- * else.
+ * push-gw subscription ids this device owes an unsubscribe (ADR-0078;
+ * 2026-12-04).
+ *
+ * Device-level, not any account's: its own preferences file, which no account
+ * wipe clears, so an id survives sign-out, Forget device, account deletion and
+ * a key-reset wipe, and the next sign-in of ANY account on this device sends
+ * it. Written by those wipes (the ids of the account's route rows, before the
+ * rows go), by an account switch, by a rotation whose old-id removal failed
+ * and by [LakkoMessagingService] for a wake whose subscription the signed-in
+ * account does not hold ([foreignSubscriptionHex]). An id leaves only when
+ * push-gw answered ([retry]); a failure keeps it for the next run.
+ *
+ * One key per id (`<hex>` -> the time it was owed, Unix ms), at most [LIMIT]
+ * ids (chosen), the oldest dropped past it. Plain app [SharedPreferences]: an
+ * id names a push-gw row and nothing else.
  */
 public class PendingPushUnsubscribes(context: Context) {
 
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    /** Remember [ids] for the next unsubscribe. */
-    public fun stash(ids: List<ByteArray>) {
-        if (ids.isEmpty()) return
-        val existing = prefs.getStringSet(KEY, emptySet()).orEmpty()
-        prefs.edit().putStringSet(KEY, existing + ids.map(PushClient::pseudonymHex)).commit()
+    /** Record [ids] as owed. */
+    public fun stash(ids: List<ByteArray>, nowMs: Long = System.currentTimeMillis()) {
+        stashHex(ids.map(PushClient::pseudonymHex), nowMs)
     }
 
-    /** Take every stashed id. */
-    public fun drain(): List<ByteArray> {
-        val hexes = prefs.getStringSet(KEY, emptySet()).orEmpty()
-        prefs.edit().remove(KEY).commit()
-        return hexes.mapNotNull(::normalizeSubscriptionIdHex).map { hex ->
-            ByteArray(hex.length / 2) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+    /** Record the ids given as hex; a malformed one is ignored. */
+    @Synchronized
+    public fun stashHex(hexes: List<String>, nowMs: Long = System.currentTimeMillis()) {
+        val editor = prefs.edit()
+        var wrote = false
+        for (hex in hexes) {
+            val normal = normalizeSubscriptionIdHex(hex) ?: continue
+            if (prefs.contains(normal)) continue
+            editor.putLong(normal, nowMs)
+            wrote = true
+        }
+        if (!wrote) return
+        editor.commit()
+        val all = entries()
+        if (all.size > LIMIT) {
+            val trim = prefs.edit()
+            for ((hex, _) in all.take(all.size - LIMIT)) trim.remove(hex)
+            trim.commit()
         }
     }
 
-    private companion object {
-        const val PREFS_NAME = "me.lakko.push-sub.pending-unsubscribe.v1"
-        const val KEY = "ids"
+    /** Every owed id, oldest first. */
+    public fun all(): List<ByteArray> = entries().map { (hex, _) -> hexBytes(hex) }
+
+    /** push-gw answered the unsubscribe of [id]: it is no longer owed. */
+    @Synchronized
+    public fun remove(id: ByteArray) {
+        prefs.edit().remove(PushClient.pseudonymHex(id)).commit()
+    }
+
+    private fun entries(): List<Pair<String, Long>> =
+        prefs.all.mapNotNull { (key, value) ->
+            val hex = normalizeSubscriptionIdHex(key) ?: return@mapNotNull null
+            hex to ((value as? Long) ?: 0L)
+        }.sortedWith(compareBy({ it.second }, { it.first }))
+
+    public companion object {
+        private const val PREFS_NAME = "me.lakko.push-sub.pending-unsubscribe.v1"
+
+        /** Chosen, not measured: far above what one device accumulates. */
+        public const val LIMIT: Int = 256
+
+        private fun hexBytes(hex: String): ByteArray =
+            ByteArray(hex.length / 2) { i -> hex.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+
+        /**
+         * Send the unsubscribe of each of [ids], one after another. Each id is
+         * owed before it is tried and leaves the list only when [unsubscribe]
+         * returned (push-gw answered, whether or not it still had the row); a
+         * failure keeps it. An id the signed-in account holds now
+         * ([heldBySignedIn], hex) is never sent: it leaves the list unsent.
+         */
+        public suspend fun retry(
+            ids: List<ByteArray>,
+            owed: PendingPushUnsubscribes,
+            heldBySignedIn: Set<String>,
+            unsubscribe: suspend (ByteArray) -> Unit,
+        ) {
+            val seen = HashSet<String>()
+            for (id in ids) {
+                val hex = PushClient.pseudonymHex(id)
+                if (!seen.add(hex)) continue
+                if (hex in heldBySignedIn) {
+                    owed.remove(id)
+                    continue
+                }
+                owed.stash(listOf(id))
+                try {
+                    unsubscribe(id)
+                    owed.remove(id)
+                } catch (cause: kotlinx.coroutines.CancellationException) {
+                    throw cause
+                } catch (cause: Throwable) {
+                    android.util.Log.w(PushSubscriber.TAG, "push unsubscribe failed; kept for the next run")
+                }
+            }
+        }
     }
 }

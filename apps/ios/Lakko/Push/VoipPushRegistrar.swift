@@ -169,6 +169,15 @@ final class VoipPushRegistrar: NSObject {
         case .refuse:
             endAtOnce = true
             Self.log.info("voip wake not for the signed-in account: ending the placeholder")
+            // 2026-12-04 — a subscription the signed-in account does not hold
+            // is owed an unsubscribe, sent at the next run with a session, so
+            // it stops waking this device.
+            if let foreign = ForeignPushWake.subscription(
+                wakeSubscriptionIdHex: wake.subscriptionIdHex,
+                binding: bindingStore.current(),
+                heldIds: { PushRoutingStore().subscriptionIds(accountIdB64: $0) }) {
+                OwedPushUnsubscribes.live.add(hexes: [foreign])
+            }
         case .silent:
             endAtOnce = true
         case .ring:

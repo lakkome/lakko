@@ -95,7 +95,8 @@
  * `lakko-push-routing`/`wake_binding` and `/account_routes`,
  * `lakko-mls`/`snapshots`,
  * `lakko-auth`/`device_keys`, `lakko-account-identity-seed`/`seeds`,
- * `lakko-message-log`/`logs`, `lakko-profiles`/`rows` and
+ * `lakko-message-log`/`conversations` (and `logs`, the v1 single row, until
+ * the app converts it), `lakko-profiles`/`rows` and
  * `lakko-device-sync`/`rows`. There is NO write path anywhere in this
  * file, and the decrypt core is handed no capability that could
  * introduce one.
@@ -376,7 +377,19 @@ async function handlePush(wake) {
   } catch {
     admission = null;
   }
-  if (admission === null) return;
+  if (admission === null) {
+    // 2026-12-04 — a wake for a subscription the signed-in account does not
+    // hold (an account that used this browser before; its push-gw row
+    // survived its sign-out), or for no account: nothing is shown, and the
+    // id is owed an unsubscribe the page sends at its next run with a
+    // session. Never throws.
+    try {
+      await recordForeignWake(wake);
+    } catch {
+      // Best effort: the next foreign wake records it again.
+    }
+    return;
+  }
 
   // (a) Notify open tabs + detect whether one is visible. A visible tab
   //     hears of the wake at once. A HIDDEN tab hears of it only after the
@@ -700,6 +713,85 @@ async function admitWake(wake) {
   return null;
 }
 
+/**
+ * 2026-12-04 — record the wake's `s` in the device-level owed list when it
+ * is a well-formed subscription id that no account signed in here holds: no
+ * wake binding, or none of the bound account's route rows carries it. The
+ * same rule as `foreignSubscriptionHex` in `src/push/owed-unsubscribes.ts`.
+ * The route rows are only READ; the one write is to the separate
+ * `lakko-push-owed` database (`OWED_DB_NAME` / `OWED_STORE` there).
+ */
+async function recordForeignWake(wake) {
+  const presented = normalisedSubIdHex(wake?.subHex);
+  if (presented === null) return;
+  let binding = null;
+  try {
+    binding = await readWakeBinding();
+  } catch {
+    binding = null;
+  }
+  if (binding !== null) {
+    const rows = await idbGetAll("lakko-push-routing", "account_routes");
+    const held = rows.some(
+      (row) => row?.accountId === binding.accountId && normalisedSubIdHex(row?.subIdHex) === presented,
+    );
+    if (held) return;
+  }
+  await addOwedUnsubscribe(presented);
+}
+
+/** Every row of `store`, or `[]`. READ-ONLY. */
+async function idbGetAll(name, store) {
+  const db = await idbOpen(name);
+  try {
+    if (!db.objectStoreNames.contains(store)) return [];
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, "readonly");
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error ?? new Error("idb getAll failed"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** Add one id (lowercase hex) to the owed list, keeping an earlier entry. */
+function addOwedUnsubscribe(hex) {
+  return new Promise((resolve, reject) => {
+    // Opened WITH its version (unlike `idbOpen`): this database is the
+    // worker's to create as much as the page's, and both create the same
+    // single store on upgrade.
+    const req = indexedDB.open("lakko-push-owed", 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains("owed")) req.result.createObjectStore("owed");
+    };
+    req.onerror = () => reject(req.error ?? new Error("idb open failed"));
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction("owed", "readwrite");
+        const store = tx.objectStore("owed");
+        const get = store.get(hex);
+        get.onsuccess = () => {
+          if (get.result === undefined) store.put({ at: Date.now() }, hex);
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error ?? new Error("idb write failed"));
+        };
+      } catch (err) {
+        db.close();
+        reject(err);
+      }
+    };
+  });
+}
+
 /** The `wake_binding` row, or `null`. READ-ONLY. */
 async function readWakeBinding() {
   const row = await idbGet("lakko-push-routing", "wake_binding", "current");
@@ -964,14 +1056,17 @@ function buildDecryptDeps(wasm, core) {
     // which conversation). Nothing is mirrored for it and nothing is
     // written (C-59). Every miss is "not held": the message is previewed.
     lookupResendHeld: async (accountId, deviceKey, question) => {
-      const logRow = await idbGet("lakko-message-log", "logs", accountId);
       const syncRow = await idbGet("lakko-device-sync", "rows", accountId);
-      if (logRow?.ciphertext === undefined || syncRow?.ciphertext === undefined) return false;
+      if (syncRow?.ciphertext === undefined) return false;
       try {
+        // Only the conversation the marker names (docs/ux/storage.md 8).
+        const originHex = bytesToHex(base64Decode(question?.originGroupB64 ?? ""));
+        const slot = await readLogGroup(accountId, deviceKey, originHex);
+        if (slot === null) return false;
         const decode = async (ciphertext) =>
           JSON.parse(new TextDecoder().decode(await aesGcmUnwrap(deviceKey, ciphertext)));
         return core.resendHeldFromRows(
-          await decode(logRow.ciphertext),
+          { groups: { [originHex]: slot } },
           await decode(syncRow.ciphertext),
           question,
           wasm,
@@ -1048,12 +1143,10 @@ function buildDecryptDeps(wasm, core) {
     // own message coming back, not a message it cannot read. `null` on any
     // miss, which the core reads as "nothing held".
     lookupHeldMessageIds: async (accountId, deviceKey, groupHex) => {
-      const row = await idbGet("lakko-message-log", "logs", accountId);
-      if (row === undefined || row.ciphertext === undefined) return null;
       try {
-        const plain = await aesGcmUnwrap(deviceKey, row.ciphertext);
-        const payload = JSON.parse(new TextDecoder().decode(plain));
-        return core.heldMessageIdsFromLogRow(payload, groupHex);
+        const slot = await readLogGroup(accountId, deviceKey, groupHex);
+        if (slot === null) return null;
+        return core.heldMessageIdsFromLogRow({ groups: { [groupHex]: slot } }, groupHex);
       } catch {
         return null;
       }
@@ -1068,12 +1161,9 @@ function buildDecryptDeps(wasm, core) {
         accountId,
       ).then((r) => r?.key ?? null);
       if (deviceKey === null) return null;
-      const row = await idbGet("lakko-message-log", "logs", accountId);
-      if (row === undefined || row.ciphertext === undefined) return null;
       try {
-        const plain = await aesGcmUnwrap(deviceKey, row.ciphertext);
-        const payload = JSON.parse(new TextDecoder().decode(plain));
-        const cursorStr = payload?.groups?.[groupHex]?.cursor;
+        const slot = await readLogGroup(accountId, deviceKey, groupHex);
+        const cursorStr = slot?.cursor;
         if (typeof cursorStr !== "string") return null;
         const n = Number(cursorStr);
         return Number.isFinite(n) ? n : null;
@@ -1082,6 +1172,27 @@ function buildDecryptDeps(wasm, core) {
       }
     },
   };
+}
+
+/**
+ * One conversation of the app's message log (READ-ONLY), or `null`: its own
+ * record in `lakko-message-log`/`conversations` (keyed
+ * `[accountId, groupIdHex]`, `src/chat/message-log-store.ts`), else, while the
+ * app has not converted the v1 single row yet, that row's slot for the group.
+ * Throws when a row does not open; the callers treat a throw as a miss.
+ */
+async function readLogGroup(accountId, deviceKey, groupHex) {
+  const decode = async (ciphertext) =>
+    JSON.parse(new TextDecoder().decode(await aesGcmUnwrap(deviceKey, ciphertext)));
+  const row = await idbGet("lakko-message-log", "conversations", [accountId, groupHex]);
+  if (row !== undefined && row.ciphertext !== undefined) {
+    const record = await decode(row.ciphertext);
+    return record?.group ?? null;
+  }
+  const legacy = await idbGet("lakko-message-log", "logs", accountId);
+  if (legacy === undefined || legacy.ciphertext === undefined) return null;
+  const payload = await decode(legacy.ciphertext);
+  return payload?.groups?.[groupHex] ?? null;
 }
 
 // ----- minimal IDB + crypto helpers (SW context) ---------------

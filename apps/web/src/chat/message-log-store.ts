@@ -19,18 +19,35 @@
  *
  * ## Schema
  *
- * One row per `accountIdB64`:
+ * One sealed record per CONVERSATION (`docs/ux/storage.md` section 8,
+ * ADR-0064 amendment of 2026-12-03), so a change to one conversation reads
+ * and writes that conversation's record only:
  *
  * ```text
- *   db   "lakko-message-log"  v1
- *   ├── store "logs"  keyPath: "accountId" (string)
- *         row {
- *           accountId:  <b64-uuidv7>,
- *           ciphertext: Uint8Array   // [12-byte IV | AES-GCM ct+tag]
- *         }
+ *   db   "lakko-message-log"  v2
+ *   ├── store "conversations"  keyPath: ["accountId", "groupIdHex"]
+ *   │     row { accountId, groupIdHex, ciphertext }  // sealed ConversationRecord
+ *   ├── store "summaries"      keyPath: ["accountId", "groupIdHex"]
+ *   │     row { accountId, groupIdHex, ciphertext }  // sealed chat-list summary
+ *   ├── store "meta"           keyPath: "accountId"
+ *   │     row { accountId, ciphertext }              // sealed held sends + outbox
+ *   └── store "logs"           keyPath: "accountId"  (v1; read once, then emptied)
+ *         row { accountId, ciphertext }              // the old single row
  * ```
  *
- * Plaintext is the JSON-encoded [`MessageLogPayload`]. Payload
+ * Every ciphertext is `[12-byte IV | AES-GCM ct+tag]` under the device key.
+ * A conversation's record and its summary are written in one transaction.
+ * The v1 single row (every conversation in one blob, rewritten whole on
+ * every change) is converted once, on the first open of the log with this
+ * code, and deleted only after the new records read back
+ * ({@link convertLegacyLog}).
+ *
+ * The whole-log functions ({@link loadMessageLog}, {@link updateMessageLog})
+ * assemble the old payload shape from the records so every reader keeps
+ * working; a writer of one conversation uses {@link updateGroupInMessageLog},
+ * the chat list {@link loadMessageLogSummaries}.
+ *
+ * The payload is [`MessageLogPayload`] (assembled). Payload
  * `version` 2 adds `PersistedMessage.authorKeyB64`; a v1 row is
  * still read (there is no migration and none is needed — the absent
  * field fails the author gate closed exactly as a reloaded row
@@ -45,10 +62,10 @@ import type { DeviceCipher } from "../auth/device-cipher";
 import { accountStoresWritable } from "../auth/account-store-gate";
 import { publishMessageLogChanged } from "./message-log-events";
 import type { PersistedMembership } from "./membership-rows";
+import { summarySlotOf } from "./message-log-summary";
 
 const DB_NAME = "lakko-message-log";
-const DB_VERSION = 1;
-const STORE = "logs";
+const DB_VERSION = 2;
 const IV_LEN = 12;
 
 // ----- JSON payload (mirror of iOS / Android shapes) -------------
@@ -413,9 +430,67 @@ function carryList(
 
 // ----- IDB plumbing ----------------------------------------------
 
-interface PersistedRow {
+/**
+ * Schema v1's store: ONE sealed row per account holding every conversation
+ * (`keyPath: "accountId"`). Read only by the one-time conversion
+ * ({@link convertLegacyLog}), which deletes the row once every conversation
+ * in it reads back from {@link CONVERSATIONS}. Never written.
+ */
+const LEGACY_STORE = "logs";
+/** One sealed {@link ConversationRecord} per `[accountId, groupIdHex]`. */
+const CONVERSATIONS = "conversations";
+/** One sealed summary slot per `[accountId, groupIdHex]`, written in the same
+ *  transaction as the conversation (`message-log-summary.ts`). */
+const SUMMARIES = "summaries";
+/** One sealed {@link MetaRecord} per account: the account-wide lists. */
+const META = "meta";
+/** Every store a write may touch, in one transaction. */
+const WRITE_STORES = [CONVERSATIONS, SUMMARIES, META, LEGACY_STORE];
+
+interface LegacyRow {
   accountId: string;
   ciphertext: Uint8Array;
+}
+
+interface ConversationRow {
+  accountId: string;
+  groupIdHex: string;
+  ciphertext: Uint8Array;
+}
+
+interface MetaRow {
+  accountId: string;
+  ciphertext: Uint8Array;
+}
+
+/**
+ * The sealed plaintext of one conversation's record (`docs/ux/storage.md`
+ * section 8). `group` is the slot every reader already knows.
+ *
+ * Shaped for the slices that come next (storage.md section 8, ADR-0064
+ * amendment of 2026-12-03): the saved-history watermark, the counters that
+ * survive letting rows go and the ops recorded for rows already let go are
+ * further optional fields HERE, beside `group`, so they ride the
+ * conversation's own record and never the account-wide one. A reader that
+ * does not know them keeps them across its write: every write starts from
+ * the record it read ({@link updateGroupInMessageLog}).
+ */
+export interface ConversationRecord {
+  readonly version: number;
+  readonly group: PersistedGroup;
+}
+
+/** The sealed plaintext of one conversation's summary row. */
+interface SummaryRecord {
+  readonly version: number;
+  readonly slot: PersistedGroup;
+}
+
+/** The sealed plaintext of the account's meta row: the side lists. */
+interface MetaRecord {
+  readonly version: number;
+  readonly held?: readonly PersistedHeldSend[];
+  readonly outbox?: readonly unknown[];
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -427,8 +502,19 @@ function openDb(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (): void => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: "accountId" });
+      // v1 -> v2 leaves the legacy rows where they are: the conversion reads
+      // them under the device key, which an upgrade callback cannot wait for.
+      if (!db.objectStoreNames.contains(LEGACY_STORE)) {
+        db.createObjectStore(LEGACY_STORE, { keyPath: "accountId" });
+      }
+      if (!db.objectStoreNames.contains(CONVERSATIONS)) {
+        db.createObjectStore(CONVERSATIONS, { keyPath: ["accountId", "groupIdHex"] });
+      }
+      if (!db.objectStoreNames.contains(SUMMARIES)) {
+        db.createObjectStore(SUMMARIES, { keyPath: ["accountId", "groupIdHex"] });
+      }
+      if (!db.objectStoreNames.contains(META)) {
+        db.createObjectStore(META, { keyPath: "accountId" });
       }
     };
     req.onsuccess = (): void => resolve(req.result);
@@ -443,6 +529,22 @@ function awaitTx<T>(tx: IDBTransaction, value: T): Promise<T> {
     tx.onabort = (): void => reject(tx.error ?? new Error("idb tx aborted"));
     tx.onerror = (): void => reject(tx.error ?? new Error("idb tx errored"));
   });
+}
+
+function request<T>(req: IDBRequest): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = (): void => resolve(req.result as T);
+    req.onerror = (): void => reject(req.error ?? new Error("idb request failed"));
+  });
+}
+
+async function withDb<T>(f: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  const db = await openDb();
+  try {
+    return await f(db);
+  } finally {
+    db.close();
+  }
 }
 
 async function encryptBlob(
@@ -474,35 +576,207 @@ async function decryptBlob(
   return pt;
 }
 
-// ----- Public CRUD ----------------------------------------------
+function sealJson(deviceKey: DeviceCipher, value: unknown): Promise<Uint8Array> {
+  return encryptBlob(deviceKey, new TextEncoder().encode(JSON.stringify(value)));
+}
+
+/** The JSON a sealed row holds, or `null` when it does not open or parse (a
+ *  rotated device key, a damaged row): such a row reads as absent. */
+async function openJson<T>(deviceKey: DeviceCipher, blob: Uint8Array): Promise<T | null> {
+  let plaintext: Uint8Array;
+  try {
+    plaintext = await decryptBlob(deviceKey, blob);
+  } catch {
+    return null;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(plaintext)) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** The group ids `accountIdB64` has rows for in `store` (conversations or
+ *  summaries). A key range where the platform has one; otherwise (the host
+ *  tests) every key, filtered. */
+async function groupHexesOf(db: IDBDatabase, store: string, accountIdB64: string): Promise<string[]> {
+  const tx = db.transaction(store, "readonly");
+  const os = tx.objectStore(store);
+  const range =
+    typeof IDBKeyRange === "undefined" ? undefined : IDBKeyRange.bound([accountIdB64], [accountIdB64, []]);
+  const keys = await request<IDBValidKey[]>(range === undefined ? os.getAllKeys() : os.getAllKeys(range));
+  await awaitTx(tx, undefined);
+  const out: string[] = [];
+  for (const k of keys) {
+    if (Array.isArray(k) && k[0] === accountIdB64 && typeof k[1] === "string") out.push(k[1]);
+  }
+  return out;
+}
+
+/** The rows `keys` name in `store`, in order; absent rows are `undefined`.
+ *  Every get is issued in one transaction before any is awaited. */
+async function getRows<T>(db: IDBDatabase, store: string, keys: readonly IDBValidKey[]): Promise<(T | undefined)[]> {
+  if (keys.length === 0) return [];
+  const tx = db.transaction(store, "readonly");
+  const os = tx.objectStore(store);
+  const all = Promise.all(keys.map((k) => request<T | undefined>(os.get(k))));
+  await awaitTx(tx, undefined);
+  return all;
+}
+
+/** A conversation as read: its record and the JSON of its group, which a
+ *  whole-log write compares against to rewrite only what changed. */
+interface ReadConversation {
+  readonly record: ConversationRecord;
+  readonly groupJson: string;
+}
+
+function isPersistedGroup(v: unknown): v is PersistedGroup {
+  if (v === null || typeof v !== "object") return false;
+  const g = v as { messages?: unknown; cursor?: unknown };
+  return Array.isArray(g.messages) && typeof g.cursor === "string";
+}
+
+async function readConversations(
+  db: IDBDatabase,
+  deviceKey: DeviceCipher,
+  accountIdB64: string,
+  hexes: readonly string[],
+): Promise<Map<string, ReadConversation>> {
+  const rows = await getRows<ConversationRow>(
+    db,
+    CONVERSATIONS,
+    hexes.map((h) => [accountIdB64, h]),
+  );
+  const out = new Map<string, ReadConversation>();
+  await Promise.all(
+    rows.map(async (row, i) => {
+      if (row === undefined) return;
+      const record = await openJson<ConversationRecord>(deviceKey, row.ciphertext);
+      if (record === null || !isPersistedGroup(record.group)) return;
+      out.set(hexes[i] as string, { record, groupJson: JSON.stringify(record.group) });
+    }),
+  );
+  return out;
+}
+
+async function readMeta(
+  db: IDBDatabase,
+  deviceKey: DeviceCipher,
+  accountIdB64: string,
+): Promise<{ readonly record: MetaRecord; readonly json: string } | null> {
+  const [row] = await getRows<MetaRow>(db, META, [accountIdB64]);
+  if (row === undefined) return null;
+  const record = await openJson<MetaRecord>(deviceKey, row.ciphertext);
+  if (record === null || typeof record !== "object") return null;
+  return { record, json: JSON.stringify(record) };
+}
+
+/** Every conversation of the account, plus its meta row. */
+async function readWholeLog(
+  db: IDBDatabase,
+  deviceKey: DeviceCipher,
+  accountIdB64: string,
+): Promise<{
+  readonly conversations: Map<string, ReadConversation>;
+  readonly meta: { readonly record: MetaRecord; readonly json: string } | null;
+}> {
+  const hexes = await groupHexesOf(db, CONVERSATIONS, accountIdB64);
+  const [conversations, meta] = await Promise.all([
+    readConversations(db, deviceKey, accountIdB64, hexes),
+    readMeta(db, deviceKey, accountIdB64),
+  ]);
+  return { conversations, meta };
+}
+
+/** The payload the old single row held, assembled from the rows. `null` when
+ *  the account has nothing stored. */
+function assemble(whole: Awaited<ReturnType<typeof readWholeLog>>): MessageLogPayload | null {
+  if (whole.meta === null && whole.conversations.size === 0) return null;
+  const groups: { [k: string]: PersistedGroup } = {};
+  for (const [hex, c] of whole.conversations) groups[hex] = c.record.group;
+  const meta = whole.meta?.record;
+  return {
+    version: meta?.version ?? MESSAGE_LOG_VERSION,
+    groups,
+    ...(meta?.held === undefined || meta.held.length === 0 ? {} : { held: meta.held }),
+    ...(meta?.outbox === undefined || meta.outbox.length === 0 ? {} : { outbox: meta.outbox }),
+  };
+}
+
+function metaOf(payload: MessageLogPayload): MetaRecord {
+  return {
+    version: payload.version,
+    ...(payload.held === undefined || payload.held.length === 0 ? {} : { held: payload.held }),
+    ...(payload.outbox === undefined || payload.outbox.length === 0 ? {} : { outbox: payload.outbox }),
+  };
+}
+
+/** One write of the log: conversations to put, conversations to drop, the
+ *  meta row to put (absent: untouched), and whether the legacy row goes. */
+interface WritePlan {
+  readonly puts: ReadonlyMap<string, PersistedGroup>;
+  readonly deletes: ReadonlySet<string>;
+  readonly meta?: MetaRecord;
+  readonly deleteLegacy?: boolean;
+}
 
 /**
- * Persist (or replace) the message log for an account.
- *
- * Best-effort: an IDB / WebCrypto failure surfaces as a
- * rejected promise; callers (the chat surface) log + swallow.
- * The in-memory state stays good and the next mutation
- * retries the write.
+ * Seal and write `plan` in ONE transaction. A conversation and its summary
+ * always land together. A put for a slot blocked in this page
+ * ({@link blockGroupInMessageLog}) becomes a delete, as the old whole-row
+ * write left the slot out. Resolves `false` when nothing was written (a
+ * sealed account, an empty plan).
  */
-export async function saveMessageLog(
+async function applyPlan(
   accountIdB64: string,
   deviceKey: DeviceCipher,
-  payload: MessageLogPayload,
-): Promise<void> {
+  plan: WritePlan,
+): Promise<boolean> {
   // A wiped account takes no late write (ADR-0077), and its device key may
   // already be gone (the desktop host releases it at the wipe), so ask
   // before the key is used, and again before the write lands.
-  if (!accountStoresWritable(accountIdB64)) return;
-  const plaintext = new TextEncoder().encode(
-    JSON.stringify(withoutBlockedSlots(accountIdB64, payload)),
-  );
-  const ciphertext = await encryptBlob(deviceKey, plaintext);
-  const row: PersistedRow = { accountId: accountIdB64, ciphertext };
+  if (!accountStoresWritable(accountIdB64)) return false;
+  const deletes = new Set(plan.deletes);
+  const sealed: { hex: string; conversation: Uint8Array; summary: Uint8Array }[] = [];
+  for (const [hex, group] of plan.puts) {
+    if (blockedSlots.has(blockKey(accountIdB64, hex))) {
+      deletes.add(hex);
+      continue;
+    }
+    const record: ConversationRecord = { version: MESSAGE_LOG_VERSION, group };
+    const summary: SummaryRecord = { version: MESSAGE_LOG_VERSION, slot: summarySlotOf(group) };
+    const [conversation, summaryCt] = await Promise.all([
+      sealJson(deviceKey, record),
+      sealJson(deviceKey, summary),
+    ]);
+    sealed.push({ hex, conversation, summary: summaryCt });
+  }
+  const metaCt = plan.meta === undefined ? null : await sealJson(deviceKey, plan.meta);
+  if (sealed.length === 0 && deletes.size === 0 && metaCt === null && plan.deleteLegacy !== true) {
+    return false;
+  }
   const db = await openDb();
   try {
-    if (!accountStoresWritable(accountIdB64)) return;
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(row);
+    if (!accountStoresWritable(accountIdB64)) return false;
+    const tx = db.transaction(WRITE_STORES, "readwrite");
+    const conversations = tx.objectStore(CONVERSATIONS);
+    const summaries = tx.objectStore(SUMMARIES);
+    for (const s of sealed) {
+      const conversationRow: ConversationRow = { accountId: accountIdB64, groupIdHex: s.hex, ciphertext: s.conversation };
+      const summaryRow: ConversationRow = { accountId: accountIdB64, groupIdHex: s.hex, ciphertext: s.summary };
+      conversations.put(conversationRow);
+      summaries.put(summaryRow);
+    }
+    for (const hex of deletes) {
+      conversations.delete([accountIdB64, hex]);
+      summaries.delete([accountIdB64, hex]);
+    }
+    if (metaCt !== null) {
+      const metaRow: MetaRow = { accountId: accountIdB64, ciphertext: metaCt };
+      tx.objectStore(META).put(metaRow);
+    }
+    if (plan.deleteLegacy === true) tx.objectStore(LEGACY_STORE).delete(accountIdB64);
     await awaitTx(tx, undefined);
   } finally {
     db.close();
@@ -510,47 +784,289 @@ export async function saveMessageLog(
   // G-8: notify any unread badge (in this or another tab/route) that the log
   // changed, so it can reload instead of waiting for its next mount.
   publishMessageLogChanged(accountIdB64);
+  return true;
+}
+
+// ----- One-time conversion from the v1 single row ------------------
+
+/** Accounts whose v1 row this page has dealt with (converted, absent, or not
+ *  readable under this device key). */
+const converted = new Set<string>();
+
+/**
+ * One conversation of the v1 row, put over what a record of the same group
+ * already holds. A record can be there only when a conversion was cut off
+ * between its write and the read-back, or when it ran in another tab at the
+ * same moment: every message of either is kept (the record's copy of a
+ * shared id wins: it is the one a later write produced), and each position
+ * is the higher of the two. Pure.
+ */
+export function mergeLegacyGroup(existing: PersistedGroup, legacy: PersistedGroup): PersistedGroup {
+  const have = new Set(existing.messages.map((m) => m.messageId));
+  const added = legacy.messages.filter((m) => !have.has(m.messageId));
+  const big = (s: string | undefined): bigint | null => {
+    if (s === undefined) return null;
+    try {
+      return BigInt(s);
+    } catch {
+      return null;
+    }
+  };
+  const higher = (a: string | undefined, b: string | undefined): string | undefined => {
+    const x = big(a);
+    const y = big(b);
+    if (x === null) return y === null ? a ?? b : b;
+    if (y === null) return a;
+    return y > x ? b : a;
+  };
+  const byId = (a: PersistedMessage, b: PersistedMessage): number => {
+    const x = big(a.messageId);
+    const y = big(b.messageId);
+    if (x === null || y === null) return 0;
+    return x < y ? -1 : x > y ? 1 : 0;
+  };
+  const lastViewed = higher(existing.lastViewedMessageId, legacy.lastViewedMessageId);
+  const syncedThrough = higher(existing.syncedThroughMessageId, legacy.syncedThroughMessageId);
+  const feedSeen = [...new Set([...(existing.feedSeen ?? []), ...(legacy.feedSeen ?? [])])];
+  return {
+    ...existing,
+    cursor: higher(existing.cursor, legacy.cursor) ?? existing.cursor,
+    messages: added.length === 0 ? existing.messages : [...existing.messages, ...added].sort(byId),
+    ...(lastViewed === undefined ? {} : { lastViewedMessageId: lastViewed }),
+    ...(syncedThrough === undefined ? {} : { syncedThroughMessageId: syncedThrough }),
+    ...(feedSeen.length === 0 ? {} : { feedSeen }),
+  };
+}
+
+/** Whether `stored` holds every message of `legacy` and a cursor at least
+ *  as far: the read-back the conversion requires before the v1 row goes. */
+function holdsAllOf(stored: PersistedGroup, legacy: PersistedGroup): boolean {
+  const have = new Set(stored.messages.map((m) => m.messageId));
+  if (!legacy.messages.every((m) => have.has(m.messageId))) return false;
+  try {
+    return BigInt(stored.cursor) >= BigInt(legacy.cursor);
+  } catch {
+    return stored.cursor === legacy.cursor;
+  }
+}
+
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /**
- * Read + decrypt the message log for `accountIdB64`. Returns
- * `null` when:
+ * The one-time conversion of the v1 single row into per-conversation records
+ * (maintainer, 2026-12-03: the history must not be lost).
  *
- *   * no row on disk for this account,
- *   * AES-GCM auth failure (device key rotated since the row
- *     was written, blob tampered, …),
- *   * JSON parse failure (corrupt blob — caller starts with
- *     an empty timeline and re-bootstraps from the DS cursor).
+ * 1. Read and open the v1 row. None: nothing to do. Not openable under this
+ *    device key: it is left where it is (it could not be read before this
+ *    change either) and the account starts from the new stores.
+ * 2. Write every conversation of it as its own record, merged over a record
+ *    already there ({@link mergeLegacyGroup}), with the held sends and the
+ *    outbox in the meta row, in one transaction.
+ * 3. Read every record back and check it holds every message of the v1 row
+ *    and its cursor ({@link holdsAllOf}). A failure throws and keeps the v1
+ *    row; the next open of the log runs the conversion again.
+ * 4. Delete the v1 row, only if it is still the bytes that were converted.
+ *
+ * Cut off anywhere, it loses nothing (the v1 row goes last) and duplicates
+ * nothing (a rerun merges by message id). Every read and write of the log in
+ * this page waits for it ({@link ensureConverted}).
+ */
+async function convertLegacyLog(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+): Promise<"none" | "converted" | "unreadable"> {
+  const legacy = await withDb(async (db) => (await getRows<LegacyRow>(db, LEGACY_STORE, [accountIdB64]))[0]);
+  if (legacy === undefined) return "none";
+  const payload = await openJson<MessageLogPayload>(deviceKey, legacy.ciphertext);
+  if (payload === null || typeof payload !== "object" || payload.groups === null || typeof payload.groups !== "object") {
+    // eslint-disable-next-line no-console
+    console.warn("[message-log] the old message log does not open on this device; left in place");
+    return "unreadable";
+  }
+  const legacyGroups = new Map<string, PersistedGroup>();
+  for (const [hex, g] of Object.entries(payload.groups)) {
+    if (isPersistedGroup(g)) legacyGroups.set(hex, g);
+  }
+  const hexes = [...legacyGroups.keys()];
+  const { existing, meta } = await withDb(async (db) => ({
+    existing: await readConversations(db, deviceKey, accountIdB64, hexes),
+    meta: await readMeta(db, deviceKey, accountIdB64),
+  }));
+  const puts = new Map<string, PersistedGroup>();
+  for (const [hex, g] of legacyGroups) {
+    const e = existing.get(hex);
+    const merged = e === undefined ? g : mergeLegacyGroup(e.record.group, g);
+    if (e === undefined || JSON.stringify(merged) !== e.groupJson) puts.set(hex, merged);
+  }
+  // The side lists: a meta row that names one already (written after a cut-off
+  // conversion) keeps it.
+  const pick = <K extends "held" | "outbox">(field: K): MetaRecord[K] =>
+    meta !== null && Object.prototype.hasOwnProperty.call(meta.record, field) ? meta.record[field] : payload[field];
+  const held = pick("held");
+  const outbox = pick("outbox");
+  const nextMeta = metaOf({
+    version: MESSAGE_LOG_VERSION,
+    groups: {},
+    ...(held === undefined ? {} : { held }),
+    ...(outbox === undefined ? {} : { outbox }),
+  });
+  const metaChanged = meta === null || JSON.stringify(nextMeta) !== meta.json;
+  await applyPlan(accountIdB64, deviceKey, {
+    puts,
+    deletes: new Set(),
+    ...(metaChanged ? { meta: nextMeta } : {}),
+  });
+
+  // Read back before the old row goes.
+  const back = await withDb((db) => readConversations(db, deviceKey, accountIdB64, hexes));
+  for (const [hex, g] of legacyGroups) {
+    if (blockedSlots.has(blockKey(accountIdB64, hex))) continue;
+    const stored = back.get(hex);
+    if (stored === undefined || !holdsAllOf(stored.record.group, g)) {
+      throw new Error("message log conversion did not read back");
+    }
+  }
+  if (!accountStoresWritable(accountIdB64)) return "converted";
+  await withDb(async (db) => {
+    if (!accountStoresWritable(accountIdB64)) return;
+    const tx = db.transaction(LEGACY_STORE, "readwrite");
+    const os = tx.objectStore(LEGACY_STORE);
+    const get = os.get(accountIdB64);
+    get.onsuccess = (): void => {
+      const row = get.result as LegacyRow | undefined;
+      if (row !== undefined && bytesEqual(row.ciphertext, legacy.ciphertext)) os.delete(accountIdB64);
+    };
+    await awaitTx(tx, undefined);
+  });
+  return "converted";
+}
+
+/** The conversion, inside the account's write chain (callers are in it). */
+async function convertNow(accountIdB64: string, deviceKey: DeviceCipher): Promise<void> {
+  if (converted.has(accountIdB64)) return;
+  // Nothing of a wiped account is converted, read or written (ADR-0077).
+  if (!accountStoresWritable(accountIdB64)) return;
+  await convertLegacyLog(accountIdB64, deviceKey);
+  converted.add(accountIdB64);
+}
+
+/** Wait for the conversion before a read outside the write chain. */
+function ensureConverted(accountIdB64: string, deviceKey: DeviceCipher): Promise<void> {
+  if (converted.has(accountIdB64)) return Promise.resolve();
+  return serialized(accountIdB64, () => convertNow(accountIdB64, deviceKey));
+}
+
+// ----- Public CRUD ----------------------------------------------
+
+/**
+ * Persist (or replace) the whole message log for an account: every
+ * conversation in `payload` is written, every other conversation of the
+ * account is dropped, and the side lists are exactly the payload's.
+ *
+ * Best-effort: an IDB / WebCrypto failure surfaces as a
+ * rejected promise; callers (the chat surface) log + swallow.
+ * The in-memory state stays good and the next mutation
+ * retries the write.
+ */
+export function saveMessageLog(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+  payload: MessageLogPayload,
+): Promise<void> {
+  return writeWholeLog(accountIdB64, deviceKey, () => payload);
+}
+
+/**
+ * Read + decrypt the whole message log for `accountIdB64`, assembled from
+ * its per-conversation records into the payload shape the old single row
+ * had. Reads EVERY conversation: a reader that needs one conversation reads
+ * {@link loadGroupFromMessageLog}, the chat list reads
+ * {@link loadMessageLogSummaries}.
+ *
+ * Returns `null` when nothing is stored for this account. A record that does
+ * not open (device key rotated since it was written, damaged) reads as
+ * absent; the caller re-bootstraps that conversation from the DS cursor.
  */
 export async function loadMessageLog(
   accountIdB64: string,
   deviceKey: DeviceCipher,
 ): Promise<MessageLogPayload | null> {
-  const db = await openDb();
-  let row: PersistedRow | undefined;
-  try {
-    const tx = db.transaction(STORE, "readonly");
-    const req = tx.objectStore(STORE).get(accountIdB64);
-    row = await new Promise<PersistedRow | undefined>((resolve, reject) => {
-      req.onsuccess = (): void => resolve(req.result as PersistedRow | undefined);
-      req.onerror = (): void => reject(req.error ?? new Error("idb get failed"));
-    });
-    await awaitTx(tx, undefined);
-  } finally {
-    db.close();
-  }
-  if (row === undefined) return null;
-  let plaintext: Uint8Array;
-  try {
-    plaintext = await decryptBlob(deviceKey, row.ciphertext);
-  } catch {
-    return null;
-  }
-  try {
-    return JSON.parse(new TextDecoder().decode(plaintext)) as MessageLogPayload;
-  } catch {
-    return null;
-  }
+  await ensureConverted(accountIdB64, deviceKey);
+  return withDb(async (db) => assemble(await readWholeLog(db, deviceKey, accountIdB64)));
+}
+
+/**
+ * One conversation's slot, or `null` when this device stores none for it.
+ * Reads that conversation's record only.
+ */
+export async function loadGroupFromMessageLog(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+  groupIdHex: string,
+): Promise<PersistedGroup | null> {
+  await ensureConverted(accountIdB64, deviceKey);
+  const read = await withDb((db) => readConversations(db, deviceKey, accountIdB64, [groupIdHex]));
+  return read.get(groupIdHex)?.record.group ?? null;
+}
+
+/**
+ * Several conversations' slots, in the payload shape (a group with no record
+ * is absent from `groups`; the side lists are not read). Reads those records
+ * only.
+ */
+export async function loadGroupsFromMessageLog(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+  groupIdHexes: readonly string[],
+): Promise<MessageLogPayload> {
+  await ensureConverted(accountIdB64, deviceKey);
+  const unique = [...new Set(groupIdHexes)];
+  const read = await withDb((db) => readConversations(db, deviceKey, accountIdB64, unique));
+  const groups: { [k: string]: PersistedGroup } = {};
+  for (const [hex, c] of read) groups[hex] = c.record.group;
+  return { version: MESSAGE_LOG_VERSION, groups };
+}
+
+/**
+ * The chat list's view of every conversation: per group its summary slot
+ * (`message-log-summary.ts`): the cursor and read positions, the preview row
+ * and the rows that may be unread, never the history. Empty when nothing is
+ * stored. A summary that does not open reads as absent.
+ */
+export async function loadMessageLogSummaries(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+): Promise<{ readonly [groupIdHex: string]: PersistedGroup }> {
+  await ensureConverted(accountIdB64, deviceKey);
+  return withDb(async (db) => {
+    const hexes = await groupHexesOf(db, SUMMARIES, accountIdB64);
+    const rows = await getRows<ConversationRow>(db, SUMMARIES, hexes.map((h) => [accountIdB64, h]));
+    const out: { [k: string]: PersistedGroup } = {};
+    await Promise.all(
+      rows.map(async (row, i) => {
+        if (row === undefined) return;
+        const record = await openJson<SummaryRecord>(deviceKey, row.ciphertext);
+        if (record !== null && isPersistedGroup(record.slot)) out[hexes[i] as string] = record.slot;
+      }),
+    );
+    return out;
+  });
+}
+
+/** The account-wide side lists (held sends, outbox); reads the meta row only.
+ *  `null` when none is stored. */
+export async function loadMessageLogSide(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+): Promise<{ readonly held: readonly PersistedHeldSend[]; readonly outbox: readonly unknown[] } | null> {
+  await ensureConverted(accountIdB64, deviceKey);
+  const meta = await withDb((db) => readMeta(db, deviceKey, accountIdB64));
+  if (meta === null) return null;
+  return { held: meta.record.held ?? [], outbox: meta.record.outbox ?? [] };
 }
 
 /**
@@ -558,7 +1074,7 @@ export async function loadMessageLog(
  * page. A chat view that was open keeps its rows in memory and writes them on
  * its way out, and a poll that was in flight files what it decrypted: either
  * would put a wiped conversation back. Every write goes through
- * {@link saveMessageLog}, so that is where the slot is left out. Lifted when
+ * {@link applyPlan}, so that is where the slot is left out. Lifted when
  * the person is added again ({@link allowGroupInMessageLog}), whose new rows
  * belong here. In memory: after a reload no such writer exists.
  */
@@ -599,17 +1115,64 @@ export function withoutBlockedSlots(
 /** Per-account tail of the in-page write chain — see {@link updateMessageLog}. */
 const writeChains = new Map<string, Promise<unknown>>();
 
+/** Run `op` after every earlier op of this account's chain in this page. */
+function serialized(accountIdB64: string, op: () => Promise<void>): Promise<void> {
+  const prev = writeChains.get(accountIdB64) ?? Promise.resolve();
+  const run = prev.then(op);
+  const tail = run.catch(() => undefined);
+  writeChains.set(accountIdB64, tail);
+  void tail.then(() => {
+    if (writeChains.get(accountIdB64) === tail) writeChains.delete(accountIdB64);
+  });
+  return run;
+}
+
+/** The whole-log write behind {@link saveMessageLog} and
+ *  {@link updateMessageLog}: rewrite only the conversations whose slot
+ *  changed, drop the ones `next` leaves out, rewrite the meta row only when
+ *  the side lists or the version changed. */
+function writeWholeLog(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+  build: (current: MessageLogPayload | null) => MessageLogPayload | null,
+): Promise<void> {
+  return serialized(accountIdB64, async () => {
+    // Nothing to read or write for a wiped account (ADR-0077).
+    if (!accountStoresWritable(accountIdB64)) return;
+    await convertNow(accountIdB64, deviceKey);
+    const whole = await withDb((db) => readWholeLog(db, deviceKey, accountIdB64));
+    const built = build(assemble(whole));
+    if (built === null) return;
+    const next = withoutBlockedSlots(accountIdB64, built);
+    const puts = new Map<string, PersistedGroup>();
+    for (const [hex, group] of Object.entries(next.groups)) {
+      if (whole.conversations.get(hex)?.groupJson !== JSON.stringify(group)) puts.set(hex, group);
+    }
+    const deletes = new Set<string>();
+    for (const hex of whole.conversations.keys()) {
+      if (!Object.prototype.hasOwnProperty.call(next.groups, hex)) deletes.add(hex);
+    }
+    const meta = metaOf(next);
+    const metaChanged = whole.meta === null || whole.meta.json !== JSON.stringify(meta);
+    await applyPlan(accountIdB64, deviceKey, { puts, deletes, ...(metaChanged ? { meta } : {}) });
+  });
+}
+
 /**
- * Read-modify-write the message log for `accountIdB64`, serialized against
- * every other `updateMessageLog` call for the same account in this page.
+ * Read-modify-write the WHOLE message log for `accountIdB64`, serialized
+ * against every other write of the log for the same account in this page.
  *
- * The log is ONE blob per account holding every group, and two paths now write
- * it: the open chat view and the background receive for the chats that are not
- * open. Unserialized, a write for one group that read the blob before another
- * path's write for a different group landed would put the older blob back and
- * erase that group's new rows — rows MLS forward secrecy can never decrypt
- * again. `mutate` receives what is on disk (or `null`) and returns the payload
- * to write, or `null` to write nothing.
+ * `mutate` receives the assembled payload (or `null`) and returns the
+ * payload to write, or `null` to write nothing. Only the conversations whose
+ * slot changed are rewritten, but every conversation is READ: a writer that
+ * changes one conversation uses {@link updateGroupInMessageLog}, which reads
+ * and writes that conversation's record only.
+ *
+ * Why serialized: two paths write the log, the open chat view and the
+ * background receive for the chats that are not open. Unserialized, a write
+ * that read a conversation before another path's write of it landed would
+ * put the older copy back and erase the new rows — rows MLS forward secrecy
+ * can never decrypt again.
  *
  * Not serialized across tabs: two tabs on one account each hold their own MLS
  * provider and already diverge, which is a larger problem than this lock.
@@ -619,35 +1182,61 @@ export function updateMessageLog(
   deviceKey: DeviceCipher,
   mutate: (current: MessageLogPayload | null) => MessageLogPayload | null,
 ): Promise<void> {
-  const prev = writeChains.get(accountIdB64) ?? Promise.resolve();
-  const run = prev.then(async () => {
-    // Nothing to read or write for a wiped account (ADR-0077).
-    if (!accountStoresWritable(accountIdB64)) return;
-    const current = await loadMessageLog(accountIdB64, deviceKey);
+  return writeWholeLog(accountIdB64, deviceKey, (current) => {
     const next = mutate(current);
     // The held sends ride every writer's rewrite of the payload untouched.
-    if (next !== null) await saveMessageLog(accountIdB64, deviceKey, carryHeld(current, next));
+    return next === null ? null : carryHeld(current, next);
   });
-  const tail = run.catch(() => undefined);
-  writeChains.set(accountIdB64, tail);
-  void tail.then(() => {
-    if (writeChains.get(accountIdB64) === tail) writeChains.delete(accountIdB64);
-  });
-  return run;
 }
 
 /**
- * Erase the message log for `accountIdB64`. No-op when
- * absent. Called from `forgetDevice`. The device root key
- * itself lives in a different IDB store and gets wiped by
- * the auth layer; this call drops only the per-account
- * message-log row.
+ * Read-modify-write ONE conversation: `mutate` receives its slot (or
+ * `undefined` when none is stored) and returns the slot to write, or `null`
+ * to write nothing. Reads and writes that conversation's record and summary
+ * only; serialized with every other write of the account's log in this page.
+ */
+export function updateGroupInMessageLog(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+  groupIdHex: string,
+  mutate: (slot: PersistedGroup | undefined) => PersistedGroup | null,
+): Promise<void> {
+  return serialized(accountIdB64, async () => {
+    if (!accountStoresWritable(accountIdB64)) return;
+    await convertNow(accountIdB64, deviceKey);
+    const read = await withDb((db) => readConversations(db, deviceKey, accountIdB64, [groupIdHex]));
+    const current = read.get(groupIdHex);
+    const next = mutate(current?.record.group);
+    if (next === null) return;
+    if (current !== undefined && current.groupJson === JSON.stringify(next)) return;
+    await applyPlan(accountIdB64, deviceKey, { puts: new Map([[groupIdHex, next]]), deletes: new Set() });
+  });
+}
+
+/**
+ * Erase the message log for `accountIdB64`: every conversation record, every
+ * summary, the meta row and a v1 row not converted yet. No-op when absent.
+ * Called from `forgetDevice`. Needs no device key. The device root key
+ * itself lives in a different IDB store and gets wiped by the auth layer.
  */
 export async function deleteMessageLog(accountIdB64: string): Promise<void> {
+  converted.delete(accountIdB64);
   const db = await openDb();
   try {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).delete(accountIdB64);
+    const tx = db.transaction(WRITE_STORES, "readwrite");
+    tx.objectStore(LEGACY_STORE).delete(accountIdB64);
+    tx.objectStore(META).delete(accountIdB64);
+    for (const name of [CONVERSATIONS, SUMMARIES]) {
+      const os = tx.objectStore(name);
+      const range =
+        typeof IDBKeyRange === "undefined" ? undefined : IDBKeyRange.bound([accountIdB64], [accountIdB64, []]);
+      const keys = range === undefined ? os.getAllKeys() : os.getAllKeys(range);
+      keys.onsuccess = (): void => {
+        for (const k of keys.result) {
+          if (Array.isArray(k) && k[0] === accountIdB64) os.delete(k);
+        }
+      };
+    }
     await awaitTx(tx, undefined);
   } finally {
     db.close();
@@ -655,24 +1244,10 @@ export async function deleteMessageLog(accountIdB64: string): Promise<void> {
 }
 
 /**
- * ADR-0045 UX §6.2.4 — the pure half of a per-group history delete.
- *
- * No client had one before: {@link deleteMessageLog} and its `mls-store`
- * sibling are whole-ACCOUNT operations. But the log is a per-account blob
- * keyed `{ groupIdHex -> PersistedGroup }` internally, so dropping one group's
- * entry is a read-modify-write on a store that already exists rather than a
- * new one.
- *
- * Kept separate from the IO so it is testable: `vitest` runs in plain `node`
- * with no IndexedDB, so {@link deleteGroupFromMessageLog} cannot be, and this
- * is where the rule that could actually be wrong lives.
- *
- * Returns `null` when the group was **absent**, so the caller can skip the
- * re-encrypt + write entirely. That is not just an optimisation: a rewrite
- * publishes a `message-log-changed` event to every tab, and firing one for a
- * no-op would have unread badges reload for nothing.
- *
- * Never mutates its input.
+ * ADR-0045 UX §6.2.4 — the pure half of a per-group history delete, over the
+ * assembled payload. Returns `null` when the group was **absent**, so the
+ * caller can skip a write that would publish a `message-log-changed` event
+ * for nothing. Never mutates its input.
  */
 export function withoutGroup(
   payload: MessageLogPayload,
@@ -688,53 +1263,71 @@ export function withoutGroup(
   return carryHeld(payload, { version: payload.version, groups });
 }
 
+/** Read-modify-write the meta row alone (the side lists). */
+function updateMeta(
+  accountIdB64: string,
+  deviceKey: DeviceCipher,
+  mutate: (current: MetaRecord | null) => MetaRecord | null,
+): Promise<void> {
+  return serialized(accountIdB64, async () => {
+    if (!accountStoresWritable(accountIdB64)) return;
+    await convertNow(accountIdB64, deviceKey);
+    const current = await withDb((db) => readMeta(db, deviceKey, accountIdB64));
+    const next = mutate(current?.record ?? null);
+    if (next === null) return;
+    await applyPlan(accountIdB64, deviceKey, { puts: new Map(), deletes: new Set(), meta: next });
+  });
+}
+
 /**
  * Replace the held sends kept in the log (ADR-0073 R.7 case 1). Serialized
- * with every other write of the log; creates the payload when none exists.
+ * with every other write of the log; touches the meta row only.
  */
 export function setHeldInMessageLog(
   accountIdB64: string,
   deviceKey: DeviceCipher,
   held: readonly PersistedHeldSend[],
 ): Promise<void> {
-  return updateMessageLog(accountIdB64, deviceKey, (current) => {
+  return updateMeta(accountIdB64, deviceKey, (current) => {
     const before = current?.held ?? [];
     if (before.length === 0 && held.length === 0) return null;
-    return {
+    return metaOf({
       version: current?.version ?? MESSAGE_LOG_VERSION,
-      groups: current?.groups ?? {},
+      groups: {},
       held,
-    };
+      ...(current?.outbox === undefined ? {} : { outbox: current.outbox }),
+    });
   });
 }
 
 /**
  * Replace the outbox kept in the log (`docs/ux/connection-state.md` section
- * 7.3). Serialized with every other write of the log; creates the payload
- * when none exists. The rows are `unsent-outbox.ts`'s stored form.
+ * 7.3). Serialized with every other write of the log; touches the meta row
+ * only. The rows are `unsent-outbox.ts`'s stored form.
  */
 export function setOutboxInMessageLog(
   accountIdB64: string,
   deviceKey: DeviceCipher,
   outbox: readonly unknown[],
 ): Promise<void> {
-  return updateMessageLog(accountIdB64, deviceKey, (current) => {
+  return updateMeta(accountIdB64, deviceKey, (current) => {
     const before = current?.outbox ?? [];
     if (before.length === 0 && outbox.length === 0) return null;
-    return {
+    return metaOf({
       version: current?.version ?? MESSAGE_LOG_VERSION,
-      groups: current?.groups ?? {},
+      groups: {},
+      ...(current?.held === undefined ? {} : { held: current.held }),
       outbox,
-    };
+    });
   });
 }
 
 /**
- * ADR-0045 UX §6.2.4 — drop one group's transcript from this device.
+ * ADR-0045 UX §6.2.4 — drop one group's transcript from this device: its
+ * record and its summary, nothing else read.
  *
- * Resolves `false` when there was nothing to drop (no row, an undecryptable
- * row, or no entry for this group), so the caller can tell "deleted" from
- * "there was nothing there" without a second read.
+ * Resolves `false` when there was nothing to drop, so the caller can tell
+ * "deleted" from "there was nothing there" without a second read.
  *
  * The MLS group goes separately, through `Group.deleteLocally`
  * (`chat/membership-wipe.ts`).
@@ -744,13 +1337,22 @@ export async function deleteGroupFromMessageLog(
   deviceKey: DeviceCipher,
   groupIdHex: string,
 ): Promise<boolean> {
-  // Through the write chain: a row filed for another group while this ran
-  // must not be lost to a read of the blob from before it.
+  // Through the write chain: a write of this group queued before this one
+  // lands first and is then dropped with it.
   let dropped = false;
-  await updateMessageLog(accountIdB64, deviceKey, (current) => {
-    const next = current === null ? null : withoutGroup(current, groupIdHex);
-    dropped = next !== null;
-    return next;
+  await serialized(accountIdB64, async () => {
+    if (!accountStoresWritable(accountIdB64)) return;
+    await convertNow(accountIdB64, deviceKey);
+    const [row] = await withDb((db) =>
+      getRows<ConversationRow>(db, CONVERSATIONS, [[accountIdB64, groupIdHex]]),
+    );
+    if (row === undefined) return;
+    dropped = await applyPlan(accountIdB64, deviceKey, { puts: new Map(), deletes: new Set([groupIdHex]) });
   });
   return dropped;
+}
+
+/** Test-only: forget which accounts this page converted. */
+export function resetMessageLogConversionForTests(): void {
+  converted.clear();
 }

@@ -38,6 +38,7 @@ import { persistedFromMembership } from "./membership-rows";
 import { persistedFromForwardRef } from "./forward";
 import { persistedFromReplyRef } from "./reply-snapshot";
 import { newestNotDeleted } from "./deleted-rows";
+import { UNREAD_COUNT_CAP } from "./message-log-summary";
 import { resentOriginIds } from "./resend-marker";
 import { t } from "../l10n";
 
@@ -361,7 +362,7 @@ export function summarizeGroupSlot(
     if (historyThrough !== null && id <= historyThrough) continue;
     if ((readUpTo === null || id > readUpTo) && !feedSeen.has(m.messageId)) {
       unread += 1;
-      if (unread >= 100) break;
+      if (unread >= UNREAD_COUNT_CAP) break;
     }
   }
   // Section 9 - the preview is the newest message that is not deleted (with

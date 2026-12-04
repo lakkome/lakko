@@ -50,7 +50,12 @@
 
 import { isDesktop } from "../platform";
 import { clearDevicePushToken, setDevicePushToken } from "./device-token";
-import { resubscribeAllForAccount, unsubscribeAllForAccount } from "./group-routing";
+import {
+  oweAllForAccount,
+  resubscribeAllForAccount,
+  retryOwedUnsubscribes,
+  unsubscribeAllForAccount,
+} from "./group-routing";
 import { getWakeBinding } from "./group-routing-store";
 import {
   previousBoundAccount,
@@ -183,7 +188,9 @@ export async function subscribeToPush(
   }
   if (!isCurrent()) return null;
   const previous = previousBoundAccount(existing, accountIdB64);
-  if (previous !== null) await unsubscribeAllForAccount(previous);
+  // 2026-12-04 — the previous account's ids are owed, and sent below once
+  // this account is bound (with this account's own ids kept).
+  if (previous !== null) await oweAllForAccount(previous);
 
   // Serialize the subscription into the JSON shape
   // `services/push-gw/src/providers/webpush.rs::Subscription`
@@ -195,6 +202,9 @@ export async function subscribeToPush(
   if (!isCurrent()) return null;
   setDevicePushToken(tokenBytes);
   await recordWakeBinding(accountIdB64);
+  // Every id this browser owes push-gw (an earlier account's, a foreign
+  // wake's): sent now that a session exists, before the subscriptions.
+  await retryOwedUnsubscribes(accountIdB64);
   // ADR-0078: every subscription carries the token sealed, so it reaches
   // push-gw only by sending each subscription (same ids, rows replaced). A
   // spent token allowance is silent: the next launch sends them again, and

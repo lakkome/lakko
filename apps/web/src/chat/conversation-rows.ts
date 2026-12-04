@@ -37,7 +37,7 @@ import { chatListLine, loadLeaveRequestedAt, membershipState, readIsActive } fro
 import { useMembershipEnd } from "./MembershipEndContext";
 import { useDeviceGroupSync } from "../devices/sync/DeviceGroupSyncContext";
 import { groupIdHex as syncGroupIdHex } from "../devices/sync/state";
-import { loadMessageLog, type PersistedGroup } from "./message-log-store";
+import { loadMessageLogSummaries, type PersistedGroup } from "./message-log-store";
 import { newestMessageId, summarizeGroupSlot, type ChatListSummary } from "./background-log";
 import { subscribeMessageLogChanged } from "./message-log-events";
 import {
@@ -157,10 +157,13 @@ export function createConversationRows() {
     const s = auth.state();
     if (s.kind !== "session") return;
     const accountIdB64 = s.account.accountId;
-    let log: Awaited<ReturnType<typeof loadMessageLog>> = null;
+    // Each conversation's summary, never its history (docs/ux/storage.md
+    // section 8): the cursor, the read positions, the preview row and the
+    // rows that may be unread.
+    let log: { readonly [groupIdHex: string]: PersistedGroup } | null = null;
     try {
       const deviceKey = await getDeviceKey(accountIdB64);
-      if (deviceKey !== null) log = await loadMessageLog(accountIdB64, deviceKey);
+      if (deviceKey !== null) log = await loadMessageLogSummaries(accountIdB64, deviceKey);
     } catch (err) {
       // eslint-disable-next-line no-console
       console.warn("[chats] message log unreadable", err instanceof Error ? err.name : "unknown");
@@ -172,7 +175,7 @@ export function createConversationRows() {
     // nothing is known to have been said, and the list must not stay blank
     // waiting for a read that cannot happen (navigation.md 2.4). Nothing of
     // another account's log may stay on the rows.
-    setLogSlots(log?.groups ?? {});
+    setLogSlots(log ?? {});
     setLogReadFor(accountIdB64);
   }
 

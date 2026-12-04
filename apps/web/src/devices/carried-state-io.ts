@@ -19,7 +19,7 @@
  */
 import { loadGroupNameRows } from "../chat/group-name-idb";
 import { heldSends, heldToPersisted } from "../chat/held-send-queue";
-import { loadMessageLog, type PersistedHeldSend } from "../chat/message-log-store";
+import { loadMessageLogSide, type PersistedHeldSend } from "../chat/message-log-store";
 import { loadAccepted } from "../contacts/local-store";
 import { storeCarriedCopies } from "../contacts/carried-copies";
 import {
@@ -154,7 +154,7 @@ export async function collectCarriedExtras(args: {
     let logHeld: readonly PersistedHeldSend[] = [];
     if (list.length > 0) {
       try {
-        logHeld = (await loadMessageLog(args.accountIdB64, args.deviceKey))?.held ?? [];
+        logHeld = (await loadMessageLogSide(args.accountIdB64, args.deviceKey))?.held ?? [];
       } catch {
         logHeld = [];
       }

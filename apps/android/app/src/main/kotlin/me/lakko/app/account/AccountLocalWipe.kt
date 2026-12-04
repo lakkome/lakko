@@ -501,9 +501,15 @@ public object AccountLocalWipe {
     }
 
     /** Delete every file under [root] whose name is one of the account's
-     *  stems, or a stem followed by `.`. */
+     *  stems, or a stem followed by `.`, and every directory named by a stem
+     *  with everything in it (the message log's per-conversation files live
+     *  under `<stem>/`, `docs/ux/storage.md` section 8). */
     internal fun sweepFilesNamedBy(root: File, accountIdB64: String) {
         val stems = fileNameStems(accountIdB64)
+        root.walkBottomUp()
+            .filter { it.isDirectory && it != root && it.name in stems }
+            .toList()
+            .forEach { it.deleteRecursively() }
         root.walkBottomUp()
             .filter { it.isFile }
             .filter { f -> stems.any { stem -> f.name == stem || f.name.startsWith("$stem.") } }

@@ -14,7 +14,7 @@
 import { getDeviceKey } from "../auth/key-store";
 import { groupIdHex } from "../devices/sync/state";
 import { lookupKeyForName } from "../discovery/handle-lookup";
-import { loadMessageLog, type PersistedMessage } from "../chat/message-log-store";
+import { loadGroupFromMessageLog, type PersistedMessage } from "../chat/message-log-store";
 import { attachmentsPreviewLabel } from "../chat/list-preview";
 import { base64Decode } from "../auth/account-id";
 import { loadWasm, type Wasm } from "../wasm";
@@ -67,15 +67,14 @@ export function registerLivePosts(channelIdHex: string, view: LivePosts): () => 
 async function logRows(accountId: string, groupIdB64: string): Promise<readonly PersistedMessage[] | null> {
   const deviceKey = await getDeviceKey(accountId);
   if (deviceKey === null) return null;
-  const log = await loadMessageLog(accountId, deviceKey);
-  if (log === null) return null;
   let hex: string;
   try {
     hex = groupIdHex(base64Decode(groupIdB64));
   } catch {
     return null;
   }
-  return log.groups[hex]?.messages ?? [];
+  // That conversation's record only (docs/ux/storage.md section 8).
+  return (await loadGroupFromMessageLog(accountId, deviceKey, hex))?.messages ?? [];
 }
 
 /**

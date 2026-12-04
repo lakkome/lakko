@@ -130,6 +130,17 @@ public class LakkoMessagingService : FirebaseMessagingService() {
             Log.w(TAG, "push wake binding unreadable; dropping wake", cause)
             null
         }
+        // 2026-12-04 — a subscription the signed-in account does not hold (an
+        // account that used this device before; its push-gw row survived its
+        // sign-out) posts nothing and is owed an unsubscribe, sent the next
+        // time the app runs with a session.
+        try {
+            foreignSubscriptionHex(wake?.subscriptionHex, binding) { account ->
+                PushRouteStore(applicationContext).subscriptionIds(account).map(PushClient::pseudonymHex)
+            }?.let { PendingPushUnsubscribes(applicationContext).stashHex(listOf(it)) }
+        } catch (cause: Throwable) {
+            Log.w(TAG, "foreign wake not recorded: ${cause.javaClass.simpleName}")
+        }
         val accountIdB64 = wakeAccountFor(wake?.subscriptionHex, binding)
         if (wake == null || accountIdB64 == null) {
             Log.i(TAG, "wake dropped: not addressed to the signed-in account")

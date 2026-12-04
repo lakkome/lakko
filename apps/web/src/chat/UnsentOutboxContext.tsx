@@ -30,7 +30,7 @@ import { useChats, type ActiveGroup } from "./ChatContext";
 import { composeHeldEnvelope, heldSends, notifyHeldFlushed, persistHeldSends } from "./held-send-queue";
 import { readIsActive } from "./membership-ended";
 import { useMembershipEnd } from "./MembershipEndContext";
-import { MESSAGE_LOG_VERSION, updateMessageLog, type PersistedMessage } from "./message-log-store";
+import { updateGroupInMessageLog, type PersistedMessage } from "./message-log-store";
 import { persistedFromAttachmentRef } from "./persisted-attachment";
 import { durableSnapshotHook, sessionAccountOf } from "./persist-hooks";
 import { personKeysOf } from "./person-key";
@@ -173,13 +173,7 @@ export function UnsentOutboxProvider(props: { children: JSX.Element }): JSX.Elem
         const deviceKey = await getDeviceKey(account);
         if (deviceKey !== null) {
           const hex = groupIdHex(g.group.groupId);
-          await updateMessageLog(account, deviceKey, (current) => {
-            const groups = current?.groups ?? {};
-            return {
-              version: MESSAGE_LOG_VERSION,
-              groups: { ...groups, [hex]: appendToGroupSlot(groups[hex], [row], 0) },
-            };
-          });
+          await updateGroupInMessageLog(account, deviceKey, hex, (slot) => appendToGroupSlot(slot, [row], 0));
         }
       }
       // A view of the conversation that mounted while this ran is told.

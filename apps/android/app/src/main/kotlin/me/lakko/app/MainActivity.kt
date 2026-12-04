@@ -551,6 +551,9 @@ class MainActivity : ComponentActivity() {
         // ADR-0060 §4 — the scheduled `fof` rotation fires when the app is
         // active, never from a background job of its own.
         me.lakko.app.reach.ReachManager.peek()?.onAppActive()
+        // 2026-12-04 — push-gw rows this device owes an unsubscribe (an earlier
+        // account's, a foreign wake's).
+        me.lakko.app.push.PushSubscriber.retryOwedInBackground(applicationContext)
     }
 
     /** ADR-0080 section 3: the person's touches and keys on this device are

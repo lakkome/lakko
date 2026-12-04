@@ -24,7 +24,7 @@ import { getDeviceKey } from "../auth/key-store";
 import { base64Decode } from "../auth/account-id";
 import { blobIdsOfMessages, bytesToHex } from "../chat/blob-ids";
 import { useChats } from "../chat/ChatContext";
-import { loadMessageLog } from "../chat/message-log-store";
+import { loadGroupFromMessageLog, type PersistedGroup } from "../chat/message-log-store";
 import { usePins } from "../chat/PinContext";
 import { useDeviceGroupSync } from "../devices/sync/DeviceGroupSyncContext";
 import { b64ToBytes } from "../profile/avatar-model";
@@ -155,7 +155,9 @@ export function BlobAccessRuntime(): JSX.Element {
   async function sources(account: string): Promise<KeepSource[]> {
     const out: KeepSource[] = [];
     const deviceKey = await getDeviceKey(account);
-    const log = deviceKey === null ? null : await loadMessageLog(account, deviceKey);
+    // Only the conversations with a pin are read (docs/ux/storage.md section 8).
+    const slotOf = async (hex: string): Promise<PersistedGroup | undefined> =>
+      deviceKey === null ? undefined : ((await loadGroupFromMessageLog(account, deviceKey, hex)) ?? undefined);
     for (const g of untrack(chats.groups)) {
       const pinned = new Set<number>();
       for (const [id, p] of pins.shared(g.groupIdB64)) if (p.pinned) pinned.add(id);
@@ -167,7 +169,7 @@ export function BlobAccessRuntime(): JSX.Element {
       } catch {
         continue;
       }
-      out.push({ key: `pins:${hex}`, idsHex: blobIdsOfMessages(log?.groups[hex], pinned) });
+      out.push({ key: `pins:${hex}`, idsHex: blobIdsOfMessages(await slotOf(hex), pinned) });
     }
     out.push({ key: "saved", idsHex: untrack(sync.savedBlobIdsHex) });
     const avatar = untrack(profiles.ownProfile).avatar;

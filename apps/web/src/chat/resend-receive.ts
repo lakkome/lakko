@@ -30,8 +30,9 @@ export interface ResendReceivePort {
   readonly ownPersonKeyB64: string | null;
   /** A key through its aliases (a proven rotation names the same person). */
   canonical(keyB64: string): string;
-  /** The stored message log, or `null`. */
-  loadLog(): Promise<MessageLogPayload | null>;
+  /** The stored message log of these conversations (the origin groups the
+   *  batch's markers name and the receiving group), or `null`. */
+  loadLog(groupIdHexes: readonly string[]): Promise<MessageLogPayload | null>;
 }
 
 const NEVER = (): boolean => false;
@@ -50,7 +51,13 @@ export async function heldResendPredicate(
   let receivedConversation: string;
   let receivedIndex: number;
   try {
-    log = await port.loadLog();
+    const hexes = new Set<string>([groupIdHex(port.receivedGroupId)]);
+    for (const e of events) {
+      if (e.kind === "application" && e.resendOrigin !== undefined) {
+        hexes.add(groupIdHex(base64Decode(e.resendOrigin.groupIdB64)));
+      }
+    }
+    log = await port.loadLog([...hexes]);
     receivedConversation = port.conversationHexOf(port.receivedGroupId);
     receivedIndex = port.segmentIndexOf(port.receivedGroupId);
   } catch {

@@ -172,8 +172,7 @@ public object HistoryBundleCodec {
         ownAuthorKeyB64: String? = null,
         seal: (groups: List<StructuredHistoryGroup>, maxHlc: ULong) -> ByteArray,
     ): ByteArray? {
-        val log = MessageLogStore.getLog(context, accountIdB64) ?: return null
-        val slot = log.groups[groupIdHex] ?: log.groups[groupIdHex.lowercase()] ?: return null
+        val slot = MessageLogStore.getGroup(context, accountIdB64, groupIdHex) ?: return null
         val groupIdBytes = hexToBytes(groupIdHex) ?: return null
         val carried = bundledMessages(slot.messages)
         val timeOf: (me.lakko.app.chat.PersistedMessage) -> Long? = { m -> parseIsoMs(m.createdAt).toLong().takeIf { it > 0 } }
@@ -264,8 +263,7 @@ public object HistoryBundleCodec {
      *  carry (every stored row but the bookkeeping ones), or `null` when
      *  this device's log holds no slot for it. */
     public fun historyRowsOf(context: Context, accountIdB64: String, groupIdHex: String): List<PersistedMessage>? {
-        val log = MessageLogStore.getLog(context, accountIdB64) ?: return null
-        val slot = log.groups[groupIdHex] ?: log.groups[groupIdHex.lowercase()] ?: return null
+        val slot = MessageLogStore.getGroup(context, accountIdB64, groupIdHex) ?: return null
         return bundledMessages(slot.messages)
     }
 

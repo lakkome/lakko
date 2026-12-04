@@ -196,7 +196,8 @@ internal fun buildBackgroundDecryptDeps(
 
         override fun startCursor(accountIdB64: String, groupHex: String): Long? =
             try {
-                MessageLogStore.getLog(appContext, accountIdB64)?.groups?.get(groupHex)?.cursor
+                // `docs/ux/storage.md` section 8 — this conversation's file only.
+                MessageLogStore.getGroup(appContext, accountIdB64, groupHex)?.cursor
             } catch (_: Throwable) {
                 null
             }
@@ -265,7 +266,7 @@ internal fun buildBackgroundDecryptDeps(
         // running app may write it while this read runs. A READ (C-59).
         override fun storedMessage(accountIdB64: String, groupHex: String, messageId: Long): StoredWakeMessage? =
             try {
-                storedWakeMessageIn(MessageLogStore.getLog(appContext, accountIdB64), groupHex, messageId)
+                storedWakeMessageIn(MessageLogStore.getGroupLog(appContext, accountIdB64, groupHex), groupHex, messageId)
             } catch (_: Throwable) {
                 null
             }
@@ -284,15 +285,15 @@ internal fun buildBackgroundDecryptDeps(
         // ADR-0073 R.7 case 1 — the app's own stored message log, the same
         // file [startCursor] reads. Opened at most once per wake and only
         // when a row carries a re-send marker; never written from here.
-        private var heldLog: Pair<String, me.lakko.app.chat.MessageLogPayload?>? = null
+        // `docs/ux/storage.md` section 8 — the file of the one conversation
+        // asked about, kept for the wake.
+        private var heldLog: Pair<Pair<String, String>, me.lakko.app.chat.MessageLogPayload?>? = null
 
         override fun heldRow(accountIdB64: String, groupHex: String, messageId: Long): me.lakko.app.chat.HeldRow? {
-            val log = heldLog?.takeIf { it.first == accountIdB64 }?.second
-                ?: try {
-                    MessageLogStore.getLog(appContext, accountIdB64)
-                } catch (_: Throwable) {
-                    null
-                }.also { heldLog = accountIdB64 to it }
+            val key = accountIdB64 to groupHex.lowercase()
+            val log = heldLog?.takeIf { it.first == key }?.second
+                ?: MessageLogStore.getGroupLog(appContext, accountIdB64, groupHex)
+                    .also { heldLog = key to it }
             return me.lakko.app.chat.heldRowIn(log, groupHex, messageId)
         }
     }

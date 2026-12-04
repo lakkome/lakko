@@ -468,7 +468,11 @@ describe("store wiring", () => {
   }
 
   /** IndexedDB writers that hold no account's data. */
-  const DEVICE_WIDE = new Set<string>([]);
+  const DEVICE_WIDE = new Set<string>([
+    // 2026-12-04 — push-gw subscription ids this browser owes an
+    // unsubscribe, whichever account made them; no account's data.
+    "push/owed-unsubscribes.ts",
+  ]);
 
   it("every module that opens a read-write transaction asks the gate", () => {
     const unasked: string[] = [];
@@ -501,7 +505,7 @@ describe("store wiring", () => {
       /requireAccountStoresWritable\(accountIdB64\);\s*await new Promise<void>\(\(resolve, reject\) => \{\s*const tx = db\.transaction\(STORE, "readwrite"\);/,
     );
     expect(read("chat/message-log-store.ts")).toMatch(
-      /if \(!accountStoresWritable\(accountIdB64\)\) return;\s*const tx = db\.transaction\(STORE, "readwrite"\);/,
+      /if \(!accountStoresWritable\(accountIdB64\)\) return false;\s*const tx = db\.transaction\(WRITE_STORES, "readwrite"\);/,
     );
   });
 

@@ -58,3 +58,26 @@ public fun wakeAccountFor(wakeSubscriptionIdHex: String?, binding: PushWakeBindi
     normalizeSubscriptionIdHex(wakeSubscriptionIdHex) ?: return null
     return bound.accountIdB64
 }
+
+/**
+ * 2026-12-04 — a wake whose subscription no account signed in here holds.
+ *
+ * push-gw keeps a row per subscription and knows no account (ADR-0078
+ * section 3), so a row an earlier account on this device left behind keeps
+ * waking it. Returns the normalised hex of the wake's `s` when it is a
+ * well-formed subscription id and no account is bound, or the bound account
+ * holds no route row with it ([heldIds], that account's ids as hex); `null`
+ * otherwise (a wake without a well-formed `s` names nothing to unsubscribe).
+ * Such a wake posts nothing, and its id is owed an unsubscribe
+ * ([PendingPushUnsubscribes]).
+ */
+public fun foreignSubscriptionHex(
+    wakeSubscriptionIdHex: String?,
+    binding: PushWakeBinding?,
+    heldIds: (String) -> List<String>,
+): String? {
+    val presented = normalizeSubscriptionIdHex(wakeSubscriptionIdHex) ?: return null
+    val bound = binding?.accountIdB64?.takeIf { it.isNotEmpty() } ?: return presented
+    val held = heldIds(bound).mapNotNull(::normalizeSubscriptionIdHex)
+    return if (presented in held) null else presented
+}

@@ -117,6 +117,19 @@ public final class NotificationService: UNNotificationServiceExtension {
             best.threadIdentifier = groupHex
         }
 
+        // 2026-12-04 — a wake for a subscription the signed-in account does
+        // not hold (an account that used this device before, whose push-gw
+        // row survived its sign-out), or for no account at all: nothing of it
+        // is shown that the person could read, whatever kind of wake it is.
+        let deps = NseRealDecryptDeps()
+        if let foreign = deps.foreignSubscription(wakeSubscriptionIdHex: userInfo["s"] as? String) {
+            nseTrace("didReceive: foreign wake")
+            decryptTask = Task { [weak self] in
+                await self?.deliverForeign(subscriptionIdHex: foreign, into: best)
+            }
+            return
+        }
+
         // Only a GroupMessage wake (a group hex + a DS pointer) is decryptable
         // in this slice. Anything else (a Wakeup / MailboxMessage wake) stays
         // generic.
@@ -196,6 +209,8 @@ public final class NotificationService: UNNotificationServiceExtension {
             case .withdrawReactions(let keys, let tag):
                 await LakkoReactionNotification.withdraw(keys: Set(keys))
                 self.deliverQuietly(tag: tag, into: best)
+            case .foreign(let subscriptionIdHex):
+                await self.deliverForeign(subscriptionIdHex: subscriptionIdHex, into: best)
             case .none:
                 self.deliver(best)
             }
@@ -227,6 +242,7 @@ public final class NotificationService: UNNotificationServiceExtension {
         case .callEnded: return "callEnded"
         case .quiet: return "quiet"
         case .withdrawReactions: return "withdrawReactions"
+        case .foreign: return "foreign"
         case .none: return "generic"
         }
     }
@@ -250,6 +266,48 @@ public final class NotificationService: UNNotificationServiceExtension {
         var info = best.userInfo
         info[LakkoQuietNotification.userInfoKey] = true
         best.userInfo = info
+        deliver(best)
+    }
+
+    /// 2026-12-04 — a wake for a subscription no account signed in here
+    /// holds (``NsePushOutcome/foreign(subscriptionIdHex:)``).
+    ///
+    /// Showing nothing is not available: Lakko holds no
+    /// `com.apple.developer.usernotifications.filtering` entitlement, and
+    /// without it content with no alert text makes iOS show the push's own
+    /// text instead. So it delivers the quietest notification there is: the
+    /// generic line with no conversation, no sound, no badge, `.passive` (it
+    /// does not light the screen, show a banner or break through a Focus),
+    /// marked so the app does not present it and takes it down
+    /// (``LakkoForeignWakeNotification``), and the earlier ones this
+    /// extension delivered go now.
+    ///
+    /// The id is written to ``OwedPushUnsubscribes``, the one write this
+    /// extension makes outside the notification center (C-59): the app sends
+    /// the unsubscribe at its next run with a session, so the row stops
+    /// waking this device.
+    private func deliverForeign(subscriptionIdHex: String, into best: UNMutableNotificationContent) async {
+        // The content is made passive first, so a time-will-expire delivery
+        // (``serviceExtensionTimeWillExpire()`` hands over this same object)
+        // is passive too.
+        best.threadIdentifier = LakkoForeignWakeNotification.userInfoKey
+        best.sound = nil
+        best.badge = nil
+        best.interruptionLevel = .passive
+        best.attachments = []
+        best.userInfo = [
+            LakkoQuietNotification.userInfoKey: true,
+            LakkoForeignWakeNotification.userInfoKey: true,
+        ]
+        OwedPushUnsubscribes.live.add(hexes: [subscriptionIdHex])
+        let center = UNUserNotificationCenter.current()
+        let delivered = await center.deliveredNotifications().map {
+            (identifier: $0.request.identifier, userInfo: $0.request.content.userInfo)
+        }
+        let stale = LakkoForeignWakeNotification.identifiers(delivered)
+        if !stale.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: stale)
+        }
         deliver(best)
     }
 

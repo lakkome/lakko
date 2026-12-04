@@ -781,7 +781,7 @@ extension ChatRepository {
         reentryHistoryOwed.save(keep, accountIdB64: accountIdB64)
         guard !due.isEmpty else { return }
         persistMessageLogBestEffort()
-        let rows = messageLogStore.getLog(accountIdB64: accountIdB64)?.groups[groupIdHex]?.messages ?? []
+        let rows = messageLogStore.getGroup(accountIdB64: accountIdB64, groupIdHex: groupIdHex)?.messages ?? []
         for owed in due {
             do {
                 guard let rendezvous = ConversationReentryRules.gapRendezvous(gapKey: owed.gapKey) else {

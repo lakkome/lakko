@@ -840,9 +840,13 @@ public final class PushGroupRouting {
             NSLog("push-routing old push_gid derivation failed")
             return
         }
+        let oldSubId = store.subscriptionId(accountIdB64: accountIdB64, pushGidHex: Self.hex(oldGid))
         guard accountIsBound(accountIdB64) else {
             // The account signed out: its subscriptions are removed by the
-            // sign-out itself. Only the local route row goes.
+            // sign-out itself, and the id stays owed (device-level) in case
+            // that removal did not reach push-gw. Only the local route row
+            // goes.
+            if let oldSubId { OwedPushUnsubscribes.live.add([oldSubId]) }
             store.removeRoute(accountIdB64: accountIdB64, pushGidHex: Self.hex(oldGid))
             return
         }
@@ -856,15 +860,18 @@ public final class PushGroupRouting {
                 try await withNetworkTimeout("unsubscribe") {
                     try await unsubscribeUnderPushGid.call(oldGid)
                 }
-            } else if let subId = store.subscriptionId(
-                accountIdB64: accountIdB64, pushGidHex: Self.hex(oldGid)) {
+            } else if let subId = oldSubId {
                 try await withNetworkTimeout("unsubscribe") {
                     _ = try await PushClient().unsubscribe(subId: subId)
                 }
             }
         } catch {
             // The new id is already armed; a failed unsubscribe leaves a row
-            // that nothing notifies again, not a broken group.
+            // that nothing notifies again, not a broken group. Owed
+            // (2026-12-04): sent again at the next run with a session.
+            if unsubscribeUnderPushGid == nil, let oldSubId {
+                OwedPushUnsubscribes.live.add([oldSubId])
+            }
             NSLog("push_gid unsubscribe failed: \(error)")
         }
         store.removeRoute(accountIdB64: accountIdB64, pushGidHex: Self.hex(oldGid))

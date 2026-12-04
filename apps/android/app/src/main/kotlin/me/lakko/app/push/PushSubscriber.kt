@@ -8,6 +8,7 @@ import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import me.lakko.app.BuildConfig
 
@@ -120,7 +121,9 @@ public class PushSubscriber(
         try {
             val previous = bindings.load()?.accountIdB64
             if (previous != null && previous != accountIdB64) {
-                retire(PushRouteStore(context).subscriptionIds(previous), client)
+                // 2026-12-04 — owed before they are tried, so a failure is
+                // sent again later rather than forgotten.
+                PendingPushUnsubscribes(context).stash(PushRouteStore(context).subscriptionIds(previous))
             }
             PushDeviceTokens(context).setFcm(token)
             bindings.bind(accountIdB64)
@@ -129,6 +132,9 @@ public class PushSubscriber(
             Log.w(TAG, "push token or binding write failed", cause)
             return null
         }
+        // Every id this device owes push-gw (an earlier sign-out that could
+        // not reach it, a foreign wake): sent now that a session exists.
+        retryOwed()
         PushSubscriptions.resubscribeAll(context, accountIdB64)
         return SubscribeResult(fcmToken = token)
     }
@@ -150,11 +156,14 @@ public class PushSubscriber(
         accountIdB64: String?,
         session: me.lakko.app.anon.AnonSession? = null,
     ) {
-        val ids = PendingPushUnsubscribes(context).drain().toMutableList()
-        if (accountIdB64 != null) ids += PushRouteStore(context).subscriptionIds(accountIdB64)
+        // 2026-12-04 — every id is owed first (device-level, survives the wipe
+        // and the next sign-in of any account) and leaves the list only when
+        // push-gw answered.
+        val owed = PendingPushUnsubscribes(context)
+        if (accountIdB64 != null) owed.stash(PushRouteStore(context).subscriptionIds(accountIdB64))
         val unsubscribeClient = if (session != null) detachedClient(session) else client
         try {
-            retire(ids, unsubscribeClient)
+            retire(owed.all(), unsubscribeClient)
         } finally {
             if (unsubscribeClient !== client) unsubscribeClient.close()
         }
@@ -163,22 +172,34 @@ public class PushSubscriber(
         // row holds it any more.
     }
 
-    /** `POST /push/unsubscribe` for each id, one after another, best-effort. */
+    /** `POST /push/unsubscribe` for each owed id, one after another; an id
+     *  push-gw answered leaves [PendingPushUnsubscribes], a failed one stays. */
     private suspend fun retire(ids: List<ByteArray>, via: PushClient) {
-        val seen = HashSet<String>()
-        for (subId in ids) {
-            if (!seen.add(PushClient.pseudonymHex(subId))) continue
-            try {
-                via.unsubscribe(subId)
-            } catch (cause: kotlinx.coroutines.CancellationException) {
-                throw cause
-            } catch (cause: Throwable) {
-                // A row left behind holds the token sealed under a key push-gw
-                // only sees inside a wake; it goes when FCM reports the token
-                // invalid.
-                Log.w(TAG, "push-gw unsubscribe failed", cause)
-            }
+        PendingPushUnsubscribes.retry(ids, PendingPushUnsubscribes(context), heldBySignedIn()) { subId ->
+            via.unsubscribe(subId)
         }
+    }
+
+    /** The ids the bound (signed-in) account holds now: never unsubscribed by
+     *  the owed list, whatever put them there. */
+    private fun heldBySignedIn(): Set<String> {
+        val bound = PushWakeBindingStore(context).load()?.accountIdB64 ?: return emptySet()
+        return PushRouteStore(context).subscriptionIds(bound).map(PushClient::pseudonymHex).toSet()
+    }
+
+    /**
+     * 2026-12-04 — send every unsubscribe this device owes push-gw. Run when a
+     * session lands ([subscribe]) and on every return to the foreground
+     * ([retryOwedInBackground]). Only while an account is bound: the bound
+     * account's own ids are never sent, and before the bind a sign-in's own
+     * ids could not be told apart. Without a session the token spend fails
+     * and the ids stay owed.
+     */
+    public suspend fun retryOwed() {
+        if (PushWakeBindingStore(context).load() == null) return
+        val ids = PendingPushUnsubscribes(context).all()
+        if (ids.isEmpty()) return
+        retire(ids, client)
     }
 
     // -----------------------------------------------------------------
@@ -188,6 +209,28 @@ public class PushSubscriber(
     public companion object {
         /** Logcat tag for the push module. */
         public const val TAG: String = "lakko-push"
+
+        private val owedScope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+        )
+        private val owedRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        /** [retryOwed] on a process-wide scope, at most one at a time (the app
+         *  came to the foreground). */
+        public fun retryOwedInBackground(context: Context) {
+            if (!owedRunning.compareAndSet(false, true)) return
+            owedScope.launch {
+                try {
+                    PushSubscriber(context.applicationContext).retryOwed()
+                } catch (cause: kotlinx.coroutines.CancellationException) {
+                    throw cause
+                } catch (cause: Throwable) {
+                    Log.w(TAG, "owed push unsubscribes not sent: ${cause.javaClass.simpleName}")
+                } finally {
+                    owedRunning.set(false)
+                }
+            }
+        }
 
         /**
          * Initialise the default Firebase app from `BuildConfig.FCM_*`

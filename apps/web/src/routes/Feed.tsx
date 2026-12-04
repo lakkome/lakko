@@ -125,7 +125,7 @@ import { attachmentRefFromPersisted, persistedFromAttachmentRef } from "../chat/
 import { persistedFromForwardRef } from "../chat/forward";
 import { ForwardPicker } from "../chat/ForwardPicker";
 import type { ForwardPickerRow } from "../chat/forward-picker";
-import { MESSAGE_LOG_VERSION, updateMessageLog, type PersistedMessage } from "../chat/message-log-store";
+import { updateGroupInMessageLog, type PersistedMessage } from "../chat/message-log-store";
 import { dsClockSkewNotice } from "../ds/access";
 import { sealedWakeForGroup } from "../push/group-routing";
 import { feedForwardPayload, feedItemForwardable } from "../feed/feed-forward";
@@ -997,13 +997,7 @@ export default function Feed(): JSX.Element {
         forward: persistedFromForwardRef(payload.forward),
         ...(payload.content === undefined ? {} : { content: payload.content }),
       };
-      await updateMessageLog(account, deviceKey, (existing) => {
-        const groups = existing?.groups ?? {};
-        return {
-          version: MESSAGE_LOG_VERSION,
-          groups: { ...groups, [hex]: appendToGroupSlot(groups[hex], [sent], 0) },
-        };
-      });
+      await updateGroupInMessageLog(account, deviceKey, hex, (slot) => appendToGroupSlot(slot, [sent], 0));
     }
     openTarget();
   }

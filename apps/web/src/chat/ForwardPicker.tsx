@@ -56,7 +56,7 @@ import { previewLine } from "./list-preview";
 import { channelInviteRowPreview } from "./channel-invite-preview";
 import { publicOrigin } from "../platform";
 import { readIsActive } from "./membership-ended";
-import { loadMessageLog, type PersistedGroup } from "./message-log-store";
+import { loadMessageLogSummaries, type PersistedGroup } from "./message-log-store";
 import { ownPersonKeyB64, personKeysOf } from "./person-key";
 import { uiRules } from "./ui-rules";
 import { effectivePinOrderKeys } from "./pin-order-state";
@@ -111,8 +111,8 @@ export function ForwardPicker(props: ForwardPickerProps): JSX.Element {
       if (account === null) return;
       const deviceKey = await getDeviceKey(account);
       if (deviceKey === null) return;
-      const log = await loadMessageLog(account, deviceKey);
-      if (log !== null) setLogSlots(log.groups);
+      // The summaries carry the preview and the time; no history is read.
+      setLogSlots(await loadMessageLogSummaries(account, deviceKey));
     })();
   });
 

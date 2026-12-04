@@ -49,6 +49,7 @@ public final class PushSubscriber {
     private let client: PushClient
     private let bindingStore: PushAccountBindingStore
     private let tokens: PushDeviceTokens
+    private let owed: OwedPushUnsubscribes
     private var pendingContinuation: CheckedContinuation<Data, Error>?
 
     /// The routing the sealed subscriptions are sent through; set by the
@@ -64,11 +65,13 @@ public final class PushSubscriber {
     public init(
         client: PushClient = PushClient(),
         bindingStore: PushAccountBindingStore = .live,
-        tokens: PushDeviceTokens = .shared
+        tokens: PushDeviceTokens = .shared,
+        owed: OwedPushUnsubscribes = .live
     ) {
         self.client = client
         self.bindingStore = bindingStore
         self.tokens = tokens
+        self.owed = owed
     }
 
     // MARK: - Subscribe
@@ -112,10 +115,15 @@ public final class PushSubscriber {
             throw PushSubscribeError.signedOut
         }
         if let previous = bindingStore.current()?.accountIdB64, previous != accountIdB64 {
-            await retire(subscriptionIds: PushRoutingStore().subscriptionIds(accountIdB64: previous))
+            // 2026-12-04 — owed before they are tried, so a failure is tried
+            // again later rather than forgotten.
+            owed.add(PushRoutingStore().subscriptionIds(accountIdB64: previous))
         }
         tokens.setAlert(token)
         bindingStore.bind(accountIdB64: accountIdB64)
+        // Every id this device owes push-gw (an earlier sign-out that could
+        // not reach it, a foreign wake): tried now that a session exists.
+        await retryOwedUnsubscribes()
         // `docs/ux/calls.md` section 2.1 — the VoIP token rides the same
         // subscriptions; PushKit delivers it once per launch.
         VoipPushRegistrar.shared.noteCurrentToken()
@@ -136,8 +144,8 @@ public final class PushSubscriber {
     /// best-effort: failures are logged.
     ///
     /// The subscription ids live in the account's route rows; a wipe that ran
-    /// first hands the ids it removed to ``PendingPushUnsubscribes``, which
-    /// this drains.
+    /// first hands the ids it removed to ``OwedPushUnsubscribes``, which this
+    /// sends together with every other id the device still owes.
     ///
     /// `prepaidToken` (ADR-0054 S3): one `push-register` token taken by the
     /// caller before it cleared the session, for the first removal; the rest
@@ -153,11 +161,14 @@ public final class PushSubscriber {
     }
 
     private func performUnsubscribe(accountIdB64: String?, prepaidToken: AnonToken?) async {
-        var ids = PendingPushUnsubscribes.drain()
+        // 2026-12-04 — every id is owed first (device-level, survives the
+        // wipe and the next sign-in of any account) and leaves the list only
+        // when push-gw answered; an id that fails now is tried again at the
+        // next run with a session.
         if let accountIdB64 {
-            ids.append(contentsOf: PushRoutingStore().subscriptionIds(accountIdB64: accountIdB64))
+            owed.add(PushRoutingStore().subscriptionIds(accountIdB64: accountIdB64))
         }
-        await retire(subscriptionIds: ids, prepaidToken: prepaidToken)
+        await retire(subscriptionIds: owed.all(), prepaidToken: prepaidToken)
         // iOS doesn't expose a `unregisterForRemoteNotifications` in 16+;
         // Apple's advice: just stop registering. The OS keeps the APNs token
         // alive until the app is uninstalled; with no push-gw row it is
@@ -165,21 +176,51 @@ public final class PushSubscriber {
         tokens.clear()
     }
 
-    /// `POST /push/unsubscribe` for each id, one after another, best-effort.
+    /// `POST /push/unsubscribe` for each owed id, one after another; an id
+    /// push-gw answered leaves ``OwedPushUnsubscribes``, a failed one stays.
     private func retire(subscriptionIds: [Data], prepaidToken: AnonToken? = nil) async {
         var prepaid = prepaidToken
-        var seen: Set<Data> = []
-        for subId in subscriptionIds where seen.insert(subId).inserted {
-            do {
-                try await client.unsubscribe(subId: subId, prepaidToken: prepaid)
-            } catch {
-                // A row left behind holds tokens sealed under a key push-gw
-                // only sees inside a wake; it goes when the provider reports
-                // the token invalid.
-                NSLog("push unsubscribe failed: \(error)")
-            }
-            prepaid = nil
+        let client = self.client
+        await OwedPushUnsubscribes.retry(
+            subscriptionIds, owed: owed,
+            heldBySignedIn: heldBySignedIn()
+        ) { subId in
+            defer { prepaid = nil }
+            _ = try await client.unsubscribe(subId: subId, prepaidToken: prepaid)
         }
+    }
+
+    /// 2026-12-04 — send every unsubscribe this device owes push-gw. Run when
+    /// a session lands (``subscribe(accountIdB64:stillSignedIn:)``) and on
+    /// every return to the foreground. Takes down the notifications the
+    /// extension delivered for foreign wakes. Without a session the token
+    /// spend fails and the ids stay owed.
+    ///
+    /// Only while an account is bound: the bound account's own ids are never
+    /// sent (``OwedPushUnsubscribes/retry(_:owed:heldBySignedIn:unsubscribe:)``),
+    /// and before the bind a sign-in's own ids could not be told apart (its
+    /// ``subscribe(accountIdB64:stillSignedIn:)`` runs this once bound).
+    /// Chained after the unsubscribes in flight, like them.
+    public func retryOwedUnsubscribes() async {
+        LakkoForeignWakeNotification.removeDelivered()
+        guard bindingStore.current() != nil else { return }
+        let previous = unsubscribing
+        let task = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self, self.bindingStore.current() != nil else { return }
+            let ids = self.owed.all()
+            guard !ids.isEmpty else { return }
+            await self.retire(subscriptionIds: ids)
+        }
+        unsubscribing = task
+        await task.value
+    }
+
+    /// The ids the bound (signed-in) account holds now: never unsubscribed by
+    /// the owed list, whatever put them there.
+    private func heldBySignedIn() -> Set<Data> {
+        guard let account = bindingStore.current()?.accountIdB64 else { return [] }
+        return Set(PushRoutingStore().subscriptionIds(accountIdB64: account))
     }
 
     // MARK: - AppDelegate callback hand-off
@@ -240,33 +281,13 @@ public struct SubscribeResult: Equatable {
 }
 
 /// Subscription ids a wipe removed from the route rows before the sign-out's
-/// unsubscribe could read them (ADR-0078): ``PushSubscriber`` drains them.
-/// Foundation-only, in the app's own `UserDefaults`.
+/// unsubscribe could read them (ADR-0078). Since 2026-12-04 they go straight
+/// to the device-level ``OwedPushUnsubscribes``, which outlives the wipe and
+/// is retried until push-gw answers.
 public enum PendingPushUnsubscribes {
-    private static let key = "me.lakko.push-sub.pending-unsubscribe.v1"
-
     /// Remember `ids` for the next unsubscribe.
-    public static func stash(_ ids: [Data], defaults: UserDefaults = .standard) {
-        guard !ids.isEmpty else { return }
-        let existing = defaults.stringArray(forKey: key) ?? []
-        defaults.set(existing + ids.map { PushAccountBinding.hex($0) }, forKey: key)
-    }
-
-    /// Take every stashed id.
-    public static func drain(defaults: UserDefaults = .standard) -> [Data] {
-        let hexes = defaults.stringArray(forKey: key) ?? []
-        defaults.removeObject(forKey: key)
-        return hexes.compactMap { hex in
-            guard let normal = PushAccountBinding.normalizedSubscriptionIdHex(hex) else { return nil }
-            var out = Data(capacity: 16)
-            var index = normal.startIndex
-            while index < normal.endIndex {
-                let next = normal.index(index, offsetBy: 2)
-                out.append(UInt8(normal[index..<next], radix: 16) ?? 0)
-                index = next
-            }
-            return out
-        }
+    public static func stash(_ ids: [Data], owed: OwedPushUnsubscribes = .live) {
+        owed.add(ids)
     }
 }
 

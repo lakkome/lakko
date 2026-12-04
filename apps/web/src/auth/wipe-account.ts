@@ -158,6 +158,7 @@ import { clearRestoredKnownGroups } from "../backup/restored-known-groups";
 import { clearBackupRestoreOwed } from "../backup/restore-owed";
 import { clearRestoreMarker } from "../backup/restored-marker";
 import { clearGroupRoutingForAccount } from "../push/group-routing-store";
+import { oweAllForAccount } from "../push/owed-unsubscribes";
 import { clearSupersededMirrorForAccount } from "../push/superseded-mirror";
 import { deleteAnonTokensForAccount } from "../tokens/anon-token-store";
 import { clearEmojiPrefsForAccount } from "../media/emoji/emoji-index";
@@ -296,7 +297,17 @@ export function accountWipeSteps(accountIdB64: string): WipeStep[] {
     // The display-only copies of what this account wrote to a pending
     // contact on another of its devices (pairing state bundle v3).
     { name: "carried-copies", run: () => deleteCarriedCopiesForAccount(accountIdB64) },
-    { name: "push-routing", run: () => clearGroupRoutingForAccount(accountIdB64) },
+    {
+      name: "push-routing",
+      // 2026-12-04 — the subscription ids name this account's push-gw rows
+      // and live in its route rows: owed (device-level) before the rows go,
+      // so a wipe that ran without a successful unsubscribe leaves them to
+      // the next run with a session rather than waking this browser.
+      run: async () => {
+        await oweAllForAccount(accountIdB64);
+        await clearGroupRoutingForAccount(accountIdB64);
+      },
+    },
     // ADR-0073 R.8: the service worker's copy of the keys a reset retired.
     { name: "superseded-mirror", run: () => clearSupersededMirrorForAccount(accountIdB64) },
     {
