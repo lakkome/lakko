@@ -10081,10 +10081,6 @@
       "text": "پرسش و پاسخ",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "Lakko در وب.",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "مجوز",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "پنهان کردن Lakko از مسدودسازی شبکه",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "پوسته و پس‌زمینه‌ی گفتگو در این دستگاه.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "واکنش سریع",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "اجرا ماندن پس از بستن پنجره",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "نحوه اجرای Lakko در این رایانه.",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "پخش خودکار یادداشت‌های ویدیویی",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "پخش در این دستگاه.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "امنیت",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "چگونه وارد می‌شوید و چگونه دوباره به حسابتان برمی‌گردید.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "دستگاه‌ها",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "دستگاه‌هایی که می‌توانند پیام‌هایتان را بخوانند.",
       "status": "machine"
     },
     "settings.data.row_sub": {

@@ -386,11 +386,11 @@ struct SettingsScreen: View {
                 onDeviceRemoved: devices.onDeviceRemoved,
                 scrollProxy: nil,
                 onForget: { confirmingForget = true })
-            // The title and lede sit in the list's first header: an empty
-            // section of their own left a band before "This device".
+            // The title sits in the list's first header: an empty section
+            // of its own left a band before "This device". No line under it
+            // (`docs/ux/settings.md`, dated note 2026-12-03).
             .environment(\.lakkoDevicesLead, DevicesLead(
-                title: titled ? l10n.t("settings.section.devices") : nil,
-                lede: l10n.t("settings.devices.section_lede")))
+                title: titled ? l10n.t("settings.section.devices") : nil))
         }
     }
 
@@ -430,9 +430,6 @@ struct SettingsScreen: View {
             // background, then the three smaller theme cards.
             AppearanceChatPreview(scale: ChatTextSize.from(stored: chatTextSizeRaw).factor)
                 .listRowInsets(EdgeInsets())
-            Text(l10n.t("settings.appearance.lede"))
-                .font(.footnote)
-                .foregroundStyle(Color.lakkoTextMuted)
             VStack(alignment: .leading, spacing: 8) {
                 Text(l10n.t("settings.appearance.theme"))
                     .foregroundStyle(Color.lakkoText)

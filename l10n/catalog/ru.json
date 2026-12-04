@@ -10145,10 +10145,6 @@
       "text": "Вопросы и ответы",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "Lakko в браузере.",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "Лицензия",
       "status": "machine"
@@ -10337,10 +10333,6 @@
       "text": "Скрывать Lakko от сетевых блокировок",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "Тема и фон чата на этом устройстве.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "Быстрая реакция",
       "status": "machine"
@@ -10383,10 +10375,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "Не закрываться, когда окно закрыто",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "Как Lakko работает на этом компьютере.",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10531,10 +10519,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "Автовоспроизведение видеосообщений",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "Воспроизведение на этом устройстве.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10883,10 +10867,6 @@
     },
     "settings.section.security": {
       "text": "Безопасность",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Как вы входите и как вернуться в аккаунт.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11623,10 +11603,6 @@
     },
     "settings.section.devices": {
       "text": "Устройства",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "Устройства, которые могут читать ваши сообщения.",
       "status": "machine"
     },
     "settings.data.row_sub": {

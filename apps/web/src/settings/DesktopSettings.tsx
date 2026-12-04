@@ -184,7 +184,6 @@ export function DesktopNotificationsSection(): JSX.Element {
     <>
       <div class="lk-page-head">
         <h1>{t("settings.section.notifications")}</h1>
-        <p>{t("settings.desktop.lede")}</p>
       </div>
       <section class="lk-card">
         <For each={SWITCHES}>

@@ -28,6 +28,17 @@ Security after Passkeys on every client that has it (desktop, iOS, Android).
 There is no Account section any more. Its blocks move as section 2 says.
 A link or route that opened Account opens Profile.
 
+**No line under a section's title (dated note, maintainer, 2026-12-03).**
+A section shows its title and then its content; there is no explanatory
+line under the title, at any width, on any client (the phone's one list,
+the wide content column, the desktop app). Removed: Security ("How you
+sign in and how you get back in."), Devices ("The devices that can read
+your messages."), Appearance, Media, About on the web, and Notifications
+in the desktop app. Lines that belong to one row or card (a line under a
+switch, a card's body, the Who can find me explanation, the explanation at
+the top of a page opened from a section such as Export my data or
+Passkeys) stay.
+
 ## 2. What moved
 
 | Was | Now |
@@ -110,12 +121,16 @@ The device list that the Devices screen showed, as the section's content
   devices" with its line.
 - **Add a device** at the end.
 
-The section's lede: "The devices that can read your messages."
-
 ## 7. Small changes in other sections
 
 - **Notifications.** The line "While Lakko is closed, notifications about
   new channel posts can come late." is removed on every client.
+  Dated note 2026-12-04 (decided): the section's content is specified in
+  [`notifications.md`](notifications.md): a switch for the whole device,
+  one per kind (private chats, groups, channels, reactions, mentions and
+  replies, ringing for calls), the message preview choice, sound per kind,
+  and the "Turn on notifications" row on every client. All of it is kept
+  on the device and never synced.
 - **Language > Translation and transcription.** A page opened from a
   section shows a back control naming that section above its title, at
   every width (on a phone it is the navigation bar's back control as
@@ -152,8 +167,7 @@ The section's lede: "The devices that can read your messages."
   maximum cache size, files by chat. Under it a card **Automatic
   download** (On Wi-Fi, On mobile data, and When roaming on Android), each
   row opening a page of switches by kind (`storage.md` 5.1.5), then Autoplay
-  video notes as today. Media's lede becomes "Downloads,
-  playback and storage on this device." Spec:
+  video notes as today. Spec:
   [`storage.md`](storage.md) section 6. Storage sits under Media rather
   than as an eleventh section because what fills it is downloaded media;
   the section list of section 1 is unchanged.

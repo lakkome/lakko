@@ -346,13 +346,13 @@ removed" stays true as the person reads it.
 
 Settings section 9, **Media**, gets a first row **Storage** with the total
 on the end side ("1.4 GB") that opens the Storage page, then the Automatic
-download card (5.1.5), then Autoplay video notes. The section's lede becomes "Downloads, playback and storage on this
-device." The page has the back control of [`settings.md`](settings.md) 7
+download card (5.1.5), then Autoplay video notes. The section has no line under its title (`settings.md` section 1,
+2026-12-03). The page has the back control of [`settings.md`](settings.md) 7
 (‹ Media). (Dated note added to `settings.md` section 7 the same day.)
 
 ### 6.2 The page, top to bottom
 
-Title **Storage**, lede "What Lakko keeps on this device."
+Title **Storage**, with no line under it (as every Settings section and page).
 
 1. **Usage card.**
    - A line in the card title style: "Lakko uses 1.4 GB on this device".
@@ -578,10 +578,8 @@ with no protocol names. Sizes are formatted by the platform.
 
 | Key | Text |
 |---|---|
-| `settings.media.lede` (changed) | Downloads, playback and storage on this device. |
 | `settings.media.storage.title` | Storage |
 | `settings.storage.title` | Storage |
-| `settings.storage.lede` | What Lakko keeps on this device. |
 | `settings.storage.total` | Lakko uses {size} on this device |
 | `settings.storage.kind.photos` | Photos |
 | `settings.storage.kind.videos` | Videos |

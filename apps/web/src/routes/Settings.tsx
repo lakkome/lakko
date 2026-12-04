@@ -339,7 +339,6 @@ function SecuritySection(): JSX.Element {
     <>
       <div class="lk-page-head">
         <h1>{t("settings.section.security")}</h1>
-        <p>{t("settings.security.lede")}</p>
       </div>
       {/* docs/ux/settings.md section 5: Protect your account, Password,
           Passkeys, Recovery. */}
@@ -385,7 +384,6 @@ function AppearanceSection(): JSX.Element {
     <>
       <div class="lk-page-head">
         <h1>{t("settings.section.appearance")}</h1>
-        <p>{t("settings.appearance.lede")}</p>
       </div>
       {/* docs/ux/settings.md 7.1: a live chat in the chosen theme, text
           size and background, drawn with the timeline's own bubble markup
@@ -744,7 +742,6 @@ function AboutSection(): JSX.Element {
     <>
       <div class="lk-page-head">
         <h1>{t("settings.section.about")}</h1>
-        <p>{t("settings.about.lede_web")}</p>
       </div>
       <section class="lk-card">
         {/* docs/ux/beta-notice.md: first, so the protection claim below is
@@ -871,7 +868,6 @@ function MediaSection(): JSX.Element {
     <>
       <div class="lk-page-head">
         <h1>{t("settings.section.media")}</h1>
-        <p>{t("settings.media.lede")}</p>
       </div>
       <section class="lk-card">
         <div class="lk-card-row">

@@ -197,7 +197,6 @@ export default function DevicesSection(): JSX.Element {
     <>
         <div class="lk-page-head">
           <h1>{t("settings.section.devices")}</h1>
-          <p>{t("settings.devices.section_lede")}</p>
         </div>
         {/* UX 17.5: a device joined the account. The explanation stays for
             this visit; after a `New` device is removed, the line below it

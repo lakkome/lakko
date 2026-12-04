@@ -887,15 +887,12 @@ private struct DevicesListView: View {
     }
 
     /// The first header of the list; under the Settings section's own
-    /// title and lede when Settings puts them here (no empty band between
-    /// the lede and the first group, `docs/ux/settings.md` section 6).
+    /// title when Settings puts it here (no empty band between the title
+    /// and the first group, `docs/ux/settings.md` section 6).
     @ViewBuilder private func ledHeader(_ text: String) -> some View {
-        if let lead = devicesLead {
+        if let title = devicesLead?.title {
             VStack(alignment: .leading, spacing: 4) {
-                if let title = lead.title { Text(title) }
-                Text(lead.lede)
-                    .textCase(nil)
-                    .font(.footnote)
+                Text(title)
                 Text(text)
                     .padding(.top, 14)
             }
@@ -1301,10 +1298,10 @@ enum DevicePairingCopy {
 }
 
 /// What Settings > Devices puts above the device list: the section's title
-/// (in the one-list drawing) and its lede, drawn in the list's first header.
+/// (in the one-list drawing), drawn in the list's first header. A section
+/// has no line under its title (`docs/ux/settings.md`, 2026-12-03).
 struct DevicesLead: Equatable {
     let title: String?
-    let lede: String
 }
 
 private struct DevicesLeadKey: EnvironmentKey {

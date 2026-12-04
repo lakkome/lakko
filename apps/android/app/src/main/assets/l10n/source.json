@@ -10491,10 +10491,6 @@
       "text": "Questions and answers",
       "comment": "Settings > About row that opens the FAQ page on the web (docs/ux/faq.md); a title, not inside a sentence."
     },
-    "settings.about.lede_web": {
-      "text": "Lakko on the web.",
-      "comment": "Line under the About title in Settings, web client."
-    },
     "settings.about.licence": {
       "text": "Licence",
       "comment": "Row title: the software licence."
@@ -10697,10 +10693,6 @@
       "text": "Hide Lakko from network blocking",
       "comment": "Label of the anti-censorship switch."
     },
-    "settings.appearance.lede": {
-      "text": "The theme and chat background on this device.",
-      "comment": "Line under the Appearance title in Settings."
-    },
     "settings.appearance.quick_reaction": {
       "text": "Quick reaction",
       "comment": "Row in Settings > Appearance: the emoji a double-tap or double-click sends."
@@ -10744,10 +10736,6 @@
     "settings.desktop.keep_running.title": {
       "text": "Keep running when the window is closed",
       "comment": "Switch row in Settings > Notifications, desktop app. Off: closing the window quits."
-    },
-    "settings.desktop.lede": {
-      "text": "How Lakko runs on this computer.",
-      "comment": "Line under the Notifications title in Settings, desktop app."
     },
     "settings.desktop.open_at_login.title": {
       "text": "Open Lakko when I sign in to this computer",
@@ -10909,10 +10897,6 @@
     "settings.media.autoplay_video_notes.title": {
       "text": "Autoplay video notes",
       "comment": "Switch row in Settings > Media."
-    },
-    "settings.media.lede": {
-      "text": "Playback on this device.",
-      "comment": "Line under the Media title in Settings."
     },
     "settings.notifications.off.body": {
       "text": "Notifications are off, so Lakko can only ring while it is open. Turn them on so calls and messages reach you when it is not.",
@@ -11298,10 +11282,6 @@
     "settings.section.security": {
       "text": "Security",
       "comment": "Settings section: passkeys, devices, recovery."
-    },
-    "settings.security.lede": {
-      "text": "How you sign in and how you get back in.",
-      "comment": "Line under the Security title in Settings."
     },
     "settings.text_size.large": {
       "text": "Large",
@@ -12072,10 +12052,6 @@
     "settings.section.devices": {
       "text": "Devices",
       "comment": "Settings section: the account's devices and Forget this device."
-    },
-    "settings.devices.section_lede": {
-      "text": "The devices that can read your messages.",
-      "comment": "Line under the Devices section title in Settings."
     },
     "settings.data.row_sub": {
       "text": "Make a file with your profile, contacts, chats and settings from this device.",

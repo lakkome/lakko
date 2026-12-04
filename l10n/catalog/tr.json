@@ -10081,10 +10081,6 @@
       "text": "Sorular ve yanıtlar",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "Web'de Lakko.",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "Lisans",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "Lakko'yu ağ engellemesinden gizle",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "Bu cihazdaki tema ve sohbet arka planı.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "Hızlı tepki",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "Pencere kapatıldığında çalışmaya devam et",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "Lakko'nun bu bilgisayarda nasıl çalıştığı.",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "Görüntülü notları otomatik oynat",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "Bu cihazda oynatma.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "Güvenlik",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Nasıl giriş yaptığınız ve hesabınıza nasıl geri döndüğünüz.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "Cihazlar",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "Mesajlarınızı okuyabilen cihazlar.",
       "status": "machine"
     },
     "settings.data.row_sub": {

@@ -10081,10 +10081,6 @@
       "text": "שאלות ותשובות",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "Lakko בדפדפן.",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "רישיון",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "הסתרת Lakko מחסימות רשת",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "ערכת הנושא ורקע הצ׳אט במכשיר הזה.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "תגובה מהירה",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "להמשיך לפעול כשהחלון סגור",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "איך Lakko פועל במחשב הזה.",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "ניגון אוטומטי של הודעות וידאו",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "ניגון במכשיר הזה.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "אבטחה",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "איך מתחברים ואיך חוזרים לחשבון.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "מכשירים",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "המכשירים שיכולים לקרוא את ההודעות שלכם.",
       "status": "machine"
     },
     "settings.data.row_sub": {

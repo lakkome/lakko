@@ -299,12 +299,6 @@ public fun SettingsScreen(
                                 modifier = Modifier.bringIntoViewRequester(devicesAnchor),
                             )
                         }
-                        Text(
-                            t("settings.devices.section_lede"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
                         devices { confirmingForget = true }
                     }
                     SettingsSection.NOTIFICATIONS -> {
@@ -330,12 +324,6 @@ public fun SettingsScreen(
                     }
                     SettingsSection.APPEARANCE -> {
                         if (titled) SectionLabel(t(section.titleKey))
-                        Text(
-                            t("settings.appearance.lede"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
                         // Section 7.1 - the live chat preview, the app's own bubbles.
                         AppearanceChatPreview(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                         Text(

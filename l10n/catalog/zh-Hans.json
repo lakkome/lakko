@@ -10081,10 +10081,6 @@
       "text": "常见问题",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "网页版 Lakko。",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "许可证",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "对网络封锁隐藏 Lakko",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "此设备上的主题和聊天背景。",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "快速回应",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "关闭窗口后继续运行",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "Lakko 在这台电脑上的运行方式。",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "自动播放视频消息",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "此设备上的播放。",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "安全",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "你如何登录，以及如何重新进入账号。",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "设备",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "可以读取你消息的设备。",
       "status": "machine"
     },
     "settings.data.row_sub": {

@@ -10081,10 +10081,6 @@
       "text": "Preguntas y respuestas",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "Lakko en la web.",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "Licencia",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "Ocultar Lakko de los bloqueos de red",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "El tema y el fondo de los chats en este dispositivo.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "Reacción rápida",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "Seguir abierto al cerrar la ventana",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "Cómo funciona Lakko en este ordenador.",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "Reproducir videonotas automáticamente",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "Reproducción en este dispositivo.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "Seguridad",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Cómo inicias sesión y cómo vuelves a entrar.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "Dispositivos",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "Los dispositivos que pueden leer tus mensajes.",
       "status": "machine"
     },
     "settings.data.row_sub": {

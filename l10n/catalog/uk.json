@@ -10081,10 +10081,6 @@
       "text": "Запитання й відповіді",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "Lakko у браузері.",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "Ліцензія",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "Приховувати Lakko від мережевих блокувань",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "Тема й фон чатів на цьому пристрої.",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "Швидка реакція",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "Працювати, коли вікно закрите",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "Як Lakko працює на цьому комп'ютері.",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "Автовідтворення відеоповідомлень",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "Відтворення на цьому пристрої.",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "Безпека",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "Як ви входите і як повертаєтеся в обліковий запис.",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "Пристрої",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "Пристрої, які можуть читати ваші повідомлення.",
       "status": "machine"
     },
     "settings.data.row_sub": {

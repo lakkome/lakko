@@ -10081,10 +10081,6 @@
       "text": "प्रश्न और उत्तर",
       "status": "machine"
     },
-    "settings.about.lede_web": {
-      "text": "वेब पर Lakko।",
-      "status": "machine"
-    },
     "settings.about.licence": {
       "text": "लाइसेंस",
       "status": "machine"
@@ -10273,10 +10269,6 @@
       "text": "Lakko को नेटवर्क ब्लॉकिंग से छिपाएँ",
       "status": "machine"
     },
-    "settings.appearance.lede": {
-      "text": "इस डिवाइस पर थीम और चैट का बैकग्राउंड।",
-      "status": "machine"
-    },
     "settings.appearance.quick_reaction": {
       "text": "त्वरित प्रतिक्रिया",
       "status": "machine"
@@ -10319,10 +10311,6 @@
     },
     "settings.desktop.keep_running.title": {
       "text": "विंडो बंद होने पर भी चलता रहे",
-      "status": "machine"
-    },
-    "settings.desktop.lede": {
-      "text": "इस कंप्यूटर पर Lakko कैसे चलता है।",
       "status": "machine"
     },
     "settings.desktop.open_at_login.title": {
@@ -10467,10 +10455,6 @@
     },
     "settings.media.autoplay_video_notes.title": {
       "text": "वीडियो नोट ऑटोप्ले करें",
-      "status": "machine"
-    },
-    "settings.media.lede": {
-      "text": "इस डिवाइस पर प्लेबैक।",
       "status": "machine"
     },
     "settings.notifications.off.body": {
@@ -10795,10 +10779,6 @@
     },
     "settings.section.security": {
       "text": "सुरक्षा",
-      "status": "machine"
-    },
-    "settings.security.lede": {
-      "text": "आप कैसे साइन इन करते हैं और कैसे वापस अकाउंट में आते हैं।",
       "status": "machine"
     },
     "settings.text_size.large": {
@@ -11587,10 +11567,6 @@
     },
     "settings.section.devices": {
       "text": "डिवाइस",
-      "status": "machine"
-    },
-    "settings.devices.section_lede": {
-      "text": "वे डिवाइस जो आपके मैसेज पढ़ सकते हैं।",
       "status": "machine"
     },
     "settings.data.row_sub": {
