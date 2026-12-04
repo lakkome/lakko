@@ -75,6 +75,12 @@ Settings > Notifications keeps one switch per kind already there. No new
 switch for channels: a channel is muted from its row or its info screen, as
 a group is.
 
+Dated note 2026-12-04 (decided): superseded by
+[`notifications.md`](notifications.md), which gives channels their own row
+(show, sound) beside private chats and groups, and the message preview
+choice that section 1 refers to. Muting a channel from its row or info is
+unchanged.
+
 ## 5. Data each client needs
 
 - Per channel: muted (the synced flag, already there), the read marker

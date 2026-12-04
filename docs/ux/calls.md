@@ -37,6 +37,7 @@ what a call leaves behind. It replaces the call parts of
 | App closed | Same as backgrounded: the push wakes the app, the system call screen appears |
 | Phone locked | The system call screen on the lock screen, answer without unlocking |
 | Chat muted | No sound, no vibration, no screen that takes over. The call is still OFFERED and still answerable - see 2.1.1 |
+| Ring for calls off, or Notifications off, in Settings on this device (decided 2026-12-04, [`notifications.md`](notifications.md) section 6.2) | As a muted chat; with Notifications off for the whole device, nothing outside the app |
 | Do Not Disturb | Notification without sound |
 | Second call while already in a call | A compact banner inside the call: caller name, Accept (ends the current call) and Decline |
 

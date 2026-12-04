@@ -147,6 +147,9 @@ Both are stored on this device only.
   Notifications settings: with previews on, the sender name and the message
   text; with previews off, "New message". Content is decrypted on this
   computer; nothing is sent to a notification server.
+  Dated note 2026-12-04 (decided): those settings did not exist on any
+  client; they are specified in [`notifications.md`](notifications.md) (the
+  preview choice, the kind switches, and a `sound` field the host honours).
 - Clicking a notification opens the window on that conversation.
 - No notification for the conversation that is open and visible in a focused
   window. A muted conversation never notifies.
